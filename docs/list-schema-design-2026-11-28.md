@@ -14,7 +14,12 @@
 
 ### 需要先处理的架构冲突
 
-当前工程权威规范把 Pro Components 定义为 ProTable / ProForm 等页面模板的所有者，`CrudListWorkbench` 当前也直接使用 ProTable；本方案将新 schema 列表的渲染实现调整为 Ant Design 基础组件。这是一次明确的架构方向变更。进入实现前，应同步修订项目级组件边界、`design-system/sunxu-web/MASTER.md`、组件使用规范、组件库存和依赖说明；在这些文档及包依赖尚未同步前，**不得把新方案描述成现行组件契约，也不得直接替换现有列表实现**。
+本方案按用户明确选择的路线编写，但它和两套现行规范有实质冲突：
+
+1. Sunxu Web 工程规范目前把 Pro Components 定义为 ProTable / ProForm 模板所有者，`CrudListWorkbench` 当前使用 ProTable。
+2. MES Admin 当前 `main`（HEAD `ef2f8274`）规则要求 CRUD 列表使用 ProTable、`createListRequest`、`DEFAULT_PAGINATION`，并由 ProTable 管理列表请求/分页/搜索/loading；复杂单据的 `DocumentFilterDrawer` 要求字段默认全部展开、不再套第二层折叠；个人视图要求可编辑的用户起始视图，不允许显示不可编辑系统视图或删除后自动补回。
+
+所以实施前要把新模式定为**明确的新列表契约**，同步更新 Sunxu Web 组件边界、`design-system/sunxu-web/MASTER.md`、使用规范、组件库存、依赖说明，以及 MES Admin 对应规则和 `createListRequest` 接缝。迁移前现有 ProTable 页面仍按旧契约运行，不允许在依赖/规范未同步时直接替换。方案下面按 AntD renderer 设计，但保留 host 注入的 request adapter，以便平滑迁移 MES 的 service 与查询参数映射。
 
 ## 2. 背景与当前缺口
 
@@ -62,47 +67,89 @@
 
 ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、表格显隐、`formItemProps`、查询转换和依赖关系；ProForm 的可借鉴点是字段类型驱动控件、表单项配置和依赖更新。Ant Design Table 则提供列、分页、排序/筛选、行选择、展开、滚动、汇总和虚拟列表等底层能力。方案保留这些“声明能力”的经验，以 Sunxu schema 转换为 AntD 基础组件 props。
 
-参考：[Pro Components SchemaForm](https://procomponents.ant.design/en-US/components/schema-form/)、[ProTable 指南](https://github.com/ant-design/pro-components/blob/master/guidelines/components/pro-table.md)、[Ant Design Table](https://ant.design/components/table/?locale=en-US)。
+参考：[Pro Components SchemaForm](https://procomponents.ant.design/en-US/components/schema-form/)、[ProForm](https://procomponents.ant.design/en-US/components/form/)、[ProTable](https://procomponents.ant.design/en-US/components/table/)、[Ant Design Table](https://ant.design/components/table/?locale=en-US)。
+
+### 4.1 ProComponents 能力盘点与 Sunxu 映射
+
+本方案按当前工程安装的 `@ant-design/pro-components@3.1.15-9` beta、`antd@6.7.0` 类型声明盘点，并以 ProComponents 官方 API 页面和 Ant Design Table API 交叉核对。具体核对了 ProTable `table/typing.d.ts`、ProForm Schema `form/components/SchemaForm/typing.d.ts`、字段 registry `utils/typing.d.ts` 和 ProForm `form/BaseForm/BaseForm.d.ts`。盘点范围是 ProTable 列表和 ProForm/SchemaForm 中可复用于列表筛选字段的能力；ProDescriptions、登录表单等与列表契约无关的组件不属于本方案。能力状态分为：**Schema**（进入稳定的 Sunxu 配置）、**AntD**（由固定 renderer 映射到 AntD）、**宿主**（由宿主提供函数、数据、服务或副作用）、**业务配置**（同一组件按业务 profile 配置）、**范围外**（列出原因与后续归属，不算遗漏）。
+
+| ProComponents 能力 | 上游公开能力 | Sunxu schema / renderer 映射 | 归属与决定 |
+|---|---|---|---|
+| 列与筛选共用 schema | `ProColumns` 同时描述 `key`、`dataIndex`、`title`、`valueType`、`hideInTable`、`hideInSearch`、`search`、`order`、`width`、`formWidth`、`colSize` | `ListFieldSchema` 作为唯一字段目录，分别用 `table` 与 `filter` 配置列和筛选表面；字段 key 稳定且不依赖标题 | **Schema**；用正向 `visible/surface` 表达，不复制两份字段定义 |
+| 值类型、枚举和格式 | 内置文本、数值、日期/范围、时间、选择、树选择、级联、开关、单选/复选、金额、百分比、图片、头像、进度、颜色、代码等 `valueType` 和 `valueEnum` | 建立有版本的 Sunxu 字段类型注册表，区分筛选控件与只读单元格格式；字典/枚举值通过 typed options 或 row-aware value map 注入 | **Schema + AntD**；仅纳入有 MES/组件使用证据的类型，其余先走窄自定义 renderer |
+| 表单项属性和自定义渲染 | `fieldProps`、`formItemProps`、`renderText`、`render`、`formItemRender`、`ignoreFormItem` | 公开 AntD 控件属性白名单；提供字段 renderer 插槽和只读 cell renderer；自定义字段必须保留值、校验、label、错误和响应式契约 | **AntD + 宿主**；不开放任意 props 对象、私有 class 或任意 JSX 替代整个工作台 |
+| 查询表单排版 | ProTable Search / `QueryFilter` 有 `collapsed`、`defaultCollapsed`、`defaultFormItemsNumber`、`span`、`labelWidth`、提交/重置动作；ProForm 另有 `LightFilter` | `query.mode = inline / hybrid / advanced`，由列表工作台固定“快捷字段 + 统一高级筛选 Drawer”的结构；字段数量策略见 5.3 | **Schema + AntD**；不照搬 QueryFilter 的内部折叠器；MES Drawer 所有字段默认展开。`LightFilter` 只作为轻量筛选候选，不是复杂单据默认模式 |
+| 字段依赖和条件显示 | `dependencies`、`shouldUpdate`、动态 `columns(values)`、依赖字段请求参数 | 字段以稳定 key 声明依赖；条件显隐/禁用使用受限的类型化回调；上游变化时按字段策略清空失效的下游值 | **Schema + 宿主**；校验依赖环、避免任意表达式；异步候选由宿主驱动 |
+| 字段值转换 | `initialValue`、`convertValue`、`transform`、`dateFormatter`、`omitNil` | 查询初始值只在 `query.initialValues` 定义；控件与可序列化查询值之间用字段 codec；请求 DTO 的转换在唯一 request adapter 中完成 | **Schema + 宿主**；禁止字段默认值与表单默认值出现两个可写权威；空字符串、`null`、`undefined` 和日期时区要有明确序列化规则 |
+| 字典、动态选项和远程搜索 | `valueEnum`、字段 `request`、`params`、`defaultKeyWords`、`debounceTime`、依赖字段刷新 | 静态选项由 schema/宿主注入；动态选项由宿主传入 `options/initialSearch/loading/error/onSearch/retry` 等状态和回调，公共组件只渲染 | **宿主**；库不发 HTTP、不选择服务、不持有 MES 字典缓存 |
+| 查询请求、排序与过滤 | ProTable `request(params, sort, filter)`、`params`、`beforeSearchSubmit`、`postData`、`defaultData`、`onDataSourceChange`、本地/远程 `sorter` 与 `filters` | 定义规范化 `ListRequestParams`；一个 adapter 接收已应用筛选、范围、关键词、排序、列筛选和分页，再转换成后端合同；结果归一化放在 adapter，不再用另一份 page state | **Schema + 宿主**；远程和本地算法互斥；不得让导出/汇总另建查询映射 |
+| 请求生命周期与操作句柄 | `manualRequest`、`polling`、`revalidateOnFocus`、`debounceTime`、`onLoad`、`onLoadingChange`、`onRequestError`、`ErrorBoundary`、`actionRef`、`formRef` | Workbench request 模式统一加载、错误、重试、刷新和最新响应保护；公开窄 `ref` 方法如 `refresh/reset/focus`；轮询/聚焦刷新必须显式启用 | **AntD + 宿主**；默认不轮询；当前请求生命周期只保留一个 owner |
+| 分页和游标 | 服务端 offset 分页、页大小、总数；当前类型还包含 `nextToken` / cursor 模式 | `pagination` 声明 offset 或 cursor、默认页大小和选项；结果类型携带 `total` 或 `nextCursor` | **Schema + 宿主**；MES 默认迁移 `DEFAULT_PAGINATION` 与用户页大小偏好；游标能力单独验收 |
+| 列状态和持久化 | `columnsState.value/defaultValue/onChange`、local/session storage persistence key、列排序与显示控制 | schema 默认值 + 宿主 `preferenceStore` + 可选视图快照；统一由工作台合并并强制 locked columns | **Schema + 宿主**；不直接采用 Pro 的 storage key；优先级见 5.5 |
+| 行选择与批量操作 | AntD/ProTable `rowSelection`、ProTable `tableAlertRender/tableAlertOptionRender` | 配置选择范围、禁选项、跨页策略和批量动作；选择后的动作固定显示在选中提示区域 | **Schema + 宿主**；MES 按既有 ProTable 位置语义迁移，不能移到页头或另造悬浮条 |
+| 行编辑 | 列 `editable`、表级 `editable`、编辑键、保存/取消和校验错误呈现 | `table.inlineEdit` 引用同一字段定义和 Form renderer，保存/权限由宿主回调 | **P1/宿主**；不是 P0 默认能力；不将表格编辑扩展成通用批量编辑 |
+| 行结构与数据呈现 | 树形 children、展开行、固定列、滚动、虚拟列表、`summary`、`mergeFields/autoMerge`、表格密度和边框 | 进入 `TableSchema` 的语义化开关或 named slot；复杂组合按兼容矩阵分级 | **Schema + AntD**；虚拟化、树/展开/合并交叉组合列为 P2 验证项，不开放整份 AntD `TableProps` 作为 schema |
+| 容器表面与标准控件 | `cardProps`、`cardBordered`、`ghost`、`defaultSize`、`onSizeChange`、`options` 中的刷新/密度/列设置/全屏 | `page/embedded`、设计 token 和 Workbench 的固定控件组定义表面；`table` 声明是否支持密度/列设置，`toolbar.controls` 控制工作台何时显示刷新、密度、列设置、全屏 | **Schema + AntD**；不把 Card 任意属性或空白/边框样式暴露给业务页面 |
+| 工具栏和区域自定义 | `headerTitle`、`toolbar`、`toolBarRender`、`optionsRender`、`tableExtraRender`、`searchFormRender`、`tableRender`、`tableViewRender` | Workbench 固定结果区工具栏和筛选位置，提供 `title/toolbar/summary/empty` 等命名插槽 | **AntD + 宿主**；不允许 callback 替换核心布局；所有列表级操作仍紧邻其结果区 |
+| ProForm/SchemaForm 字段布局 | `Form`、`ModalForm`、`DrawerForm`、`QueryFilter`、`LightFilter`、`StepForm`、`StepsForm`、`Embed`；字段支持 `group/formList/formSet/divider/dependency`、`rowProps/colProps/grid/order/colSize/readonly/hidden` | 列表 FilterForm 只使用 `inline/hybrid/advanced` 和字段分组；长表单或多步业务另由未来独立 `FormSchema` 承载，可复用字段类型注册表 | **范围外但已归位**；Modal/Drawer/Steps 的业务流程不塞入 ListSchema，保留各自表单组件契约 |
+| 表单校验、提交与 URL | `rules`、异步 `onFinish`、`submitter`、`loading`、`onInit`、`onValuesChange`、`syncToUrl`、`syncToInitialValues`、`extraUrlParams` | FilterForm 使用 AntD `Form` Rule；异步应用由工作台管理 loading 和错误；URL 同步为可选 host serializer，必须有字段白名单 | **AntD + 宿主**；URL 同步默认关闭，不能泄露关键词/敏感条件；编辑/创建表单提交不在本列表协议内 |
+
+#### valueType 覆盖策略
+
+- **列表查询首批类型：** `text`、`digit`、`select`、`multipleSelect`、`treeSelect`、`cascader`、`date/dateRange`、`dateTime/dateTimeRange`、`time/timeRange`、`radio/checkbox`、`switch`。筛选控件类型可以与表格显示类型不同，例如时间范围控件对应单个业务日期列。
+- **可作为单元格格式但不默认生成筛选控件：** `money`、`percent`、`index/indexBorder`、`progress`、`avatar`、`image`、`fromNow`、`code/jsonCode`、`color`、`option` 等；需明确列 renderer 和无障碍文本。
+- 当前 Pro 的完整字段类型集合还包括 `password`、`rate`、`slider`、`radioButton`、`dateWeek/dateMonth/dateQuarter/dateYear`、`dateWeekRange/dateMonthRange/dateQuarterRange/dateYearRange`、`digitRange`、`second`、`segmented` 等。它们都已盘点：区间类型映射相应 AntD 控件或 typed custom renderer；状态互斥时优先配置为 `scopes.statusFilters`；密码、评分、滑块、代码编辑、上传和验证码等不作为通用列表筛选控件，留给独立表单 schema 按真实用量决定。
+- **ProForm 的 `group/formList/formSet/divider/dependency` 是表单结构能力，不是表格值类型；** ListSchema 只接受分组和依赖的必要子集。复杂嵌套编辑、多步流程、上传/验证码等不能通过随意加字符串 `valueType` 绕过 FormSchema 边界。
+
+这份矩阵要求后续实现逐项登记“支持 / 由 AntD 承载 / 宿主注入 / 业务 profile 限定 / 明确不支持”。Pro 的函数型配置不是可序列化 JSON；Sunxu schema 是 TypeScript 应用配置，不承诺跨端/后端无代码执行。
 
 ## 5. 组件组合与数据流
 
 ```text
 宿主页面
 ├─ 提供 ListSchema（字段、筛选、列、操作与列表行为配置）
-├─ 提供查询/分页/排序状态，以及请求和错误处理
+├─ 提供 host request adapter（远程列表）或受控 dataSource（本地/嵌入表格）
 ├─ 提供授权过滤后的行操作、工具栏操作、选项数据与回调
-└─ <CrudListWorkbench schema={...} controller={...} />
+└─ <CrudListWorkbench schema={...} request={...} />
    ├─ 固定列表布局、筛选与结果区邻接关系
    ├─ FilterForm：AntD Form + schema 字段控件
    ├─ Table：AntD Table + schema 列/选择/展开/操作转换
    ├─ 列设置、保存视图、密度、汇总与空/加载态
-   └─ 将用户交互事件回调给宿主；不直接请求业务 API
+   └─ request 模式调用宿主注入的 adapter；库不导入 Service、不拼 API endpoint
 ```
 
-建议继续使用现有 `CrudListWorkbench` 名称，避免出现第二个相互竞争的列表工作台。schema 模式应作为其新增的受控 API 分支，旧 API 通过适配层逐步迁移。
+建议继续使用现有 `CrudListWorkbench` 名称，避免出现第二个相互竞争的列表工作台。schema 模式成为其新的声明式入口，旧 API 通过适配层逐步迁移。远程 CRUD 列表以 `request` 模式为标准；只读静态/嵌入表格可选受控 `dataSource` 模式。两个模式在 TypeScript API 中互斥，不允许同时传 `request`、`dataSource` 和第二套分页/查询 state。
 
 ### 5.1 数据状态归属
 
 | 状态 | 权威拥有者 | 说明 |
 |---|---|---|
-| 请求、结果、错误与重试 | 宿主 | 列表组件接收 `dataSource` / `loading` / `error`，或接收宿主提供的 `onQuery` 控制器；组件不调用服务 |
-| 查询草稿 | FilterForm | 用户正在编辑、尚未提交的字段值 |
-| 已应用查询 | 宿主 | 作为请求和列表范围的唯一依据；应用筛选/重置时回调宿主 |
-| 当前页、页大小、总数 | 宿主 | 服务端分页时由宿主回传，组件只发事件 |
-| 当前排序与表头筛选 | 宿主 | 受控回传；远程和本地模式不可在同一字段上混用 |
+| Service、API 和参数适配 | 宿主 | 提供 request adapter；MES 可由现有 `createListRequest` 思路迁移；组件不导入 host Service、不知道 URL、权限码或后端 envelope |
+| 远程 request 生命周期 | `CrudListWorkbench` | request 模式统一持有列表数据、loading、错误、页码、页大小、已应用筛选、排序和列头筛选；提供 `onStateChange` / `onRequestError` 观察或接管所需事件 |
+| 受控数据模式 | 宿主 | 宿主提供 `dataSource`、loading/total 和受控 query/pagination 回调；只用于本地完整数据或已有外部状态控制的嵌入表格 |
+| 查询草稿 | FilterForm | 用户正在编辑、尚未提交的字段值；快筛和高级筛选共享同一草稿记录 |
+| 已应用查询 | request 模式由 Workbench 管，受控模式由宿主管 | 任一模式里只有一个权威；保存视图应用、清空 chip 和重置都更新同一状态 |
+| 当前页、页大小、总数 | request 模式由 Workbench 管，受控模式由宿主管 | 搜索/排序/筛选/视图变化重置到第一页；服务端总数由 request 结果回传 |
+| 当前排序与表头筛选 | request 模式由 Workbench 管，受控模式由宿主管 | 远程列表发给 request adapter；本地数据仅在 schema 明确启用本地算法时执行 |
 | 行选择 | 宿主 | 支持跨页保留与清理策略；批量操作基于选择回调 |
-| 列宽、顺序、可见列、密度 | schema 默认值 + 宿主持久化适配器 | 库内控制交互，不擅自选择 localStorage 键或产品专属存储 |
+| 列宽、顺序、可见列、密度 | schema 默认值 + 当前视图快照 + 宿主持久化适配器 | 归属优先级见第 5.5 节；库不擅自选择 localStorage 键或产品专属存储 |
 | 保存视图及其业务范围 | 宿主 | 组件只渲染操作并回调；查询快照格式由公共 schema 稳定定义 |
 | 权限结果与业务动作 | 宿主 | 宿主只将当前可执行动作传给共享组件；后端仍为最终校验权威 |
 
 ### 5.2 查询状态规则
 
 - **草稿值不等于已应用值。** `FilterForm` 在用户点“查询”前只更新草稿；点击应用后统一提交快照。
-- 重置行为按 schema 的 `resetTo` 约定执行：可重置为空条件或恢复页面初始默认值；清楚区分“重置草稿”和“立即应用重置”。
+- `resetTo` 只指定表单字段回到空值还是 schema 初始值；`resetScope` 指定是否同时清关键词/状态范围。默认 `allQuery`，与 MES 当前“高级筛选重置同时清关键词”一致；特殊场景才显式选 `formOnly`。一次重置要作为一个查询快照提交，不能分字段连发请求。
 - 取消关闭高级筛选时，把草稿还原到当前已应用值；不能悄悄将未提交值带入下一次保存视图。
+- 删除已应用条件 chip 时，同步修改表单已应用值并立即重新查询；“清空全部”按同一重置规则处理。草稿中的字段值不能被 chip 删除动作直接覆盖。
 - 搜索关键词默认是临时条件，不放入保存视图快照；只有 `views.snapshot` 显式包含 `keyword` 时才持久化，避免关键词有两套配置来源。
-- `queryKey` 与数据字段路径分离，支持单字段映射、多字段 `transform` 和日期区间展开；映射回调由宿主提供，不执行字符串表达式。
+- 保存视图快照使用 schema `field.key` 对应的标准化表单值，不保存后端请求 DTO；request adapter 负责映射 API 字段、分页、排序、枚举、日期范围和服务端特殊参数。
+- `dataIndex` 是行数据路径，`field.key` 是表单/视图稳定身份，request adapter 将规范化查询快照映射成 API DTO；不在字段 schema 另设一套 `queryKey`，避免视图值和服务参数出现重复映射权威。日期/时间区间的时区、边界（含起/止日）和序列化格式由宿主 adapter 遵循后端合同。
+- 同一组已应用查询是列表请求、导出、分页摘要/汇总和刷新动作的唯一条件来源；不得为导出或汇总维护隐藏的第二份筛选状态。
+- request 模式对每个查询快照编号；新查询开始后取消或忽略迟到的旧响应，错误时让用户能识别当前结果是否过期并重试，不能由旧响应覆盖新条件结果。
 - 每次应用查询、分页、排序和列筛选的事件数据结构应稳定、可序列化，避免把 AntD 内部事件对象直接作为公共持久化协议。
+- Form 控件值、规范化查询值和后端 DTO 是三个边界：日期控件通过 `valueCodec` 转成可持久化日期值；request adapter 才按接口合同处理时区和起止边界。空字符串、`null`、`undefined` 的清理策略需明确，避免照搬 ProForm `omitNil` 默认值却改变 MES 查询语义。
+- URL 同步仅在宿主显式开启、字段列入白名单时生效；默认不写入 URL。不能同步口令、个人敏感字段或临时关键词；同一个字段不能由 URL、个人视图和组件内部 state 同时写入。
 
 ### 5.3 关键词、常用筛选与字段数量
 
@@ -117,21 +164,22 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 | 0 | 关键词 / 范围型 | 只展示关键词、Tab 或状态范围；不渲染空筛选表单 | 不显示“更多筛选” |
 | 1–3 | 简单 inline | 展示全部高频且控件紧凑的字段；带明确查询/清空行为 | 复杂日期区间、远程选择等宽控件可转入抽屉 |
 | 4–8 | Hybrid | 关键词旁保留 1–3 个最高频字段；其余放“更多筛选”，显示已应用字段数 | 抽屉内分组展示剩余字段；可统一应用、重置、取消 |
-| 9–20 | 分组高级筛选 | 关键词、Tab/状态和至多 1–2 个最常用筛选；快捷区空间不足自动收起 | Drawer 内按业务组分区，桌面两列、窄屏单列；组可折叠，当前条件可见 |
-| 21–50 | 可搜索的分组筛选 | 只保留关键词和经业务确认的少数快捷条件 | Drawer 内提供字段搜索和业务分组；默认只展开最常用组，其他组折叠；条件较多时可按组逐步展开，不一次铺满首屏 |
+| 9–20 | 分组高级筛选 | 关键词、Tab/状态和至多 1–2 个最常用筛选；快捷区空间不足自动收起 | Drawer 内按业务组分区，桌面两列、窄屏单列；字段默认全部展开，分组标题帮助扫描 |
+| 21–50 | 可搜索的分组筛选 | 只保留关键词和经业务确认的少数快捷条件 | Drawer 内提供字段搜索、业务分组和分组定位；搜索只缩小当前可见字段，不改条件值；默认字段展开，避免内层折叠 |
 | >50 | 专项高级查询 | 关键词 + 少量已验证的高频条件 | 先做专门的高级查询交互评审；按需提供字段选择/条件构建器或领域自定义筛选。不得把 50+ 控件直接铺进通用 FilterForm |
 
 实施细则：
 
 - 桌面快捷区默认最多同时呈现 2–3 个完整筛选控件；动态测量空间，不够时保留最高频项，其余移入“展开筛选”。一个日期区间或远程级联选择可占多个普通控件的空间。
-- `filter.mode` 明确字段属于快捷区、高级区还是列头筛选；未配置时默认为 `advanced`。`frequency` 用于同一快捷区内的布局优先顺序（默认 `medium`），可用 `order` 固定同频字段次序；组件不会把业务标为高级的字段悄悄提升到首屏。
-- 9–50 个字段应在 schema 中配置 `group`，按业务任务分组；字段搜索只过滤候选条件，不改动已应用值。
-- 高级筛选 Drawer 的字段区独立滚动，底部查询/重置/取消操作固定可见；21 个以上字段按组折叠，桌面可用分组导航，窄屏保留单列分组浏览。
+- `query.mode` 定义整个表单布局：`inline` 所有查询项在行内，`advanced` 全部在 Drawer，`hybrid` 才按字段位置拆成快捷区和高级区。字段 `filter.surface` 可为 `quick` / `advanced` / `both`；同字段出现在两处时共享一个值。表头过滤独立配置在 `table.filterable`，不是 FilterForm 的第三个布局区。
+- `frequency` 用于同一快捷区内的布局优先顺序（默认 `medium`），可用 `order` 固定同频字段次序；组件不会把业务标为高级的字段悄悄提升到首屏。
+- 9–50 个字段应在 schema 中配置 `group`，按业务任务分组；字段搜索只过滤候选控件，不改动或清除已应用值。MES 复杂单据默认把字段全部展开，不新增 Drawer 内第二层折叠。
+- 高级筛选 Drawer 的字段区独立滚动，底部查询/重置/取消操作固定可见；21 个以上字段可用分组定位，窄屏保留单列分组浏览。
 - 窄屏下快捷区默认只显示关键词和一个最常用范围/条件，其余进入 Drawer；不以隐藏条件或横向滚动整页换取首屏密度。
 - “更多筛选”显示**已应用的表单筛选字段数**，不是 schema 配置字段总数；关键词、Tab/状态、Facet 和列头筛选分别显示，不重复计数。日期区间、多选值各按一个字段计数。已应用表单条件以可移除的 chips 呈现；数量多时折叠显示并允许展开查看，不丢失清除单项/全部的能力。
 - 快捷筛选在提交模式下共享同一草稿与查询按钮；选择变化不会造成快捷区已查询、高级区未查询的双重状态。
 - 列头过滤只适合针对单列、局部、可从列值直接理解的条件。跨字段组合、区间、关联条件归 FilterForm，不同时在两处维护同一个字段的两份值。
-- 1–3、4–8 等界限是第一轮布局规则；以 1440×900 和 390×844 真实路由测量后校准，不因某页空间不足就局部改 CSS 或另造工作台。
+- 1–3、4–8 等界限是第一轮布局规则；以 1440×900 和 390×844 真实路由测量后校准，不因某页空间不足就局部改 CSS 或另造工作台。MES 文档型列表沿用当前公共 Drawer“全部展开”的规则，不能直接采用可折叠示例。
 
 ### 5.4 保存视图的完整行为
 
@@ -139,17 +187,30 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 
 | 维度 | 方案 |
 |---|---|
-| 视图类型 | 系统视图只读；个人视图可按宿主授权保存、另存为、重命名、删除、设为默认和排序。视图对象继续使用 `system / personal` 范围 |
+| 视图类型 | 通用契约支持 `personal-only` 与 `system-and-personal` 两种模式；系统视图只读，个人视图按宿主授权保存、另存为、重命名、删除、设为默认和排序 |
 | 作用范围 | 按 `schema.id` 和业务范围隔离，并由宿主附加租户/组织/用户上下文；切换主 Tab 或业务对象范围时不可误用另一范围的视图 |
-| 默认快照 | 已应用筛选、Tab/Facet 范围、排序、列顺序/显隐/宽度、密度；页大小可选。关键词默认不保存，只有显式把 `keyword` 放进 snapshot 才保存 |
+| 默认快照 | 已应用表单筛选、Tab/Facet 范围、启用时的列头筛选、排序、列顺序/显隐/宽度、密度；页大小可选。关键词默认不保存，只有显式把 `keyword` 放进 snapshot 才保存；列锁定状态来自 schema，不存入快照 |
 | 不保存 | 未提交的草稿、当前页码、勾选行、展开行、抽屉开合、滚动位置、临时 loading/error |
-| 应用视图 | 一次性恢复允许的快照，清除选择，回到第一页，并发起一次查询；不能对每个筛选字段分别触发请求 |
+| 应用视图 | 一次性恢复允许的快照，回到第一页，并发起一次查询；保留仍有效的稳定 row keys，若 scope 变化导致选择失效则可见地说明并清理，不能静默丢选 |
 | 变更提示 | 编辑草稿不标记视图已修改；提交查询、改变排序或列状态后只比较 snapshot 中包含的状态。未保存为视图字段的关键词变化不标记视图脏。切换脏视图时提供保存、放弃、取消 |
-| 默认视图 | 首次进入优先应用宿主配置的个人默认视图，其次系统默认视图，最后应用 schema 初始值；顺序固定 |
+| 默认视图 | 通用模式按 host default → system default → schema defaults 决定。MES 的个人视图模式按显式路由视图 → 用户默认个人视图 → schema defaults 决定，不设置隐藏的 system fallback |
 | 版本升级 | 快照包含 schema/version 标识；字段改名或删除由宿主迁移旧快照或移除失效 key，不把不认识的字段静默提交 |
 | 视图很多 | 1–5 个视图可直接作为标签；更多视图进入“更多视图”菜单/选择器，管理入口里可搜索；窄屏采用横向滚动或选择器，不撑宽页面 |
 
 视图不只为字段很多时使用。若用户经常重复一组条件、不同岗位有固定工作队列，少量字段也值得保存；字段多但查询组合不重复时，不应为了“有视图”强行启用管理入口。启用与否是 schema 的明确能力项，视图值始终由宿主注入。
+
+**MES 业务 profile：**现行 MES Admin 规则要求状态快捷项成为当前用户可维护的起始个人视图，不展示不可编辑的系统视图，也不在用户删除后自动补回。通用组件仍保留 `system-and-personal` 能力以服务其他消费项目；MES 通过 `personal-only` 配置，并由 MES 的视图宿主服务在首次初始化时创建个人 starter views。该初始化不是通用组件副作用。Obsidian 通用复杂列表规则倾向系统视图与个人视图并存；MES 项目规则明确禁止系统视图，是有证据的 MES 特例，不把它推广成组件默认。
+
+### 5.5 列状态与偏好的唯一来源
+
+列显隐、顺序、宽度和固定位置既可能来自 schema 默认值、个人列偏好，也可能包含在当前视图快照中。按以下顺序生成**一份当前生效列状态**：
+
+1. schema `locked/required` 约束最后应用，锁定列不可由用户偏好或视图隐藏、重排到非法位置或解除固定。
+2. 若当前视图快照包含 `columns`，以快照作为本次列表列状态；否则使用宿主列偏好存储中的个人状态。
+3. 没有快照/个人偏好时使用 schema 默认顺序、可见列、宽度和固定列。
+4. 丢弃未知或已废弃的 field key；消费端升级迁移失效偏好，不把未识别的列提交回服务端。
+
+当前视图包含列状态时，用户改列状态令该视图变脏；视图不包含列状态时，用户改动只更新个人列偏好，不误报视图未保存。MES 的分页条数偏好也由宿主统一存储，schema 提供默认值，不能再同时由 Table、视图、页面 state 各自记一份。
 
 ## 6. 完整配置范围
 
@@ -189,33 +250,138 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 
 分级是实施次序，不是审计遗漏；列表 schema 的完整配置清单在第一版开始前必须逐项记录“支持 / 适配器 / 明确不支持及理由”。
 
+### 6.2 MES 业务 profile 补充
+
+以下是消费端业务配置和适配器要求，不下沉为 Sunxu Web 的 MES 专用字段或默认行为：
+
+| MES 场景 / 既有规则 | schema 与工作台应提供的能力 | MES 消费端约束 |
+|---|---|---|
+| 轻量主数据列表 | 可不启用个人视图、Facet、抽屉；只配置关键词和少量常用条件 | 不因为 schema 统一而强制增加视图栏、更多筛选或复杂设置 |
+| 复杂单据列表 | 支持关键词、组合筛选、排序、列配置、保存视图；状态快捷预设用个人视图或独立业务 Tab 承载，不能重复表达 | `DocumentFilterDrawer` 字段默认全部展开，不新增第二层收起；字段区独立滚动、底部重置/取消/查询固定；筛选内容左右边距沿用 24px |
+| 关键词 | 结果区工具栏内单独配置一条临时关键词；placeholder 说明真实匹配字段范围；Enter、搜索和清空均提交列表查询 | 使用现有 `DocumentKeywordSearch` / `ListKeywordSearch`；输入法组合期间不误提交；关键词不进入个人视图，视图栏不重复展示关键词 chip |
+| 重复查询工作队列 | 支持用户个人视图，保存业务筛选、状态预设、排序和列设置 | MES 用 `personal-only`；首次建用户 starter views 由 host service 一次性完成，用户删除后不自动重建；升级旧“记住筛选”时按字段白名单迁移，失败/损坏需保留本地记忆并提示重试；导出、汇总、深链和刷新复用同一当前查询 |
+| 请求、分页和排序 | Workbench request 模式接入规范化 request adapter，明确总数/错误/重试/并发请求行为 | 适配现有 `createListRequest`、`DEFAULT_PAGINATION` 和 ProTable 服务端排序映射；公共库不直接 import MES 工具；页大小记忆只有一个宿主存储 owner |
+| 字典和关联候选 | 支持静态 `options`，以及宿主推送的 loading/error/搜索回调状态 | MES 状态枚举来自 `constants/status.ts`，字典通过 `useDict`，用户/设备/客户/供应商等候选优先通过 `selectOptions` 中的具名 request；页面不重复请求和映射 label/value |
+| 行权限与状态动作 | 行操作 schema 支持行内/更多混排、禁用原因、动作顺序；无动作时隐藏空操作列 | 列表与详情复用后端 `availableActions`、RBAC、状态机和主 Service；消费端传入可见动作数据，不能在 schema 复制状态分支或权限码；后端始终复核 |
+| 批量动作 | 支持 `rowSelection` 和与选中状态相邻的批量操作区，保留已选数量和清除动作 | 只有后端提供批量 ID 合同、幂等、逐行权限/状态校验及逐行结果时才开放；事实类出入库还要预检和逐单复核；编辑、物流、数量/仓库/批次、退货默认逐单 |
+| MES 列识别顺序 | 列 schema 支持显式 `order`、固定关键列、列显隐/宽度 | 物料类列表优先展示物料名称、编码、规格/型号、单位、业务数量；审批、异常处置、时间线追踪或状态待办可将状态/时间前置，但不挤掉物料识别与数量核对信息；图片、备注、创建时间等辅助信息后置 |
+| 可选上游配置 | 字段校验、disabled 和必要提示可以由宿主业务契约驱动 | 不把 BOM、路线、设备、仓库、质检模板、班次、审批链等增强配置写死为所有客户必填；仅 OpenAPI/后端策略明确阻断时才拦截主流程 |
+
+基线证据包含 MES Admin 当前 `main` HEAD `ef2f8274d116ed4c0950a949959c4391eb2347c0`、规则文件和 `docs/migrations/mes-admin-component-usage-2026-11-19.json`。该 JSON 是基于旧基线提交的组件导入/JSX 使用快照，统计表格组件高频度，但不是当前 HEAD 的逐页 prop 使用清单。正式迁移前仍须生成字段、`ResizableProTable` 扩展 props、request、视图和操作列的逐页映射；不能把使用次数误写成 prop 完整审计结论。
+
+### 6.3 MES 列表业务分类与配置决策
+
+MES 列表不应只按“筛选字段有几个”决定配置。先判断当前结果区承载的对象和岗位任务，再选择列表 profile；同一页面内有多个结果区时，每个结果区可以采用不同 profile。
+
+| 业务 profile | 主要任务与真实对象 | 默认列表配置 | 不能越界的业务语义 |
+|---|---|---|---|
+| A 级权威单据 | 采购、销售、生产计划/工单、质量等需多岗位反复定位和处理的计划、承诺或实际结果 | 关键词、结构化筛选；有重复查询任务时启用 `personal-only` 视图、筛选抽屉、排序与列状态 | 单据是唯一事实来源；状态快捷预设不能另造业务状态；列表动作与详情共用后端 `availableActions`、权限、状态机和 Service |
+| B 级中等复杂列表 | 有若干查询维度，但尚无证据证明用户需管理多套长期查询组合 | 保留关键词、ProTable 式轻量搜索和基础列偏好；复杂度或重复任务被证实后再升级 | 不因字段数量达到通用阈值就强制加视图、抽屉或个人视图 API |
+| C 级维护型主数据 | 客户、供应商、物料分类、组织、字典及低频配置 | 关键词/少量结构化条件和基础列设置；默认不启用视图栏、Facet 和筛选抽屉 | 维护动作使用当前列表/表单上下文；不能为统一外观增加无业务收益的配置状态 |
+| 查询台账/追溯 | 批次、库存、线边库存、库存流水、仓储交易、明细合账等可筛选、钻取、导出的记录 | 按对象字段设计日期、物料、仓库、批次、来源单等查询；必要时单独评估台账视图 | 台账只承担查询、钻取和导出，不形成制单、确认或审批的第二入口；记录行与来源权威单据关联 |
+| 任务队列/现场作业 | 有独立岗位、分派、扫码/设备交互或明确完成标志的高频作业 | 可配置岗位范围、状态、责任人、优先级及队列刷新；复杂处理可用专用工作区 | 只有满足独立岗位任务条件才建作业工作台；工作台委托权威单据动作，不复制事实或确认流程 |
+| 报表、运行记录与多结果工作区 | 统计汇总、运行日志、监控面板或同页多个不同口径的结果区 | 每个记录结果区持有自己的查询和关键词；汇总由服务端返回并注明统计范围 | 不用一个页面级关键词同时改变多个结果区；总计/统计必须与当前完整筛选一致，不能把当前页求和伪装成结果集汇总 |
+| 明细子表、嵌入表和选择弹窗 | 主单据下的行项目、详情子表、关联实体候选 | 继承父对象/路由的固定上下文；只启用局部需要的筛选和分页 | 不自动继承主列表的视图、关键词、导出或行操作；选择候选需能识别实体，不能把子表当成第二个权威列表 |
+
+MES 已有单据列表盘点的 A/B/C 级规则可作为初始候选：A 级常见信号是至少 5 个有效筛选维度并覆盖状态、关联对象、日期中的两类，或 10 个以上主要业务字段且覆盖至少三类决策维度，或已有多岗位重复查询证据；B 级为中等复杂度但尚无稳定重复组合；C 级维护列表通常不超过 4 个有效筛选、8 个主要业务字段，以新增/编辑/停用和简单检索为主。**字段数是筛查信号，不是自动开关**；单据/台账/多结果区的业务对象判断优先于纯计数，最后由岗位任务和真实用量决定是否升级。
+
+历史业务盘点中的采购订单和生产工单是复杂列表样板；销售订单、销售出库、采购入库/退货、销售退货和生产计划属于复杂单据改造范围，质检单为后续候选。采购申请、采购询价、销售报价及部分生产/委外作业先观察，不因字段多就统一启用保存视图。客户、供应商、物料分类、工艺路线、工作中心、会计科目等是轻量维护型主数据；库存、批次、交易和明细合账按只读台账另行审视。此名单来自不同日期的盘点文件，用作业务分类证据，实施迁移仍要按当前 HEAD 逐页复核。
+
+### 6.4 查询上下文、视图与单据动作的 MES 约束
+
+MES 的一个请求可能同时包含权限隔离范围、路由带入的来源单、用户可切换的状态范围、表单筛选和临时关键词。它们不能统称为一份可任意保存的 `scope`：
+
+| 查询层 | 示例 | 请求中是否携带 | 能否写入个人视图 | 所有者 |
+|---|---|---|---|---|
+| 固定安全上下文 | 租户/公司、数据权限、当前组织授权范围 | 由宿主和后端授权上下文带入；组件不得覆盖 | 否 | 认证/授权与后端 |
+| 路由/父对象上下文 | 从采购订单进入的来源单、从物料详情进入的物料 ID、子表所属单据 ID | 按页面/API 契约带入 | 默认否；只有业务明确允许跨入口复用时，宿主才将它映射为可保存的业务条件/范围 | 路由宿主/父对象 |
+| 可切换业务范围 | 主 Tab、状态/队列范围、Facet 当前选择 | 是 | 仅当 `views.snapshot` 明确包含且该范围适合个人复用时 | 列表宿主 |
+| 已应用查询条件 | 供应商、物料、日期、批次等结构化筛选 | 是 | 视图启用时按字段白名单保存 | 查询状态控制器 |
+| 临时定位条件 | MES 通用关键词 | 是 | 默认否 | 当前结果区 |
+
+保存视图只能保存业务允许的可切换范围与查询状态；不能保存、覆盖或泄漏租户/权限上下文，也不能让打开视图改变父对象、详情来源或用户授权。应用视图时始终保留当前 `fixedContext`；如果业务允许来源单等条件跨入口保存，宿主须把它显式建模成可保存的业务条件/范围，不能把它放入 `fixedContext`。页面深链可以预填/固定查询条件，但其优先级、是否可编辑、是否写入视图必须由宿主显式配置。对“全部”范围不得假设为一个状态码：有些现有列表的默认“全部”会排除取消/关闭记录，追溯页面则可能明确包含它们；request adapter 必须保持原接口语义。
+
+MES 个人视图与快捷范围要选一种权威呈现。同一状态若已作为用户可编辑的起始个人视图，就不再额外渲染同义 `statusFilters` 或系统 Tab；状态名称用业务语言，隐藏后端状态码。独立于视图的工作队列范围才作为 Tab/Facet，并需说明是否可保存。销售订单/采购订单等已迁移列表中，排序由当前视图唯一控制，禁止叠加浏览器级表格排序缓存；列宽偏好可独立持久化。
+
+单据操作配置只描述动作身份、呈现位置和宿主已计算的可见/禁用状态。标准动作遵循当前对象上下文，统一叫“新增”“编辑”；不同业务语义使用真实动作动词，不在按钮上重复单据名称。需要数量、仓库/库位、批次、物流、退货或冲正原因的动作必须打开对应单据上下文的业务表单；不能伪造成列表上一键确认。所有详情可执行的单据级动作，桌面列表行保留同一 `availableActions` 驱动的更多入口。批量动作除既有 `rowSelection + tableAlertOptionRender` 呈现外，还要有稳定 ID 合同、幂等键、权限/状态逐行复核和逐行结果；收发等事实动作先预检再实时复核，部分成功时明确成功、失败、跳过项，不得以整体 toast 掩盖逐行结果。
+
+物料相关选择器、清单、单据行、导出和打印共用同一识别优先级：物料/产品名称、编码、规格/型号、单位、业务数量；然后才是来源单、客户/供应商、仓库、批次、交期、状态等上下文。审批、异常处置、时间线追踪或按状态处理待办时可以把状态/时间提前，但仍须保留物料识别和数量核对信息；图片/附件、备注、创建更新时间等辅助信息后置。数量列必须使用该流程的真实业务名（计划、需求、订购、报工、收发、库存等），不可统一叫“数量”。如果后端只返回物料 ID，候选项仍需由宿主注入可识别的名称、编码和规格；默认仓库/设备/路线/模板只能来自明确配置、唯一候选或用户选择，必须可见且可改。
+
+上述 profile 以 MES Admin 的单据视图盘点、141 个列表关键词全量盘点和现行 AGENTS/项目规则为来源。它是消费端配置指引；不会要求 Sunxu Web 新增 MES 页面类型、状态常量、菜单、API 或跨结果区全局搜索。
+
 ## 7. Schema 模型建议
 
-以下类型是**设计示意，不是当前导出 API**。最终 TypeScript 类型应从受支持的字段和列能力推导，避免以 `any` 或任意对象作为公共配置。
+以下类型是**设计示意，不是当前导出 API**。它把 Pro 的“字段 schema”和“表格 schema”借鉴为一套稳定配置，但不原样复刻 Pro 属性名，也避免用 `any` 或任意对象作为公共配置。字段 key 是 UI/视图快照身份；后端参数映射只在 host request adapter 中定义。
 
 ```ts
-type ListFieldType =
+type FilterFieldType =
   | 'text'
   | 'textarea'
   | 'digit'
-  | 'money'
   | 'select'
   | 'multipleSelect'
   | 'treeSelect'
   | 'cascader'
   | 'date'
+  | 'dateWeek'
+  | 'dateMonth'
+  | 'dateQuarter'
+  | 'dateYear'
   | 'dateRange'
+  | 'dateWeekRange'
+  | 'dateMonthRange'
+  | 'dateQuarterRange'
+  | 'dateYearRange'
   | 'dateTime'
   | 'dateTimeRange'
   | 'time'
+  | 'timeRange'
+  | 'digitRange'
+  | 'textarea'
   | 'switch'
+  | 'radio'
+  | 'radioButton'
+  | 'checkbox'
+  | 'segmented'
+  | 'custom';
+type CellValueType =
+  | 'text'
+  | 'money'
+  | 'percent'
+  | 'index'
+  | 'indexBorder'
+  | 'digit'
+  | 'second'
+  | 'date'
+  | 'dateWeek'
+  | 'dateMonth'
+  | 'dateQuarter'
+  | 'dateYear'
+  | 'dateTime'
+  | 'dateRange'
+  | 'dateTimeRange'
+  | 'time'
+  | 'timeRange'
+  | 'select'
+  | 'option'
+  | 'fromNow'
+  | 'avatar'
+  | 'image'
+  | 'progress'
+  | 'code'
+  | 'jsonCode'
+  | 'color'
   | 'custom';
 
-type ListFieldSchema<Row, Query> = {
-  key: string;                    // 唯一稳定字段 ID，不依赖中文标题
-  dataIndex?: keyof Row | readonly (string | number)[];
+type FieldKey<Values> = Extract<keyof Values, string>;
+type ListOption<Value = unknown> = { label: React.ReactNode; value: Value; disabled?: boolean };
+type FieldGroup = { key: string; label: React.ReactNode; order?: number };
+
+type ListFieldSchema<Row, Values, Key extends string = string> = {
+  key: Key;                        // 稳定 field key，同时作为默认表单值 key
+  dataIndex?: keyof Row | readonly (string | number)[]; // 行数据路径，不是 API 参数名
   title: React.ReactNode;
-  valueType: ListFieldType;
+  valueType: CellValueType;
   table?: {
     visible?: boolean;
     width?: number;
@@ -226,26 +392,31 @@ type ListFieldSchema<Row, Query> = {
     ellipsis?: boolean;
     wrap?: boolean;
     copyable?: boolean;
+    settingsVisible?: boolean;
     resizable?: boolean;
     sortable?: false | 'local' | 'remote';
     filterable?: false | 'local' | 'remote';
-    filterOptions?: readonly { text: React.ReactNode; value: unknown }[];
-    render?: (value: unknown, row: Row, index: number) => React.ReactNode;
+    filterOptions?: readonly ListOption[];
+    valueMap?: readonly { value: unknown; label: React.ReactNode; tone?: 'default' | 'success' | 'warning' | 'danger' }[] | ((row: Row) => readonly ListOption[]);
+    renderCell?: (value: unknown, row: Row, index: number) => React.ReactNode;
   };
   filter?: {
-    visible?: boolean;
+    enabled?: boolean;
     label?: React.ReactNode;      // 默认使用 title；筛选标签确需不同文案时显式指定
-    queryKey?: keyof Query | readonly (keyof Query)[];
-    mode?: 'quick' | 'advanced' | 'column';
+    surface?: 'quick' | 'advanced' | 'both';
     frequency?: 'high' | 'medium' | 'low'; // 帮助布局排序；由业务按任务频率声明
     order?: number;
-    group?: { key: string; label: React.ReactNode; order?: number };
-    valueType?: ListFieldType;    // 默认继承字段 valueType
-    dependencies?: readonly string[];
-    initialValue?: unknown;
+    group?: FieldGroup;
+    valueType?: FilterFieldType;  // 默认按字段类型映射；例如时间列可用日期范围控件筛选
+    dependencies?: readonly FieldKey<Values>[];
     placeholder?: string;
-    options?: readonly { label: React.ReactNode; value: unknown }[];
-    fieldProps?: object;          // 限定到对应 AntD 控件的公开 props
+    options?: readonly ListOption[];
+    fieldProps?: object;          // 实现时按 valueType 收窄为对应 AntD 控件公开 props
+    formItemProps?: object;       // 对应 AntD Form.Item 的公开属性；label/error 语义由工作台保证
+    valueCodec?: {
+      toControlValue?: (value: Values[Extract<Key, keyof Values>], values: Readonly<Values>) => unknown;
+      fromControlValue?: (value: unknown, values: Readonly<Values>) => Values[Extract<Key, keyof Values>];
+    };
     renderControl?: (field: {
       value: unknown;
       onChange: (value: unknown) => void;
@@ -253,19 +424,23 @@ type ListFieldSchema<Row, Query> = {
       id: string;
       errorId?: string;
     }) => React.ReactNode;
-    transform?: (value: unknown, values: Partial<Query>) => Partial<Query>;
-    rules?: readonly unknown[];   // 实现时映射到 AntD Form Rule[]
+    rules?: readonly import('antd').Rule[];
   };
 };
 
-type ListSchema<Row, Query> = {
+type ListSchema<
+  Row,
+  FilterValues extends object,
+  Summary = unknown,
+  Key extends string = string,
+> = {
   id: string;
   layout?: 'page' | 'embedded';
   rowKey: keyof Row | ((row: Row) => React.Key);
-  fields: readonly ListFieldSchema<Row, Query>[];
-  query?: FilterFormSchema<Query>;
-  scopes?: ListScopesSchema<Query>;
-  table: TableSchema<Row>;
+  fields: readonly ListFieldSchema<Row, FilterValues, Key>[];
+  query?: FilterFormSchema<FilterValues, Extract<Key, FieldKey<FilterValues>>>;
+  scopes?: ListScopesSchema;
+  table: TableSchema<Row, Summary>;
   pagination?: PaginationSchema;
   selection?: SelectionSchema<Row>;
   rowActions?: RowActionsSchema<Row>;
@@ -273,44 +448,134 @@ type ListSchema<Row, Query> = {
   views?: SavedViewsSchema;
 };
 
-type ListScopesSchema<Query> = {
+type ListScopesSchema = {
   primaryTabs?: {
-    queryKey: keyof Query;
+    key: string;
     ariaLabel: string;
-    items: readonly { value: unknown; label: React.ReactNode; disabled?: boolean }[];
+    items: readonly ListOption[];
+    persistence?: 'view' | 'transient'; // 仅 persistence=view 且 views.snapshot 含 scope 时保存；固定路由/权限上下文不属于可切换 scope
   };
   statusFilters?: {
-    queryKey: keyof Query;
-    items: readonly { value: unknown; label: React.ReactNode; disabled?: boolean }[];
+    key: string;
+    items: readonly ListOption[];
+    persistence?: 'view' | 'transient'; // 同上；MES 已由个人视图承载的状态不重复做快捷筛选
   };
   facet?: {
-    queryKey: keyof Query;
+    key: string;
     label: string;
     placement?: 'sidebar' | 'drawer';
+    persistence?: 'view' | 'transient'; // 同上
     renderContent: () => React.ReactNode; // 树/目录数据和交互由宿主注入
   };
 };
 
-type FilterFormSchema<Query> = {
+type FilterFormSchema<
+  FilterValues extends object,
+  Key extends FieldKey<FilterValues>,
+> = {
   mode: 'inline' | 'advanced' | 'hybrid';
-  label: string;
-  fields: readonly string[];      // 引用 ListFieldSchema.key；正式类型应收窄为字段 key 联合类型
+  ariaLabel: string;
+  fields: readonly Key[];         // 引用 ListFieldSchema.key；正式类型应收窄为字段 key 联合类型
   keyword?: {
-    queryKey: keyof Query;
     placeholder?: string;
-    matchDescription?: string;
+    ariaLabel: string;
+    persistent?: boolean;         // 默认 false；与 MES 关键词规则一致
   };
   columns?: { default: number; breakpoints?: Record<string, number> };
   applyMode?: 'submit' | 'change';
-  showApply?: boolean;
-  showReset?: boolean;
-  showCancel?: boolean;
   resetTo?: 'empty' | 'initialValues';
-  initialValues?: Partial<Query>;
+  resetScope?: 'allQuery' | 'formOnly';
+  initialValues?: Partial<FilterValues>; // 唯一 schema 默认值来源；不再另设字段级 initialValue
   hideWhenNoFields?: boolean;
 };
 
-type TableSchema<Row> = {
+type ListSort = { fieldKey: string; direction: 'ascend' | 'descend'; priority?: number };
+type ListRequestParams<FilterValues extends object> = {
+  applied: {
+    values: Readonly<FilterValues>;
+    keyword?: string;
+    fixedContext: Readonly<Record<string, unknown>>; // 路由/父对象上下文；租户与授权由 host/server 保证，不接受 schema 覆盖
+    scopes: Readonly<Record<string, unknown>>;       // 用户可切换业务范围；视图只保存明确允许的 scope
+    columnFilters: Readonly<Record<string, readonly unknown[] | null>>;
+    sort: readonly ListSort[];
+  };
+  pagination: { current: number; pageSize: number; cursor?: string };
+};
+type ListRequestResult<Row, Summary = unknown> = {
+  data: readonly Row[];
+  success: boolean;
+  total?: number;                 // offset pagination
+  nextCursor?: string;            // cursor pagination
+  summary?: Summary;              // 服务端汇总，不伪装成当前页合计
+};
+type ListRequest<Row, FilterValues extends object, Summary = unknown> = (
+  params: ListRequestParams<FilterValues>,
+  context: { signal: AbortSignal },
+) => Promise<ListRequestResult<Row, Summary>>;
+
+type QueryStateController<FilterValues extends object> = {
+  value: ListRequestParams<FilterValues>;
+  onChange: (next: ListRequestParams<FilterValues>) => void;
+};
+type ListDataMode<Row, FilterValues extends object, Summary = unknown> =
+  | { request: ListRequest<Row, FilterValues, Summary>; dataSource?: never; queryController?: never }
+  | {
+      request?: never;
+      dataSource: readonly Row[];
+      loading?: boolean;
+      total?: number;
+      summary?: Summary;
+      queryController?: QueryStateController<FilterValues>; // 配置 query 时必须提供；纯静态无查询列表可省略
+    };
+type ListActionContext<FilterValues extends object> = {
+  applied: ListRequestParams<FilterValues>['applied'];
+  selectedRowKeys?: readonly React.Key[];
+  columns?: ListPreferenceState['columns'];
+};
+type SelectionController<Row> = {
+  selectedRowKeys: readonly React.Key[];
+  onChange: (keys: readonly React.Key[], selectedRows: readonly Row[]) => void;
+  onInvalidated?: (keys: readonly React.Key[]) => void;
+};
+type BatchActionResult = {
+  status: 'completed' | 'partial' | 'processing' | 'rejected';
+  items?: readonly {
+    rowKey: React.Key;
+    outcome: 'succeeded' | 'failed' | 'skipped';
+    message?: React.ReactNode;
+  }[];
+};
+type FieldRuntimeState = {
+  options?: readonly ListOption[];
+  initialSearch?: string;
+  loading?: boolean;
+  error?: unknown;
+  disabled?: boolean;
+  onSearch?: (keyword: string) => void;
+  onRetry?: () => void;
+};
+type ListPreferenceState = {
+  columns?: readonly { fieldKey: string; visible?: boolean; order?: number; width?: number; fixed?: 'start' | 'end' }[];
+  pageSize?: number;
+  density?: 'compact' | 'middle' | 'comfortable';
+};
+type ListPreferenceController = {
+  value: ListPreferenceState;
+  onChange: (next: Partial<ListPreferenceState>) => void | Promise<void>;
+  onReset?: () => void | Promise<void>;
+};
+type CrudListWorkbenchProps<Row, FilterValues extends object, Summary = unknown> = {
+  schema: ListSchema<Row, FilterValues, Summary>;
+  fieldRuntime?: Readonly<Record<string, FieldRuntimeState>>;
+  viewController?: SavedViewController<FilterValues>;
+  selectionController?: SelectionController<Row>;
+  preferences?: ListPreferenceController;
+  onRowAction?: (actionKey: string, row: Row, context: ListActionContext<FilterValues>) => void | Promise<void>;
+  onToolbarAction?: (actionKey: string, context: ListActionContext<FilterValues>) => void | Promise<void>;
+  onBatchAction?: (actionKey: string, keys: readonly React.Key[], context: ListActionContext<FilterValues>) => void | BatchActionResult | Promise<void | BatchActionResult>;
+} & ListDataMode<Row, FilterValues, Summary>;
+
+type TableSchema<Row, Summary = unknown> = {
   density?: 'compact' | 'middle' | 'comfortable';
   rowIndex?: boolean;
   resizableColumns?: boolean;
@@ -319,13 +584,11 @@ type TableSchema<Row> = {
     orderable?: boolean;
     defaultOrder?: readonly string[];
     defaultVisibleKeys?: readonly string[];
+    defaultWidths?: Readonly<Record<string, number>>;
     lockedKeys?: readonly string[];
+    persist?: boolean;
   };
-  defaultSort?: readonly {
-    fieldKey: string;
-    direction: 'ascend' | 'descend';
-    priority?: number;
-  }[];
+  defaultSort?: readonly ListSort[];
   childrenColumnName?: string;
   rowReorder?: { enabled: boolean; handleColumnKey?: string };
   inlineEdit?: { mode: 'row' | 'cell'; editableFieldKeys?: readonly string[] };
@@ -341,15 +604,20 @@ type TableSchema<Row> = {
     expandedRowRender?: (row: Row, index: number) => React.ReactNode;
     rowExpandable?: (row: Row) => boolean;
   };
-  summary?: (pageData: readonly Row[]) => React.ReactNode;
+  summary?: {
+    renderPage?: (pageData: readonly Row[]) => React.ReactNode;
+    renderResult?: (summary: Summary) => React.ReactNode;
+  };
   empty?: EmptyStateSchema;
 };
 
 type PaginationSchema = {
-  enabled: boolean;
+  enabled?: boolean;
+  mode?: 'offset' | 'cursor';
   defaultPageSize?: number;
   pageSizeOptions?: readonly number[];
   position?: 'top' | 'bottom' | 'both';
+  rememberPageSize?: boolean;
   showSizeChanger?: boolean;
   showQuickJumper?: boolean;
   showTotal?: boolean;
@@ -359,7 +627,9 @@ type PaginationSchema = {
 
 type SelectionSchema<Row> = {
   type?: 'checkbox' | 'radio';
-  preserveSelectedRowKeys?: boolean;
+  preserveAcrossPages?: boolean;
+  retention?: 'preserve-valid' | 'clear-with-notice'; // 默认 preserve-valid
+  scope?: 'page' | 'query';
   columnWidth?: number;
   getCheckboxProps?: (row: Row) => { disabled?: boolean; name?: string };
   batchActions?: readonly {
@@ -371,6 +641,7 @@ type SelectionSchema<Row> = {
 };
 
 type ToolbarSchema = {
+  controls?: readonly ('refresh' | 'density' | 'columnSettings' | 'fullscreen')[];
   primary?: { key: string; actionKey: string; label: React.ReactNode; disabled?: boolean };
   secondary?: readonly {
     key: string;
@@ -388,10 +659,46 @@ type ToolbarSchema = {
 
 type SavedViewsSchema = {
   enabled: boolean;
-  // 默认快照不含 keyword；columns 包含顺序、显隐、宽度、锁定状态，pageSize 可选
-  snapshot: readonly ('scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize')[];
+  mode?: 'personal-only' | 'system-and-personal';
+  // 默认快照不含 keyword；columns 包含顺序、显隐、宽度，不包含 schema 锁定约束
+  snapshot: readonly ('scope' | 'filters' | 'columnFilters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize')[];
   maxVisible?: number;            // 默认 5；超出项进入视图选择器
   overflow?: 'menu' | 'select';
+};
+
+type SavedViewSnapshot<FilterValues> = {
+  schemaVersion: number;
+  scopes?: Readonly<Record<string, unknown>>; // 仅保存声明 persistence='view' 的可切换业务范围，不保存 fixedContext
+  filters?: Readonly<FilterValues>;
+  columnFilters?: Readonly<Record<string, readonly unknown[] | null>>;
+  keyword?: string;               // 只有 schema 明确允许保存关键词时出现
+  sort?: readonly ListSort[];
+  columns?: readonly { fieldKey: string; visible?: boolean; order?: number; width?: number; fixed?: 'start' | 'end' }[];
+  density?: 'compact' | 'middle' | 'comfortable';
+  pageSize?: number;
+};
+
+type SavedViewRecord<FilterValues> = {
+  id: string;
+  name: string;
+  scope: 'system' | 'personal';
+  isDefault?: boolean;
+  version: number;
+  snapshot: SavedViewSnapshot<FilterValues>;
+};
+
+type SavedViewController<FilterValues> = {
+  items: readonly SavedViewRecord<FilterValues>[];
+  activeId?: string;
+  loading?: boolean;
+  error?: unknown;
+  onApply: (id: string) => void | Promise<void>;
+  onSave: (input: { id?: string; name: string; snapshot: SavedViewSnapshot<FilterValues> }) => void | Promise<void>;
+  onRename?: (id: string, name: string) => void | Promise<void>;
+  onDelete?: (id: string) => void | Promise<void>;
+  onSetDefault?: (id: string) => void | Promise<void>;
+  onReorder?: (ids: readonly string[]) => void | Promise<void>;
+  onRetry?: () => void;
 };
 
 type EmptyStateSchema = {
@@ -403,28 +710,28 @@ type EmptyStateSchema = {
 
 ### 7.1 字段定义原则
 
-- `key` 是持久字段身份；`dataIndex` 是数据路径；`queryKey` 是查询协议字段。三者不可混用。
+- `key` 是持久字段身份；`dataIndex` 是行数据路径；规范化筛选值是保存视图/查询快照；后端 DTO 由 request adapter 生成。四者不可互相推导。
 - `title`/`label` 由字段的业务名称提供，`table` 与 `filter` 分别配置可见性和呈现，不通过 `hideInTable`/`hideInSearch` 的反向布尔组合表达所有情况。
-- `valueType` 负责选择默认 AntD 控件或展示格式。业务字典可以由宿主给出 `options`，远程选项通过宿主注入的加载结果和 `onSearch` 回调提供，不由字段 schema 发起请求。
-- `fieldProps` 只接受对应控件支持的公共属性；校验规则使用 AntD Form 公共 `Rule` 类型。禁止放入内部 class、私有 DOM 属性或依赖内部结构的 CSS 选择器。
+- `valueType` 负责选择默认 AntD 控件或展示格式。业务字典可以由宿主给出 `options`，远程选项由宿主注入数据、loading/error 状态和 `onSearch/retry` 回调，不由字段 schema 发起请求。
+- `fieldProps` / `formItemProps` 只接受对应 AntD 组件的公开属性；校验规则使用 AntD Form Rule。禁止放入内部 class、私有 DOM 属性或依赖内部结构的 CSS 选择器。
 - `custom` 必须显式提供 renderer，并应能说明其值、无障碍名称、错误呈现和窄屏行为；不作为逃避 schema 设计的默认路径。
-- `transform` 只允许宿主代码回调；不在库内解析字符串函数或任意脚本。
-- 时间区间等一个 UI 字段映射多个查询字段的行为必须在 schema 中明确 `queryKey` / transform，提交时生成稳定查询值。
+- Pro 的 `convertValue` 映射到控件与规范化值之间的 `valueCodec`；Pro 的 `transform` 映射到唯一 host request adapter，而不在每个字段上重复生成后端参数。
+- 时间区间等一个 UI 字段映射多个 API 参数由 request adapter 负责；保存视图继续存一个稳定日期范围字段，不保存展开后的接口 DTO。
 
 ## 8. FilterForm Schema
 
-筛选表单是列表查询的字段呈现层，不拥有请求。表单支持 `inline` 快捷条件、`advanced` 高级条件两种布局，同一字段可只出现在其中一种，也可以在两处以相同 `key` 复用。
+筛选表单是列表查询的字段呈现层。`mode` 选择整个表单布局：`inline`、`advanced` 或 `hybrid`；`hybrid` 下由字段 `surface` 决定显示位置。同一字段可在快捷区和 Drawer 同时呈现，但只维护一份草稿/已应用值。它借鉴 ProForm Schema 的字段类型、排序、依赖、校验、控件 props、表单项 props、转换和自定义渲染，但不把 ModalForm/StepsForm 业务流程塞入列表。
 
-`FilterFormSchema.fields` 通过 key 引用统一 `ListSchema.fields[].key`；字段类型、label、查询映射、选项和规则只维护一次。正式实现应通过 TypeScript 泛型将 key 限制为 schema 中已经定义的字段联合类型。
+`FilterFormSchema.fields` 通过 key 引用统一 `ListSchema.fields[].key`；字段类型、label、选项、依赖和规则只维护一次。正式实现应通过 TypeScript 泛型将 key 限制为 schema 中已经定义的字段联合类型。控件的 `initialValue` 不在字段定义单独配置，统一从 `query.initialValues` 初始化；保存视图或 host 提供的 route state 是否覆盖初值由唯一初始化优先级决定。
 
 交互契约：
 
 1. `inline` 只承载少数高频条件；空间不足时统一折叠为“展开筛选”，不得裁切控件或在工具栏远处新建独立筛选区。
-2. `advanced` 由工作台统一打开 Drawer 或其确定的覆盖层；字段和查询状态来自 schema/controller。
-3. `hybrid` 用快捷字段筛选常用条件，高级区承载其余条件；重复字段共享 key 和生效状态。
+2. `advanced` 由工作台统一打开 Drawer；字段和查询状态来自 schema/controller，字段默认全部展开。Drawer 内容区独立滚动，底部操作固定；MES 复杂单据继续使用公共 Drawer 的 24px 左右内边距，不新增内部折叠。
+3. `hybrid` 用快捷字段筛选常用条件，高级区承载其余条件；`surface: 'both'` 的重复字段共享 key 和生效状态。
 4. `submit` 模式必须有明确“查询”操作；`change` 仅用于低成本、单值条件，并按固定节流策略提交。日期区间、多字段联动默认 `submit`。
-5. 表单项必须有可见标签；placeholder 仅作示例，不替代 label。错误信息关联对应字段，提交失败反馈在表单附近可见。
-6. “清空草稿”“恢复初始值”“应用查询”是不同动作，不混成一个不确定的“重置”。
+5. 表单项必须有可见标签；placeholder 仅作示例，不替代 label。错误信息关联对应字段，提交失败反馈在表单附近可见。选项依赖上游字段时，清除或禁用无效下游值，异步候选加载/失败/重试均可见。
+6. “清空草稿”“恢复初始值”“应用查询”是不同动作，不混成一个不确定的“重置”。默认重置范围为 all-query，需显式配置为 form-only 才保留关键词或范围条件。
 
 ## 9. 行操作 schema（含审计要求）
 
@@ -464,6 +771,7 @@ type RowActionsSchema<Row> = {
 - 行内常规操作统一使用轻量文本/链接样式，行内不渲染高强调的 `primary` 按钮。页面结果区可以有一个主 CTA；行级发布、启用等状态动作使用次级强调。
 - 危险或低频操作优先进入菜单，并由宿主按业务风险决定确认流程。共享组件仅呈现 `danger`、`disabled` 和可选原因，不生成权限判断、确认文案、API 或成功/失败消息。
 - `visible` 是宿主预计算的布尔结果，组件只决定是否渲染。不可在 schema 中写 `visibleIf`、角色名、权限码或状态机条件。隐去按钮不构成服务端授权。
+- 刷新、分页、排序、筛选或视图切换后，不得静默清除仍有效的已选 row keys；无效/已删除/越权项需由宿主确认或由后端批量结果逐项揭示，并提供可理解的清理反馈。若某业务必须切换 scope 时清空选择，应显式选择 `clear-with-notice`。
 - 当所有动作因宿主规则不可见时，不显示空操作列或空的“更多”按钮。
 - 菜单需支持键盘打开、方向键导航、Escape 关闭；图标触发器有可访问名称；同一行多个次级动作保持稳定顺序。
 
@@ -490,7 +798,13 @@ type RowActionsSchema<Row> = {
 下面表示目标使用方式。具体属性名和泛型签名须在实施前冻结，不能当作已经发布的 API。
 
 ```tsx
-const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
+type ReleaseFilterValues = {
+  version?: string;
+  packageType?: string;
+  createdAtRange?: readonly [string, string];
+};
+
+const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
   id: 'firmware-releases',
   layout: 'page',
   rowKey: 'id',
@@ -501,48 +815,48 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
       title: '版本号',
       valueType: 'text',
       table: { width: 140, fixed: 'start', sortable: 'remote' },
-      filter: { visible: true, mode: 'advanced', queryKey: 'version' },
+      filter: { enabled: true, surface: 'advanced' },
     },
     {
       key: 'packageType',
       dataIndex: 'packageType',
       title: '包类型',
       valueType: 'select',
-      table: { width: 130, filterable: 'remote' },
+      table: { width: 130 },
       filter: {
-        visible: true,
-        mode: 'quick',
+        enabled: true,
+        surface: 'quick',
         frequency: 'high',
-        queryKey: 'packageType',
         options: packageTypeOptions,
       },
     },
     {
-      key: 'createdAt',
+      key: 'createdAtRange',
       dataIndex: 'createdAt',
       title: '创建时间',
       valueType: 'dateTime',
       table: { width: 180, sortable: 'remote' },
       filter: {
-        visible: true,
-        mode: 'advanced',
+        enabled: true,
+        surface: 'advanced',
         frequency: 'medium',
-        queryKey: 'createdAtRange',
         valueType: 'dateTimeRange',
       },
     },
   ],
   query: {
     mode: 'hybrid',
-    label: '固件版本筛选',
-    fields: ['packageType', 'version', 'createdAt'],
+    ariaLabel: '固件版本筛选',
+    fields: ['packageType', 'version', 'createdAtRange'],
     keyword: {
-      queryKey: 'keyword',
       placeholder: '搜索版本号、更新说明',
-      matchDescription: '匹配版本号和更新说明',
+      ariaLabel: '关键词搜索',
+      persistent: false,
     },
     applyMode: 'submit',
     resetTo: 'initialValues',
+    resetScope: 'allQuery',
+    initialValues: {},
   },
   table: {
     density: 'compact',
@@ -551,41 +865,38 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
     rowIndex: true,
     empty: { kind: 'filtered-or-empty' },
   },
-  pagination: { enabled: true, defaultPageSize: 20, pageSizeOptions: [10, 20, 50, 100] },
+  pagination: { enabled: true, defaultPageSize: 20, pageSizeOptions: [10, 20, 50, 100], rememberPageSize: true },
   views: {
     enabled: true,
+    mode: 'personal-only',
     snapshot: ['scope', 'filters', 'sort', 'columns', 'density'],
     maxVisible: 5,
     overflow: 'menu',
   },
   toolbar: {
+    controls: ['refresh', 'density', 'columnSettings'],
     primary: { key: 'upload', actionKey: 'upload', label: '上传固件' },
     secondary: [
-      { key: 'refresh', actionKey: 'refresh', label: '刷新' },
       { key: 'export', actionKey: 'export', label: '导出' },
     ],
   },
   rowActions: {
-    maxInline: 2,
-    getActions: (row) => actionsForRelease(row),
+    maxInline: 3,
+    getActions: (row) => actionsFromAvailableActions(row.availableActions),
   },
 };
 
 <CrudListWorkbench
   schema={releaseListSchema}
-  dataSource={rows}
-  loading={loading}
-  total={total}
-  queryState={queryState}
-  onQueryApply={applyQuery}
-  onPageChange={changePage}
-  onSortChange={changeSort}
+  request={requestAdapter}
+  viewController={releaseViewController}
+  preferences={releasePreferences}
   onRowAction={handleReleaseAction}
   onToolbarAction={handleToolbarAction}
 />
 ```
 
-为避免 schema 定义与运行时状态重复，正式 API 应选定一种注入方式：可以像示例这样以受控 props 传状态，也可以提供 `controller` 对象；不能同时允许 `pagination.current`、`queryState.page`、`tableProps.pagination` 三处成为可变权威。
+`requestAdapter` 由 MES 宿主把规范化 `ListRequestParams` 映射到现有列表 service 和 `createListRequest` 规则，再返回 `{ data, total, success, summary }`；`viewController` 负责给出个人视图状态并处理保存、重命名、删除、默认项和重试回调，首次初始化仍由 MES host service 一次性完成；`preferences` 是宿主范围已隔离的列/密度/页大小偏好。工具栏/行操作回调拿到当前已应用查询上下文，因此导出不会从页面另一份 state 读取筛选。受控本地数据列表则传 `dataSource` 并由宿主管理 loading/query，不得同时传 `request`。公开 API 不能让分页、查询和列状态在 `pagination.current`、`queryState.page`、`tableProps.pagination` 等多个入口重复受控。
 
 ## 11. 交互原型（文本）
 
@@ -593,7 +904,7 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
-│ 范围 Tab / 状态筛选 / [全部] [待发布] [我的默认] [更多视图 ▾] [保存] │
+│ 范围 Tab / 状态筛选 / 个人视图：[全部] [待发布] [我的默认] [更多 ▾] [保存] │
 ├────────────────────────────────────────────────────────────────────┤
 │ [搜索版本号、更新说明……] [包类型 ▾] [更多筛选 2] [查询] [重置] [上传]│
 │ 已生效条件：包类型=全量   ×   版本=2.1.0   ×   清空                  │
@@ -728,14 +1039,17 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
 
 - 当前列表实现与组件约定：[CrudListWorkbench](../src/components/CrudListWorkbench.tsx)、[RowActions](../src/components/RowActions.tsx)、[ResizableProTable](../src/business/domains/shared/ResizableTable.tsx)、[SavedViewBar](../src/components/SavedViewBar.tsx)、[组件契约](component-contracts.md)、[组件使用规范](component-usage-policy.md)、[CRUD Workbench 审计](ux-audit-protable-crud-workbench-2026-11-10.md)。
 - 表格消费基线：[MES 组件用量快照](migrations/mes-admin-component-usage-2026-11-19.json)。快照记录基线仓与扫描范围；实际迁移时需要重新核对新增页面和当前分支差异。
+- MES 业务 profile 另参考 [单据列表视图与筛选改造盘点](../../mes-main/mes-admin/docs/2026-08-22-单据列表视图与筛选改造盘点.md)、[列表关键词落地契约](../../mes-main/mes-admin/docs/2026-11-28-列表关键词落地契约.md) 和 [141 个列表关键词全模块盘点](../../mes-main/mes-admin/docs/2026-11-27-列表关键词全模块盘点.md)：用于区分 A/B/C 单据/主数据、只读台账和多结果区；这些盘点记录各自时间点与范围，不被当作当前实时用量计数。
+- MES Admin 业务规则和 request adapter 只读核对了 [MES Admin AGENTS.md](../../mes-main/mes-admin/AGENTS.md)、[config-driven.md](../../mes-main/mes-admin/.claude/rules/config-driven.md)、[common-components.md](../../mes-main/mes-admin/.claude/rules/common-components.md)、[data-fetching.md](../../mes-main/mes-admin/.claude/rules/data-fetching.md) 和 [createListRequest / DEFAULT_PAGINATION](../../mes-main/mes-admin/src/utils/table.ts)，来源分支 `main` HEAD 为 `ef2f8274d116ed4c0950a949959c4391eb2347c0`。MES 用量 JSON 是另一个历史扫描基线，因此只能说明高频度，不能替代当前逐页 prop 盘点。
 - 行操作业务审计：[固件版本列表操作列与上下游业务审查](../../dongjian/ux-audit-operation-column-2026-11-28.md)。该审计文件位于工作区相邻的 `dongjian` 工程；方案保留了审计列出的上传、编辑、发布、停用/重新启用、按版本查看记录和按设备查看记录等入口。
-- 上游交互能力：[Pro Components SchemaForm](https://procomponents.ant.design/en-US/components/schema-form/)、[ProTable 指南](https://github.com/ant-design/pro-components/blob/master/guidelines/components/pro-table.md)、[Ant Design Table API](https://ant.design/components/table/?locale=en-US)、[MUI X 行操作](https://mui.com/x/react-data-grid/column-definition/)、[Carbon 数据表指南](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)。
+- ProComponents 能力清单依据当前 [package.json](../package.json) 中锁定的 beta 版本和本地类型声明：`node_modules/@ant-design/pro-components/lib/table/typing.d.ts`、`form/components/SchemaForm/typing.d.ts`、`utils/typing.d.ts`、`form/BaseForm/BaseForm.d.ts`；官方 API：[SchemaForm](https://procomponents.ant.design/en-US/components/schema-form/)、[ProForm](https://procomponents.ant.design/en-US/components/form/)、[ProTable](https://procomponents.ant.design/en-US/components/table/)、[ProTable 设计指南](https://github.com/ant-design/pro-components/blob/master/guidelines/components/pro-table.md)。
+- 其他交互能力：[Ant Design Table API](https://ant.design/components/table/?locale=en-US)、[MUI X 行操作](https://mui.com/x/react-data-grid/column-definition/)、[Carbon 数据表指南](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)。
 
 ### 实施前需确认的技术细节
 
 - AntD 6 `Table` 对树形数据、固定列、虚拟滚动、展开行和受控筛选的组合限制；每种组合应有例子，不只列出属性。
 - schema 的远程候选项如何接受宿主数据、搜索文本和 loading/error 状态；不得把 `request` 当作组件内可任意触发的接口。
-- 保存视图是否要包含列宽、密度、表头筛选和页大小；默认排除临时关键词、当前页码与勾选行。
+- 每个 MES 列表逐项确认 `views.snapshot` 白名单；通用 schema 已支持列宽、密度、列头筛选和可选页大小，默认排除临时关键词、当前页码与勾选行。
 - 跨页选择和服务端全选的后端语义；不能只靠浏览器已有的 row keys 代表全量查询结果。
 - Pro Components 是否仍作为其他表单/卡片/旧列表能力依赖；依赖删除必须由实际 import 和发布包证据驱动。
 - 操作列自动收纳的最大宽度、自动项优先规则及紧窄视口阈值；由真实渲染和操作频率审查后定值，不在方案阶段伪称完成。
