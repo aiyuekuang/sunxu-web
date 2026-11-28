@@ -263,6 +263,22 @@
         }
       },
       "wrapperOverlapNote": "Direct result zones and wrapper call sites may refer to the same rendered result zone; do not add these counts."
+    },
+    "staticCoverageLinks": {
+      "crudListWorkbenchRenderTables": {
+        "wrapperCallSites": 34,
+        "linkedCallSites": 34,
+        "resultZones": 34,
+        "linkedFieldEntries": 471
+      },
+      "listPageShellDescendantTables": {
+        "wrapperCallSites": 30,
+        "callSitesWithDescendantTables": 13,
+        "resultZones": 19,
+        "descendantFieldEntries": 258,
+        "staticallyExtractedWrapperFieldEntries": 582,
+        "callSitesWithoutExtractedWrapperFields": 4
+      }
     }
   },
   "tableLikeTags": {
@@ -52822,7 +52838,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/accounts/index.tsx#ProTable@455"
+      ]
     },
     {
       "id": "src/pages/accounting/books/index.tsx#CrudListWorkbench@161",
@@ -52849,7 +52868,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/books/index.tsx#ProTable@205"
+      ]
     },
     {
       "id": "src/pages/accounting/fiscal-periods/index.tsx#CrudListWorkbench@134",
@@ -52876,7 +52898,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/fiscal-periods/index.tsx#ProTable@161"
+      ]
     },
     {
       "id": "src/pages/accounting/general-ledger/index.tsx#BalancesTable@646",
@@ -53006,7 +53031,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/money-field-impact-drafts/index.tsx#ProTable@405"
+      ]
     },
     {
       "id": "src/pages/accounting/organizations/index.tsx#CrudListWorkbench@119",
@@ -53033,7 +53061,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/organizations/index.tsx#ProTable@139"
+      ]
     },
     {
       "id": "src/pages/accounting/product-cost/index.tsx#ProductCostResultsTable@547",
@@ -53077,7 +53108,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/purchase-accruals/index.tsx#ProTable@300"
+      ]
     },
     {
       "id": "src/pages/accounting/run-logs/index.tsx#CrudListWorkbench@94",
@@ -53103,7 +53137,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/run-logs/index.tsx#ProTable@113"
+      ]
     },
     {
       "id": "src/pages/accounting/source-statuses/index.tsx#CrudListWorkbench@164",
@@ -53131,7 +53168,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/accounting/source-statuses/index.tsx#ProTable@184"
+      ]
     },
     {
       "id": "src/pages/business-invoices/BusinessInvoiceDetailPage.tsx#BusinessInvoiceLineTable@461",
@@ -53653,7 +53693,8 @@
           "scroll",
           "search"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/equipment/list/detail.tsx#DetailTable@228",
@@ -54226,7 +54267,8 @@
           "rowSelection",
           "tableAlertOptionRender"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/equipment/maintenance/index.tsx#ListPageShell@380",
@@ -54678,7 +54720,8 @@
           "scroll",
           "form"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/equipment/sessions/index.tsx#ListPageShell@214",
@@ -55001,7 +55044,8 @@
           "scroll",
           "search"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/equipment/tooling/index.tsx#ListPageShell@988",
@@ -55723,7 +55767,8 @@
           "rowSelection",
           "tableAlertOptionRender"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/finance/aging/index.tsx#CrudListWorkbench@102",
@@ -55749,7 +55794,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/aging/index.tsx#ProTable@144"
+      ]
     },
     {
       "id": "src/pages/finance/invoices/index.tsx#CrudListWorkbench@343",
@@ -55778,7 +55826,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/invoices/index.tsx#ProTable@439"
+      ]
     },
     {
       "id": "src/pages/finance/offset/index.tsx#CrudListWorkbench@169",
@@ -55807,7 +55858,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/offset/index.tsx#ProTable@200"
+      ]
     },
     {
       "id": "src/pages/finance/open-credit/index.tsx#CrudListWorkbench@63",
@@ -55835,7 +55889,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/open-credit/index.tsx#ProTable@96"
+      ]
     },
     {
       "id": "src/pages/finance/partner-summary/index.tsx#CrudListWorkbench@56",
@@ -55863,7 +55920,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/partner-summary/index.tsx#ProTable@99"
+      ]
     },
     {
       "id": "src/pages/finance/party-identity/index.tsx#CrudListWorkbench@91",
@@ -55891,7 +55951,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/party-identity/index.tsx#ProTable@134"
+      ]
     },
     {
       "id": "src/pages/finance/payment-requests/index.tsx#CrudListWorkbench@306",
@@ -56154,7 +56217,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/payment-requests/index.tsx#ProTable@356"
+      ]
     },
     {
       "id": "src/pages/finance/payments/index.tsx#CrudListWorkbench@243",
@@ -56182,7 +56248,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/payments/index.tsx#ProTable@314"
+      ]
     },
     {
       "id": "src/pages/finance/source-health/index.tsx#CrudListWorkbench@95",
@@ -56209,7 +56278,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/finance/source-health/index.tsx#ProTable@116"
+      ]
     },
     {
       "id": "src/pages/funds/accounts/index.tsx#CrudListWorkbench@156",
@@ -56236,7 +56308,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/funds/accounts/index.tsx#ProTable@178"
+      ]
     },
     {
       "id": "src/pages/funds/categories/index.tsx#CrudListWorkbench@181",
@@ -56263,7 +56338,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/funds/categories/index.tsx#ProTable@203"
+      ]
     },
     {
       "id": "src/pages/funds/expense-bills/index.tsx#ExpenseBillLinesEditableTable@786",
@@ -57628,7 +57706,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/material/category/index.tsx#ProTable@346"
+      ]
     },
     {
       "id": "src/pages/material/family/index.tsx#CrudListWorkbench@1145",
@@ -57996,7 +58077,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/material/family/index.tsx#ProTable@1222"
+      ]
     },
     {
       "id": "src/pages/material/list/detail.tsx#DetailTable@1453",
@@ -59426,7 +59510,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/material/process-routes/index.tsx#ProTable@345"
+      ]
     },
     {
       "id": "src/pages/material/process-routes/versions.tsx#DetailTable@367",
@@ -60621,7 +60708,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/material/standard-operations/index.tsx#ProTable@811"
+      ]
     },
     {
       "id": "src/pages/production/demand-pool/index.tsx#ListPageShell@239",
@@ -60648,7 +60738,10 @@
           "scroll",
           "search"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/production/demand-pool/index.tsx#ProTable@274"
+      ]
     },
     {
       "id": "src/pages/production/outsourcing/OutsourcingOrderDetailLedger.tsx#DocumentDetailLedgerTable@328",
@@ -61560,7 +61653,10 @@
           "rowSelection",
           "tableAlertOptionRender"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/production/outsourcing-receipts/index.tsx#ProTable@536"
+      ]
     },
     {
       "id": "src/pages/production/plans/index.tsx#ListPageShell@2342",
@@ -62649,7 +62745,8 @@
           "onChange",
           "scroll"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/production/report-logs/index.tsx#ListPageShell@536",
@@ -63284,7 +63381,8 @@
           "scroll",
           "search"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/production/scraps/index.tsx#ListPageShell@476",
@@ -63910,7 +64008,8 @@
           "search",
           "summary"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/production/temporary-workers/index.tsx#CrudListWorkbench@176",
@@ -63938,7 +64037,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/production/temporary-workers/index.tsx#ProTable@246"
+      ]
     },
     {
       "id": "src/pages/production/work-orders/index.tsx#SelectedWorkOrdersTable@1157",
@@ -64870,7 +64972,8 @@
           "rowSelection",
           "tableAlertOptionRender"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/production/work-orders/index.tsx#SelectedWorkOrdersTable@2257",
@@ -65558,7 +65661,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/purchase/inquiries/index.tsx#ProTable@552"
+      ]
     },
     {
       "id": "src/pages/purchase/landed-costs/index.tsx#CrudListWorkbench@316",
@@ -65838,7 +65944,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/purchase/landed-costs/index.tsx#ProTable@350"
+      ]
     },
     {
       "id": "src/pages/purchase/orders/detail-ledger.tsx#CrudListWorkbench@737",
@@ -66373,7 +66482,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/purchase/orders/detail-ledger.tsx#ProTable@794"
+      ]
     },
     {
       "id": "src/pages/purchase/orders/detail.tsx#DetailTable@1365",
@@ -66852,7 +66964,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/purchase/orders/index.tsx#ProTable@2387"
+      ]
     },
     {
       "id": "src/pages/purchase/requisitions/index.tsx#PurchaseRequisitionItemsTable@570",
@@ -66896,7 +67011,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/purchase/requisitions/index.tsx#ProTable@650"
+      ]
     },
     {
       "id": "src/pages/purchase/returns/detail-ledger.tsx#DocumentDetailLedgerTable@540",
@@ -68067,7 +68185,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/purchase/returns/index.tsx#ProTable@1628"
+      ]
     },
     {
       "id": "src/pages/purchase/suppliers/index.tsx#ListPageShell@1324",
@@ -68498,7 +68619,8 @@
           "actionRef",
           "formRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/quality/fqc-rules/index.tsx#CrudListWorkbench@106",
@@ -68525,7 +68647,10 @@
           "rowKey",
           "columns"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/quality/fqc-rules/index.tsx#ProTable@296"
+      ]
     },
     {
       "id": "src/pages/quality/inspections/detail.tsx#DetailTable@651",
@@ -69519,7 +69644,10 @@
           "columns",
           "pagination"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/reports/catalog/index.tsx#ProTable@138"
+      ]
     },
     {
       "id": "src/pages/reports/stock-warning/index.tsx#CrudListWorkbench@62",
@@ -69543,7 +69671,10 @@
           "columns",
           "pagination"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/reports/stock-warning/index.tsx#ProTable@73"
+      ]
     },
     {
       "id": "src/pages/reports/supplier/index.tsx#CrudListWorkbench@88",
@@ -69571,7 +69702,10 @@
           "scroll",
           "options"
         ]
-      }
+      },
+      "renderedDirectResultZoneIds": [
+        "src/pages/reports/supplier/index.tsx#ProTable@138"
+      ]
     },
     {
       "id": "src/pages/sales/orders/detail.tsx#DetailTable@1651",
@@ -71203,7 +71337,12 @@
           "actionRef",
           "formRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/batches/index.tsx#ProTable@1086",
+        "src/pages/warehouse/batches/index.tsx#ProTable@1169",
+        "src/pages/warehouse/batches/index.tsx#Table@1475"
+      ]
     },
     {
       "id": "src/pages/warehouse/customer-inbound/index.tsx#ListPageShell@1124",
@@ -71914,7 +72053,10 @@
           "tableAlertOptionRender",
           "scroll"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/customer-inbound/index.tsx#ProTable@1191"
+      ]
     },
     {
       "id": "src/pages/warehouse/customer-material-disposition/CustomerMaterialDispositionDetailLedger.tsx#DocumentDetailLedgerTable@308",
@@ -72568,7 +72710,10 @@
           "pagination",
           "scroll"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/customer-material-disposition/index.tsx#ProTable@699"
+      ]
     },
     {
       "id": "src/pages/warehouse/internal-issue/InternalIssueDetailLedger.tsx#DocumentDetailLedgerTable@364",
@@ -73968,7 +74113,8 @@
           "scroll",
           "search"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/warehouse/internal-issue/index.tsx#InternalIssueItemsTable@1761",
@@ -74026,7 +74172,10 @@
         "tableProps": [
           "actionRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/locations/index.tsx#ProTable@162"
+      ]
     },
     {
       "id": "src/pages/warehouse/material-issue/detail-ledger.tsx#DocumentDetailLedgerTable@514",
@@ -74658,7 +74807,14 @@
           "actionRef",
           "formRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/material-issue/index.tsx#ProTable@2454",
+        "src/pages/warehouse/material-issue/index.tsx#Table@2772",
+        "src/pages/warehouse/material-issue/index.tsx#Table@3105",
+        "src/pages/warehouse/material-issue/index.tsx#Table@3514",
+        "src/pages/warehouse/material-issue/index.tsx#Table@4207"
+      ]
     },
     {
       "id": "src/pages/warehouse/operations/index.tsx#ListPageShell@399",
@@ -74683,7 +74839,10 @@
           "formRef",
           "params"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/operations/index.tsx#ProTable@414"
+      ]
     },
     {
       "id": "src/pages/warehouse/production-receipts/ProductionReceiptDetailLedger.tsx#DocumentDetailLedgerTable@323",
@@ -75510,7 +75669,10 @@
           "actionRef",
           "formRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/production-receipts/index.tsx#ProTable@1068"
+      ]
     },
     {
       "id": "src/pages/warehouse/production-receipts/index.tsx#ListPageShell@1796",
@@ -75855,7 +76017,10 @@
         "tableProps": [
           "actionRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/production-receipts/index.tsx#ProTable@1806"
+      ]
     },
     {
       "id": "src/pages/warehouse/receipts/detail-ledger.tsx#DocumentDetailLedgerTable@944",
@@ -77490,7 +77655,10 @@
           "columnsState",
           "onChange"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/receipts/index.tsx#ProTable@3421"
+      ]
     },
     {
       "id": "src/pages/warehouse/receipts/index.tsx#ReceiptItemsTable@4298",
@@ -77711,7 +77879,8 @@
           "scroll",
           "pagination"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/warehouse/settings/index.tsx#ListPageShell@135",
@@ -77752,7 +77921,10 @@
         "tableProps": [
           "actionRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/settings/index.tsx#ProTable@153"
+      ]
     },
     {
       "id": "src/pages/warehouse/stock/index.tsx#ListPageShell@239",
@@ -78317,7 +78489,8 @@
           "scroll",
           "summary"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/warehouse/stock-conversion/StockConversionDetailLedger.tsx#DocumentDetailLedgerTable@306",
@@ -79062,7 +79235,8 @@
           "actionRef",
           "formRef"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/warehouse/stock-counts/StockCountDetailLedger.tsx#DocumentDetailLedgerTable@324",
@@ -79997,7 +80171,8 @@
           "tableAlertOptionRender",
           "scroll"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/warehouse/transactions/index.tsx#ListPageShell@177",
@@ -80023,7 +80198,10 @@
           "formRef",
           "params"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": [
+        "src/pages/warehouse/transactions/index.tsx#ProTable@192"
+      ]
     },
     {
       "id": "src/pages/warehouse/transfers/StockTransferDetailLedger.tsx#ListPageShell@263",
@@ -80466,7 +80644,8 @@
           "search",
           "scroll"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     },
     {
       "id": "src/pages/warehouse/transfers/index.tsx#ListPageShell@455",
@@ -80854,7 +81033,8 @@
           "search",
           "scroll"
         ]
-      }
+      },
+      "descendantDirectResultZoneIds": []
     }
   ],
   "confidence": {
@@ -80862,6 +81042,7 @@
     "notAUniqueBusinessFieldCatalog": "Repeated dataIndex/title values across routes are counted repeatedly; dynamic schema-derived fields are not expanded into invented values.",
     "runtimeBehavior": "Permission visibility, data-dependent conditionals, remote options and server semantics remain host/runtime concerns and are not inferred from source shape.",
     "staticPropNames": "jsxPropNames lists JSX prop names; nestedPropNames lists only object keys statically resolved from local object literals/identifiers. Values, spreads, closures, branches, permissions and request results are not expanded or executed.",
-    "scopeLimit": "This is a MES Admin Web table/list source inventory, not an exhaustive MES business, mes-node API, mes-app, standalone form, or runtime permission audit."
+    "scopeLimit": "This is a MES Admin Web table/list source inventory, not an exhaustive MES business, mes-node API, mes-app, standalone form, or runtime permission audit.",
+    "astLinkage": "Direct JSX table declarations are linked to CrudListWorkbench renderTable callbacks and listed as ListPageShell descendants by source file and line. This establishes syntax-level containment only; ListPageShell descendant tables are not classified as the primary result, a detail table, or a dialog table, and counts are not deduplicated."
   }
 }

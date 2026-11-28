@@ -399,8 +399,8 @@ Pro 基础类型、MES 使用的控件和上述字段语义足以构成通用 sc
 | 范围 | 已静态确认的配置面 | 当前判断 |
 |---|---|---|
 | 251 个直接表格声明 | 高频属性包括 `columns` 247、`rowKey` 237、`pagination` 205、`scroll` 173、`search` 157、`request` 150、`params` 98、`toolBarRender` 98、`dataSource` 97、`rowSelection` 26、`tableAlertOptionRender` 23、`summary` 20、`expandable` 17、`columnsState` 12 | 字段、查询、请求、分页、排序、选择、汇总、展开和列状态在方案中均有目标 API；还没有逐个页面核对实际值与 API 映射 |
-| 34 个 `CrudListWorkbench` 调用 | 全部出现 `tableProps`、`as`、`fill`、`renderTable`；32 处有 `search`、29 处有 `toolbarActions`、28 处有 `proTableSearch`；常见嵌套项为 `columns/rowKey/pagination/scroll/options` | 映射到 `ListSchema` 与固定 AntD renderer；`renderTable` 不作为标准列表接管入口，业务专用结果需逐项判定是否保留领域组件 |
-| 30 个 `ListPageShell` 调用 | 全部有 `request/columns/tableProps/title`；27 处有 `tablePersistenceKey`、25 处有 `containerMode`、14 处有 `extraToolbar`、13 处有 `exportConfig`、12 处有 `createPermission`、6 处有 `filterInitialValues`、6 处有 `documentSavedViews`；另有导入、编辑抽屉和批量动作 | 请求、关键词、视图、偏好和工具栏入口已在方案中有归属，但逐页参数、权限与导出条件仍待映射。`title/containerMode` 属页面容器，不应再复制到列表 schema |
+| 34 个 `CrudListWorkbench` 调用 | 全部出现 `tableProps`、`as`、`fill`、`renderTable`；32 处有 `search`、29 处有 `toolbarActions`、28 处有 `proTableSearch`。AST 已确认 34/34 个 `renderTable` 都包含一个直接表格声明，并关联到 34 个直接结果区、471 个字段条目 | `fields: []` 不能解释成缺列：26 个 wrapper 的列在 `renderTable` 内层表格；另外 8 个 wrapper 还有独立声明字段。字段条目有重复和不同用途，语义去重及逐页映射仍待完成；`renderTable` 不作为标准 schema 的扩展入口 |
+| 30 个 `ListPageShell` 调用 | 全部有 `request/columns/tableProps/title`；静态展开得到 582 个 wrapper 字段条目，4 个调用点未从 wrapper 的 `columns` 中展开出字段。另识别到 13 个调用点子树中的 19 个直接表格声明、258 个字段条目 | 19 个子树表格还没有逐个判定是主结果表、弹窗表还是明细表，不能直接与 wrapper 字段相加。27 处有 `tablePersistenceKey`、25 处有 `containerMode`、14 处有 `extraToolbar`、13 处有 `exportConfig`、12 处有 `createPermission`、6 处有 `filterInitialValues`、6 处有 `documentSavedViews`；逐页参数、权限与导出条件仍待映射。`title/containerMode` 属页面容器，不应复制到列表 schema |
 | `ListPageShell.tableProps` | 可解析嵌套键包括 `actionRef` 27、`formRef` 20、`search` 14、`params` 11、`rowSelection/tableAlertOptionRender` 各 7、`toolbar/columnsState` 等 | 分别映射到窄工作台句柄、query/fixedContext/scopes、selection、toolbar 和 preferences；`actionRef` 不能作为第二个全量 ProTable 控制面透传 |
 
 以下能力目前只是**有目标归属，尚未完成逐调用点契约核对**：
@@ -411,7 +411,23 @@ Pro 基础类型、MES 使用的控件和上述字段语义足以构成通用 sc
 - helper、spread、条件列和服务端动态字段无法从 AST 展开。已记录 92 个 helper、56 个 spread 和动态 schema 入口，但尚未完成逐项“映射/renderer/业务组件/不迁移”判断。
 - `style/className/locale/footer/postData/onRow` 等低频直接属性尚未逐项核实。样式类不应任意透传；其余必须判断是否落入设计 token、空态/汇总/行行为，或作为单页领域例外。
 
-**覆盖结论：目前不能说基线 MES 的所有场景都调查清楚。** 当前完成的是 MES Admin 静态字段和 JSX 配置面盘点、既有列表规则的文档核对、若干关键设计问题的归类；未完成 64 个共享工作台调用点的逐页业务映射、完整的动态/helper 字段展开、独立新增/编辑表单盘点，也未验证 mes-node DTO/权限/状态机与 mes-app 的共享业务语义。Sunxu Web 面向 Web Admin，这些服务端和 App 证据不会直接成为本库组件；但实施前需按实际涉及的筛选字段、枚举、动作和接口逐项回查，不能以本方案代替三端契约核验。
+**覆盖结论：目前不能说基线 MES 的所有场景都调查清楚。** 当前完成的是 MES Admin 静态字段和 JSX 配置面盘点，以及 `CrudListWorkbench` 内层结果表的 AST 关联；`ListPageShell` 子树中的表格角色仍待确认。尚未完成 64 个共享工作台调用点的逐页业务映射、完整的动态/helper 字段展开、独立新增/编辑表单盘点，也未验证 mes-node DTO/权限/状态机与 mes-app 的共享业务语义。Sunxu Web 面向 Web Admin，这些服务端和 App 证据不会直接成为本库组件；但实施前需按实际涉及的筛选字段、枚举、动作和接口逐项回查，不能以本方案代替三端契约核验。
+
+### 6.8 表单、专用表格与操作闭环的专项结论
+
+下表是补充的 MES Admin 只读调用点审计。调用次数来自 `src/pages` TSX 静态 AST，不等于独立业务流程数；以下判断不证明运行时权限、接口结果或交互状态。
+
+| 范围 | 基线证据 | 对组件边界/API 的要求 | 尚未完成 |
+|---|---|---|---|
+| 新增/编辑与确认表单 | `ModalForm` 142 处/89 个文件、`DrawerForm` 16 处/15 个文件、业务 `FormDrawer` 21 处/17 个文件、`DocumentModalForm` 21 处/14 个文件；另有 `ProForm` 10、`ProFormList` 10、`Form.List` 11、根级 AntD `Form` 9。未发现 ProForm `SchemaForm`、`BetaSchemaForm`、`StepsForm` 或 `StepForm` 的调用。`ListPageShell.formDrawer` 仅 3 处，例如[设备维护](../../mes-main/mes-admin/src/pages/equipment/maintenance/index.tsx#L404)和[设备工装](../../mes-main/mes-admin/src/pages/equipment/tooling/index.tsx#L1023) | 独立 `FormSchema` 应由真实字段复用需求驱动，和 `ListSchema` 分离；列表 schema 只引用创建/编辑动作或宿主表单入口。动态字段、依赖选项、校验与值映射要有类型化接缝；单据流程、确认动作、上传策略、业务计算仍归宿主/领域表单 | 尚无完整 FormSchema 契约，也未逐类核实所有表单字段、提交闭环、错误恢复和状态机。动态 schema 入口示例：[应用注入自定义字段 schema](../../mes-main/mes-admin/src/app.tsx#L1190) |
+| 只读明细、台账与大屏 | 73 个专用/非标准表格点：`DetailTable` 29、`DocumentDetailLedgerTable` 11、`AutoScrollTable` 8、`SelectedWorkOrdersTable` 5、`DocumentLineEditableTable` 4，以及 16 个单次领域表格。单据明细台账实例见[报价明细台账](../../mes-main/mes-admin/src/pages/sales/quotations/detail-ledger.tsx#L564)；大屏实例见[仓库大屏](../../mes-main/mes-admin/src/pages/large-screen/warehouse.tsx#L453) | `DetailTable` 只复用列/展示类型；台账可复用字段、筛选和偏好接缝，但保留单据域工作流；大屏自动滚动不拥有列表查询 API；批量选择预览、汇总报表和查询结果也不因视觉上是 Table 就归入 `ListWorkbench` | 73 处已分类，但未逐项核对专用组件内的完整字段、分页、权限和动态数据语义；专用表格不能据总数宣称已纳入 schema |
+| 可编辑行项目 | `DocumentLineEditableTable` 4 处，唯一 `EditableProTable` 用在凭证分录编辑。实现有行新增/复制/批量编辑/展开/汇总/列宽等交互；例：[收货单行项目](../../mes-main/mes-admin/src/pages/warehouse/receipts/index.tsx#L1280)、[凭证编辑器](../../mes-main/mes-admin/src/pages/accounting/vouchers/editor.tsx#L625) | 不进入只读 `ListSchema`。只有多种表单真实复用时，再抽独立 `FormSchema` / 行项目契约；派生值、计算公式、编辑校验和提交仍由领域表单拥有 | 未完成所有行项目类型与字段、业务计算规则和跨表单共性盘点 |
+| 筛选和视图 | `CrudListWorkbench` 有 `search` 32、`proTableSearch` 28、`viewBar` 5、`primaryTabs` 3、`quickFilters` 3、`filterActions` 1；`ListPageShell` 有 `documentSavedViews` 6、`filterInitialValues` 6。保存视图使用字段白名单和页面级值映射，见[视图 hook](../../mes-main/mes-admin/src/hooks/useDocumentListSavedViews.ts#L11) | 分开建模主范围 Tab、状态筛选、快捷条件、结构化筛选、个人视图；视图 UI/持久化状态可复用，筛选回填及到 request DTO 的映射由宿主注入 | 未完成 64 个列表逐页的查询条件、默认值、参数优先级、深链和视图字段白名单核对 |
+| 导入/导出 | `ListPageShell.exportConfig` 13 处、`importConfig` 3 处。壳默认导出函数只拿临时关键词参数，保存视图条件和排序有页面自行组装的情况，例：[盘点导出查询](../../mes-main/mes-admin/src/pages/warehouse/stock-counts/index.tsx#L896) | 导出动作应收到同一份已应用 query snapshot，再由宿主适配导出服务；导入是宿主提供的业务动作，不扩大为通用列表 schema 的文件处理 DSL | 未逐页对齐筛选、排序、列、导出范围和权限；不能仅凭 prop 名认定结果与当前表格一致 |
+| 批量操作 | `ListPageShell.batchActions/getBatchSelectionItem/extraBatchActionRender` 各 2 处，但采购订单等页面还在 `rowSelection + tableAlertOptionRender` 中自定义动作，见[采购订单批量操作](../../mes-main/mes-admin/src/pages/purchase/orders/index.tsx#L2399)。业务 hook 含 client request id、逐项失败/跳过、保留失败项及仅重试，内部领用还有 prepare 预览和业务日期，见[批量动作 hook](../../mes-main/mes-admin/src/hooks/useBusinessBatchAction.tsx#L178)及[领用预检](../../mes-main/mes-admin/src/pages/warehouse/internal-issue/index.tsx#L1584) | 通用组件可拥有选择状态、确认摘要、处理中和结果呈现；业务 prepare、预览、幂等请求键、执行、逐项校验/重试仍由宿主执行，并通过明确类型注入 | 当前 `BatchActionContext` 仅有 selected keys，摘要/预检/失败恢复的通用 UI 合同待补；后端批量契约、权限与状态校验未逐项核对 |
+| 权限、排序和运行时分支 | 91 次 `createActionColumn` 调用；字段含 renderer/helper、条件列、动态 schema；`rowSelection` 26、`summary` 20、`expandable` 17、`columnsState` 12 等属性已静态计数 | 列表组件只呈现宿主已算出的可用动作和结果；排序/筛选白名单及权限来源由服务端/宿主决定，`summary` 不直接抽象成公式 DSL | 未运行权限态、API、租户数据或服务端排序白名单；条件闭包/helper/spread 仍需逐项解析 |
+
+因此这轮进一步补齐了**静态用量与组件边界证据**，但没有把全基线所有业务场景核验完。当前扫描仅覆盖 `mes-main/mes-admin` 指定 HEAD 下的 Web `src/pages`；没有对 `mes-node`、`mes-app`、桌面端/小程序、接口白名单和运行时页面做全量审计。
 
 #### 基线做法的保留与纠偏
 
@@ -1288,7 +1304,7 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 
 ### 13.1 对 MES 基线的迁移要求
 
-- 已基于 MES Admin 当前 HEAD 建立直接字段和 JSX 属性名的机器可读静态清单；实施前仍须逐页把 64 个共享列表壳与对应直接表格连起来，建立“字段/属性 / 当前值与来源 / request DTO 映射 / schema 映射 / 权限动作 / 例外”清单。
+- 已基于 MES Admin 当前 HEAD 建立字段和 JSX 属性名的机器可读静态清单；`CrudListWorkbench` 的 34 个 `renderTable` 已关联到直接结果区。实施前仍须逐页核实全部 64 个共享列表壳的主结果区、筛选和表格字段，并建立“字段/属性 / 当前值与来源 / request DTO 映射 / schema 映射 / 权限动作 / 例外”清单。
 - 对每个现有参数标记：一对一映射、需业务确认、由 Sunxu 默认吸收、保留适配器、明确淘汰。不能因新 schema 覆盖常见列表就假定财务、明细、树表等例外也覆盖；helper、spread、动态字段和条件分支要逐项消解。
 - 首批试点选含服务端分页、筛选、列宽、行操作和保存视图的真实复杂列表；至少覆盖一个普通 CRUD 列表和一个具有行状态动作的发布列表。
 - 旧 `tableProps` / `advancedFilters.children` / `renderTable` 只在迁移适配器内保留，不能作为 schema 新页面的必需能力；完成逐页映射、迁移、视觉验收和消费端升级后，按发布策略移除旧入口。Pro Components 是否删除仍按实际 import 和其他组件用量独立判断。
@@ -1355,7 +1371,7 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 
 ### 实施前需确认的技术细节
 
-- 完成 6.7 列出的共享工作台逐调用点映射、`formDrawer`/独立 `FormSchema` 范围、批量操作上下文与摘要/结果合同；在此之前，不能声明 MES Admin 场景已穷尽或新 schema 可直接替换现有入口。
+- 完成 6.7、6.8 列出的 64 个共享工作台逐调用点语义映射、专用表格主/次结果角色分类、列表表单入口范围、批量操作摘要/结果合同和导入导出 query snapshot；独立 `FormSchema` 另按真实表单共性冻结契约。在此之前，不能声明 MES Admin 场景已穷尽或新 schema 可直接替换现有入口。
 - 按实际涉及的筛选字段、状态枚举、字典、动作和接口回查 `mes-node` DTO/权限/状态机及 `mes-app` 共享语义。本方案没有审计这两个仓库的全部调用场景，也没有对动态权限、租户数据或后端排序白名单做端到端验证。
 - AntD 6 `Table` 对树形数据、固定列、虚拟滚动、展开行和受控筛选的组合限制；每种组合应有例子，不只列出属性。
 - schema 的远程候选项如何接受宿主数据、搜索文本和 loading/error 状态；不得把 `request` 当作组件内可任意触发的接口。
