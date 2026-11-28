@@ -1,6 +1,6 @@
 # 配置驱动列表 Schema 设计与实施状态
 
-> **状态：** 目标契约已冻结，首版 `ListSchema` / `CrudListWorkbench` 已进入实现；接口覆盖、消费点迁移和视觉验收尚未全部完成。本文中“目标/应支持”表示设计目标，“已实现”以 `src/components/listSchema.types.ts` 与 `src/components/listSchema/CrudListWorkbench.tsx` 为准；未有真实渲染证据的 UI 状态仍为 **UNVERIFIED**。
+> **状态：** 目标契约已冻结，`ListSchema` / `CrudListWorkbench` 首版已实现；类型检查、构建和目录路由的基础桌面/窄屏状态已通过。复杂 API 组合、完整交互状态和 MES 消费点迁移尚未全部完成。本文中“目标/应支持”表示设计目标，“已实现”以 `src/components/listSchema.types.ts` 与 `src/components/listSchema/CrudListWorkbench.tsx` 为准；未有真实渲染证据的 UI 状态仍为 **UNVERIFIED**。
 > **日期：** 2026-11-28
 > **范围：** Sunxu Web 中的标准业务列表、筛选表单、数据表格、工具栏、列状态、行操作和批量操作。
 
@@ -21,7 +21,7 @@
 | 复杂组合能力 | 部分实现 / 待验收 | cursor 分页、远程候选、动态字段、虚拟表格、树/展开组合、跨页选择、批量预检/失败重试、视图并发冲突等不能仅因 API 有类型就视为端到端完成。 |
 | 消费点 | 试点迁移 | 目录示例与 FQC 规则列表使用新 schema；其他 MES 页面、`ResizableProTable` 包装和 `ListPageShell` 调用尚未全量逐页映射/迁移。 |
 | ProForm / 普通业务表单 | 未纳入本次实现 | 当前只实现列表查询 FilterForm 子集；独立 `FormSchema`、新增/编辑表单容器与完整 ProForm 能力需按业务复用场景另行设计。 |
-| 质量门禁 | 待实际验证 | 类型检查、构建及真实目录路由的桌面/窄屏状态截图、DOM 几何和溢出记录完成后，才可将对应项从 **UNVERIFIED** 改为已验收。 |
+| 质量门禁 | 基础门禁通过，完整状态验收未完成 | `npm run typecheck`、`npm run build` 通过；Catalog 桌面/手机、筛选 Drawer、复杂视图、Facet、列设置、表格内部横向滚动和 fill 已有真实路由截图/DOM 证据。请求失败/重试、无结果、校验聚焦、选择/批量动作、键盘/读屏和未覆盖交叉组合仍为 **UNVERIFIED**。 |
 
 该状态只描述当前工作区的实现快照，不代表所有 MES 列表场景已盘点完成或可直接替换。
 
@@ -1453,17 +1453,17 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 
 **剩余门槛：** MES 主结果区、字段、权限/动作及 query DTO 映射逐调用点可追溯；所有 P0 能力有明确 schema/host owner 和迁移选择。
 
-### 阶段 1：字段 + FilterForm + AntD Table 最小闭环（代码已实现首版，验收中）
+### 阶段 1：字段 + FilterForm + AntD Table 最小闭环（首版已实现，基础路由验收通过）
 
 - 首版 `ListFieldSchema`、`FilterFormSchema`、受控查询/排序/分页、AntD Table 和目录示例已在工作区实现。
-- 需完成类型检查、构建、实际 Catalog 路由和桌面/窄屏状态检查；列头筛选不属于首期契约。
+- 类型检查、构建和 Catalog 真实路由的桌面/窄屏、筛选 Drawer、复杂视图、Facet、列设置、fill 已通过；证据见 `docs/verification/list-schema-2026-11-28/README.md`。列头筛选不属于首期契约。
 
-**验收门槛：** 普通 CRUD 列表、快捷/高级筛选、服务端排序分页与窄屏布局无需消费页 JSX 组装；请求取消、校验错误定位、空/错误态和键盘滚动均有实际渲染证据。
+**剩余验收门槛：** 无结果/请求失败与重试、必填/规则校验后的首错聚焦、请求取消和键盘滚动仍需在真实状态下补证；这些未验证状态不能由基础桌面/窄屏通过推断。
 
 ### 阶段 2：列表操作与列状态（API / runtime 首版已实现，组合验收中）
 
 - 新版行操作混排、选择/批量动作、工具栏、列宽/显隐/顺序、密度、分页和视图 controller 已形成公开 schema/runtime API。
-- 固件操作审计用例、批量预检/逐项失败、列偏好与视图冲突等状态仍要通过目录示例和真实 render 验收，不能仅以类型存在作为完成依据。
+- 固件操作审计用例、已选行、批量预检/逐项失败、列偏好与视图冲突等状态仍要通过目录示例和真实 render 验收，不能仅以类型存在作为完成依据。
 
 **验收门槛：** 通过固件/App 发布操作场景；动作可达且危险动作有明确层级；权限/禁用原因在 UI 可理解，服务端拒绝由宿主处理。
 
@@ -1507,10 +1507,10 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 - 完成 6.7、6.8 列出的 64 个共享工作台逐调用点语义映射、专用表格主/次结果角色分类、列表表单入口范围、批量操作摘要/结果合同和导入导出 query snapshot；独立 `FormSchema` 另按真实表单共性冻结契约。在此之前，不能声明 MES Admin 场景已穷尽或新 schema 可直接替换现有入口。
 - 按实际涉及的筛选字段、状态枚举、字典、动作和接口回查 `mes-node` DTO/权限/状态机及 `mes-app` 共享语义。本方案没有审计这两个仓库的全部调用场景，也没有对动态权限、租户数据或后端排序白名单做端到端验证。
 - AntD 6 `Table` 对树形数据、固定列、虚拟滚动、展开行和受控筛选的组合限制；每种组合应有例子，不只列出属性。
-- schema 的远程候选项如何接受宿主数据、搜索文本和 loading/error 状态；不得把 `request` 当作组件内可任意触发的接口。
+- schema 的远程候选项已由 `optionSources` 接收宿主 loader，并有搜索、分页、loading/error/retry、迟到响应保护和同上下文并发去重；仍需验证 delayed/error/retry 与多展示面取消行为。不得把 `request` 当作组件内可任意触发的接口。
 - 每个 MES 列表逐项确认 `views.snapshot` 白名单；通用 schema 已支持列宽、密度和可选页大小，默认排除临时关键词、当前页码与勾选行。列头筛选只有进入后续版本后才能加入快照。
 - 跨页选择和服务端全选的后端语义；不能只靠浏览器已有的 row keys 代表全量查询结果。
 - Pro Components 是否仍作为其他表单/卡片/旧列表能力依赖；依赖删除必须由实际 import 和发布包证据驱动。
 - 操作列自动收纳的最大宽度、自动项优先规则及紧窄视口阈值；由真实渲染和操作频率审查后定值，不在方案阶段伪称完成。
 
-**UI verification：UNVERIFIED** —— 本文是设计方案，没有新增运行时组件或路由；筛选、表格、保存视图和行操作的最终外观仍需在真实目录路由、桌面/窄屏与状态下完成渲染和验收。
+**UI verification：部分通过，整体未完成。** Catalog 真实路由的桌面/手机筛选、复杂视图、Facet、列设置、fill、表格横向滚动已有截图和 DOM 证据，见 [`docs/verification/list-schema-2026-11-28/README.md`](./verification/list-schema-2026-11-28/README.md)。错误/空状态、行菜单/选择/批量结果、键盘/读屏、深色主题、真实 MES 路由以及虚拟化/列分组/树/展开交叉组合仍为 **UNVERIFIED**。
