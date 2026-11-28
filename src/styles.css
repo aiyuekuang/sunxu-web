@@ -792,6 +792,243 @@
   gap: 8px;
 }
 
+.sxw-list-schema-workbench__toolbar,
+.sxw-list-schema-workbench__views,
+.sxw-list-schema-workbench__filter-row,
+.sxw-list-schema-workbench__filter-fields,
+.sxw-list-schema-workbench__result-toolbar,
+.sxw-list-schema-workbench__table-region {
+  min-width: 0;
+}
+
+.sxw-list-schema-workbench__toolbar {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+}
+
+.sxw-list-schema-workbench__scope-row {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.sxw-list-schema-workbench__scope-spacer {
+  flex: 1 1 16px;
+}
+
+.sxw-list-schema-workbench__filter-bar.sxw-filter-bar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.sxw-list-schema-workbench__filter-bar .sxw-filter-bar__fields {
+  display: flex;
+  min-width: min(220px, 100%);
+  flex: 1 1 560px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sxw-list-schema-workbench__filter-fields {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 520px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sxw-list-schema-workbench__keyword {
+  display: flex;
+  width: min(320px, 100%);
+  min-width: min(180px, 100%);
+  flex: 0 1 320px;
+}
+
+.sxw-list-schema-workbench__keyword > * {
+  width: 100%;
+  min-width: 0;
+}
+
+.sxw-list-schema-workbench__quick-expanded {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.sxw-list-schema-workbench__filter-actions {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.sxw-list-schema-workbench__filter-actions .ant-space {
+  max-width: 100%;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.sxw-list-schema-workbench__applied {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block-start: 8px;
+}
+
+.sxw-list-schema-workbench__result-toolbar {
+  display: flex;
+  min-height: 32px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.sxw-list-schema-workbench__actions {
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.sxw-list-schema-workbench__table-region {
+  min-height: 0;
+}
+
+.sxw-list-schema-workbench__table-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.sxw-list-schema-workbench__table-wrap:focus-visible {
+  outline: 2px solid var(--ant-color-primary, #007d35);
+  outline-offset: 2px;
+}
+
+.sxw-list-schema-workbench__table {
+  min-width: 0;
+}
+
+.sxw-list-schema-workbench__summary {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-block: 8px;
+  border-block-start: 1px solid var(--sxw-border, #ebebeb);
+}
+
+.sxw-list-schema-workbench__pagination {
+  display: flex;
+  min-width: 0;
+  justify-content: flex-end;
+  padding-block: 8px 2px;
+}
+
+.sxw-list-schema-workbench__cursor-pagination {
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+
+.sxw-list-schema-workbench__facet-content {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.sxw-list-schema-workbench__filter-grid {
+  display: grid;
+  min-width: 0;
+  gap: 0 16px;
+}
+
+.sxw-list-schema-workbench__filter-grid .ant-form-item {
+  min-width: 0;
+  width: 100%;
+}
+
+.sxw-list-schema-workbench__filter-grid .ant-form-item-control,
+.sxw-list-schema-workbench__filter-grid .ant-form-item-control-input,
+.sxw-list-schema-workbench__filter-grid .ant-form-item-control-input-content {
+  min-width: 0;
+}
+
+.sxw-list-schema-workbench__request-error,
+.sxw-list-schema-workbench__batch-preparation {
+  margin-block-end: 8px;
+}
+
+.sxw-list-schema-workbench__batch-items {
+  display: grid;
+  max-block-size: min(42dvh, 360px);
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-block-start: 12px;
+}
+
+.sxw-list-schema-workbench__batch-items > div {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--sxw-border, #ebebeb);
+}
+
+.sxw-crud-list-workbench--fill .sxw-list-schema-workbench__table-region,
+.sxw-crud-list-workbench--fill .sxw-list-schema-workbench__table-wrap,
+.sxw-crud-list-workbench--fill .sxw-crud-list-workbench__fill-table-root,
+.sxw-crud-list-workbench--fill .sxw-crud-list-workbench__fill-table-section {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+
+.sxw-crud-list-workbench--fill .sxw-list-schema-workbench__table-region,
+.sxw-crud-list-workbench--fill .sxw-list-schema-workbench__table-wrap,
+.sxw-crud-list-workbench--fill .sxw-crud-list-workbench__fill-table-section {
+  overflow: hidden;
+}
+
+.sxw-crud-list-workbench--fill .sxw-crud-list-workbench__fill-table-body {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.sxw-list-schema-workbench__table [data-sxw-row-tone='muted'] > td {
+  color: var(--ant-color-text-tertiary, #999999);
+}
+
+.sxw-list-schema-workbench__table [data-sxw-row-tone='warning'] > td {
+  background: var(--ant-color-warning-bg, #fffbe6);
+}
+
+.sxw-list-schema-workbench__table [data-sxw-row-tone='danger'] > td {
+  background: var(--ant-color-error-bg, #fff2f0);
+}
+
 .sxw-saved-view-bar {
   min-width: 0;
 }
@@ -1214,6 +1451,50 @@
     width: 100%;
     max-width: 100%;
     min-width: 0;
+  }
+}
+
+@container sxw-crud-list (max-width: 900px) {
+  .sxw-list-schema-workbench__scope-row {
+    align-items: flex-start;
+  }
+
+  .sxw-list-schema-workbench__scope-spacer {
+    display: none;
+  }
+}
+
+@container sxw-crud-list (max-width: 767px) {
+  .sxw-list-schema-workbench__filter-bar.sxw-filter-bar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sxw-list-schema-workbench__filter-bar .sxw-filter-bar__fields,
+  .sxw-list-schema-workbench__filter-fields,
+  .sxw-list-schema-workbench__quick-expanded {
+    width: 100%;
+    flex: 0 1 auto;
+  }
+
+  .sxw-list-schema-workbench__keyword {
+    width: 100%;
+    min-width: 0;
+    flex: 1 1 100%;
+  }
+
+  .sxw-list-schema-workbench__filter-actions {
+    justify-content: flex-end;
+    width: 100%;
+  }
+
+  .sxw-list-schema-workbench__result-toolbar {
+    align-items: flex-start;
+  }
+
+  .sxw-list-schema-workbench__actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
 

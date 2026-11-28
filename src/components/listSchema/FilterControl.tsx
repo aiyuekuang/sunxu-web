@@ -1,0 +1,832 @@
+import dayjs, { type Dayjs } from 'dayjs';
+import {
+  Button,
+  DatePicker,
+  Input,
+  InputNumber,
+  Select,
+  Space,
+  Spin,
+  TreeSelect,
+  Typography,
+} from 'antd';
+import type { DefaultOptionType } from 'antd/es/select';
+import type { TreeSelectProps } from 'antd/es/tree-select';
+import * as React from 'react';
+import type {
+  DateRangeValue,
+  DynamicFieldKey,
+  FieldKey,
+  FieldFilterValue,
+  FilterControlKind,
+  ListFieldSchema,
+  ListOption,
+  ListOptionSource,
+  ListRendererRegistry,
+} from '../listSchema.types';
+
+type FilterRendererMap<
+  Row,
+  FilterValues extends object,
+> = NonNullable<ListRendererRegistry<Row, FilterValues>['filters']>;
+
+export type ListFilterControlProps<
+  Row,
+  FilterValues extends object,
+  Key extends string,
+> = {
+  field: ListFieldSchema<Row, FilterValues, Key>;
+  value: FieldFilterValue<FilterValues, Key>;
+  onChange: (value: FieldFilterValue<FilterValues, Key>) => void;
+  values: Readonly<FilterValues>;
+  optionSource?: ListOptionSource<FilterValues>;
+  renderers?: FilterRendererMap<Row, FilterValues>;
+  id: string;
+  errorId?: string;
+  disabled?: boolean;
+};
+
+type OptionRequest = { cursor?: string; append: boolean };
+
+type RemoteOptionState = {
+  items: readonly ListOption[];
+  loading: boolean;
+  error?: unknown;
+  nextCursor?: string;
+};
+
+type OptionSourceResult = {
+  items: readonly ListOption[];
+  nextCursor?: string;
+};
+
+type SharedOptionRequest = {
+  controller: AbortController;
+  subscribers: Map<AbortSignal, {
+    resolve: (result: OptionSourceResult) => void;
+    reject: (error: unknown) => void;
+    onAbort: () => void;
+  }>;
+  settled: boolean;
+};
+
+const sharedOptionRequests = new Map<string, SharedOptionRequest>();
+const optionSourceIds = new WeakMap<Function, number>();
+const optionContextObjectIds = new WeakMap<object, number>();
+let nextOptionSourceId = 1;
+let nextOptionContextId = 1;
+
+function getOptionSourceId(source: ListOptionSource<any>): number {
+  let id = optionSourceIds.get(source);
+  if (id === undefined) {
+    id = nextOptionSourceId++;
+    optionSourceIds.set(source, id);
+  }
+  return id;
+}
+
+function createOptionAbortError() {
+  const error = new Error('候选项请求已取消');
+  error.name = 'AbortError';
+  return error;
+}
+
+function getOptionContextIdentity(value: object | Function) {
+  const identity = value as object;
+  let id = optionContextObjectIds.get(identity);
+  if (id === undefined) {
+    id = nextOptionContextId++;
+    optionContextObjectIds.set(identity, id);
+  }
+  return id;
+}
+
+function serializeOptionValues(values: unknown): string {
+  try {
+    return JSON.stringify(values, (_key, value: unknown) => {
+      if (typeof value === 'function') return `[function:${getOptionContextIdentity(value)}]`;
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const prototype = Object.getPrototypeOf(value);
+        if (prototype !== Object.prototype && prototype !== null) {
+          return `[object:${getOptionContextIdentity(value)}]`;
+        }
+        return Object.fromEntries(Object.entries(value).sort(([left], [right]) => left.localeCompare(right)));
+      }
+      return value;
+    }) ?? 'undefined';
+  } catch {
+    // If the context is cyclic or cannot be serialized safely, skip cross-instance deduplication.
+    return `[unserializable:${getOptionContextIdentity(values as object)}]`;
+  }
+}
+
+function settleSharedOptionRequest(
+  key: string,
+  request: SharedOptionRequest,
+  result: { status: 'success'; value: OptionSourceResult } | { status: 'error'; error: unknown },
+) {
+  request.settled = true;
+  if (sharedOptionRequests.get(key) === request) sharedOptionRequests.delete(key);
+  for (const [signal, subscriber] of request.subscribers) {
+    signal.removeEventListener('abort', subscriber.onAbort);
+    if (signal.aborted) continue;
+    if (result.status === 'success') subscriber.resolve(result.value);
+    else subscriber.reject(result.error);
+  }
+  request.subscribers.clear();
+}
+
+function requestSharedOptionPage<FilterValues extends object>(
+  key: string,
+  source: ListOptionSource<FilterValues>,
+  context: Parameters<ListOptionSource<FilterValues>>[0],
+): Promise<OptionSourceResult> {
+  const { signal, ...requestContext } = context;
+  if (signal.aborted) {
+    return Promise.reject(createOptionAbortError());
+  }
+
+  let request = sharedOptionRequests.get(key);
+  if (!request) {
+    const controller = new AbortController();
+    request = { controller, subscribers: new Map(), settled: false };
+    sharedOptionRequests.set(key, request);
+    const createdRequest = request;
+    const promise = Promise.resolve().then(() => {
+      if (controller.signal.aborted) throw createOptionAbortError();
+      return source({ ...requestContext, signal: controller.signal });
+    });
+    void promise.then(
+      (value) => settleSharedOptionRequest(key, createdRequest, { status: 'success', value }),
+      (error: unknown) => settleSharedOptionRequest(key, createdRequest, { status: 'error', error }),
+    );
+  }
+
+  const activeRequest = request;
+  return new Promise((resolve, reject) => {
+    const onAbort = () => {
+      activeRequest.subscribers.delete(signal);
+      signal.removeEventListener('abort', onAbort);
+      reject(createOptionAbortError());
+      if (!activeRequest.settled && activeRequest.subscribers.size === 0) {
+        activeRequest.controller.abort();
+        if (sharedOptionRequests.get(key) === activeRequest) sharedOptionRequests.delete(key);
+      }
+    };
+    activeRequest.subscribers.set(signal, { resolve, reject, onAbort });
+    signal.addEventListener('abort', onAbort, { once: true });
+    if (signal.aborted) {
+      onAbort();
+    }
+  });
+}
+
+type EncodedSelectOption = DefaultOptionType & { value: string };
+type EncodedTreeNode = NonNullable<TreeSelectProps['treeData']>[number];
+
+const EMPTY_OPTIONS: readonly ListOption[] = [];
+
+const BOOLEAN_OPTIONS: readonly ListOption[] = [
+  { label: '是', value: true },
+  { label: '否', value: false },
+];
+
+function isEmptyFilterValue(value: unknown): boolean {
+  return (
+    value === undefined ||
+    value === null ||
+    value === '' ||
+    (Array.isArray(value) && value.length === 0)
+  );
+}
+
+function normalizeFilterValue(value: unknown): unknown {
+  return isEmptyFilterValue(value) ? undefined : value;
+}
+
+function isFilterScalar(value: unknown): value is string | number | boolean {
+  return (
+    typeof value === 'string' ||
+    typeof value === 'boolean' ||
+    (typeof value === 'number' && Number.isFinite(value))
+  );
+}
+
+function encodeOptionValue(value: unknown): string | undefined {
+  if (typeof value === 'string') return `s:${value}`;
+  if (typeof value === 'boolean') return `b:${value ? '1' : '0'}`;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return `n:${String(value)}`;
+  }
+  return undefined;
+}
+
+function decodeOptionValue(value: unknown): unknown {
+  if (typeof value !== 'string') return undefined;
+  if (value.startsWith('s:')) return value.slice(2);
+  if (value === 'b:1') return true;
+  if (value === 'b:0') return false;
+  if (value.startsWith('n:')) {
+    const numberValue = Number(value.slice(2));
+    return Number.isFinite(numberValue) ? numberValue : undefined;
+  }
+  return undefined;
+}
+
+function toSelectOptions(
+  options: readonly ListOption[],
+): EncodedSelectOption[] {
+  return options.flatMap((option) => {
+    const value = encodeOptionValue(option.value);
+    if (value === undefined) return [];
+    return [{ label: option.label, value, disabled: option.disabled }];
+  });
+}
+
+function toTreeData(options: readonly ListOption[]): EncodedTreeNode[] {
+  return options.flatMap((option) => {
+    const value = encodeOptionValue(option.value);
+    if (value === undefined) return [];
+    return [
+      {
+        key: value,
+        value,
+        title: option.label,
+        disabled: option.disabled,
+        children: option.children ? toTreeData(option.children) : undefined,
+      },
+    ];
+  });
+}
+
+function encodeControlValue(value: unknown): string | undefined {
+  return isFilterScalar(value) ? encodeOptionValue(value) : undefined;
+}
+
+function encodeMultipleControlValue(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const encoded = encodeControlValue(item);
+    return encoded === undefined ? [] : [encoded];
+  });
+}
+
+function parseDayjs(value: unknown): Dayjs | undefined {
+  if (dayjs.isDayjs(value)) return value.isValid() ? value : undefined;
+  if (typeof value !== 'string' && typeof value !== 'number') return undefined;
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed : undefined;
+}
+
+function toDateRangeControlValue(value: unknown): [Dayjs, Dayjs] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined;
+  const start = parseDayjs(value[0]);
+  const end = parseDayjs(value[1]);
+  return start && end ? [start, end] : undefined;
+}
+
+function toDefaultControlValue(
+  control: FilterControlKind,
+  value: unknown,
+): unknown {
+  switch (control) {
+    case 'text':
+      return value ?? '';
+    case 'number':
+      return value ?? undefined;
+    case 'multiSelect':
+      return Array.isArray(value) ? value : [];
+    case 'date':
+    case 'dateTime':
+      return parseDayjs(value) ?? null;
+    case 'dateRange':
+      return toDateRangeControlValue(value) ?? null;
+    case 'select':
+    case 'treeSelect':
+    case 'boolean':
+    case 'custom':
+      return value;
+  }
+}
+
+function toDefaultFilterValue(
+  control: FilterControlKind,
+  value: unknown,
+): unknown {
+  switch (control) {
+    case 'date': {
+      const date = parseDayjs(value);
+      return date?.format('YYYY-MM-DD');
+    }
+    case 'dateTime': {
+      const date = parseDayjs(value);
+      return date?.toISOString();
+    }
+    case 'dateRange': {
+      if (!Array.isArray(value) || value.length !== 2) return undefined;
+      const [start, end] = value;
+      if (!dayjs.isDayjs(start) || !dayjs.isDayjs(end)) return undefined;
+      if (!start.isValid() || !end.isValid()) return undefined;
+      return [
+        start.format('YYYY-MM-DD'),
+        end.format('YYYY-MM-DD'),
+      ] as const satisfies DateRangeValue;
+    }
+    case 'number':
+    case 'multiSelect':
+    case 'select':
+    case 'treeSelect':
+    case 'boolean':
+    case 'text':
+    case 'custom':
+      return value;
+  }
+}
+
+function getDependencySignature<FilterValues extends object>(
+  values: Readonly<FilterValues>,
+  dependencies: readonly (keyof FilterValues | string)[] | undefined,
+): string {
+  if (!dependencies?.length) return '[]';
+  const readValue = (key: keyof FilterValues | string) => {
+    if (typeof key === 'string' && key.startsWith('dynamic:')) {
+      const customFilters = (
+        values as { customFilters?: Readonly<Record<string, unknown>> }
+      ).customFilters;
+      const dynamicFieldKey = key.slice(key.lastIndexOf(':') + 1);
+      return customFilters?.[key] ?? customFilters?.[dynamicFieldKey];
+    }
+    return values[key as keyof FilterValues];
+  };
+  try {
+    return JSON.stringify(dependencies.map((key) => [key, readValue(key)]));
+  } catch {
+    return dependencies
+      .map((key) => `${String(key)}:${String(readValue(key))}`)
+      .join('|');
+  }
+}
+
+function mergeOptionPages(
+  current: readonly ListOption[],
+  next: readonly ListOption[],
+): readonly ListOption[] {
+  const values = new Set(
+    current
+      .map((option) => encodeOptionValue(option.value))
+      .filter((value): value is string => value !== undefined),
+  );
+  return [
+    ...current,
+    ...next.filter((option) => {
+      const value = encodeOptionValue(option.value);
+      if (value === undefined || values.has(value)) return false;
+      values.add(value);
+      return true;
+    }),
+  ];
+}
+
+function isRemoteOptionControl(control: FilterControlKind): boolean {
+  return (
+    control === 'select' ||
+    control === 'multiSelect' ||
+    control === 'treeSelect' ||
+    control === 'boolean'
+  );
+}
+
+/** Keeps the visibility predicate identical to the schema contract. */
+function isListFilterControlVisible<
+  Row,
+  FilterValues extends object,
+  Key extends string,
+>(
+  field: ListFieldSchema<Row, FilterValues, Key>,
+  values: Readonly<FilterValues>,
+): boolean {
+  return field.filter?.visibleWhen?.(values) !== false;
+}
+
+/** Renders one schema filter control; Form.Item layout, value ownership, and validation stay with the caller. */
+export function ListFilterControl<
+  Row,
+  FilterValues extends object,
+  Key extends string,
+>({
+  field,
+  value,
+  onChange,
+  values,
+  optionSource,
+  renderers,
+  id,
+  errorId,
+  disabled: externallyDisabled = false,
+}: ListFilterControlProps<Row, FilterValues, Key>) {
+  const filter = field.filter;
+  const control = filter?.control ?? 'text';
+  const visible = isListFilterControlVisible(field, values);
+  const disabled =
+    externallyDisabled || (filter?.disabledWhen?.(values) ?? false);
+  const sourceKey = filter?.optionSourceKey;
+  const hasStaticOptions = filter?.options !== undefined;
+  const remoteOptionsEnabled = Boolean(sourceKey) && !hasStaticOptions;
+  const hasOptionSource = optionSource !== undefined;
+  const valuesRef = React.useRef(values);
+  const optionSourceRef = React.useRef(optionSource);
+  const activeRequestRef = React.useRef<{
+    id: number;
+    controller: AbortController;
+  } | null>(null);
+  const requestIdRef = React.useRef(0);
+  const failedRequestRef = React.useRef<OptionRequest | null>(null);
+  const [searchText, setSearchText] = React.useState('');
+  const [remoteSearch, setRemoteSearch] = React.useState('');
+  const [remoteState, setRemoteState] = React.useState<RemoteOptionState>({
+    items: EMPTY_OPTIONS,
+    loading: false,
+  });
+
+  valuesRef.current = values;
+  optionSourceRef.current = optionSource;
+
+  const dependenciesKey = getDependencySignature(
+    values,
+    filter?.dependencies,
+  );
+
+  React.useEffect(() => {
+    if (!remoteOptionsEnabled || !isRemoteOptionControl(control)) {
+      setRemoteSearch('');
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setRemoteSearch(searchText), 300);
+    return () => window.clearTimeout(timer);
+  }, [control, remoteOptionsEnabled, searchText]);
+
+  const loadPage = React.useCallback(
+    async ({ cursor, append }: OptionRequest) => {
+      const source = optionSourceRef.current;
+      if (!source || !sourceKey) return;
+
+      activeRequestRef.current?.controller.abort();
+      const controller = new AbortController();
+      const requestId = ++requestIdRef.current;
+      activeRequestRef.current = { id: requestId, controller };
+      failedRequestRef.current = null;
+      setRemoteState((current) => ({
+        items: append ? current.items : EMPTY_OPTIONS,
+        nextCursor: append ? current.nextCursor : undefined,
+        loading: true,
+      }));
+
+      try {
+        const requestKey = JSON.stringify([
+          getOptionSourceId(source),
+          sourceKey,
+          field.key,
+          remoteSearch || undefined,
+          cursor,
+          dependenciesKey,
+          serializeOptionValues(valuesRef.current),
+        ]);
+        const result = await requestSharedOptionPage(requestKey, source, {
+          fieldKey: field.key,
+          search: remoteSearch || undefined,
+          cursor,
+          values: valuesRef.current,
+          signal: controller.signal,
+        });
+        if (
+          controller.signal.aborted ||
+          activeRequestRef.current?.id !== requestId
+        ) {
+          return;
+        }
+        setRemoteState((current) => ({
+          items: append
+            ? mergeOptionPages(current.items, result.items)
+            : result.items,
+          loading: false,
+          nextCursor: result.nextCursor,
+        }));
+      } catch (error) {
+        if (
+          controller.signal.aborted ||
+          activeRequestRef.current?.id !== requestId
+        ) {
+          return;
+        }
+        failedRequestRef.current = { cursor, append };
+        setRemoteState((current) => ({ ...current, loading: false, error }));
+      } finally {
+        if (activeRequestRef.current?.id === requestId) {
+          activeRequestRef.current = null;
+        }
+      }
+    },
+    [dependenciesKey, field.key, optionSource, remoteSearch, sourceKey],
+  );
+
+  React.useEffect(() => {
+    if (!visible || !remoteOptionsEnabled || !isRemoteOptionControl(control)) {
+      failedRequestRef.current = null;
+      setRemoteState({ items: EMPTY_OPTIONS, loading: false });
+      return undefined;
+    }
+    if (!hasOptionSource) {
+      failedRequestRef.current = null;
+      setRemoteState({
+        items: EMPTY_OPTIONS,
+        loading: false,
+        error: new Error('候选项数据源未提供'),
+      });
+      return undefined;
+    }
+
+    void loadPage({ append: false });
+    return () => {
+      requestIdRef.current += 1;
+      activeRequestRef.current?.controller.abort();
+      activeRequestRef.current = null;
+    };
+  }, [
+    control,
+    dependenciesKey,
+    hasOptionSource,
+    loadPage,
+    remoteOptionsEnabled,
+    visible,
+  ]);
+
+  if (!visible) return null;
+
+  const changeValue = (controlValue: unknown) => {
+    const codec = filter?.valueCodec;
+    const nextValue = codec?.fromControlValue
+      ? codec.fromControlValue(controlValue, values)
+      : toDefaultFilterValue(control, controlValue);
+    onChange(
+      normalizeFilterValue(nextValue) as FieldFilterValue<FilterValues, Key>,
+    );
+  };
+
+  const toControlValue = filter?.valueCodec?.toControlValue;
+  const controlValue = toControlValue
+    ? toControlValue(value, values)
+    : toDefaultControlValue(control, value);
+  const options = hasStaticOptions
+    ? filter?.options ?? EMPTY_OPTIONS
+    : remoteOptionsEnabled
+      ? remoteState.items
+      : control === 'boolean'
+        ? BOOLEAN_OPTIONS
+        : EMPTY_OPTIONS;
+  const selectOptions = toSelectOptions(options);
+  const treeData = toTreeData(options);
+  const controlProps = filter?.controlProps;
+  const allowClear = controlProps?.allowClear ?? true;
+  const showRemoteSearch = remoteOptionsEnabled;
+  const showSearch = controlProps?.showSearch ?? showRemoteSearch;
+  const filterOption =
+    controlProps?.filterOption ?? (remoteOptionsEnabled ? false : true);
+  const encodedControlValue = encodeControlValue(controlValue);
+  const encodedMultipleValue = encodeMultipleControlValue(controlValue);
+  const describedBy = errorId;
+  const invalid = errorId ? true : undefined;
+
+  const requestRetry = () => {
+    if (!optionSourceRef.current || !sourceKey || remoteState.loading) return;
+    void loadPage(failedRequestRef.current ?? { append: false });
+  };
+  const loadNextPage = () => {
+    if (!remoteState.nextCursor || remoteState.loading) return;
+    void loadPage({ cursor: remoteState.nextCursor, append: true });
+  };
+
+  const loadNotice = remoteState.error ? (
+    <div role="status">
+      <Space size="small">
+        <Typography.Text type="danger">候选项加载失败</Typography.Text>
+        {hasOptionSource && sourceKey ? (
+          <Button
+            type="link"
+            htmlType="button"
+            size="small"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={requestRetry}
+          >
+            重试
+          </Button>
+        ) : null}
+      </Space>
+    </div>
+  ) : remoteState.nextCursor ? (
+    <div>
+      <Button
+        type="link"
+        htmlType="button"
+        size="small"
+        loading={remoteState.loading}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={loadNextPage}
+      >
+        加载更多
+      </Button>
+    </div>
+  ) : null;
+
+  const renderPopup = (menu: React.ReactElement) => (
+    <>
+      {menu}
+      {loadNotice ? <div>{loadNotice}</div> : null}
+    </>
+  );
+
+  const emptyContent = remoteState.loading ? (
+    <Spin size="small" />
+  ) : (
+    '暂无选项'
+  );
+
+  if (control === 'custom') {
+    const rendererKey = filter?.rendererKey;
+    const renderer = rendererKey ? renderers?.[rendererKey] : undefined;
+    if (!renderer) {
+      return (
+        <Typography.Text type="danger" role="alert">
+          筛选控件暂不可用
+        </Typography.Text>
+      );
+    }
+    return renderer({
+      fieldKey: field.key as FieldKey<FilterValues> | DynamicFieldKey,
+      value: controlValue,
+      onChange: changeValue,
+      disabled,
+      id,
+      errorId,
+    });
+  }
+
+  switch (control) {
+    case 'text':
+      return (
+        <Input
+          id={id}
+          value={controlValue as string}
+          disabled={disabled}
+          placeholder={filter?.placeholder}
+          allowClear={allowClear}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onChange={(event) => changeValue(event.target.value)}
+        />
+      );
+    case 'number':
+      return (
+        <InputNumber
+          id={id}
+          value={controlValue as number | string | undefined}
+          disabled={disabled}
+          placeholder={filter?.placeholder}
+          allowClear={allowClear}
+          min={controlProps?.min}
+          precision={controlProps?.precision}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onChange={changeValue}
+        />
+      );
+    case 'select':
+    case 'boolean':
+      return (
+        <Select<string, EncodedSelectOption>
+          id={id}
+          value={encodedControlValue}
+          options={selectOptions}
+          disabled={disabled}
+          placeholder={
+            filter?.placeholder ??
+            (control === 'boolean' ? '全部' : undefined)
+          }
+          allowClear={control === 'boolean' ? true : allowClear}
+          showSearch={showSearch}
+          optionFilterProp={controlProps?.optionFilterProp ?? 'label'}
+          filterOption={filterOption}
+          loading={remoteState.loading}
+          notFoundContent={emptyContent}
+          popupRender={renderPopup}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onSearch={remoteOptionsEnabled ? setSearchText : undefined}
+          onChange={(nextValue) => {
+            if (remoteOptionsEnabled) setSearchText('');
+            changeValue(decodeOptionValue(nextValue));
+          }}
+        />
+      );
+    case 'multiSelect':
+      return (
+        <Select<string[], EncodedSelectOption>
+          id={id}
+          mode="multiple"
+          value={encodedMultipleValue}
+          options={selectOptions}
+          disabled={disabled}
+          placeholder={filter?.placeholder}
+          allowClear={allowClear}
+          showSearch={showSearch}
+          optionFilterProp={controlProps?.optionFilterProp ?? 'label'}
+          filterOption={filterOption}
+          loading={remoteState.loading}
+          notFoundContent={emptyContent}
+          popupRender={renderPopup}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onSearch={remoteOptionsEnabled ? setSearchText : undefined}
+          onChange={(nextValue: readonly string[]) => {
+            if (remoteOptionsEnabled) setSearchText('');
+            changeValue(nextValue.map(decodeOptionValue));
+          }}
+        />
+      );
+    case 'treeSelect':
+      return (
+        <TreeSelect<string, EncodedTreeNode>
+          id={id}
+          value={encodedControlValue}
+          treeData={treeData}
+          disabled={disabled}
+          placeholder={filter?.placeholder}
+          allowClear={allowClear}
+          showSearch={showSearch}
+          treeNodeFilterProp="title"
+          filterTreeNode={filterOption}
+          notFoundContent={emptyContent}
+          popupRender={renderPopup}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onSearch={remoteOptionsEnabled ? setSearchText : undefined}
+          onChange={(nextValue) => {
+            if (remoteOptionsEnabled) setSearchText('');
+            changeValue(decodeOptionValue(nextValue));
+          }}
+        />
+      );
+    case 'date':
+      return (
+        <DatePicker
+          id={id}
+          value={controlValue as Dayjs | null}
+          disabled={disabled}
+          placeholder={filter?.placeholder}
+          allowClear={allowClear}
+          format="YYYY-MM-DD"
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onChange={changeValue}
+        />
+      );
+    case 'dateRange': {
+      const presets = controlProps?.presets?.map(({ label, value: range }) => ({
+        label,
+        value: [dayjs(range[0]), dayjs(range[1])] as [Dayjs, Dayjs],
+      }));
+      const rangePlaceholder = filter?.placeholder;
+      const placeholder: [string, string] = rangePlaceholder
+        ? [rangePlaceholder, rangePlaceholder]
+        : ['开始日期', '结束日期'];
+      return (
+        <DatePicker.RangePicker
+          id={id}
+          value={controlValue as [Dayjs | null, Dayjs | null] | null}
+          disabled={disabled}
+          placeholder={placeholder}
+          allowClear={allowClear}
+          format="YYYY-MM-DD"
+          presets={presets}
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onChange={changeValue}
+        />
+      );
+    }
+    case 'dateTime':
+      return (
+        <DatePicker
+          id={id}
+          value={controlValue as Dayjs | null}
+          disabled={disabled}
+          placeholder={filter?.placeholder}
+          allowClear={allowClear}
+          format="YYYY-MM-DD HH:mm:ss"
+          showTime
+          aria-describedby={describedBy}
+          aria-invalid={invalid}
+          onChange={changeValue}
+        />
+      );
+  }
+}

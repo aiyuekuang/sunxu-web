@@ -2,8 +2,6 @@ import { useMemo, useRef, useState } from 'react';
 import type { Key } from 'react';
 import {
   App as AntdApp,
-  Button,
-  Checkbox,
   Form,
   Input,
   InputNumber,
@@ -11,27 +9,28 @@ import {
   Segmented,
   Select,
   Space,
-  Tag,
-  Tree,
   Typography,
   CrudListWorkbench,
-  ProTable,
-  RowActions,
-  SavedViewBar,
   SectionCard,
-  TagOutlined,
-  type ActionType,
-  type ProColumns,
-  type SavedViewItem,
 } from '../../src';
-import { ResizableProTable } from '../../src/business';
+import type { ListSchema } from '../../src/components/listSchema.types';
+import type {
+  ListOption,
+  ListPreferenceState,
+  ListRequestParams,
+  ListRequestResult,
+  ListWorkbenchHandle,
+  SavedViewController,
+  SavedViewRecord,
+  SavedViewSnapshot,
+} from '../../src/components/listSchema.types';
 
 type ProductBaseType = 'raw' | 'semi' | 'finished';
 type ProductStatus = 'active' | 'inactive';
 type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
-type LayoutMode = 'light' | 'category' | 'complex' | 'pro-search';
+type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
 
 type DemoProduct = {
   id: string;
@@ -45,21 +44,24 @@ type DemoProduct = {
   price: number;
 };
 
-type ProductSnapshot = {
-  baseType: ProductCategory;
-  status: StatusFilter;
-  source: ProductSource;
+type ProductFilters = {
   unit?: string;
-  code: string;
-  missingSpecification: boolean;
+  code?: string;
+  missingSpecification?: boolean;
 };
 
-type DemoSavedView = SavedViewItem & { snapshot: ProductSnapshot };
+type ProductViewRecord = SavedViewRecord<ProductFilters>;
 
 const baseTypeLabels: Record<ProductBaseType, string> = {
   raw: '原材料',
   semi: '半成品',
   finished: '成品',
+};
+
+const sourceLabels: Record<ProductSource, string> = {
+  all: '全部来源',
+  inHouse: '自制',
+  purchased: '外购',
 };
 
 const seedProducts: DemoProduct[] = [
@@ -74,360 +76,540 @@ const seedProducts: DemoProduct[] = [
   { id: 'p-009', name: '医用诊疗床', code: 'CRM-P-000008', baseType: 'finished', specification: '电动三段', unit: '台', status: 'active', source: 'inHouse', price: 7800 },
 ];
 
-const baseTypeTabs = [
-  { key: 'all', label: '全部' },
-  { key: 'raw', label: '原材料' },
-  { key: 'semi', label: '半成品' },
-  { key: 'finished', label: '成品' },
+const baseTypeOptions: ListOption<ProductCategory>[] = [
+  { label: '全部', value: 'all' },
+  { label: '原材料', value: 'raw' },
+  { label: '半成品', value: 'semi' },
+  { label: '成品', value: 'finished' },
 ];
 
-const initialSnapshot: ProductSnapshot = {
-  baseType: 'all',
-  status: 'active',
-  source: 'all',
+const statusOptions: ListOption<StatusFilter>[] = [
+  { label: '全部状态', value: 'all' },
+  { label: '启用中', value: 'active', tone: 'success' },
+  { label: '已停用', value: 'inactive', tone: 'neutral' },
+];
+
+const unitOptions: ListOption<string>[] = ['个', '台', '件', '米'].map((unit) => ({
+  label: unit,
+  value: unit,
+}));
+
+const tableFields = [
+  {
+    key: 'name',
+    title: '产品名称',
+    dataIndex: 'name',
+    table: { width: 170, fixed: 'start', ellipsis: true, sortable: 'remote' },
+  },
+  {
+    key: 'code',
+    title: '产品编码',
+    dataIndex: 'code',
+    table: { width: 156, copyable: true, sortable: 'remote' },
+    filter: {
+      control: 'text',
+      label: '产品编码',
+      surface: 'advanced',
+      groupKey: 'basic',
+      placeholder: '输入编码片段',
+    },
+  },
+  {
+    key: 'specification',
+    title: '规格型号',
+    dataIndex: 'specification',
+    table: { width: 148, ellipsis: true },
+  },
+  {
+    key: 'unit',
+    title: '单位',
+    dataIndex: 'unit',
+    table: { width: 78, align: 'center' },
+    filter: {
+      control: 'select',
+      label: '单位',
+      surface: 'quick',
+      frequency: 'high',
+      options: unitOptions,
+      controlProps: { allowClear: true },
+    },
+  },
+  {
+    key: 'baseType',
+    title: '系统分类',
+    dataIndex: 'baseType',
+    table: {
+      width: 110,
+      valueMap: [
+        { label: '原材料', value: 'raw' },
+        { label: '半成品', value: 'semi' },
+        { label: '成品', value: 'finished' },
+      ],
+    },
+  },
+  {
+    key: 'status',
+    title: '状态',
+    dataIndex: 'status',
+    display: 'status',
+    table: {
+      width: 88,
+      sortable: 'remote',
+      valueMap: [
+        { label: '启用', value: 'active', tone: 'success' },
+        { label: '停用', value: 'inactive', tone: 'neutral' },
+      ],
+    },
+  },
+  {
+    key: 'source',
+    title: '供应来源',
+    dataIndex: 'source',
+    table: {
+      width: 100,
+      valueMap: [
+        { label: '自制', value: 'inHouse' },
+        { label: '外购', value: 'purchased' },
+      ],
+    },
+  },
+  {
+    key: 'price',
+    title: '参考售价',
+    dataIndex: 'price',
+    display: 'currency',
+    displayFormat: { currencyCode: 'CNY', precision: 2 },
+    // Resizable tables need at least one unconstrained column to use remaining width.
+    table: { align: 'right', sortable: 'remote' },
+  },
+  {
+    key: 'missingSpecification',
+    title: '规格待补',
+    filter: {
+      control: 'boolean',
+      label: '规格完整度',
+      surface: 'advanced',
+      groupKey: 'completeness',
+      options: [
+        { label: '未维护规格', value: true },
+        { label: '已维护规格', value: false },
+      ],
+    },
+  },
+] satisfies ListSchema<DemoProduct, ProductFilters>['fields'];
+
+const baseFilters: ProductFilters = {
   unit: undefined,
   code: '',
-  missingSpecification: false,
 };
 
-const initialViews: DemoSavedView[] = [
-  {
-    id: 'enabled-products',
-    name: '启用产品',
-    scope: 'system',
-    isDefault: true,
-    snapshot: initialSnapshot,
-  },
-  {
-    id: 'all-products',
-    name: '全部产品',
-    scope: 'system',
-    snapshot: { ...initialSnapshot, status: 'all' },
-  },
-  {
-    id: 'needs-spec',
-    name: '待补规格',
-    scope: 'system',
-    snapshot: { ...initialSnapshot, status: 'all', missingSpecification: true },
-  },
-  {
-    id: 'finished-check',
-    name: '成品核对',
-    scope: 'personal',
-    snapshot: { ...initialSnapshot, baseType: 'finished', status: 'all' },
-  },
-  {
-    id: 'recent-changes',
-    name: '近期变更',
-    scope: 'system',
-    snapshot: { ...initialSnapshot, status: 'all' },
-  },
-  {
-    id: 'raw-materials',
-    name: '原料检查',
-    scope: 'system',
-    snapshot: { ...initialSnapshot, baseType: 'raw', status: 'all' },
-  },
-  {
-    id: 'inactive-review',
-    name: '停用复核',
-    scope: 'system',
-    snapshot: { ...initialSnapshot, status: 'inactive' },
-  },
-  {
-    id: 'specification-review',
-    name: '产品规格复核',
-    scope: 'system',
-    snapshot: { ...initialSnapshot, status: 'all', missingSpecification: true },
-  },
+function makeView(
+  id: string,
+  name: string,
+  scope: ProductViewRecord['scope'],
+  snapshot: SavedViewSnapshot<ProductFilters>,
+  isDefault = false,
+): ProductViewRecord {
+  return { id, name, scope, isDefault, version: 1, snapshot };
+}
+
+function getViewSnapshot(
+  patch: Partial<SavedViewSnapshot<ProductFilters>> = {},
+): SavedViewSnapshot<ProductFilters> {
+  const defaultScopes = { baseType: 'all', status: 'all', source: 'all' };
+  const defaultFilters = { code: '' };
+  const defaultColumns = tableFields
+    .filter((field) => field.table)
+    .map((field, order) => ({
+      fieldKey: field.key,
+      visible: true,
+      order,
+      width: field.table?.width,
+      fixed: field.table?.fixed,
+    }));
+  return {
+    schemaVersion: patch.schemaVersion ?? 'product-list-v1',
+    ...patch,
+    scopes: { ...defaultScopes, ...patch.scopes },
+    filters: { ...defaultFilters, ...patch.filters },
+    sort: patch.sort ?? [{ fieldKey: 'code', direction: 'ascend', priority: 1 }],
+    columns: patch.columns ?? defaultColumns,
+    density: patch.density ?? 'middle',
+    pageSize: patch.pageSize ?? 5,
+  };
+}
+
+const initialViews: ProductViewRecord[] = [
+  makeView('enabled-products', '启用产品', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'active', source: 'all' } }), true),
+  makeView('all-products', '全部产品', 'system', getViewSnapshot()),
+  makeView('needs-spec', '待补规格', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'all', source: 'all' }, filters: { missingSpecification: true } })),
+  makeView('finished-check', '成品核对', 'personal', getViewSnapshot({ scopes: { baseType: 'finished', status: 'all', source: 'all' } })),
+  makeView('recent-changes', '近期变更', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'all', source: 'all' }, sort: [{ fieldKey: 'code', direction: 'descend', priority: 1 }] })),
+  makeView('raw-materials', '原料检查', 'system', getViewSnapshot({ scopes: { baseType: 'raw', status: 'all', source: 'all' } })),
+  makeView('inactive-review', '停用复核', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'inactive', source: 'all' } })),
+  makeView('specification-review', '产品规格复核', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'all', source: 'all' }, filters: { missingSpecification: true } })),
 ];
 
-function isProductCategory(value: string): value is ProductCategory {
-  return value === 'all' || value === 'raw' || value === 'semi' || value === 'finished';
-}
-
-function isStatusFilter(value: string): value is StatusFilter {
-  return value === 'all' || value === 'active' || value === 'inactive';
-}
-
-function isProductSource(value: string): value is ProductSource {
-  return value === 'all' || value === 'inHouse' || value === 'purchased';
+function compareProductValues(left: unknown, right: unknown): number {
+  if (left === right) return 0;
+  if (left === undefined || left === null) return -1;
+  if (right === undefined || right === null) return 1;
+  if (typeof left === 'number' && typeof right === 'number') return left - right;
+  return String(left).localeCompare(String(right), 'zh-CN', { numeric: true, sensitivity: 'base' });
 }
 
 export function CrudListWorkbenchPage() {
   const { message, modal } = AntdApp.useApp();
-  const actionRef = useRef<ActionType | undefined>(undefined);
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('category');
   const [products, setProducts] = useState(seedProducts);
-  const [snapshot, setSnapshot] = useState<ProductSnapshot>(initialSnapshot);
-  const [keyword, setKeyword] = useState('');
-  const [keywordDraft, setKeywordDraft] = useState('');
-  const [dirty, setDirty] = useState(false);
   const [views, setViews] = useState(initialViews);
-  const [activeViewId, setActiveViewId] = useState('enabled-products');
-  const [draftCode, setDraftCode] = useState('');
-  const [draftMissingSpecification, setDraftMissingSpecification] = useState(false);
+  const [activeViewId, setActiveViewId] = useState<string | undefined>('enabled-products');
+  const [preferences, setPreferences] = useState<ListPreferenceState>({ pageSize: 5, density: 'middle' });
   const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingId, setEditingId] = useState<string>();
   const [form] = Form.useForm<Omit<DemoProduct, 'id'>>();
+  const workbenchRef = useRef<ListWorkbenchHandle<ProductFilters> | null>(null);
 
-  const updateSnapshot = (patch: Partial<ProductSnapshot>) => {
-    actionRef.current?.setPageInfo?.({ current: 1 });
-    setSelectedKeys([]);
-    setSnapshot((current) => ({ ...current, ...patch }));
-    setDirty(true);
+  const isComplex = layoutMode === 'complex';
+  const showCategoryScopes = layoutMode === 'category' || isComplex;
+  const queryFields = useMemo<Array<keyof ProductFilters>>(() => layoutMode === 'light'
+    ? ['unit']
+    : ['unit', 'code', 'missingSpecification'], [layoutMode]);
+
+  const schema = useMemo<ListSchema<DemoProduct, ProductFilters>>(() => ({
+    id: `product-catalog-${layoutMode}`,
+    schemaVersion: 'product-list-v1',
+    layout: 'embedded',
+    height: 'content',
+    rowKey: 'id',
+    fields: tableFields,
+    query: {
+      mode: layoutMode === 'advanced' ? 'advanced' : layoutMode === 'light' ? 'inline' : 'hybrid',
+      ariaLabel: '产品筛选',
+      fields: queryFields,
+      groups: [
+        { key: 'basic', label: '基础信息' },
+        { key: 'completeness', label: '资料完整度' },
+      ],
+      keyword: {
+        ariaLabel: '搜索产品名称、编码或规格',
+        placeholder: '产品名称、编码或规格',
+        mode: 'collapsible',
+      },
+      searchable: { enabled: true, threshold: 3, placeholder: '搜索筛选字段' },
+      columns: { default: 2 },
+      applyMode: 'submit',
+      resetScope: 'allQuery',
+      initialValues: baseFilters,
+    },
+    scopes: {
+      ...(showCategoryScopes ? {
+        primaryTabs: {
+          key: 'baseType',
+          ariaLabel: '按产品分类筛选',
+          defaultValue: 'all',
+          persistence: 'view',
+          items: baseTypeOptions,
+        },
+        statusFilters: {
+          key: 'status',
+          ariaLabel: '按产品状态筛选',
+          defaultValue: 'active',
+          persistence: 'view',
+          items: statusOptions,
+        },
+      } : {}),
+      ...(isComplex ? {
+        facet: {
+          key: 'source',
+          label: '供应来源',
+          ariaLabel: '按供应来源筛选',
+          placement: 'sidebar',
+          searchable: true,
+          selection: 'single' as const,
+          defaultValue: 'all' as ProductSource,
+          persistence: 'view' as const,
+          items: [
+            { key: 'all', label: sourceLabels.all, value: 'all' },
+            { key: 'inHouse', label: sourceLabels.inHouse, value: 'inHouse' },
+            { key: 'purchased', label: sourceLabels.purchased, value: 'purchased' },
+          ],
+        },
+      } : {}),
+    },
+    table: {
+      rowIndex: true,
+      density: 'middle',
+      bordered: false,
+      stickyHeader: true,
+      tableLayout: 'fixed',
+      scroll: { x: 1040 },
+      resizableColumns: isComplex,
+      columnSettings: isComplex,
+      columnState: { orderable: true, lockedKeys: ['name'] },
+      defaultSort: [{ fieldKey: 'code', direction: 'ascend', priority: 1 }],
+      sortDirections: ['ascend', 'descend'],
+    },
+    pagination: {
+      mode: 'offset',
+      defaultPageSize: 5,
+      pageSizeOptions: [5, 10, 20],
+      position: 'bottom',
+      showSizeChanger: true,
+      showQuickJumper: true,
+    },
+    ...(isComplex ? {
+      selection: {
+        preserveAcrossPages: false,
+        retention: 'clear-with-notice',
+        batchActions: [
+          { key: 'deactivate', actionKey: 'products.deactivate', label: '批量停用', danger: true },
+        ],
+      },
+      rowActions: {
+        maxInline: 2,
+        overflowLabel: '更多操作',
+        columnWidth: 158,
+        getActions: (product) => [
+          { key: 'edit', actionKey: 'products.edit', label: '编辑', placement: 'inline', priority: 10 },
+          { key: 'copy-code', actionKey: 'products.copy-code', label: '查看编码', placement: 'auto', priority: 5 },
+          { key: 'details', actionKey: 'products.details', label: '查看规格', placement: 'overflow' },
+          { key: 'delete', actionKey: 'products.delete', label: '删除', tone: 'danger', placement: 'overflow' },
+        ],
+      },
+    } : {}),
+    toolbar: {
+      controls: ['refresh', 'density', ...(isComplex ? ['columnSettings', 'fullscreen'] as const : [])],
+      primary: { key: 'create', actionKey: 'products.create', label: '新增产品' },
+      ...(layoutMode === 'category' || isComplex ? {
+        secondary: [{ key: 'dictionary', actionKey: 'products.dictionary', label: '分类与单位字典' }],
+      } : {}),
+      ...(isComplex ? {
+        export: { actionKey: 'products.export', label: '导出', scope: 'current-query' as const, columns: 'visible' as const },
+      } : {}),
+    },
+    ...(isComplex ? {
+      views: {
+        enabled: true,
+        mode: 'system-and-personal' as const,
+        snapshot: ['scope', 'filters', 'keyword', 'sort', 'columns', 'density', 'pageSize'] as const,
+        maxVisible: 4,
+        overflow: 'menu' as const,
+      },
+    } : {}),
+    states: {
+      loading: { label: '正在加载产品' },
+      requestError: { title: '产品列表加载失败', retryLabel: '重试' },
+      staleResult: { label: '当前保留的是上一次成功加载的结果。' },
+      empty: {
+        'no-data': { kind: 'no-data', title: '暂无产品' },
+        'no-match': { kind: 'no-match', title: '没有符合条件的产品' },
+      },
+    },
+  }), [isComplex, layoutMode, queryFields, showCategoryScopes]);
+
+  const requestProducts = async (
+    params: ListRequestParams<ProductFilters>,
+  ): Promise<ListRequestResult<DemoProduct>> => {
+    const { values, keyword, scopes, sort } = params.applied;
+    const normalizedKeyword = keyword?.trim().toLocaleLowerCase() ?? '';
+    const category = scopes.baseType as ProductCategory | undefined;
+    const status = scopes.status as StatusFilter | undefined;
+    const source = scopes.source as ProductSource | undefined;
+    const codeFilter = values.code?.trim().toLocaleLowerCase() ?? '';
+    const filtered = products.filter((product) =>
+      (!category || category === 'all' || product.baseType === category) &&
+      (!status || status === 'all' || product.status === status) &&
+      (!source || source === 'all' || product.source === source) &&
+      (!values.unit || product.unit === values.unit) &&
+      (!codeFilter || product.code.toLocaleLowerCase().includes(codeFilter)) &&
+      (values.missingSpecification === undefined || (values.missingSpecification ? product.specification === '—' : product.specification !== '—')) &&
+      (!normalizedKeyword || [product.name, product.code, product.specification].some((value) => value.toLocaleLowerCase().includes(normalizedKeyword))),
+    );
+
+    const sorted = [...filtered];
+    if (sort.length) {
+      sorted.sort((left, right) => {
+        for (const item of [...sort].sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0))) {
+          const comparison = compareProductValues(left[item.fieldKey as keyof DemoProduct], right[item.fieldKey as keyof DemoProduct]);
+          if (comparison) return item.direction === 'ascend' ? comparison : -comparison;
+        }
+        return 0;
+      });
+    }
+
+    if (params.pagination.mode === 'none') return { data: sorted, total: sorted.length, success: true };
+    const page = params.pagination.mode === 'offset' ? params.pagination.current : 1;
+    const pageSize = params.pagination.pageSize;
+    const offset = (page - 1) * pageSize;
+    return { data: sorted.slice(offset, offset + pageSize), total: sorted.length, success: true };
   };
 
-  const restoreDraft = (source: ProductSnapshot) => {
-    setDraftCode(source.code);
-    setDraftMissingSpecification(source.missingSpecification);
+  const viewController: SavedViewController<ProductFilters> | undefined = isComplex ? {
+    items: views,
+    activeId: activeViewId,
+    onApply: async (id) => setActiveViewId(id),
+    onSave: async (input) => {
+      if (input.id) {
+        const current = views.find((view) => view.id === input.id);
+        if (!current) return { status: 'rejected', message: '视图不存在，请刷新后重试。' };
+        const updated = { ...current, name: input.name, snapshot: input.snapshot, version: current.version + 1 };
+        setViews((items) => items.map((view) => view.id === updated.id ? updated : view));
+        return { status: 'success', record: updated };
+      }
+      const record = makeView(`personal-${Date.now()}`, input.name, 'personal', input.snapshot);
+      setViews((items) => [...items, record]);
+      return { status: 'success', record };
+    },
+    onRename: async ({ id, name }) => {
+      const current = views.find((view) => view.id === id);
+      if (!current) return { status: 'rejected', message: '视图不存在，请刷新后重试。' };
+      const record = { ...current, name, version: current.version + 1 };
+      setViews((items) => items.map((view) => view.id === id ? record : view));
+      return { status: 'success', record };
+    },
+    onDelete: async ({ id }) => {
+      if (activeViewId === id) return { status: 'rejected', message: '请先切换到其他视图，再删除当前视图。' };
+      setViews((items) => items.filter((view) => view.id !== id));
+      return { status: 'success' };
+    },
+    onSetDefault: async ({ id }) => {
+      const current = views.find((view) => view.id === id);
+      if (!current) return { status: 'rejected', message: '视图不存在，请刷新后重试。' };
+      const record = { ...current, isDefault: true, version: current.version + 1 };
+      setViews((items) => items.map((view) => ({ ...view, isDefault: view.id === id })));
+      return { status: 'success', record };
+    },
+    onReorder: async (ids) => {
+      const byId = new Map(views.map((view) => [view.id, view]));
+      setViews(ids.flatMap((id) => {
+        const view = byId.get(id);
+        return view ? [view] : [];
+      }));
+    },
+  } : undefined;
+
+  const selectionController = useMemo(() => ({
+    selectedRowKeys: selectedKeys,
+    selectedRows: products.filter((product) => selectedKeys.some((key) => String(key) === product.id)),
+    selectedRowKeysCoverage: 'current-page-only' as const,
+    onChange: (next: { selectedRowKeys: readonly Key[] }) => setSelectedKeys([...next.selectedRowKeys]),
+    onInvalidated: (keys: readonly Key[]) => setSelectedKeys((current) => current.filter((key) => !keys.includes(key))),
+  }), [products, selectedKeys]);
+
+  const preferencesController = {
+    value: preferences,
+    onChange: (next: Partial<ListPreferenceState>) => setPreferences((current) => ({ ...current, ...next })),
+    onReset: () => setPreferences({ pageSize: 5, density: 'middle' }),
   };
 
-  const visibleProducts = useMemo(
-    () =>
-      products.filter((product) => {
-        const normalizedKeyword = keyword.trim().toLowerCase();
-        return (
-          (snapshot.baseType === 'all' || product.baseType === snapshot.baseType) &&
-          (snapshot.status === 'all' || product.status === snapshot.status) &&
-          (snapshot.source === 'all' || product.source === snapshot.source) &&
-          (!snapshot.unit || product.unit === snapshot.unit) &&
-          (!normalizedKeyword || product.name.toLowerCase().includes(normalizedKeyword)) &&
-          (!snapshot.code || product.code.toLowerCase().includes(snapshot.code.toLowerCase())) &&
-          (!snapshot.missingSpecification || product.specification === '—')
-        );
-      }),
-    [keyword, products, snapshot],
-  );
+  const actionAvailability = {
+    'products.create': { visible: true },
+    'products.dictionary': { visible: true },
+    'products.export': { visible: true },
+    'products.deactivate': { visible: true },
+    'products.edit': { visible: true },
+    'products.copy-code': { visible: true },
+    'products.details': { visible: true },
+    'products.delete': { visible: true },
+  };
 
   const openEditor = (product?: DemoProduct) => {
     setEditingId(product?.id);
-    form.setFieldsValue(
-      product
-        ? {
-            name: product.name,
-            code: product.code,
-            baseType: product.baseType,
-            specification: product.specification === '—' ? '' : product.specification,
-            unit: product.unit,
-            status: product.status,
-            price: product.price,
-          }
-        : {
-            name: '',
-            code: '',
-            baseType: 'finished',
-            specification: '',
-            unit: '个',
-            status: 'active',
-            price: 0,
-          },
-    );
+    form.setFieldsValue(product
+      ? {
+          name: product.name,
+          code: product.code,
+          baseType: product.baseType,
+          specification: product.specification === '—' ? '' : product.specification,
+          unit: product.unit,
+          status: product.status,
+          source: product.source,
+          price: product.price,
+        }
+      : {
+          name: '',
+          code: '',
+          baseType: 'finished',
+          specification: '',
+          unit: '个',
+          status: 'active',
+          source: 'inHouse',
+          price: 0,
+        });
     setEditorOpen(true);
   };
 
   const saveProduct = async (values: Omit<DemoProduct, 'id'>) => {
-    const source = editingId
-      ? products.find((product) => product.id === editingId)?.source ?? 'inHouse'
-      : 'inHouse';
+    const product = { ...values, specification: values.specification || '—' };
     if (editingId) {
-      setProducts((current) =>
-        current.map((product) =>
-          product.id === editingId
-            ? { ...values, id: editingId, source, specification: values.specification || '—' }
-            : product,
-        ),
-      );
+      setProducts((current) => current.map((item) => item.id === editingId ? { ...product, id: editingId } : item));
       message.success('产品已更新');
     } else {
-      setProducts((current) => [
-        { ...values, id: `p-${Date.now()}`, source, specification: values.specification || '—' },
-        ...current,
-      ]);
+      setProducts((current) => [{ ...product, id: `p-${Date.now()}` }, ...current]);
       message.success('产品已新增');
     }
     setEditorOpen(false);
     setEditingId(undefined);
     form.resetFields();
+    window.setTimeout(() => void workbenchRef.current?.refresh(), 0);
   };
 
-  const columns = useMemo<ProColumns<DemoProduct>[]>(
-    () => [
-      { title: '序号', valueType: 'indexBorder', width: 58, fixed: 'left' },
-      { title: '产品名称', dataIndex: 'name', width: 150, ellipsis: true, fixed: 'left' },
-      { title: '产品编码', dataIndex: 'code', width: 145, copyable: true },
-      { title: '规格型号', dataIndex: 'specification', width: 130, ellipsis: true, search: false },
-      { title: '单位', dataIndex: 'unit', width: 64 },
-      {
-        title: '系统分类',
-        dataIndex: 'baseType',
-        width: 92,
-        render: (_, product) => baseTypeLabels[product.baseType],
-      },
-      {
-        title: '状态',
-        dataIndex: 'status',
-        width: 78,
-        render: (_, product) => (
-          <Tag color={product.status === 'active' ? 'success' : 'default'}>
-            {product.status === 'active' ? '启用' : '停用'}
-          </Tag>
-        ),
-      },
-      {
-        title: '参考售价',
-        dataIndex: 'price',
-        width: 105,
-        align: 'right',
-        search: false,
-        render: (_, product) => `¥ ${product.price.toLocaleString('zh-CN')}`,
-      },
-      {
-        title: '操作',
-        valueType: 'option',
-        key: 'actions',
-        width: 100,
-        fixed: 'right',
-        render: (_, product) => [
-          <Button key="edit" type="link" size="small" onClick={() => openEditor(product)}>
-            编辑
-          </Button>,
-          <RowActions
-            key="more"
-            actions={[
-              {
-                key: 'duplicate',
-                label: `复制“${product.name}”编码`,
-                onClick: () => message.success(`已复制 ${product.code}`),
-              },
-              {
-                key: 'specification',
-                label: '规格与单位',
-                icon: <TagOutlined />,
-                onClick: () => message.info(`规格：${product.specification || '—'} / ${product.unit}`),
-              },
-              {
-                key: 'delete',
-                kind: 'delete',
-                onClick: () => {
-                  modal.confirm({
-                    title: `删除“${product.name}”？`,
-                    content: '删除后不能恢复。',
-                    okText: '删除',
-                    cancelText: '取消',
-                    okButtonProps: { danger: true },
-                    onOk: () => {
-                      setProducts((current) => current.filter((item) => item.id !== product.id));
-                      setSelectedKeys((current) => current.filter((key) => key !== product.id));
-                    },
-                  });
-                },
-              },
-            ]}
-          />,
-        ],
-      },
-    ],
-    [message, modal],
-  );
-
-  const activeFilterCount = Number(Boolean(snapshot.code)) + Number(snapshot.missingSpecification);
-  const appliedFilterTags = (
-    <Space size={[4, 4]} wrap>
-      {snapshot.code ? (
-        <Tag
-          closable
-          onClose={(event) => {
-            event.preventDefault();
-            updateSnapshot({ code: '' });
-            setDraftCode('');
-          }}
-        >
-          编码含“{snapshot.code}”
-        </Tag>
-      ) : null}
-      {snapshot.missingSpecification ? (
-        <Tag
-          closable
-          onClose={(event) => {
-            event.preventDefault();
-            updateSnapshot({ missingSpecification: false });
-            setDraftMissingSpecification(false);
-          }}
-        >
-          规格待补
-        </Tag>
-      ) : null}
-    </Space>
-  );
-
-  const captureSnapshot = (): ProductSnapshot => ({ ...snapshot });
-
-  const applyView = (view: DemoSavedView) => {
-    setSnapshot({ ...view.snapshot });
-    restoreDraft(view.snapshot);
-    setActiveViewId(view.id);
-    setDirty(false);
-    actionRef.current?.setPageInfo?.({ current: 1 });
+  const handleRowAction = (actionKey: string, product: DemoProduct) => {
+    if (actionKey === 'products.edit') {
+      openEditor(product);
+      return;
+    }
+    if (actionKey === 'products.copy-code') {
+      message.info(`产品编码：${product.code}`);
+      return;
+    }
+    if (actionKey === 'products.details') {
+      message.info(`规格：${product.specification}；单位：${product.unit}`);
+      return;
+    }
+    if (actionKey === 'products.delete') {
+      modal.confirm({
+        title: `删除“${product.name}”？`,
+        content: '删除后不能恢复。',
+        okText: '删除',
+        cancelText: '取消',
+        okButtonProps: { danger: true },
+        onOk: () => {
+          setProducts((current) => current.filter((item) => item.id !== product.id));
+          setSelectedKeys((current) => current.filter((key) => key !== product.id));
+        },
+      });
+    }
   };
 
-  const saveCurrentView = () => {
-    const activeView = views.find((view) => view.id === activeViewId);
-    if (!activeView || activeView.scope !== 'personal') return false;
-    setViews((current) =>
-      current.map((view) =>
-        view.id === activeViewId ? { ...view, snapshot: captureSnapshot() } : view,
-      ),
-    );
-    setDirty(false);
-    return true;
+  const handleBatchAction = (actionKey: string, context: { selection: { selectedRowKeys: readonly Key[] } }) => {
+    if (actionKey !== 'products.deactivate') return { status: 'rejected' as const, message: '未知的批量动作。' };
+    const selected = new Set(context.selection.selectedRowKeys.map(String));
+    setProducts((current) => current.map((product) => selected.has(product.id) ? { ...product, status: 'inactive' } : product));
+    message.success(`已批量停用 ${selected.size} 个产品`);
+    return { status: 'completed' as const, message: `已停用 ${selected.size} 个产品。` };
   };
 
-  const saveViewAs = (name: string) => {
-    const id = `personal-${Date.now()}`;
-    setViews((current) => [
-      ...current,
-      { id, name, scope: 'personal', snapshot: captureSnapshot() },
-    ]);
-    setActiveViewId(id);
-    setDirty(false);
+  const sceneOptions = [
+    { value: 'light', label: '轻量列表' },
+    { value: 'category', label: '分类与状态' },
+    { value: 'complex', label: '复杂视图' },
+    { value: 'advanced', label: '高级筛选' },
+  ];
+
+  const fillSchema: ListSchema<DemoProduct, Record<never, never>> = {
+    id: 'product-fill-demo',
+    schemaVersion: 'product-fill-v1',
+    layout: 'embedded',
+    height: 'fill',
+    rowKey: 'id',
+    fields: tableFields.filter((field) => field.key !== 'missingSpecification') as ListSchema<DemoProduct, Record<never, never>>['fields'],
+    table: { rowIndex: true, stickyHeader: true, tableLayout: 'fixed', scroll: { x: 980 } },
+    pagination: { mode: 'offset', defaultPageSize: 5, showSizeChanger: false },
+    states: { empty: { 'no-data': { kind: 'no-data', title: '暂无产品' } } },
   };
-
-  const tableToolbarActions = (
-    <Space size={8} wrap>
-      <Button onClick={() => message.info('分类与单位字典由宿主页面维护')}>分类与单位字典</Button>
-    </Space>
-  );
-
-  const isComplex = layoutMode === 'complex';
-  const isCategory = layoutMode === 'category';
-  const isProSearch = layoutMode === 'pro-search';
-  const quickFilters = isCategory || isComplex ? (
-    <Select
-      allowClear
-      aria-label="按单位筛选"
-      placeholder="全部单位"
-      value={snapshot.unit}
-      options={['个', '台', '件', '米'].map((unit) => ({ value: unit, label: unit }))}
-      style={{ width: 132 }}
-      onChange={(unit) => updateSnapshot({ unit })}
-    />
-  ) : (
-    <Select
-      aria-label="按状态筛选"
-      value={snapshot.status}
-      options={[
-        { value: 'all', label: '全部状态' },
-        { value: 'active', label: '启用中' },
-        { value: 'inactive', label: '已停用' },
-      ]}
-      style={{ width: 132 }}
-      onChange={(value) => {
-        if (isStatusFilter(value)) updateSnapshot({ status: value });
-      }}
-    />
-  );
 
   return (
     <div className="sxw-docs-page-content sxw-crud-workbench-example">
@@ -438,310 +620,74 @@ export function CrudListWorkbenchPage() {
             className="sxw-crud-workbench-example__scene-desktop"
             aria-label="切换列表场景示例"
             value={layoutMode}
-            options={[
-              { value: 'light', label: '轻量列表' },
-              { value: 'category', label: '分类与状态' },
-              { value: 'complex', label: '复杂视图' },
-              { value: 'pro-search', label: 'ProTable 查询' },
-            ]}
+            options={sceneOptions}
             onChange={(value) => setLayoutMode(value as LayoutMode)}
           />
           <Select
             className="sxw-crud-workbench-example__scene-mobile"
             aria-label="切换列表场景示例"
             value={layoutMode}
-            options={[
-              { value: 'light', label: '轻量列表' },
-              { value: 'category', label: '分类与状态' },
-              { value: 'complex', label: '复杂视图' },
-              { value: 'pro-search', label: 'ProTable 查询' },
-            ]}
+            options={sceneOptions}
             onChange={(value) => setLayoutMode(value as LayoutMode)}
           />
         </Space>
       </SectionCard>
 
       <div className="sxw-crud-workbench-example__surface-host">
-        <CrudListWorkbench<DemoProduct>
-          proTableSearch={
-            isProSearch
-              ? {
-                  defaultCollapsed: true,
-                  defaultFormItemsNumber: 2,
-                  span: { xs: 24, sm: 12, md: 8, lg: 6 },
-                }
-              : undefined
-          }
-          primaryTabs={
-            isCategory || isComplex
-              ? {
-                  ariaLabel: '按产品分类筛选',
-                  value: snapshot.baseType,
-                  items: baseTypeTabs,
-                  onChange: (value) => {
-                    if (isProductCategory(value)) updateSnapshot({ baseType: value });
-                  },
-                }
-              : undefined
-          }
-          statusFilters={
-            isCategory || isComplex
-              ? {
-                  ariaLabel: '按启用状态筛选',
-                  value: snapshot.status,
-                  onChange: (value) => {
-                    if (isStatusFilter(value)) updateSnapshot({ status: value });
-                  },
-                  items: [
-                    { key: 'active', label: '启用中' },
-                    { key: 'all', label: '全部' },
-                    { key: 'inactive', label: '已停用' },
-                  ],
-                  size: 'small',
-                }
-              : undefined
-          }
-          keywordSearch={
-            isProSearch
-              ? undefined
-              : (
-                  {
-                    ariaLabel: '搜索产品名称',
-                    placeholder: '产品名称',
-                    value: keywordDraft,
-                    onChange: (event) => {
-                      const nextKeyword = event.target.value;
-                      setKeywordDraft(nextKeyword);
-                      if (!nextKeyword) {
-                        setKeyword('');
-                        actionRef.current?.setPageInfo?.({ current: 1 });
-                        setSelectedKeys([]);
-                      }
-                    },
-                    onSearch: (nextKeyword, _event, info) => {
-                      if (info?.source === 'clear') return;
-                      setKeywordDraft(nextKeyword);
-                      setKeyword(nextKeyword.trim());
-                      setSelectedKeys([]);
-                      actionRef.current?.setPageInfo?.({ current: 1 });
-                    },
-                  }
-                )
-          }
-          quickFilters={isProSearch ? undefined : quickFilters}
-          viewBar={
-            isComplex ? (
-              <SavedViewBar
-                views={views}
-                activeViewId={activeViewId}
-                dirty={dirty}
-                onChange={(viewId) => {
-                  const view = views.find((item) => item.id === viewId);
-                  if (!view) return false;
-                  applyView(view);
-                }}
-                onSave={saveCurrentView}
-                onSaveAs={saveViewAs}
-                onRename={(viewId, name) => {
-                  setViews((current) => current.map((view) => view.id === viewId ? { ...view, name } : view));
-                }}
-                onDelete={(viewId) => {
-                  setViews((current) => current.filter((view) => view.id !== viewId));
-                  if (viewId === activeViewId) {
-                    const fallback = views.find((view) => view.id !== viewId);
-                    if (fallback) applyView(fallback);
-                  }
-                }}
-                onSetDefault={(viewId) => {
-                  setViews((current) => current.map((view) => ({ ...view, isDefault: view.id === viewId })));
-                }}
-                onReorder={(orderedIds) => {
-                  setViews((current) => {
-                    const byId = new Map(current.map((view) => [view.id, view]));
-                    return orderedIds.flatMap((id) => {
-                      const view = byId.get(id);
-                      return view ? [view] : [];
-                    });
-                  });
-                }}
-              />
-            ) : undefined
-          }
-          toolbarActions={tableToolbarActions}
-          onCreate={() => openEditor()}
-          advancedFilters={
-            isCategory || isComplex
-              ? {
-                  activeCount: activeFilterCount,
-                  onReset: () => {
-                    setDraftCode('');
-                    setDraftMissingSpecification(false);
-                  },
-                  onCancel: () => restoreDraft(snapshot),
-                  onApply: () => {
-                    updateSnapshot({
-                      code: draftCode.trim(),
-                      missingSpecification: draftMissingSpecification,
-                    });
-                  },
-                  children: (
-                    <Form layout="vertical">
-                      <Form.Item label="产品编码">
-                        <Input
-                          value={draftCode}
-                          placeholder="输入编码片段"
-                          onChange={(event) => setDraftCode(event.target.value)}
-                        />
-                      </Form.Item>
-                      <Form.Item>
-                        <Checkbox
-                          checked={draftMissingSpecification}
-                          onChange={(event) => setDraftMissingSpecification(event.target.checked)}
-                        >
-                          仅看未维护规格
-                        </Checkbox>
-                      </Form.Item>
-                    </Form>
-                  ),
-                }
-              : undefined
-          }
-          appliedFilters={!isProSearch && activeFilterCount ? appliedFilterTags : undefined}
-          facetLabel="供应来源"
-          facetSidebar={
-            isComplex ? (
-              <Tree
-                aria-label="供应来源"
-                selectedKeys={[snapshot.source]}
-                treeData={[
-                  { title: '全部来源', key: 'all' },
-                  { title: '自制', key: 'inHouse' },
-                  { title: '外购', key: 'purchased' },
-                ]}
-                onSelect={(keys) => {
-                  const selected = String(keys[0] ?? 'all');
-                  if (isProductSource(selected)) updateSnapshot({ source: selected });
-                }}
-              />
-            ) : undefined
-          }
-          renderTable={
-            isComplex || isProSearch
-              ? (tableProps) => (
-                  isProSearch ? (
-                    <ResizableProTable<DemoProduct>
-                      {...tableProps}
-                      resizable={{ persistenceKey: false }}
-                    />
-                  ) : (
-                    <ProTable<DemoProduct>
-                      {...tableProps}
-                      scroll={{ ...tableProps.scroll, x: tableProps.scroll?.x ?? 'max-content' }}
-                    />
-                  )
-                )
-              : undefined
-          }
-          tableProps={{
-            actionRef,
-            rowKey: 'id',
-            columns,
-            cardBordered: true,
-            params: isProSearch ? { status: 'active' } : undefined,
-            dataSource: isProSearch ? undefined : visibleProducts,
-            request: isProSearch
-              ? async (params) => {
-                  const getText = (key: string) => String(params[key] ?? '').trim().toLowerCase();
-                  const name = getText('name');
-                  const code = getText('code');
-                  const unit = getText('unit');
-                  const baseType = getText('baseType');
-                  const status = getText('status');
-                  const data = products.filter((product) =>
-                    (!name || product.name.toLowerCase().includes(name)) &&
-                    (!code || product.code.toLowerCase().includes(code)) &&
-                    (!unit || product.unit === unit) &&
-                    (!baseType || product.baseType === baseType) &&
-                    (!status || product.status === status),
-                  );
-                  return { data, success: true, total: data.length };
-                }
-              : undefined,
-            pagination: { defaultPageSize: 5, showSizeChanger: true },
-            scroll: { x: 1020 },
-            options: isComplex ? { setting: true, density: false, reload: true } : false,
-            rowSelection: {
-              selectedRowKeys: selectedKeys,
-              onChange: (keys) => setSelectedKeys(keys),
-            },
-            tableAlertOptionRender: ({ selectedRows, onCleanSelected }) => (
-              <Space size={8}>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    const selectedIds = new Set(selectedRows.map((product) => product.id));
-                    setProducts((current) =>
-                      current.map((product) =>
-                        selectedIds.has(product.id) ? { ...product, status: 'inactive' } : product,
-                      ),
-                    );
-                    onCleanSelected();
-                    message.success(`已批量停用 ${selectedRows.length} 个产品`);
-                  }}
-                >
-                  批量停用
-                </Button>
-              </Space>
-            ),
+        <CrudListWorkbench<DemoProduct, ProductFilters>
+          key={layoutMode}
+          ref={workbenchRef}
+          schema={schema}
+          request={requestProducts}
+          initialQuery={{ values: baseFilters, scopes: { baseType: 'all', status: 'active', source: 'all' } }}
+          viewController={viewController}
+          selectionController={isComplex ? selectionController : undefined}
+          preferences={preferencesController}
+          actionAvailability={actionAvailability}
+          onToolbarAction={(actionKey) => {
+            if (actionKey === 'products.create') openEditor();
+            else if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
           }}
+          onRowAction={handleRowAction}
+          onBatchAction={handleBatchAction}
+          onExport={(context) => {
+            const columnCount = context.columns.length;
+            message.info(`导出请求已准备：当前查询，${columnCount} 列。`);
+          }}
+          className="sxw-crud-workbench-example__list"
         />
       </div>
 
-      <SectionCard title="新增与编辑由宿主提供表单">
+      <SectionCard title="列、视图、批量操作由 schema 驱动">
         <Typography.Text type="secondary">
-          工作台统一列表结构；业务页面传入字段、校验、权限和保存回调。
+          复杂场景展示 8 个保存视图、字段搜索、来源分面、可配置列和批量动作；视图快照与列偏好由宿主控制器管理。
         </Typography.Text>
       </SectionCard>
 
       <SectionCard title="fill 模式：单列表视口页">
         <Space orientation="vertical" size={8} style={{ width: '100%' }}>
           <Typography.Text type="secondary">
-            宿主提供确定高度后，工作台让短数据分页固定在结果区底部、表格体在内部滚动。仅用于整页只有一张列表的场景；
-            长页面中的子列表使用 <Typography.Text code>layout=&quot;embedded&quot;</Typography.Text>。
+            宿主提供确定高度后，工作台填满父容器并在表格内部滚动；长页面中的子列表使用 content 高度。
           </Typography.Text>
           <div style={{ display: 'flex', height: 360, minHeight: 0, minWidth: 0 }}>
-            <CrudListWorkbench<DemoProduct>
-              layout="embedded"
-              fill
-              renderTable={(tableProps) => (
-                <ResizableProTable<DemoProduct>
-                  {...tableProps}
-                  resizable={{ persistenceKey: false }}
-                  scroll={{ x: 'max-content' }}
-                />
-              )}
-              tableProps={{
-                rowKey: 'id',
-                columns: [
-                  { title: '产品名称', dataIndex: 'name' },
-                  { title: '编码', dataIndex: 'code' },
-                  {
-                    title: '分类',
-                    dataIndex: 'baseType',
-                    render: (_, record) => baseTypeLabels[record.baseType],
-                  },
-                  {
-                    title: '状态',
-                    dataIndex: 'status',
-                    render: (_, record) => (record.status === 'active' ? '启用' : '停用'),
-                  },
-                ],
-                dataSource: products.slice(0, 3),
-                pagination: { defaultPageSize: 9, showSizeChanger: false },
+            <CrudListWorkbench<DemoProduct, Record<never, never>>
+              schema={fillSchema}
+              request={async (params) => {
+                if (params.pagination.mode === 'none') return { data: products, total: products.length };
+                const page = params.pagination.mode === 'offset' ? params.pagination.current : 1;
+                const pageSize = params.pagination.pageSize;
+                const offset = (page - 1) * pageSize;
+                return { data: products.slice(offset, offset + pageSize), total: products.length };
               }}
             />
           </div>
         </Space>
+      </SectionCard>
+
+      <SectionCard title="新增与编辑由宿主提供表单">
+        <Typography.Text type="secondary">
+          工作台统一列表结构；业务表单仍由宿主使用 Ant Design Form 和业务组件实现。
+        </Typography.Text>
       </SectionCard>
 
       <Modal
@@ -755,6 +701,7 @@ export function CrudListWorkbenchPage() {
         onOk={() => form.submit()}
         okText="保存"
         cancelText="取消"
+        destroyOnHidden
       >
         <Form form={form} layout="vertical" onFinish={saveProduct}>
           <Form.Item name="name" label="产品名称" rules={[{ required: true, message: '请输入产品名称' }]}>
@@ -765,27 +712,19 @@ export function CrudListWorkbenchPage() {
           </Form.Item>
           <Space size={12} align="start" className="sxw-crud-workbench-example__form-row">
             <Form.Item name="baseType" label="产品分类" rules={[{ required: true }]}>
-              <Select
-                options={Object.entries(baseTypeLabels).map(([value, label]) => ({ value, label }))}
-                style={{ width: 180 }}
-              />
+              <Select options={Object.entries(baseTypeLabels).map(([value, label]) => ({ value, label }))} style={{ width: 180 }} />
             </Form.Item>
             <Form.Item name="status" label="状态" rules={[{ required: true }]}>
-              <Select
-                options={[
-                  { value: 'active', label: '启用' },
-                  { value: 'inactive', label: '停用' },
-                ]}
-                style={{ width: 120 }}
-              />
+              <Select options={[{ value: 'active', label: '启用' }, { value: 'inactive', label: '停用' }]} style={{ width: 120 }} />
+            </Form.Item>
+            <Form.Item name="source" label="供应来源" rules={[{ required: true }]}>
+              <Select options={[{ value: 'inHouse', label: sourceLabels.inHouse }, { value: 'purchased', label: sourceLabels.purchased }]} style={{ width: 140 }} />
             </Form.Item>
           </Space>
           <Space size={12} align="start" className="sxw-crud-workbench-example__form-row">
-            <Form.Item name="specification" label="规格型号">
-              <Input />
-            </Form.Item>
+            <Form.Item name="specification" label="规格型号"><Input /></Form.Item>
             <Form.Item name="unit" label="单位" rules={[{ required: true }]}>
-              <Select options={['个', '台', '件', '米'].map((value) => ({ value }))} style={{ width: 120 }} />
+              <Select options={unitOptions.map(({ label, value }) => ({ label, value }))} style={{ width: 120 }} />
             </Form.Item>
             <Form.Item name="price" label="参考售价" rules={[{ required: true }]}>
               <InputNumber min={0} precision={2} style={{ width: 140 }} />

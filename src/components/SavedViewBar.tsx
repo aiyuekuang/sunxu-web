@@ -17,6 +17,7 @@ import {
   Modal,
   Space,
   Spin,
+  Select,
   Tabs,
   Tag,
   Tooltip,
@@ -44,6 +45,10 @@ export type SavedViewBarProps = {
   activeViewId?: string;
   dirty?: boolean;
   loading?: boolean;
+  error?: string;
+  onRetry?: () => void;
+  maxVisible?: number;
+  overflow?: 'menu' | 'select';
   onChange: SavedViewChangeAction;
   onSave?: SavedViewAction;
   onSaveAs?: (name: string) => void | boolean | Promise<void | boolean>;
@@ -75,6 +80,10 @@ export function SavedViewBar({
   activeViewId,
   dirty = false,
   loading = false,
+  error: externalError,
+  onRetry,
+  maxVisible = 5,
+  overflow = 'menu',
   onChange,
   onSave,
   onSaveAs,
@@ -97,6 +106,17 @@ export function SavedViewBar({
   const busyRef = useRef(false);
 
   const activeView = views.find((view) => view.id === activeViewId);
+  const visibleLimit = Math.max(1, Math.floor(maxVisible));
+  const visibleViews = views.length <= visibleLimit
+    ? [...views]
+    : (() => {
+        const activeIndex = views.findIndex((view) => view.id === activeViewId);
+        if (activeIndex < visibleLimit) return views.slice(0, visibleLimit);
+        return [...views.slice(0, visibleLimit - 1), views[activeIndex]];
+      })();
+  const visibleViewIds = new Set(visibleViews.map((view) => view.id));
+  const overflowViews = views.filter((view) => !visibleViewIds.has(view.id));
+  const displayedError = externalError ?? error;
   const viewLayoutKey = JSON.stringify(views.map(({ id, name }) => [id, name]));
   useEffect(() => {
     const scrollToActiveTab = () => {
@@ -126,7 +146,7 @@ export function SavedViewBar({
       const result = await action();
       return result !== false;
     } catch (caught) {
-      setError('操作未完成，请检查后重试。');
+      setError(caught instanceof Error && caught.message ? caught.message : '操作未完成，请检查后重试。');
       onActionError?.(caught);
       return false;
     } finally {
@@ -215,7 +235,7 @@ export function SavedViewBar({
     if (succeeded) setSortDialogOpen(false);
   };
 
-  const tabItems = views.map((view) => {
+  const tabItems = visibleViews.map((view) => {
     const menuItems: MenuProps['items'] = [
       ...(onSetDefault && !view.isDefault
         ? [{ key: 'default', icon: <StarOutlined />, label: '设为默认' }]
@@ -328,6 +348,32 @@ export function SavedViewBar({
             />
           </Spin>
         </div>
+        {overflowViews.length ? (
+          overflow === 'select' ? (
+            <Select
+              aria-label="其他列表视图"
+              className="sxw-saved-view-bar__overflow-select"
+              placeholder="更多视图"
+              options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
+              onChange={requestChange}
+              disabled={loading || busy}
+              showSearch
+              optionFilterProp="label"
+            />
+          ) : (
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
+                onClick: ({ key }) => requestChange(String(key)),
+              }}
+            >
+              <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
+                更多视图 <DownOutlined aria-hidden="true" />
+              </Button>
+            </Dropdown>
+          )
+        ) : null}
         <Space size={6} className="sxw-saved-view-bar__actions">
           {sortAction}
           {dirty ? <Tag color="orange">未保存</Tag> : null}
@@ -357,12 +403,13 @@ export function SavedViewBar({
         </Space>
       </div>
 
-      {error ? (
+      {displayedError ? (
         <Alert
           className="sxw-saved-view-bar__error"
           type="error"
           showIcon
-          message={error}
+          message={displayedError}
+          action={onRetry ? <Button size="small" onClick={onRetry}>重试</Button> : undefined}
           role="alert"
         />
       ) : null}

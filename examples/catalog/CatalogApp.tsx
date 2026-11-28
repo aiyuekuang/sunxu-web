@@ -196,7 +196,7 @@ function CatalogWorkspace({
                             : page === 'editable-table'
                               ? '查看明细行编辑、选择和批量字段设置的公开契约。'
                               : page === 'crud-workbench'
-                                ? '组合分类、快捷筛选、视图、筛选抽屉与 ProTable；查询和业务动作由宿主控制。'
+                                ? '由 ListSchema 驱动分类、筛选、视图、工具栏、分页与 Ant Design Table；查询和业务动作由宿主注入。'
                                 : page === 'table-summary'
                                   ? '查看列合计、跟随结果行的多单位汇总和简短分页摘要。'
                                 : page === 'business-suite'

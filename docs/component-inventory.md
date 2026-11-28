@@ -11,7 +11,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 有条件渲染的页面标题、说明、面包屑和操作插槽 |
 | `ListScreenContainer` | 标题 → 紧邻列表工具栏 → 结果区 |
-| `CrudListWorkbench` | 单一复合工作台，按需组合列表范围/状态 Tab、关键词、快捷/高级筛选、左侧目录、保存视图与结果区；结果可用 ProTable、表格适配器或业务卡片；有范围/状态行时视图栏紧随其后；内嵌模式继承父表面；不渲染页级标题；Facet 外观和间距由工作台统一拥有 |
+| `CrudListWorkbench` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择、工具栏和行操作；使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换 |
 | `SavedViewBar` | 受控系统/个人视图切换和管理操作；标签与操作共用全宽底部分隔线并对齐底边；宽屏同一行，视图溢出使用 Ant Design Tabs 菜单；窄容器下操作移至标签下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
 | `BatchFieldSettingsButton` | 选择批量覆盖字段并在确认后生成宿主 patch |
@@ -177,7 +177,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DrawingFilesInline`、`FileUrlsInline`、`DrawingFilesGallery`、`PdfPreviewDrawer`（`sunxu-web/business`） | 业务图纸/附件上传、订单头附件关联、分组预览/打印和 PDF 分页缩放；文件代理、原名解析和上传由宿主注入 |
 | `MaterialDrawingsPanel`（`sunxu-web/business`） | 保留物料图纸/附件列表、图片/PDF/GLB 预览、受权限控制的上传/删除及上传策略校验；文件请求、授权 URL 和预览 renderer 由宿主注入，可接入套件 `GlbModelViewer` |
 | `GlbModelViewer`（`sunxu-web/business`） | 提供 GLB/GLTF 加载、旋转缩放、网格/线框切换、恢复视角、加载失败及 WebGL 资源清理；宿主传入已授权可读 URL，three 为可选 peer 且挂载后动态加载 |
-| `ResizableProTable`（`sunxu-web/business/shared/table`） | 业务分页列表表格适配：可调列宽、持久化列序/显隐/排序、全局行号、密度、空态、金额显隐刷新和导出布局；单列表视口高度由 `CrudListWorkbench fill` 唯一拥有，旧 `fitContainerHeight` 仅为存量调用提供迁移兼容 |
+| `ResizableProTable`（`sunxu-web/business/shared/table`） | 特殊业务表格适配：可调列宽、持久化列序/显隐/排序、全局行号、密度、空态、金额显隐刷新和导出布局；它的 `fitContainerHeight` 是该表格组件自己的 API，与标准 `ListSchema.height` 无关 |
 | `ResizableTable`（`sunxu-web/business/shared/table`） | 原生 AntD Table 的业务明细表适配：可调列宽、可选行号、密度、空态、金额显隐刷新和本地排序 |
 | `TableActions`、`TableDensityOption`、`TableEmpty`（`sunxu-web/business/shared/table`） | 业务表格的行操作收纳、密度控制和带业务引导的空态；根主题联动通过共享密度状态 API；共享菜单可直接作为完整操作列，其他宿主完整菜单用 `markCompleteActionMenuColumn` 标记 |
 | `todayBusinessDate`（`sunxu-web/business`） | 以 `Asia/Shanghai` 返回当前业务业务日 `YYYY-MM-DD`，供日期默认值和业务日比较复用 |
@@ -202,11 +202,11 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer` | 按需直通 Ant Design / Pro Components 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 
-`CrudListWorkbench` 是列表结构的唯一复合根：同一数据集的分类用 `primaryTabs`，状态用 `statusFilters`，另一业务维度的目录树用 `facetSidebar`，复用查询用 `viewBar`，临时关键词用 `keywordSearch`，高级条件用 `advancedFilters`；切换到不同业务流程的页面导航由宿主保留。Facet 轨道、面板表面与结果区之间的 16px 间距由工作台统一拥有；宿主只提供树/队列内容，不再包同类边框卡片。宽度不足时同一 Facet 内容移入抽屉。可运行组合示例见目录的“CRUD 列表工作台”页。
+`CrudListWorkbench` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入。标准工作台使用 AntD Form/Table，不允许以 ProTable props 或 JSX 结果插槽补充配置。可运行组合示例见目录的“CRUD 列表工作台”页。
 
-`CrudListWorkbench.keywordSearch` 渲染唯一通用的 `ListKeywordSearch`，标准桌面基准宽度为 320px，窄工作区按可用宽度收缩。只有 Form.Item 等业务绑定必须与输入组成同一组合时才用自定义 `search` 插槽，仍复用相同的 `ListKeywordSearch`；可运行组合示例见目录的“CRUD 列表工作台”页。
+关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 
-标准新增入口通过 `onCreate` 提供，组件统一文案和位置；`RowActions` 的 `kind` 统一查看、编辑和删除文案，领域操作仍由宿主命名。
+标准工具栏动作在 `ListSchema.toolbar` 声明，由宿主通过 `onToolbarAction` 执行；行操作由 `ListSchema.rowActions` 声明并通过 `onRowAction` 执行。操作可见性和禁用状态由宿主提供，业务标签、权限、确认与副作用留在宿主。
 
 ## 直接映射到 Ant Design / Pro Components
 
@@ -284,4 +284,4 @@ host `DocumentViewBar` 的通用视图选择、脏状态切换和视图管理交
 
 ## 东健 CRM 列表场景
 
-CRM 产品列表的一级产品分类、启用状态分段、关键字、列表操作及 ProTable 结果区可组合为 `CrudListWorkbench` 的分类场景；低频状态切换可以退化为轻筛选。CRM 的产品字段、字典设置、增删改表单、请求和权限仍由 CRM 宿主负责。综合示例位于目录的“CRUD 列表工作台”页，展示轻量、分类/状态、复杂视图和 ProTable 原生查询四种装配方式。
+CRM 产品列表的一级产品分类、启用状态、关键词、列表操作和 AntD Table 结果区由 `CrudListWorkbench` 的 schema 配置；低频状态切换可以作为普通筛选字段。CRM 产品字段、字典、增删改表单、请求和权限仍由 CRM 宿主负责。综合示例位于目录的“CRUD 列表工作台”页，展示轻量、分类/状态、复杂视图和大量筛选字段模式。

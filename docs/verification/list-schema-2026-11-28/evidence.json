@@ -1,0 +1,936 @@
+{
+  "url": "http://127.0.0.1:5173/",
+  "desktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "document": {
+      "width": 1440,
+      "height": 1624
+    },
+    "pageHorizontalOverflow": false,
+    "bounds": {
+      "workbench": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 501,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 501,
+        "clientHeight": 501
+      },
+      "toolbar": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 166,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 166,
+        "clientHeight": 166
+      },
+      "filterBar": {
+        "x": 285,
+        "y": 398,
+        "width": 1094,
+        "height": 66,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 66,
+        "clientHeight": 66
+      },
+      "resultToolbar": {
+        "x": 285,
+        "y": 472,
+        "width": 1094,
+        "height": 52,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 52,
+        "clientHeight": 52
+      },
+      "tableRegion": {
+        "x": 285,
+        "y": 532,
+        "width": 1094,
+        "height": 327,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 327,
+        "clientHeight": 327
+      },
+      "table": {
+        "x": 285,
+        "y": 532,
+        "width": 1094,
+        "height": 285,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 286,
+        "clientHeight": 285
+      },
+      "tableBody": {
+        "x": 285,
+        "y": 579,
+        "width": 1094,
+        "height": 238,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 238,
+        "clientHeight": 238
+      },
+      "pagination": {
+        "x": 285,
+        "y": 817,
+        "width": 1094,
+        "height": 42,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 42,
+        "clientHeight": 42
+      },
+      "fillWorkbench": {
+        "x": 290,
+        "y": 1086,
+        "width": 1084,
+        "height": 360,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 360,
+        "clientHeight": 360
+      },
+      "fillTableRegion": {
+        "x": 290,
+        "y": 1126,
+        "width": 1084,
+        "height": 320,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 320,
+        "clientHeight": 320
+      },
+      "fillTableBody": {
+        "x": 290,
+        "y": 1173,
+        "width": 1084,
+        "height": 213,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 238,
+        "clientHeight": 213
+      },
+      "drawer": null
+    },
+    "visibleRows": 10,
+    "schemaErrors": 0,
+    "viewDirty": false,
+    "drawerOpen": false
+  },
+  "desktopDrawer": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "document": {
+      "width": 1440,
+      "height": 1624
+    },
+    "pageHorizontalOverflow": false,
+    "bounds": {
+      "workbench": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 501,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 501,
+        "clientHeight": 501
+      },
+      "toolbar": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 166,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 166,
+        "clientHeight": 166
+      },
+      "filterBar": {
+        "x": 285,
+        "y": 398,
+        "width": 1094,
+        "height": 66,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 66,
+        "clientHeight": 66
+      },
+      "resultToolbar": {
+        "x": 285,
+        "y": 472,
+        "width": 1094,
+        "height": 52,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 52,
+        "clientHeight": 52
+      },
+      "tableRegion": {
+        "x": 285,
+        "y": 532,
+        "width": 1094,
+        "height": 327,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 327,
+        "clientHeight": 327
+      },
+      "table": {
+        "x": 285,
+        "y": 532,
+        "width": 1094,
+        "height": 285,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 286,
+        "clientHeight": 285
+      },
+      "tableBody": {
+        "x": 285,
+        "y": 579,
+        "width": 1094,
+        "height": 238,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 238,
+        "clientHeight": 238
+      },
+      "pagination": {
+        "x": 285,
+        "y": 817,
+        "width": 1094,
+        "height": 42,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 42,
+        "clientHeight": 42
+      },
+      "fillWorkbench": {
+        "x": 290,
+        "y": 1086,
+        "width": 1084,
+        "height": 360,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 360,
+        "clientHeight": 360
+      },
+      "fillTableRegion": {
+        "x": 290,
+        "y": 1126,
+        "width": 1084,
+        "height": 320,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 320,
+        "clientHeight": 320
+      },
+      "fillTableBody": {
+        "x": 290,
+        "y": 1173,
+        "width": 1084,
+        "height": 213,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 238,
+        "clientHeight": 213
+      },
+      "drawer": {
+        "x": 720,
+        "y": 0,
+        "width": 720,
+        "height": 900,
+        "scrollWidth": 720,
+        "clientWidth": 720,
+        "scrollHeight": 900,
+        "clientHeight": 900
+      }
+    },
+    "visibleRows": 10,
+    "schemaErrors": 0,
+    "viewDirty": false,
+    "drawerOpen": true
+  },
+  "complexDesktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "document": {
+      "width": 1440,
+      "height": 1947
+    },
+    "pageHorizontalOverflow": false,
+    "bounds": {
+      "workbench": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 823,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 823,
+        "clientHeight": 823
+      },
+      "toolbar": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 253,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 253,
+        "clientHeight": 253
+      },
+      "filterBar": {
+        "x": 285,
+        "y": 485,
+        "width": 1094,
+        "height": 66,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 66,
+        "clientHeight": 66
+      },
+      "resultToolbar": {
+        "x": 285,
+        "y": 559,
+        "width": 1094,
+        "height": 52,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 52,
+        "clientHeight": 52
+      },
+      "tableRegion": {
+        "x": 533,
+        "y": 619,
+        "width": 846,
+        "height": 562,
+        "scrollWidth": 846,
+        "clientWidth": 846,
+        "scrollHeight": 562,
+        "clientHeight": 562
+      },
+      "table": {
+        "x": 533,
+        "y": 619,
+        "width": 846,
+        "height": 520,
+        "scrollWidth": 846,
+        "clientWidth": 846,
+        "scrollHeight": 520,
+        "clientHeight": 520
+      },
+      "tableBody": {
+        "x": 533,
+        "y": 666,
+        "width": 846,
+        "height": 465,
+        "scrollWidth": 1102,
+        "clientWidth": 846,
+        "scrollHeight": 465,
+        "clientHeight": 465
+      },
+      "pagination": {
+        "x": 533,
+        "y": 1139,
+        "width": 846,
+        "height": 42,
+        "scrollWidth": 846,
+        "clientWidth": 846,
+        "scrollHeight": 42,
+        "clientHeight": 42
+      },
+      "fillWorkbench": {
+        "x": 290,
+        "y": 1409,
+        "width": 1084,
+        "height": 360,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 360,
+        "clientHeight": 360
+      },
+      "fillTableRegion": {
+        "x": 290,
+        "y": 1449,
+        "width": 1084,
+        "height": 320,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 320,
+        "clientHeight": 320
+      },
+      "fillTableBody": {
+        "x": 290,
+        "y": 1496,
+        "width": 1084,
+        "height": 213,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 238,
+        "clientHeight": 213
+      },
+      "drawer": null
+    },
+    "visibleRows": 10,
+    "schemaErrors": 0,
+    "viewDirty": false,
+    "drawerOpen": false
+  },
+  "columnSettings": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "document": {
+      "width": 1440,
+      "height": 1947
+    },
+    "pageHorizontalOverflow": false,
+    "bounds": {
+      "workbench": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 823,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 823,
+        "clientHeight": 823
+      },
+      "toolbar": {
+        "x": 285,
+        "y": 358,
+        "width": 1094,
+        "height": 253,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 253,
+        "clientHeight": 253
+      },
+      "filterBar": {
+        "x": 285,
+        "y": 485,
+        "width": 1094,
+        "height": 66,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 66,
+        "clientHeight": 66
+      },
+      "resultToolbar": {
+        "x": 285,
+        "y": 559,
+        "width": 1094,
+        "height": 52,
+        "scrollWidth": 1094,
+        "clientWidth": 1094,
+        "scrollHeight": 52,
+        "clientHeight": 52
+      },
+      "tableRegion": {
+        "x": 533,
+        "y": 619,
+        "width": 846,
+        "height": 562,
+        "scrollWidth": 846,
+        "clientWidth": 846,
+        "scrollHeight": 562,
+        "clientHeight": 562
+      },
+      "table": {
+        "x": 533,
+        "y": 619,
+        "width": 846,
+        "height": 520,
+        "scrollWidth": 846,
+        "clientWidth": 846,
+        "scrollHeight": 520,
+        "clientHeight": 520
+      },
+      "tableBody": {
+        "x": 533,
+        "y": 666,
+        "width": 846,
+        "height": 465,
+        "scrollWidth": 1102,
+        "clientWidth": 846,
+        "scrollHeight": 465,
+        "clientHeight": 465
+      },
+      "pagination": {
+        "x": 533,
+        "y": 1139,
+        "width": 846,
+        "height": 42,
+        "scrollWidth": 846,
+        "clientWidth": 846,
+        "scrollHeight": 42,
+        "clientHeight": 42
+      },
+      "fillWorkbench": {
+        "x": 290,
+        "y": 1409,
+        "width": 1084,
+        "height": 360,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 360,
+        "clientHeight": 360
+      },
+      "fillTableRegion": {
+        "x": 290,
+        "y": 1449,
+        "width": 1084,
+        "height": 320,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 320,
+        "clientHeight": 320
+      },
+      "fillTableBody": {
+        "x": 290,
+        "y": 1496,
+        "width": 1084,
+        "height": 213,
+        "scrollWidth": 1084,
+        "clientWidth": 1084,
+        "scrollHeight": 238,
+        "clientHeight": 213
+      },
+      "drawer": {
+        "x": 921,
+        "y": 0,
+        "width": 520,
+        "height": 900,
+        "scrollWidth": 520,
+        "clientWidth": 520,
+        "scrollHeight": 900,
+        "clientHeight": 900
+      }
+    },
+    "visibleRows": 10,
+    "schemaErrors": 0,
+    "viewDirty": false,
+    "drawerOpen": true
+  },
+  "mobile": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "document": {
+      "width": 390,
+      "height": 2347
+    },
+    "pageHorizontalOverflow": false,
+    "bounds": {
+      "workbench": {
+        "x": 41,
+        "y": 412,
+        "width": 308,
+        "height": 1079,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 1079,
+        "clientHeight": 1079
+      },
+      "toolbar": {
+        "x": 41,
+        "y": 412,
+        "width": 308,
+        "height": 517,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 517,
+        "clientHeight": 517
+      },
+      "filterBar": {
+        "x": 41,
+        "y": 665,
+        "width": 308,
+        "height": 154,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 154,
+        "clientHeight": 154
+      },
+      "resultToolbar": {
+        "x": 41,
+        "y": 827,
+        "width": 308,
+        "height": 102,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 102,
+        "clientHeight": 102
+      },
+      "tableRegion": {
+        "x": 41,
+        "y": 937,
+        "width": 308,
+        "height": 554,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 554,
+        "clientHeight": 554
+      },
+      "table": {
+        "x": 41,
+        "y": 937,
+        "width": 308,
+        "height": 512,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 512,
+        "clientHeight": 512
+      },
+      "tableBody": {
+        "x": 41,
+        "y": 984,
+        "width": 308,
+        "height": 465,
+        "scrollWidth": 1102,
+        "clientWidth": 308,
+        "scrollHeight": 465,
+        "clientHeight": 465
+      },
+      "pagination": {
+        "x": 41,
+        "y": 1449,
+        "width": 308,
+        "height": 42,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 42,
+        "clientHeight": 42
+      },
+      "fillWorkbench": {
+        "x": 50,
+        "y": 1803,
+        "width": 290,
+        "height": 360,
+        "scrollWidth": 290,
+        "clientWidth": 290,
+        "scrollHeight": 360,
+        "clientHeight": 360
+      },
+      "fillTableRegion": {
+        "x": 50,
+        "y": 1843,
+        "width": 290,
+        "height": 320,
+        "scrollWidth": 290,
+        "clientWidth": 290,
+        "scrollHeight": 320,
+        "clientHeight": 320
+      },
+      "fillTableBody": {
+        "x": 50,
+        "y": 1912,
+        "width": 290,
+        "height": 191,
+        "scrollWidth": 980,
+        "clientWidth": 290,
+        "scrollHeight": 324,
+        "clientHeight": 191
+      },
+      "drawer": null
+    },
+    "visibleRows": 10,
+    "schemaErrors": 0,
+    "viewDirty": false,
+    "drawerOpen": false
+  },
+  "mobileDrawer": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "document": {
+      "width": 390,
+      "height": 844
+    },
+    "pageHorizontalOverflow": false,
+    "bounds": {
+      "workbench": {
+        "x": 41,
+        "y": 412,
+        "width": 308,
+        "height": 1079,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 1079,
+        "clientHeight": 1079
+      },
+      "toolbar": {
+        "x": 41,
+        "y": 412,
+        "width": 308,
+        "height": 517,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 517,
+        "clientHeight": 517
+      },
+      "filterBar": {
+        "x": 41,
+        "y": 665,
+        "width": 308,
+        "height": 154,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 154,
+        "clientHeight": 154
+      },
+      "resultToolbar": {
+        "x": 41,
+        "y": 827,
+        "width": 308,
+        "height": 102,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 102,
+        "clientHeight": 102
+      },
+      "tableRegion": {
+        "x": 41,
+        "y": 937,
+        "width": 308,
+        "height": 554,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 554,
+        "clientHeight": 554
+      },
+      "table": {
+        "x": 41,
+        "y": 937,
+        "width": 308,
+        "height": 512,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 512,
+        "clientHeight": 512
+      },
+      "tableBody": {
+        "x": 41,
+        "y": 984,
+        "width": 308,
+        "height": 465,
+        "scrollWidth": 1102,
+        "clientWidth": 308,
+        "scrollHeight": 465,
+        "clientHeight": 465
+      },
+      "pagination": {
+        "x": 41,
+        "y": 1449,
+        "width": 308,
+        "height": 42,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 42,
+        "clientHeight": 42
+      },
+      "fillWorkbench": {
+        "x": 50,
+        "y": 1803,
+        "width": 290,
+        "height": 360,
+        "scrollWidth": 290,
+        "clientWidth": 290,
+        "scrollHeight": 360,
+        "clientHeight": 360
+      },
+      "fillTableRegion": {
+        "x": 50,
+        "y": 1843,
+        "width": 290,
+        "height": 320,
+        "scrollWidth": 290,
+        "clientWidth": 290,
+        "scrollHeight": 320,
+        "clientHeight": 320
+      },
+      "fillTableBody": {
+        "x": 50,
+        "y": 1912,
+        "width": 290,
+        "height": 191,
+        "scrollWidth": 980,
+        "clientWidth": 290,
+        "scrollHeight": 324,
+        "clientHeight": 191
+      },
+      "drawer": {
+        "x": 1,
+        "y": 0,
+        "width": 390,
+        "height": 844,
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      }
+    },
+    "visibleRows": 10,
+    "schemaErrors": 0,
+    "viewDirty": false,
+    "drawerOpen": true
+  },
+  "mobileFacet": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "document": {
+      "width": 390,
+      "height": 844
+    },
+    "pageHorizontalOverflow": false,
+    "bounds": {
+      "workbench": {
+        "x": 41,
+        "y": 412,
+        "width": 308,
+        "height": 1079,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 1079,
+        "clientHeight": 1079
+      },
+      "toolbar": {
+        "x": 41,
+        "y": 412,
+        "width": 308,
+        "height": 517,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 517,
+        "clientHeight": 517
+      },
+      "filterBar": {
+        "x": 41,
+        "y": 665,
+        "width": 308,
+        "height": 154,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 154,
+        "clientHeight": 154
+      },
+      "resultToolbar": {
+        "x": 41,
+        "y": 827,
+        "width": 308,
+        "height": 102,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 102,
+        "clientHeight": 102
+      },
+      "tableRegion": {
+        "x": 41,
+        "y": 937,
+        "width": 308,
+        "height": 554,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 554,
+        "clientHeight": 554
+      },
+      "table": {
+        "x": 41,
+        "y": 937,
+        "width": 308,
+        "height": 512,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 512,
+        "clientHeight": 512
+      },
+      "tableBody": {
+        "x": 41,
+        "y": 984,
+        "width": 308,
+        "height": 465,
+        "scrollWidth": 1102,
+        "clientWidth": 308,
+        "scrollHeight": 465,
+        "clientHeight": 465
+      },
+      "pagination": {
+        "x": 41,
+        "y": 1449,
+        "width": 308,
+        "height": 42,
+        "scrollWidth": 308,
+        "clientWidth": 308,
+        "scrollHeight": 42,
+        "clientHeight": 42
+      },
+      "fillWorkbench": {
+        "x": 50,
+        "y": 1803,
+        "width": 290,
+        "height": 360,
+        "scrollWidth": 290,
+        "clientWidth": 290,
+        "scrollHeight": 360,
+        "clientHeight": 360
+      },
+      "fillTableRegion": {
+        "x": 50,
+        "y": 1843,
+        "width": 290,
+        "height": 320,
+        "scrollWidth": 290,
+        "clientWidth": 290,
+        "scrollHeight": 320,
+        "clientHeight": 320
+      },
+      "fillTableBody": {
+        "x": 50,
+        "y": 1912,
+        "width": 290,
+        "height": 191,
+        "scrollWidth": 980,
+        "clientWidth": 290,
+        "scrollHeight": 324,
+        "clientHeight": 191
+      },
+      "drawer": {
+        "x": -1,
+        "y": 0,
+        "width": 300,
+        "height": 844,
+        "scrollWidth": 300,
+        "clientWidth": 300,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      }
+    },
+    "visibleRows": 10,
+    "schemaErrors": 0,
+    "viewDirty": false,
+    "drawerOpen": true
+  },
+  "consoleMessages": []
+}

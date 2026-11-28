@@ -1,22 +1,25 @@
 import { PlusOutlined } from '@ant-design/icons';
 import {
-  type ActionType,
   ModalForm,
   ProFormDependency,
-  type ProFormInstance,
   ProFormSelect,
   type ProFormSelectProps,
-  type ProColumns,
   ProFormSwitch,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Alert, Form, Input, Space } from 'antd';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Alert, Form, Space } from 'antd';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CrudListWorkbench } from '../../../components/CrudListWorkbench';
+import type {
+  ListOption,
+  ListRequestParams,
+  ListWorkbenchHandle,
+  ListSchema,
+} from '../../../components/listSchema.types';
 import { PageHeader } from '../../../components/PageHeader';
-import { MaterialSelectField, materialSelectColumnProps } from '../inventory/MaterialFilteredSelect';
+import { MaterialSelectField } from '../inventory/MaterialFilteredSelect';
 import { PermissionButton } from '../shared/PermissionButton';
-import { ResizableProTable } from '../shared/ResizableTable';
+import { useHostPermission } from '../../providers/BusinessUiProvider';
 import type {
   FqcControlRuleRecord,
   FqcLotFormationMode,
@@ -42,21 +45,6 @@ const SCROLLABLE_RULE_FORM_MODAL = {
     },
   },
 };
-
-function toValueEnum<TValue extends string | boolean>(
-  options: readonly FqcRulesDictionaryOption<TValue>[],
-) {
-  return Object.fromEntries(
-    options.map((option) => [
-      String(option.value),
-      {
-        text: option.label,
-        status: option.status,
-        color: option.color,
-      },
-    ]),
-  );
-}
 
 function hasSelectedValue(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -192,15 +180,26 @@ function createSelectedMaterialOption(
   };
 }
 
-function resolveSortQuery(sort?: Record<string, unknown>) {
-  const activeSort = Object.entries(sort ?? {}).find(
-    ([, value]) => value === 'ascend' || value === 'descend',
-  );
-  if (!activeSort) return {};
-  return {
-    orderBy: activeSort[0],
-    orderDir: activeSort[1] === 'ascend' ? ('ASC' as const) : ('DESC' as const),
-  };
+type FqcRuleListFilters = {
+  materialId?: string;
+  familyId?: string;
+  lotFormationMode?: FqcLotFormationMode;
+  receiptGateMode?: 'non_blocking' | 'blocking';
+  isActive?: boolean;
+};
+
+function toListOptions<TValue extends string | boolean>(
+  options: readonly FqcRulesDictionaryOption<TValue>[],
+): ListOption<TValue>[] {
+  return options.map((option) => ({
+    label: option.label,
+    value: option.value,
+    tone: option.status === 'Success' ? 'success'
+      : option.status === 'Warning' ? 'warning'
+        : option.status === 'Error' ? 'danger'
+          : option.status === 'Processing' ? 'processing'
+            : 'neutral',
+  }));
 }
 
 /**
@@ -215,13 +214,11 @@ export function FqcRulesPanel({
 }: FqcRulesPanelProps) {
   const capabilitiesRef = useRef(capabilities);
   capabilitiesRef.current = capabilities;
-  const actionRef = useRef<ActionType>(undefined);
-  const listFormRef = useRef<ProFormInstance | undefined>(undefined);
+  const workbenchRef = useRef<ListWorkbenchHandle<FqcRuleListFilters> | null>(null);
+  const canCreate = useHostPermission(capabilities.permissions.create);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<FqcControlRuleRecord>();
   const [health, setHealth] = useState<FqcRulesHealth>();
-  const [keyword, setKeyword] = useState('');
-  const [keywordDraft, setKeywordDraft] = useState('');
 
   const refreshHealth = useCallback(async () => {
     setHealth(await capabilitiesRef.current.requestHealth());
@@ -238,18 +235,6 @@ export function FqcRulesPanel({
   const openEdit = (record: FqcControlRuleRecord) => {
     setEditing(record);
     setOpen(true);
-  };
-
-  const handleListFilterValuesChange = (
-    changedValues: Record<string, unknown>,
-  ) => {
-    const form = listFormRef.current;
-    if (!form) return;
-    if (changedValues.materialId) {
-      form.setFieldValue('familyId', undefined);
-    } else if (changedValues.familyId) {
-      form.setFieldValue('materialId', undefined);
-    }
   };
 
   const handleFinish = async (values: FqcRuleFormValues) => {
@@ -275,7 +260,7 @@ export function FqcRulesPanel({
     }
     capabilitiesRef.current.notifySuccess(editing ? 'update' : 'create');
     setOpen(false);
-    actionRef.current?.reload();
+    void workbenchRef.current?.refresh();
     void refreshHealth();
     return true;
   };
@@ -307,280 +292,319 @@ export function FqcRulesPanel({
         scopeType: 'material',
       };
 
-  const workbench = (
-    <CrudListWorkbench<FqcControlRuleRecord>
-      as="section"
-      layout={layout}
-      keywordSearch={{
-        ariaLabel: '关键字搜索',
-        placeholder: '规则编码或物料搜索',
-        value: keywordDraft,
-        onChange: (event) => {
-          const value = event.target.value;
-          setKeywordDraft(value);
-          if (!value) setKeyword('');
+  const schema = useMemo<ListSchema<FqcControlRuleRecord, FqcRuleListFilters>>(() => {
+    const fields: ListSchema<FqcControlRuleRecord, FqcRuleListFilters>['fields'][number][] = [
+      {
+        key: 'code',
+        title: '规则编码',
+        dataIndex: 'code',
+        table: { width: 150, copyable: true, sortable: 'remote' as const, resizable: true },
+      },
+      {
+        key: 'name',
+        title: '规则名称',
+        dataIndex: 'name',
+        table: { width: 180, sortable: 'remote' as const, resizable: true },
+      },
+      {
+        key: 'family',
+        title: '适用范围',
+        getValue: (record) => record.material?.name ?? record.family?.name ?? '历史无范围规则（已停用）',
+        table: { width: 220, ellipsis: true },
+      },
+      {
+        key: 'template',
+        title: 'FQC模板',
+        getValue: (record) => record.template?.name ?? '—',
+        table: { width: 180, ellipsis: true },
+      },
+      {
+        key: 'materialId',
+        title: '适用物料',
+        filter: {
+          control: 'select',
+          optionSourceKey: 'materials',
+          placeholder: '输入物料名称或编码搜索',
+          surface: 'advanced',
+          groupKey: 'scope',
+          dependencies: ['familyId'],
+          clearOnDependencyChange: true,
         },
-        onSearch: (value, _event, info) => {
-          if (info?.source !== 'clear') setKeyword(value.trim());
+      },
+      {
+        key: 'familyId',
+        title: '适用物料系列',
+        filter: {
+          control: 'select',
+          optionSourceKey: 'families',
+          placeholder: '输入物料系列名称或编码搜索',
+          surface: 'advanced',
+          groupKey: 'scope',
+          dependencies: ['materialId'],
+          clearOnDependencyChange: true,
         },
+      },
+      {
+        key: 'lotFormationMode',
+        title: '形成方式',
+        dataIndex: 'lotFormationMode',
+        filter: {
+          control: 'select',
+          options: toListOptions(capabilities.dictionaries.lotFormationModes),
+          surface: 'advanced',
+          groupKey: 'policy',
+        },
+        table: {
+          width: 150,
+          sortable: 'remote' as const,
+          valueMap: toListOptions(capabilities.dictionaries.lotFormationModes),
+        },
+        display: 'tag',
+      },
+      {
+        key: 'receiptGateMode',
+        title: '入库放行',
+        dataIndex: 'receiptGateMode',
+        filter: {
+          control: 'select',
+          options: toListOptions(capabilities.dictionaries.receiptGateModes),
+          surface: 'quick',
+          groupKey: 'policy',
+        },
+        table: {
+          width: 130,
+          sortable: 'remote' as const,
+          valueMap: toListOptions(capabilities.dictionaries.receiptGateModes),
+        },
+        display: 'status',
+      },
+      {
+        key: 'isActive',
+        title: '状态',
+        dataIndex: 'isActive',
+        filter: {
+          control: 'boolean',
+          options: toListOptions(capabilities.dictionaries.activeStates),
+          surface: 'quick',
+          groupKey: 'policy',
+        },
+        table: {
+          width: 90,
+          sortable: 'remote' as const,
+          valueMap: toListOptions(capabilities.dictionaries.activeStates),
+        },
+        display: 'status',
+      },
+      {
+        key: 'id',
+        title: '操作',
+        getValue: (record) => record.id,
+        display: 'custom',
+        table: { width: 150, fixed: 'end', rendererKey: 'actions', settingsVisible: false },
+      },
+    ];
+
+    return {
+      id: 'quality.fqc-rules',
+      schemaVersion: 1,
+      layout,
+      height: layout === 'page' ? 'fill' : 'content',
+      rowKey: 'id',
+      fields,
+      query: {
+        mode: 'hybrid',
+        ariaLabel: 'FQC 规则筛选',
+        keyword: {
+          ariaLabel: '关键字搜索',
+          placeholder: '规则编码或物料搜索',
+          mode: 'expanded',
+        },
+        fields: capabilities.familyManagementVisible
+          ? ['materialId', 'familyId', 'lotFormationMode', 'receiptGateMode', 'isActive']
+          : ['materialId', 'lotFormationMode', 'receiptGateMode', 'isActive'],
+        groups: [
+          { key: 'scope', label: '适用范围' },
+          { key: 'policy', label: '规则条件' },
+        ],
+        applyMode: 'submit',
+        resetTo: 'empty',
+        resetScope: 'allQuery',
+      },
+      table: {
+        rowIndex: true,
+        resizableColumns: true,
+        columnSettings: true,
+        columnState: { orderable: true },
+        scroll: { x: 1260 },
+        stickyHeader: true,
+        sortDirections: ['ascend', 'descend'],
+      },
+      pagination: {
+        mode: 'offset',
+        defaultPageSize: 20,
+        pageSizeOptions: [10, 20, 50, 100],
+        position: 'bottom',
+        showSizeChanger: true,
+        showTotal: true,
+      },
+      toolbar: {
+        primary: { key: 'create', actionKey: 'create', label: '新增', iconKey: 'plus' },
+        controls: ['refresh', 'density', 'columnSettings'],
+      },
+      states: {
+        requestError: { title: 'FQC 规则加载失败', retryLabel: '重试' },
+        empty: {
+          'no-data': { kind: 'no-data', title: '暂无 FQC 规则' },
+          'no-match': { kind: 'no-match', title: '没有符合条件的 FQC 规则' },
+        },
+      },
+    };
+  }, [capabilities.dictionaries.activeStates, capabilities.dictionaries.lotFormationModes, capabilities.dictionaries.receiptGateModes, capabilities.familyManagementVisible, layout]);
+
+  const editorModal = (
+    <ModalForm<FqcRuleFormValues>
+      title={editing ? '编辑' : '新增'}
+      open={open}
+      modalProps={{
+        destroyOnHidden: true,
+        ...SCROLLABLE_RULE_FORM_MODAL,
+        onCancel: () => setOpen(false),
       }}
-      toolbarActions={
-        <Space size={8} wrap>
-          <PermissionButton
-            type="primary"
-            permission={capabilities.permissions.create}
-            icon={<PlusOutlined />}
-            onClick={openCreate}
-          >
-            新增
-          </PermissionButton>
-          <ModalForm<FqcRuleFormValues>
-            title={editing ? '编辑' : '新增'}
-            open={open}
-            modalProps={{
-              destroyOnHidden: true,
-              ...SCROLLABLE_RULE_FORM_MODAL,
-              onCancel: () => setOpen(false),
-            }}
-            initialValues={initialValues}
-            onFinish={handleFinish}
-          >
-            <ProFormText
-              name="code"
-              label="规则编码"
-              placeholder="不填则自动生成"
-            />
-            <ProFormText
-              name="name"
-              label="规则名称"
+      initialValues={initialValues}
+      onFinish={handleFinish}
+    >
+      <ProFormText name="code" label="规则编码" placeholder="不填则自动生成" />
+      <ProFormText name="name" label="规则名称" rules={[{ required: true }]} />
+      <ProFormSelect
+        name="scopeType"
+        label="适用范围"
+        initialValue="material"
+        options={[
+          { label: '具体物料', value: 'material' },
+          ...(capabilities.familyManagementVisible
+            ? [{ label: '物料系列', value: 'family' }]
+            : []),
+        ]}
+        rules={[{ required: true }]}
+      />
+      <ProFormDependency name={['scopeType']}>
+        {({ scopeType }) =>
+          scopeType === 'material' ? (
+            <MaterialSelectField
+              name="materialId"
+              label="物料"
               rules={[{ required: true }]}
+              request={capabilities.requestMaterialOptions}
+              selectedOption={createSelectedMaterialOption(editing)}
+              placeholder="搜索物料编码或名称"
             />
-            <ProFormSelect
-              name="scopeType"
-              label="适用范围"
-              initialValue="material"
-              options={[
-                { label: '具体物料', value: 'material' },
-                ...(capabilities.familyManagementVisible
-                  ? [{ label: '物料系列', value: 'family' }]
-                  : []),
-              ]}
-              rules={[{ required: true }]}
-            />
-            <ProFormDependency name={['scopeType']}>
-              {({ scopeType }) =>
-                scopeType === 'material' ? (
-                  <MaterialSelectField
-                    name="materialId"
-                    label="物料"
-                    rules={[{ required: true }]}
-                    request={capabilities.requestMaterialOptions}
-                    selectedOption={createSelectedMaterialOption(editing)}
-                    placeholder="搜索物料编码或名称"
-                  />
-                ) : scopeType === 'family' && capabilities.familyManagementVisible ? (
-                  <FqcRulesConfigurableSelect
-                    name="familyId"
-                    label="物料系列"
-                    target="materialFamilies"
-                    request={capabilities.requestFamilyOptions}
-                    renderConfigEntryLabel={capabilities.renderConfigEntryLabel}
-                  />
-                ) : null
-              }
-            </ProFormDependency>
+          ) : scopeType === 'family' && capabilities.familyManagementVisible ? (
             <FqcRulesConfigurableSelect
-              name="templateId"
-              label="FQC质检模板"
-              target="qualityTemplate"
-              request={capabilities.requestTemplateOptions}
+              name="familyId"
+              label="物料系列"
+              target="materialFamilies"
+              request={capabilities.requestFamilyOptions}
               renderConfigEntryLabel={capabilities.renderConfigEntryLabel}
             />
-            <ProFormSelect
-              name="lotFormationMode"
-              label="检验批形成方式"
-              options={[...capabilities.dictionaries.lotFormationModes]}
-              rules={[{ required: true }]}
-            />
-            <ProFormSelect
-              name="receiptGateMode"
-              label="入库放行模式"
-              options={[...capabilities.dictionaries.receiptGateModes]}
-              rules={[{ required: true }]}
-              extra="无适用规则的物料不会生成FQC，也不会阻断入库；只有选择“合格后方可入库”的命中规则才校验FQC覆盖。"
-            />
-            <ProFormSwitch name="isActive" label="启用" />
-          </ModalForm>
-        </Space>
-      }
-      proTableSearch={{ labelWidth: 'auto' }}
-      fill
-      tableProps={{ rowKey: 'id', columns: [] }}
-      renderTable={(tableProps) => (
-        <ResizableProTable<FqcControlRuleRecord>
-          {...tableProps}
-          actionRef={actionRef}
-          formRef={listFormRef}
-          form={{ onValuesChange: handleListFilterValuesChange }}
-          params={keyword ? { keyword } : {}}
-          request={async (rawParams, sort) => {
-            const params = rawParams as Record<string, unknown>;
-            const current = typeof params.current === 'number' ? params.current : 1;
-            const pageSize =
-              typeof params.pageSize === 'number' ? params.pageSize : 20;
-            const query = {
-              page: current,
-              pageSize,
-              ...resolveSortQuery(sort),
-              ...(typeof params.keyword === 'string'
-                ? { keyword: params.keyword }
-                : {}),
-              ...(typeof params.materialId === 'string'
-                ? { materialId: params.materialId }
-                : {}),
-              ...(typeof params.familyId === 'string'
-                ? { familyId: params.familyId }
-                : {}),
-              ...(typeof params.lotFormationMode === 'string'
-                ? {
-                    lotFormationMode:
-                      params.lotFormationMode as FqcLotFormationMode,
-                  }
-                : {}),
-              ...(typeof params.receiptGateMode === 'string'
-                ? {
-                    receiptGateMode:
-                      params.receiptGateMode as 'non_blocking' | 'blocking',
-                  }
-                : {}),
-              ...(typeof params.isActive === 'boolean'
-                ? { isActive: params.isActive }
-                : {}),
-            };
-            const result = await capabilitiesRef.current.requestRules(query);
-            return {
-              data: [...(result.list ?? [])],
-              total: result.total ?? 0,
-              success: true,
-            };
-          }}
-          columns={[
-            {
-              title: '关键词',
-              dataIndex: 'keyword',
-              hideInTable: true,
-              search: false,
-            },
-            {
-              title: '适用物料',
-              dataIndex: 'materialId',
-              hideInTable: true,
-              ...materialSelectColumnProps(
-                capabilities.requestMaterialOptions,
-                '输入物料名称或编码搜索',
-              ),
-            },
-            ...(capabilities.familyManagementVisible
-              ? [
-                  {
-                    title: '适用物料系列',
-                    dataIndex: 'familyId',
-                    hideInTable: true,
-                    valueType: 'select' as const,
-                    debounceTime: 300,
-                    request: capabilities.requestFamilyOptions,
-                    fieldProps: {
-                      showSearch: true,
-                      filterOption: false,
-                      fetchDataOnSearch: true,
-                      placeholder: '输入物料系列名称或编码搜索',
-                    },
-                  },
-                ]
-              : []),
-            {
-              title: '规则编码',
-              dataIndex: 'code',
-              width: 150,
-              search: false,
-            },
-            {
-              title: '规则名称',
-              dataIndex: 'name',
-              width: 180,
-              search: false,
-            },
-            {
-              title: '适用范围',
-              search: false,
-              render: (_value, record) =>
-                record.material?.name ??
-                record.family?.name ??
-                '历史无范围规则（已停用）',
-            },
-            {
-              title: '入库放行',
-              dataIndex: 'receiptGateMode',
-              valueType: 'select',
-              valueEnum: toValueEnum(capabilities.dictionaries.receiptGateModes),
-            },
-            {
-              title: '形成方式',
-              dataIndex: 'lotFormationMode',
-              valueType: 'select',
-              valueEnum: toValueEnum(capabilities.dictionaries.lotFormationModes),
-            },
-            {
-              title: 'FQC模板',
-              search: false,
-              render: (_value, record) => record.template?.name ?? '-',
-            },
-            {
-              title: '状态',
-              dataIndex: 'isActive',
-              valueType: 'select',
-              valueEnum: toValueEnum(capabilities.dictionaries.activeStates),
-            },
-            {
-              title: '操作',
-              key: 'actions',
-              dataIndex: '__actions',
-              valueType: 'option',
-              render: (_value, record) => (
-                <Space>
-                  {capabilities.familyManagementVisible || record.materialId ? (
-                    <PermissionButton
-                      type="link"
-                      size="small"
-                      permission={capabilities.permissions.update}
-                      onClick={() => openEdit(record)}
-                    >
-                      编辑
-                    </PermissionButton>
-                  ) : null}
-                  <PermissionButton
-                    type="link"
-                    size="small"
-                    danger
-                    permission={capabilities.permissions.delete}
-                    confirm={{
-                      title: capabilities.messages.deleteConfirmTitle,
-                      danger: true,
-                    }}
-                    onConfirm={() =>
-                      capabilitiesRef.current.removeRule({ id: record.id })
-                    }
-                    successMessage={capabilities.messages.deleteSuccess}
-                    onSuccess={() => actionRef.current?.reload()}
-                  >
-                    删除
-                  </PermissionButton>
-                </Space>
-              ),
-            },
-          ] satisfies ProColumns<FqcControlRuleRecord>[]}
-        />
-      )}
+          ) : null
+        }
+      </ProFormDependency>
+      <FqcRulesConfigurableSelect
+        name="templateId"
+        label="FQC质检模板"
+        target="qualityTemplate"
+        request={capabilities.requestTemplateOptions}
+        renderConfigEntryLabel={capabilities.renderConfigEntryLabel}
+      />
+      <ProFormSelect
+        name="lotFormationMode"
+        label="检验批形成方式"
+        options={[...capabilities.dictionaries.lotFormationModes]}
+        rules={[{ required: true }]}
+      />
+      <ProFormSelect
+        name="receiptGateMode"
+        label="入库放行模式"
+        options={[...capabilities.dictionaries.receiptGateModes]}
+        rules={[{ required: true }]}
+        extra="无适用规则的物料不会生成FQC，也不会阻断入库；只有选择“合格后方可入库”的命中规则才校验FQC覆盖。"
+      />
+      <ProFormSwitch name="isActive" label="启用" />
+    </ModalForm>
+  );
+
+  const workbench = (
+    <CrudListWorkbench<FqcControlRuleRecord, FqcRuleListFilters>
+      ref={workbenchRef}
+      as="section"
+      schema={schema}
+      actionAvailability={{ create: { visible: canCreate } }}
+      onToolbarAction={(actionKey) => {
+        if (actionKey === 'create') openCreate();
+      }}
+      request={async (params: ListRequestParams<FqcRuleListFilters>, { signal }) => {
+        if (params.pagination.mode === 'none') throw new Error('FQC 规则列表必须使用分页模式。');
+        const page = params.pagination.mode === 'offset' ? params.pagination.current : 1;
+        const sort = [...params.applied.sort].sort((left, right) => (left.priority ?? 1) - (right.priority ?? 1))[0];
+        const values = params.applied.values;
+        const query = {
+          page,
+          pageSize: params.pagination.pageSize,
+          ...(sort ? { orderBy: sort.fieldKey, orderDir: sort.direction === 'ascend' ? 'ASC' as const : 'DESC' as const } : {}),
+          ...(params.applied.keyword ? { keyword: params.applied.keyword } : {}),
+          ...(values.materialId ? { materialId: values.materialId } : {}),
+          ...(values.familyId ? { familyId: values.familyId } : {}),
+          ...(values.lotFormationMode ? { lotFormationMode: values.lotFormationMode } : {}),
+          ...(values.receiptGateMode ? { receiptGateMode: values.receiptGateMode } : {}),
+          ...(typeof values.isActive === 'boolean' ? { isActive: values.isActive } : {}),
+        };
+        const result = await capabilitiesRef.current.requestRules(query);
+        if (signal.aborted) return { data: [], total: 0 };
+        return { data: result.list ?? [], total: result.total ?? 0 };
+      }}
+      optionSources={{
+        materials: async ({ search, signal }) => {
+          const options = await capabilitiesRef.current.requestMaterialOptions({ keyWords: search });
+          return { items: signal.aborted ? [] : options.map(({ label, value }) => ({ label, value })) };
+        },
+        ...(capabilities.familyManagementVisible ? {
+          families: async ({ search, signal }) => {
+            const options = await capabilitiesRef.current.requestFamilyOptions({ keyWords: search });
+            return { items: signal.aborted ? [] : options };
+          },
+        } : {}),
+      }}
+      renderers={{
+        icons: { plus: <PlusOutlined aria-hidden="true" /> },
+        cells: {
+          actions: ({ row }) => (
+            <Space size={4} wrap>
+              {capabilities.familyManagementVisible || row.materialId ? (
+                <PermissionButton
+                  type="link"
+                  size="small"
+                  permission={capabilities.permissions.update}
+                  onClick={() => openEdit(row)}
+                >
+                  编辑
+                </PermissionButton>
+              ) : null}
+              <PermissionButton
+                type="link"
+                size="small"
+                danger
+                permission={capabilities.permissions.delete}
+                confirm={{ title: capabilities.messages.deleteConfirmTitle, danger: true }}
+                onConfirm={() => capabilitiesRef.current.removeRule({ id: row.id })}
+                successMessage={capabilities.messages.deleteSuccess}
+                onSuccess={() => void workbenchRef.current?.refresh()}
+              >
+                删除
+              </PermissionButton>
+            </Space>
+          ),
+        },
+      }}
     />
   );
 
@@ -589,6 +613,7 @@ export function FqcRulesPanel({
       {layout === 'page' ? <PageHeader title="FQC 检验批规则" /> : null}
       {healthDescription}
       {workbench}
+      {editorModal}
     </>
   );
 }

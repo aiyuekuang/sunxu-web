@@ -10,10 +10,11 @@ import {
   ProFormSwitch,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Button, Input, Space, Typography } from 'antd';
+import { Button, Drawer, Space, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CrudListWorkbench } from '../../../components/CrudListWorkbench';
+import { ListKeywordSearch } from '../../../components/ListKeywordSearch';
+import { ListScreenContainer } from '../../../components/PageContainers';
 import { QuickProFormDateRangePicker } from '../../../components/QuickDateRangePicker';
 import { markCompleteActionMenuColumn } from '../../table/completeActionMenuColumn';
 import { DocumentLedgerViewSwitch } from '../documents/DocumentLedgerViewSwitch';
@@ -901,74 +902,74 @@ export function PurchaseOrderDetailLedger({
 
   return (
     <>
-      <CrudListWorkbench<PurchaseOrderDetailLedgerRow, PurchaseOrderDetailLedgerTableParams>
+      <ListScreenContainer
         as="section"
-        layout="page"
+        frame="none"
         fill
-        keywordSearch={{
-          ariaLabel: '关键字搜索',
-          placeholder: '输入采购订单号、供应商、物料或行备注搜索',
-          value: keywordDraft,
-          onChange: (event) => handleKeywordChange(event.target.value),
-          onSearch: handleKeywordSearch,
-        }}
-        viewBar={
-          <DocumentViewBar
-            controller={savedViewController}
-            filterCount={countFilters(appliedFilters)}
-            onOpenFilters={() => {
-              restoreFilterDraft();
-              setFilterDrawerOpen(true);
-            }}
-          />
+        className="sxw-crud-list-workbench sxw-crud-list-workbench--page-surface sxw-crud-list-workbench--fill"
+        toolbar={
+          <div className="sxw-crud-list-workbench__toolbar">
+            <div className="sxw-crud-list-workbench__views">
+              <DocumentViewBar
+                controller={savedViewController}
+                filterCount={countFilters(appliedFilters)}
+                onOpenFilters={() => {
+                  restoreFilterDraft();
+                  setFilterDrawerOpen(true);
+                }}
+              />
+            </div>
+            <div className="sxw-crud-list-workbench__primary-row">
+              <Space wrap size={8} className="sxw-crud-list-workbench__search">
+                <div style={{ width: 320, maxWidth: '100%' }}>
+                  <ListKeywordSearch
+                    ariaLabel="关键字搜索"
+                    placeholder="输入采购订单号、供应商、物料或行备注搜索"
+                    value={keywordDraft}
+                    hasCommittedQuery={Boolean(keyword)}
+                    onChange={(event) => handleKeywordChange(event.target.value)}
+                    onSearch={handleKeywordSearch}
+                  />
+                </div>
+              </Space>
+              <Space wrap size={8} className="sxw-crud-list-workbench__primary-actions">
+                <DocumentLedgerViewSwitch
+                  value="detail"
+                  onChange={onViewChange ?? (() => undefined)}
+                />
+                {capabilities.canExport
+                  ? capabilities.renderExportAction({
+                      getCurrentQuery: () => latestQueryRef.current,
+                      exportExcel: capabilities.exportExcel,
+                      fileName: latestExportFileName,
+                      permission: capabilities.exportPermission,
+                    })
+                  : null}
+                <PermissionButton
+                  type="primary"
+                  icon={<PlusOutlined />}
+                  permission={capabilities.createPermission}
+                  visible={capabilities.canCreate && Boolean(onCreate)}
+                  onClick={onCreate}
+                >
+                  新增
+                </PermissionButton>
+              </Space>
+            </div>
+          </div>
         }
-        advancedFilters={{
-          open: filterDrawerOpen,
-          onOpenChange: handleFilterDrawerOpenChange,
-          title: '筛选',
-          ariaLabel: '采购订单明细筛选',
-          activeCount: countFilters(appliedFilters),
-          children: filterForm,
-          onApply: handleApplyFilters,
-          onReset: handleResetFilters,
-          onCancel: restoreFilterDraft,
-        }}
-        toolbarActions={
-          <Space wrap>
-            <DocumentLedgerViewSwitch
-              value="detail"
-              onChange={onViewChange ?? (() => undefined)}
-            />
-            {capabilities.canExport
-              ? capabilities.renderExportAction({
-                  getCurrentQuery: () => latestQueryRef.current,
-                  exportExcel: capabilities.exportExcel,
-                  fileName: latestExportFileName,
-                  permission: capabilities.exportPermission,
-                })
-              : null}
-            <PermissionButton
-              type="primary"
-              icon={<PlusOutlined />}
-              permission={capabilities.createPermission}
-              visible={capabilities.canCreate && Boolean(onCreate)}
-              onClick={onCreate}
-            >
-              新增
-            </PermissionButton>
-          </Space>
-        }
-        tableProps={{
-          rowKey: 'id',
-          columns: viewColumns,
-          actionRef: tableActionRef,
-          request,
-          params: { ...appliedFilters, keyword: keyword || undefined },
-          pagination: { defaultPageSize: 20, showSizeChanger: true },
-          scroll: { x: 2230 },
-          options: { reload: true, density: false, setting: false },
-          rowSelection,
-          tableAlertOptionRender: ({ onCleanSelected }) =>
+      >
+        <ResizableProTable<PurchaseOrderDetailLedgerRow, PurchaseOrderDetailLedgerTableParams>
+          rowKey="id"
+          columns={viewColumns}
+          actionRef={tableActionRef}
+          request={request}
+          params={{ ...appliedFilters, keyword: keyword || undefined }}
+          pagination={{ defaultPageSize: 20, showSizeChanger: true }}
+          scroll={{ x: 2230 }}
+          options={{ reload: true, density: false, setting: false }}
+          rowSelection={rowSelection}
+          tableAlertOptionRender={({ onCleanSelected }) =>
             selectedSourceItemIds.length > 0 && capabilities.canReceive ? (
               <Space size={12}>
                 <Typography.Text type="secondary">
@@ -985,14 +986,15 @@ export function PurchaseOrderDetailLedger({
                   采购收货（{selectedSourceItemIds.length}）
                 </PermissionButton>
               </Space>
-            ) : null,
-          columnsState: {
+            ) : null
+          }
+          columnsState={{
             value: savedViewController.currentConfig.columns,
             onChange: savedViewController.changeColumns,
-          },
-          onChange: onTableChange,
-          sortDirections: ['ascend', 'descend'],
-          footer: () =>
+          }}
+          onChange={onTableChange}
+          sortDirections={['ascend', 'descend']}
+          footer={() =>
             summary ? (
               <Space size="large" wrap>
                 <Typography.Text type="secondary">本筛选合计：</Typography.Text>
@@ -1003,49 +1005,54 @@ export function PurchaseOrderDetailLedger({
                 <span>待收量 {capabilities.format.formatNumber(summary.outstandingQty)}</span>
                 {priceVisible ? (
                   <>
-                    <span>
-                      金额 {summary.amount == null ? '-' : capabilities.format.formatCurrency(summary.amount)}
-                    </span>
-                    <span>
-                      折扣金额 {summary.discountAmount == null ? '-' : capabilities.format.formatCurrency(summary.discountAmount)}
-                    </span>
-                    <span>
-                      折后金额 {summary.discountedAmount == null ? '-' : capabilities.format.formatCurrency(summary.discountedAmount)}
-                    </span>
-                    <span>
-                      税额 {summary.taxAmount == null ? '-' : capabilities.format.formatCurrency(summary.taxAmount)}
-                    </span>
-                    <span>
-                      总金额 {summary.totalAmount == null ? '-' : capabilities.format.formatCurrency(summary.totalAmount)}
-                    </span>
+                    <span>金额 {summary.amount == null ? '-' : capabilities.format.formatCurrency(summary.amount)}</span>
+                    <span>折扣金额 {summary.discountAmount == null ? '-' : capabilities.format.formatCurrency(summary.discountAmount)}</span>
+                    <span>折后金额 {summary.discountedAmount == null ? '-' : capabilities.format.formatCurrency(summary.discountedAmount)}</span>
+                    <span>税额 {summary.taxAmount == null ? '-' : capabilities.format.formatCurrency(summary.taxAmount)}</span>
+                    <span>总金额 {summary.totalAmount == null ? '-' : capabilities.format.formatCurrency(summary.totalAmount)}</span>
                   </>
                 ) : null}
               </Space>
-            ) : null,
-        }}
-        renderTable={(tableProps) => (
-          <ResizableProTable<PurchaseOrderDetailLedgerRow, PurchaseOrderDetailLedgerTableParams>
-            {...tableProps}
-            rowKey="id"
-            actionRef={tableActionRef}
-            request={request}
-            columns={viewColumns}
-            search={false}
-            pagination={{ defaultPageSize: 20, showSizeChanger: true }}
-            resizable={{
-              ...capabilities.resizable,
-              persistenceKey:
-                typeof capabilities.resizable.persistenceKey === 'string'
-                  ? `${capabilities.resizable.persistenceKey}-view-${savedViewController.activeViewId ?? 'default'}`
-                  : capabilities.resizable.persistenceKey,
-              serverSortFields: capabilities.serverSortFields,
-              sortPersistenceKey: false,
-            }}
-            sortDirections={['ascend', 'descend']}
-            onChange={onTableChange}
-          />
-        )}
-      />
+            ) : null
+          }
+          fitContainerHeight
+          resizable={{
+            ...capabilities.resizable,
+            persistenceKey:
+              typeof capabilities.resizable.persistenceKey === 'string'
+                ? `${capabilities.resizable.persistenceKey}-view-${savedViewController.activeViewId ?? 'default'}`
+                : capabilities.resizable.persistenceKey,
+            serverSortFields: capabilities.serverSortFields,
+            sortPersistenceKey: false,
+          }}
+        />
+        <Drawer
+          title={<>采购订单明细筛选{countFilters(appliedFilters) ? <Typography.Text type="secondary">（已应用 {countFilters(appliedFilters)} 项）</Typography.Text> : null}</>}
+          width="min(720px, 100vw)"
+          open={filterDrawerOpen}
+          onClose={() => handleFilterDrawerOpenChange(false)}
+          destroyOnHidden={false}
+          footer={
+            <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
+              <Button disabled={savedViewController.loading} onClick={handleResetFilters}>重置</Button>
+              <Space>
+                <Button disabled={savedViewController.loading} onClick={() => handleFilterDrawerOpenChange(false)}>取消</Button>
+                <Button
+                  type="primary"
+                  loading={savedViewController.loading}
+                  onClick={() => {
+                    void handleApplyFilters().then(() => setFilterDrawerOpen(false));
+                  }}
+                >
+                  查询
+                </Button>
+              </Space>
+            </div>
+          }
+        >
+          {filterForm}
+        </Drawer>
+      </ListScreenContainer>
       {capabilities.renderPurchaseReceiptAction({
         sourceItemIds: receiptSourceItemIds,
         onClose: () => setReceiptSourceItemIds(null),
