@@ -15,6 +15,7 @@ import {
 } from 'antd';
 import type { LongTextDisplayMode } from '../../../components/LongText';
 import { withPaginationSummary } from '../../../components/PaginationSummary';
+import { RowActions } from '../../../components/RowActions';
 import {
   TableSummary,
   withResolvedTableSummary,
@@ -1727,13 +1728,17 @@ function isRenderedActionColumn<T extends object>(column: ProColumns<T>) {
   );
 }
 
-function toColumnActionNodes(rendered: React.ReactNode): React.ReactNode[] {
-  // 手写的完整三点菜单已经是最终形态，再套一层会得到两层菜单。
-  if (React.isValidElement(rendered) && rendered.type === TableActions) {
-    return [rendered];
-  }
+function isCompleteActionMenuNode(node: React.ReactNode) {
+  return (
+    React.isValidElement(node) &&
+    (node.type === TableActions || node.type === RowActions)
+  );
+}
 
-  return toActionNodes(rendered);
+function hasCompleteActionMenu(rendered: React.ReactNode) {
+  // Action columns commonly wrap their renderer in Fragment or Space. Inspect
+  // the same supported containers that are flattened before auto-wrapping.
+  return toActionNodes(rendered).some(isCompleteActionMenuNode);
 }
 
 /** 兼容尚未迁移到 createActionColumn 的旧操作列，使三点菜单规范全局生效。 */
@@ -1766,15 +1771,10 @@ function applyCompactActionColumns<T extends object>(
     const compactRender: ProColumnRender<T> = (...args) => {
       const rendered = originalRender(...args);
       const renderedNode = rendered as React.ReactNode;
-      // Option columns can already render the complete shared menu. Preserve
-      // that component instead of nesting a second "more actions" dropdown.
-      if (
-        React.isValidElement(renderedNode) &&
-        renderedNode.type === TableActions
-      ) {
-        return renderedNode;
-      }
-      const actionNodes = toColumnActionNodes(renderedNode);
+      // RowActions and TableActions are both complete shared menus. Preserve
+      // them rather than nesting another "more actions" dropdown.
+      if (hasCompleteActionMenu(renderedNode)) return renderedNode;
+      const actionNodes = toActionNodes(renderedNode);
       // 没有任何可点节点时不套菜单：整列都是状态/占位文案时保持原样展示，
       // 否则这些文案会被塞进 48px 的操作列。
       return actionNodes.some(isInteractiveActionNode) ? (

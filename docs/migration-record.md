@@ -1,5 +1,11 @@
 # Sunxu Web 初始化与复用记录
 
+## 行操作菜单重复嵌套（2026-11-28）
+
+- Tel Admin 客户列表将完整的 `RowActions` 返回在 `ResizableProTable` 的 `option` 列；适配器此前只识别 `TableActions`，把 `RowActions` 再当作普通动作包进 `TableActions`，导致出现双层三点菜单。
+- `ResizableProTable` 现在识别并保留 `RowActions` 与 `TableActions`，也覆盖被 `Fragment` 或 AntD `Space` 包裹的情形；其他宿主自有完整菜单仍通过 `markCompleteActionMenuColumn` 标记。
+- 目录“ResizableProTable：完整列表行为”示例将 `RowActions` 放在 AntD `Space` 中，验证常见包装也不会触发二次收纳；1440×900 展开态只有“编辑 / 查看”两项，390×844 下仅表格内部横向滚动。Tel Admin `/customers` 本地夹具也已验证直接返回 `RowActions` 时只有一个触发器。证据见 `docs/verification/row-actions-menu-2026-11-28/`；生产授权路由仍需部署后复核。
+
 ## 来源与边界
 
 - 目标：`https://github.com/aiyuekuang/sunxu-web.git`，本地路径 `../sunxu-web`；仓库克隆时为空。

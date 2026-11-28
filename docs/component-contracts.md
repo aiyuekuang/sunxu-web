@@ -313,6 +313,8 @@
 - **可访问性**：触发按钮有可读名称并通过 `title` 补充悬停说明；键盘走 AntD Dropdown 原生行为。
 - **状态与布局**：危险操作自动在其前加分隔线（首个之前不加）；操作列表为空时渲染 `null`，不留空按钮。
 - **边界**：不做权限判断、不弹确认框、不做跳转；这些语义由宿主在 `onClick` / `label` 中表达。行内主操作（如“编辑”链接）若需要平铺展示，直接用 AntD Button，不用本组件收纳。
+- **表格适配**：在 `ResizableProTable` 操作列中直接返回 `RowActions`；适配器识别它是完整菜单并原样保留，不再包入第二层菜单。用 `Fragment` 或 AntD `Space` 包裹时同样识别。
+- **证据**：目录路由的 1440×900 单菜单、菜单展开态及 390×844 横向滚动，以及 Tel Admin `/customers` 本地禁网夹具的 1600×1000 渲染见 [`docs/verification/row-actions-menu-2026-11-28/README.md`](./verification/row-actions-menu-2026-11-28/README.md)。生产授权环境未触达。
 
 ### `MetricCard` 与 `DetailCard`
 
@@ -377,7 +379,7 @@
 - **职责与入口**：`ResizableProTable<T, U>` 保留 ProTable API，`ResizableTable<T>` 保留 Ant Design Table API；列 schema、数据源、查询请求、权限、业务动作及分页策略仍由宿主提供。从 `sunxu-web/business/shared/table` 导入。该窄入口仅装载表格相关模块，避免表格消费者加载附件/PDF 预览模块；同时需要同领域其他共享组件时，可分别从 `sunxu-web/business/shared` 导入。`resizable={false}` 关闭宽度拖拽适配，但仍保留适用的业务表格行为。
 - **宽度和布局持久化**：`resizable` 可设为布尔值或 `ResizableTableConfig`。默认列宽 120px、最小 48px、最大不限、拖拽结束防抖 500ms；`defaultWidth`、`minConstraints`、`maxConstraints`、`debounceWaitTime` 可覆盖。`persistenceKey` 默认按列生成，也可提供稳定业务 key 或设为 `false`；`persistenceType` 默认 `localStorage`，可选 `sessionStorage`。ProTable 的列宽状态与可见/顺序状态分别保存，排序状态由独立的 `sortPersistenceKey` 保存；`sortMigration` 可只替换已知旧默认排序。用户显式重置列设置时，宽度缓存同步重置。
 - **行号与列策略**：分页列表默认增加固定左侧“序号”列，跨页使用全局行号；可用 `showRowIndex={false}` 关闭。`ROW_INDEX_COLUMN_KEY` 从 `sunxu-web/business/shared/table` 导出，供宿主在个人视图快照中排除组件生成的行号。ProTable 默认按需为创建/更新时间列补充仅日期伴列；场景已有重复日期信息时传 `showAuditDateColumns={false}`。`materialColumnPriority` 缺省按物料名称、编码、规格、单位、主数量、辅助数量、业务上下文、扩展列、辅助信息和操作列整理默认列序；`'preserve'` 或 `{ mode: 'preserve' }` 保留声明次序，`false` 完全关闭整理，ProTable 用户保存的显式列序仍优先。不会把隐藏查询字段导出为业务列。
-- **完整行菜单**：从 `sunxu-web/business` 导入 `markCompleteActionMenuColumn(column)`，用于标记 renderer 已经提供完整菜单的操作列（例如宿主的单据动作下拉菜单）。被标记列不会再由表格适配器转换并套入 `TableActions`；普通按钮操作继续交给适配器收纳，标准列优先使用共享 `RowActions`/`TableActions`。
+- **完整行菜单**：共享 `RowActions` / `TableActions` 会被适配器识别为完整菜单并原样保留，包括由 `Fragment` 或 AntD `Space` 包裹的情况。其他宿主自有完整菜单（例如单据动作下拉菜单）从 `sunxu-web/business` 导入 `markCompleteActionMenuColumn(column)` 标记，避免二次套菜单；普通按钮操作继续交给适配器收纳。
 - **排序与查询**：ProTable 的 `request` 由宿主实现。默认对可排序业务字段发出服务端排序参数；设置 `serverSortFields` 后，仅白名单字段可排序。使用本地 `dataSource` 时按日期、数值和中文自然顺序比较；AntD Table 列可用 `sortValue`、`sortable` 控制。排序状态使用单独 key 持久化。外部 `params` 的 `undefined`、`null`、空字符串和空数组会在请求前移除；日期范围列合并通用快捷日期选项，`createdAt` / `updatedAt` 字段可补充仅日期展示列。表单 transform 和接口字段映射由宿主继续控制。
 - **筛选、空态和汇总**：保留 ProTable 查询表单与列设置 API；列变更会同步导出布局。只有 ProTable 内部工具栏可渲染时，少量可搜列才自动切为 `LightFilter`；宿主通过 `toolBarRender={false}` 关闭该工具栏时保留 `QueryFilter`，确保搜索控件可见且首屏请求可正常初始化。调用方显式设置 `filterType='light'` 且关闭内部工具栏时也会转为可见的 `QueryFilter`；其他显式 `filterType` 仍生效。`emptyGuidance` 可提供业务空态下一步建议，默认 `TableEmpty` 展示“暂无数据”和筛选/上游数据提示；宿主传入 `locale.emptyText` 时完全覆盖。`summary` 仍是 AntD/ProTable 的宿主回调；自动行号存在时组件为汇总行补齐首列。`paginationSummary` 将宿主摘要放在分页栏左侧并保留分页范围文案，窄容器下换到分页控件上方；关闭分页时不显示该插槽。
 - **高度所有权**：单列表视口页统一使用 `CrudListWorkbench fill`，由工作台测量结果区并设置表体滚动高度；新页面不得用 `fitContainerHeight` 或页面级 `:has()` CSS 自行计算。`fitContainerHeight` 已弃用，缺省关闭；仅为现有宿主兼容和有明确边界的嵌套/弹窗表保留，取值仍为 `true` 或 `{ enabled, bottomOffset, minBodyHeight, maxBodyHeight }`。它依赖页面视口与 Ant Design / Pro Components 容器结构来确定结果边界；迁完现有宿主后再移除该 API。

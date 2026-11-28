@@ -4,12 +4,11 @@ import type { ActionType, ProColumns, ProTableProps } from '@ant-design/pro-comp
 import {
   ResizableProTable,
   ResizableTable,
-  TableActions,
   TableLongText,
   BusinessUiProvider,
   useTableExportLayout,
 } from '../../src/business';
-import { SectionCard } from '../../src';
+import { RowActions, SectionCard } from '../../src';
 
 type DemoMaterial = {
   id: string;
@@ -210,26 +209,22 @@ export function ResizableTablePage() {
       [ACTION_COLUMN]: true,
       [EDITABLE_ACTION_COLUMN]: true,
       render: (_, row) => (
-        <TableActions
-          actions={[
-            <Button
-              key="edit"
-              type="link"
-              size="small"
-              onClick={() => setLastAction(`编辑 ${row.materialCode}`)}
-            >
-              编辑
-            </Button>,
-            <Button
-              key="detail"
-              type="link"
-              size="small"
-              onClick={() => setLastAction(`查看 ${row.materialCode}`)}
-            >
-              查看
-            </Button>,
-          ]}
-        />
+        <Space size={0}>
+          <RowActions
+            actions={[
+              {
+                key: 'edit',
+                kind: 'edit',
+                onClick: () => setLastAction(`编辑 ${row.materialCode}`),
+              },
+              {
+                key: 'view',
+                kind: 'view',
+                onClick: () => setLastAction(`查看 ${row.materialCode}`),
+              },
+            ]}
+          />
+        </Space>
       ),
     };
 
