@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { ModalProps } from 'antd';
 import type { ProFormSelectProps } from '@ant-design/pro-components';
 import type { AccountingBookSelectOption } from './accounting-book-modal-types';
@@ -116,4 +116,10 @@ export interface AccountModalProps {
   record?: AccountingAccountRecord;
   onDone: () => void;
   capabilities: AccountingAccountModalCapabilities;
+  /** When provided, the host controls the modal visibility. */
+  open?: boolean;
+  /** Receives visibility changes from the modal. */
+  onOpenChange?: (open: boolean) => void;
+  /** Overrides the built-in trigger; pass null when the host supplies one. */
+  trigger?: ReactElement | null;
 }

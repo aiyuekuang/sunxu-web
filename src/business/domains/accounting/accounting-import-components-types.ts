@@ -1,4 +1,5 @@
 import type { UploadFile } from 'antd';
+import type { ReactElement } from 'react';
 
 export interface AccountingAccountImportRowResult {
   rowNo: number;
@@ -26,6 +27,12 @@ export interface AccountImportCapabilities {
 export interface AccountImportModalProps {
   onDone: () => void;
   capabilities: AccountImportCapabilities;
+  /** When provided, the host controls the modal visibility. */
+  open?: boolean;
+  /** Receives visibility changes from the modal. */
+  onOpenChange?: (open: boolean) => void;
+  /** Overrides the built-in trigger; pass null when the host supplies one. */
+  trigger?: ReactElement | null;
 }
 
 export type OpeningBalanceBatchStatus =

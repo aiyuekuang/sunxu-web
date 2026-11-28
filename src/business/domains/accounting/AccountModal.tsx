@@ -36,18 +36,27 @@ export function AccountModal({
   record,
   onDone,
   capabilities,
+  open,
+  onOpenChange,
+  trigger,
 }: AccountModalProps) {
   const isEdit = Boolean(record);
 
   return (
     <ModalForm<AccountingAccountFormValues>
       title={isEdit ? '编辑' : '新增'}
+      open={open}
+      onOpenChange={onOpenChange}
       trigger={
-        capabilities.canManage ? (
-          <Button type={isEdit ? 'link' : 'primary'}>
-            {isEdit ? '编辑' : '新增'}
-          </Button>
-        ) : undefined
+        trigger === undefined
+          ? capabilities.canManage
+            ? (
+                <Button type={isEdit ? 'link' : 'primary'}>
+                  {isEdit ? '编辑' : '新增'}
+                </Button>
+              )
+            : undefined
+          : trigger ?? undefined
       }
       initialValues={{
         ...(record

@@ -1,0 +1,21 @@
+{
+  "result": "PASS",
+  "targetUrl": "http://127.0.0.1:5245",
+  "modalRect": {
+    "x": 8,
+    "y": 108,
+    "width": 374,
+    "height": 455.140625
+  },
+  "viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "document": {
+    "scrollWidth": 390,
+    "clientWidth": 390,
+    "scrollHeight": 844,
+    "clientHeight": 844
+  },
+  "pageErrors": []
+}

@@ -140,6 +140,8 @@ const closingWipSeed: ProductCostClosingWipRecord[] = [
 export function AccountingWorkflowComponentsDemo() {
   const { message, modal } = App.useApp();
   const [canManage, setCanManage] = useState(true);
+  const [bookEditOpen, setBookEditOpen] = useState(false);
+  const [accountEditOpen, setAccountEditOpen] = useState(false);
   const [openingRows, setOpeningRows] = useState(openingWipSeed);
   const [closingRows, setClosingRows] = useState(closingWipSeed);
   const [lastAction, setLastAction] = useState('尚未执行会计工作流操作');
@@ -558,8 +560,12 @@ export function AccountingWorkflowComponentsDemo() {
             onDone={() => setLastAction('已刷新账簿列表')}
             capabilities={bookCapabilities}
           />
+          <Button onClick={() => setBookEditOpen(true)}>宿主打开账簿编辑</Button>
           <BookModal
             record={demoBook}
+            open={bookEditOpen}
+            onOpenChange={setBookEditOpen}
+            trigger={null}
             onDone={() => setLastAction('已刷新账簿列表')}
             capabilities={bookCapabilities}
           />
@@ -567,8 +573,12 @@ export function AccountingWorkflowComponentsDemo() {
             onDone={() => setLastAction('已刷新科目列表')}
             capabilities={accountCapabilities}
           />
+          <Button onClick={() => setAccountEditOpen(true)}>宿主打开科目编辑</Button>
           <AccountModal
             record={demoAccount}
+            open={accountEditOpen}
+            onOpenChange={setAccountEditOpen}
+            trigger={null}
             onDone={() => setLastAction('已刷新科目列表')}
             capabilities={accountCapabilities}
           />

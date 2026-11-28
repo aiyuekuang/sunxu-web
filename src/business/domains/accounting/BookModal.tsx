@@ -20,7 +20,14 @@ import type {
  * @sunxu-domain accounting
  * @sunxu-reason Presents reusable book modal behavior consistently while the host supplies data, access decisions, and business side effects.
  */
-export function BookModal({ record, onDone, capabilities }: BookModalProps) {
+export function BookModal({
+  record,
+  onDone,
+  capabilities,
+  open,
+  onOpenChange,
+  trigger,
+}: BookModalProps) {
   const isEdit = Boolean(record);
   const isCurrentPrimary =
     record?.isPrimary === true && record.status === 'active';
@@ -28,12 +35,18 @@ export function BookModal({ record, onDone, capabilities }: BookModalProps) {
   return (
     <ModalForm<AccountingBookFormValues>
       title={isEdit ? '编辑' : '新增'}
+      open={open}
+      onOpenChange={onOpenChange}
       trigger={
-        capabilities.canManage ? (
-          <Button type={isEdit ? 'link' : 'primary'}>
-            {isEdit ? '编辑' : '新增'}
-          </Button>
-        ) : undefined
+        trigger === undefined
+          ? capabilities.canManage
+            ? (
+                <Button type={isEdit ? 'link' : 'primary'}>
+                  {isEdit ? '编辑' : '新增'}
+                </Button>
+              )
+            : undefined
+          : trigger ?? undefined
       }
       initialValues={
         record

@@ -1,0 +1,153 @@
+{
+  "targetUrl": "http://127.0.0.1:5245",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "cases": [
+    {
+      "kind": "built-in-trigger",
+      "title": "新增",
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 872
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "book-add-built-in.png"
+    },
+    {
+      "kind": "built-in-trigger",
+      "title": "新增",
+      "modalRect": {
+        "x": 320,
+        "y": 40,
+        "width": 800,
+        "height": 820
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "account-add-built-in.png"
+    },
+    {
+      "kind": "controlled-open",
+      "title": "编辑",
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 872
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "book-edit-controlled.png"
+    },
+    {
+      "kind": "controlled-reopen-after-escape",
+      "title": "编辑",
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 872
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "book-edit-controlled-reopen.png"
+    },
+    {
+      "kind": "controlled-open",
+      "title": "编辑",
+      "modalRect": {
+        "x": 320,
+        "y": 40,
+        "width": 800,
+        "height": 820
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "account-edit-controlled.png"
+    },
+    {
+      "kind": "controlled-reopen-after-escape",
+      "title": "编辑",
+      "modalRect": {
+        "x": 320,
+        "y": 40,
+        "width": 800,
+        "height": 820
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "account-edit-controlled-reopen.png"
+    },
+    {
+      "kind": "built-in-trigger",
+      "title": "导入会计科目",
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 433.140625
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "account-import-built-in.png"
+    },
+    {
+      "kind": "controlled-open",
+      "title": "导入会计科目",
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 433.140625
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "account-import-controlled.png"
+    },
+    {
+      "kind": "controlled-reopen-after-escape",
+      "title": "导入会计科目",
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 433.140625
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "screenshot": "account-import-controlled-reopen.png"
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [
+    "Warning: [antd: List] The `List` component is deprecated and will be removed in the next major version. If you're using version 6.6.0 or later, please use `Listy` instead.",
+    "[use-antd-resizable-header] 请不要在所有列上添加 `width` 属性，这将导致表格无法自适应",
+    "Warning: [antd: Form.Item] `labelAlign=left|right` is deprecated. Please use `labelAlign=start|end` instead.",
+    "Warning: [antd: Alert] `message` is deprecated. Please use `title` instead."
+  ],
+  "consoleWarnings": [],
+  "result": "PASS"
+}

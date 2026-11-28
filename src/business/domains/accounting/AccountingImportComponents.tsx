@@ -25,6 +25,9 @@ import type {
 export function AccountImportModal({
   onDone,
   capabilities,
+  open,
+  onOpenChange,
+  trigger,
 }: AccountImportModalProps) {
   const [result, setResult] = useState<AccountingAccountImportResult>();
   const [downloading, setDownloading] = useState(false);
@@ -43,13 +46,19 @@ export function AccountImportModal({
   return (
     <ModalForm<{ file: UploadFile[] }>
       title="导入会计科目"
+      open={open}
       trigger={
-        capabilities.canManage ? <Button>导入科目</Button> : undefined
+        trigger === undefined
+          ? capabilities.canManage
+            ? <Button>导入科目</Button>
+            : undefined
+          : trigger ?? undefined
       }
       modalProps={{ destroyOnHidden: true }}
       submitter={{ searchConfig: { submitText: '导入并校验' } }}
       onOpenChange={(open) => {
         if (!open) setResult(undefined);
+        onOpenChange?.(open);
       }}
       onFinish={async (values) => {
         const file = values.file?.[0]?.originFileObj;

@@ -123,12 +123,12 @@
 | `DotMatrixLayout` | 针式连续纸根容器，含公司抬头、单据标题/编号/日期和内容 | `DOT_MATRIX_STYLES` 由宿主注入打印 iframe，组件不在主文档插入打印样式 |
 | `LabelLayout` | 小尺寸标签打印根容器，按宿主保存的纸张方向添加 `horizontal` / `vertical` 类 | `BusinessUiProvider.labelLayoutCapabilities` 提供当前方向；`LABEL_STYLES` 由宿主注入打印 iframe |
 | `AccountingCrudPage` | 会计类基础资料服务端 CRUD 台账；复用列、搜索、排序、权限按钮和新增/编辑 ModalForm | host `ResizableProTable` / `PermissionButton` / Pro `ModalForm`；服务、权限结果、字段及分页由调用方提供 |
-| `AccountImportModal` / `OpeningBalanceImportModal` | 导入会计科目和期初余额文件，展示模板/校验及导入结果 | Pro `ModalForm` / AntD Upload；模板下载、权限、导入服务和反馈由宿主注入 |
+| `AccountImportModal` / `OpeningBalanceImportModal` | 导入会计科目和期初余额文件，展示模板/校验及导入结果；`AccountImportModal` 支持 `open` / `onOpenChange` 和 `trigger={null}` | Pro `ModalForm` / AntD Upload；模板下载、权限、导入服务、反馈和受控打开状态由宿主注入 |
 | `LedgerQueryContext` / `NarrativeSummaryTable` / `TrialBalanceButton` | 共享总账筛选与导航上下文、分页摘要台账和试算动作 | host `ResizableProTable` / AntD；筛选字典、分页配置、试算请求、权限和导航由宿主注入 |
 | `PurchaseAccrualDetailDrawer` / `PurchaseAccrualPreviewDrawer` | 查看暂估单详情和冲销预览并承载冲销操作 | AntD Drawer / host `ResizableProTable`；权限、服务、状态/来源字典、暂估来源导航和通知由宿主注入 |
 | `ReverseLandedCostModal` | 说明采购附加费用冲销的承运商贷项和库存重估影响，录入必填原因/业务日期并回调成功 | Pro `ModalForm` / ProForm；冲销服务、日期规范化与完成后刷新由宿主注入 |
 | `LandedCostFormDrawer` / `LandedCostDetailDrawer` / `LandedCostReceiptContextCard` | 创建或编辑采购附加费用、查看分摊及会计来源、从采购入库查看相关费用 | AntD Drawer / ProForm / host `ResizableProTable`；费用/入库服务、权限、字典、金额/日期格式和通知由宿主注入 |
-| `AccountingReconciliationModals` / `BookModal` / `AccountModal` / `ProductCostWipPanels` | 对账创建/明细/匹配、账簿/科目编辑及期初/期末在产品处理 | AntD / ProForm；账务服务、权限、字典、远程选择器、刷新和 WIP 宿主表单由调用方注入 |
+| `AccountingReconciliationModals` / `BookModal` / `AccountModal` / `ProductCostWipPanels` | 对账创建/明细/匹配、账簿/科目编辑及期初/期末在产品处理；`BookModal` / `AccountModal` 支持 `open` / `onOpenChange` 和 `trigger={null}` | AntD / ProForm；账务服务、权限、字典、远程选择器、刷新、受控打开状态和 WIP 宿主表单由调用方注入 |
 | `FundsTransactionModals` / `FinanceInvoiceCurrencyRepairModal` / `FinanceInvoiceCancelModal` / `CreditNoteRefundModal` | 创建/导入资金流水、修复发票币别、取消发票与贷项退款 | ProForm / AntD；资金/发票服务、权限、字典、模板下载、来源导航和消息由宿主注入 |
 | `PaymentRequestActionModals` / `ExportTemplateModal` / `SendStatementModal` | 调整并执行付款申请、配置对账单导出模板、发送往来对账单 | ProForm / AntD；权限、账户/方式选项、模板查询/上传/下载、发送请求和通知由宿主注入 |
 | `CustomFieldValuePanel` | 查询并展示业务自定义详情/公式字段，必要时打开动态字段编辑抽屉 | Pro `ProDescriptions` / `DrawerForm` + AntD 状态/空态；schema/value 查询、保存与错误格式由 `BusinessUiProvider.customFieldFormCapabilities` 注入 |

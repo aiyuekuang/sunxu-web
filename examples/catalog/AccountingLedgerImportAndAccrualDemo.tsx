@@ -186,6 +186,33 @@ function DemoBody() {
   ]);
   const [openingBalanceBatch, setOpeningBalanceBatch] =
     useState<OpeningBalanceImportDetail>();
+  const [accountImportOpen, setAccountImportOpen] = useState(false);
+  const accountImportCapabilities = {
+    canManage: true,
+    downloadTemplate: async () => undefined,
+    importAccounts: async () => ({
+      total: 3,
+      imported: 0,
+      rows: [
+        {
+          rowNo: 4,
+          code: '6601.01',
+          accountingBookCode: 'MAIN',
+          status: 'error' as const,
+          message: '父级科目不存在',
+        },
+        {
+          rowNo: 7,
+          code: '2202.05',
+          accountingBookCode: 'MAIN',
+          status: 'error' as const,
+          message: '科目编码重复',
+        },
+      ],
+    }),
+    notifyError: (text: string) => message.error(text),
+    notifySuccess: (text: string) => message.success(text),
+  };
 
   const trialBalance: AccountingTrialBalanceResult = {
     accountingBookCode: 'MAIN',
@@ -224,32 +251,15 @@ function DemoBody() {
         <Space wrap>
           <AccountImportModal
             onDone={() => message.success('会计科目目录已刷新')}
-            capabilities={{
-              canManage: true,
-              downloadTemplate: async () => undefined,
-              importAccounts: async () => ({
-                total: 3,
-                imported: 0,
-                rows: [
-                  {
-                    rowNo: 4,
-                    code: '6601.01',
-                    accountingBookCode: 'MAIN',
-                    status: 'error',
-                    message: '父级科目不存在',
-                  },
-                  {
-                    rowNo: 7,
-                    code: '2202.05',
-                    accountingBookCode: 'MAIN',
-                    status: 'error',
-                    message: '科目编码重复',
-                  },
-                ],
-              }),
-              notifyError: (text) => message.error(text),
-              notifySuccess: (text) => message.success(text),
-            }}
+            capabilities={accountImportCapabilities}
+          />
+          <Button onClick={() => setAccountImportOpen(true)}>宿主打开科目导入</Button>
+          <AccountImportModal
+            open={accountImportOpen}
+            onOpenChange={setAccountImportOpen}
+            trigger={null}
+            onDone={() => message.success('会计科目目录已刷新')}
+            capabilities={accountImportCapabilities}
           />
           <OpeningBalanceImportModal
             onImported={(imported) => {
