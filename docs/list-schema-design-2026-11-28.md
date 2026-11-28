@@ -100,9 +100,56 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 - **草稿值不等于已应用值。** `FilterForm` 在用户点“查询”前只更新草稿；点击应用后统一提交快照。
 - 重置行为按 schema 的 `resetTo` 约定执行：可重置为空条件或恢复页面初始默认值；清楚区分“重置草稿”和“立即应用重置”。
 - 取消关闭高级筛选时，把草稿还原到当前已应用值；不能悄悄将未提交值带入下一次保存视图。
-- 搜索关键词默认是临时条件，不放入保存视图快照，除非列表 schema 明确声明其为持久查询字段。
+- 搜索关键词默认是临时条件，不放入保存视图快照；只有 `views.snapshot` 显式包含 `keyword` 时才持久化，避免关键词有两套配置来源。
 - `queryKey` 与数据字段路径分离，支持单字段映射、多字段 `transform` 和日期区间展开；映射回调由宿主提供，不执行字符串表达式。
 - 每次应用查询、分页、排序和列筛选的事件数据结构应稳定、可序列化，避免把 AntD 内部事件对象直接作为公共持久化协议。
+
+### 5.3 关键词、常用筛选与字段数量
+
+先将筛选字段分为三类：**关键词**用于快速定位记录；**常用条件**用于列表范围内的高频收窄；**高级条件**用于偶发、精确或组合查询。字段归类由业务按岗位任务提供，不能按 schema 数组顺序自动取前几个，也不能单凭字段类型决定。优先级应来自业务流程/实际使用证据；没有使用数据时由业务负责人明确配置并标为待观察。
+
+关键词是独立的高频入口，通常每张列表只保留一个。label/placeholder 要说明匹配范围，例如“搜索版本号、更新说明”；按 Enter 或点搜索提交，避免每敲一个字都请求。清除行为按列表契约立即提交空值，输入法组合期间按 Enter 不提交。关键词默认不进保存视图，只有当它代表稳定、可复用的任务条件时才显式持久化。
+
+下面的字段数量按**不同的表单查询字段**计算：同一字段同时在快捷区和高级区出现只计一次；关键词、Tab/状态范围、Facet 和表头过滤不计入。数量是布局起点，最终由有效宽度、控件最小宽度、字段重要性和真实视口共同决定。
+
+| 表单查询字段数 | 推荐模式 | 首屏 / 快捷区 | 高级筛选区 |
+|---:|---|---|---|
+| 0 | 关键词 / 范围型 | 只展示关键词、Tab 或状态范围；不渲染空筛选表单 | 不显示“更多筛选” |
+| 1–3 | 简单 inline | 展示全部高频且控件紧凑的字段；带明确查询/清空行为 | 复杂日期区间、远程选择等宽控件可转入抽屉 |
+| 4–8 | Hybrid | 关键词旁保留 1–3 个最高频字段；其余放“更多筛选”，显示已应用字段数 | 抽屉内分组展示剩余字段；可统一应用、重置、取消 |
+| 9–20 | 分组高级筛选 | 关键词、Tab/状态和至多 1–2 个最常用筛选；快捷区空间不足自动收起 | Drawer 内按业务组分区，桌面两列、窄屏单列；组可折叠，当前条件可见 |
+| 21–50 | 可搜索的分组筛选 | 只保留关键词和经业务确认的少数快捷条件 | Drawer 内提供字段搜索和业务分组；默认只展开最常用组，其他组折叠；条件较多时可按组逐步展开，不一次铺满首屏 |
+| >50 | 专项高级查询 | 关键词 + 少量已验证的高频条件 | 先做专门的高级查询交互评审；按需提供字段选择/条件构建器或领域自定义筛选。不得把 50+ 控件直接铺进通用 FilterForm |
+
+实施细则：
+
+- 桌面快捷区默认最多同时呈现 2–3 个完整筛选控件；动态测量空间，不够时保留最高频项，其余移入“展开筛选”。一个日期区间或远程级联选择可占多个普通控件的空间。
+- `filter.mode` 明确字段属于快捷区、高级区还是列头筛选；未配置时默认为 `advanced`。`frequency` 用于同一快捷区内的布局优先顺序（默认 `medium`），可用 `order` 固定同频字段次序；组件不会把业务标为高级的字段悄悄提升到首屏。
+- 9–50 个字段应在 schema 中配置 `group`，按业务任务分组；字段搜索只过滤候选条件，不改动已应用值。
+- 高级筛选 Drawer 的字段区独立滚动，底部查询/重置/取消操作固定可见；21 个以上字段按组折叠，桌面可用分组导航，窄屏保留单列分组浏览。
+- 窄屏下快捷区默认只显示关键词和一个最常用范围/条件，其余进入 Drawer；不以隐藏条件或横向滚动整页换取首屏密度。
+- “更多筛选”显示**已应用的表单筛选字段数**，不是 schema 配置字段总数；关键词、Tab/状态、Facet 和列头筛选分别显示，不重复计数。日期区间、多选值各按一个字段计数。已应用表单条件以可移除的 chips 呈现；数量多时折叠显示并允许展开查看，不丢失清除单项/全部的能力。
+- 快捷筛选在提交模式下共享同一草稿与查询按钮；选择变化不会造成快捷区已查询、高级区未查询的双重状态。
+- 列头过滤只适合针对单列、局部、可从列值直接理解的条件。跨字段组合、区间、关联条件归 FilterForm，不同时在两处维护同一个字段的两份值。
+- 1–3、4–8 等界限是第一轮布局规则；以 1440×900 和 390×844 真实路由测量后校准，不因某页空间不足就局部改 CSS 或另造工作台。
+
+### 5.4 保存视图的完整行为
+
+保存视图是**用户管理的查询/显示预设**，由 schema 声明支持范围，由宿主管理数据、权限和持久化；现有 `SavedViewBar` 可继续负责标签与管理交互。
+
+| 维度 | 方案 |
+|---|---|
+| 视图类型 | 系统视图只读；个人视图可按宿主授权保存、另存为、重命名、删除、设为默认和排序。视图对象继续使用 `system / personal` 范围 |
+| 作用范围 | 按 `schema.id` 和业务范围隔离，并由宿主附加租户/组织/用户上下文；切换主 Tab 或业务对象范围时不可误用另一范围的视图 |
+| 默认快照 | 已应用筛选、Tab/Facet 范围、排序、列顺序/显隐/宽度、密度；页大小可选。关键词默认不保存，只有显式把 `keyword` 放进 snapshot 才保存 |
+| 不保存 | 未提交的草稿、当前页码、勾选行、展开行、抽屉开合、滚动位置、临时 loading/error |
+| 应用视图 | 一次性恢复允许的快照，清除选择，回到第一页，并发起一次查询；不能对每个筛选字段分别触发请求 |
+| 变更提示 | 编辑草稿不标记视图已修改；提交查询、改变排序或列状态后只比较 snapshot 中包含的状态。未保存为视图字段的关键词变化不标记视图脏。切换脏视图时提供保存、放弃、取消 |
+| 默认视图 | 首次进入优先应用宿主配置的个人默认视图，其次系统默认视图，最后应用 schema 初始值；顺序固定 |
+| 版本升级 | 快照包含 schema/version 标识；字段改名或删除由宿主迁移旧快照或移除失效 key，不把不认识的字段静默提交 |
+| 视图很多 | 1–5 个视图可直接作为标签；更多视图进入“更多视图”菜单/选择器，管理入口里可搜索；窄屏采用横向滚动或选择器，不撑宽页面 |
+
+视图不只为字段很多时使用。若用户经常重复一组条件、不同岗位有固定工作队列，少量字段也值得保存；字段多但查询组合不重复时，不应为了“有视图”强行启用管理入口。启用与否是 schema 的明确能力项，视图值始终由宿主注入。
 
 ## 6. 完整配置范围
 
@@ -112,7 +159,7 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 |---|---|---|
 | 工作台布局 | `page / embedded`、单列表 `fill`、内容宽度、工具栏响应式、结果区位置 | Sunxu 固定布局；视口高度由工作台管理 |
 | 范围与分面 | 主 Tab、状态筛选、Facet/目录、默认范围 | 值和选项由宿主提供；导航路由不属于列表 schema |
-| 搜索与筛选 | 关键词、快捷筛选、高级筛选、列头筛选、应用/重置/取消、已应用条件展示、字段依赖 | schema 描述字段和交互；宿主控制应用查询和请求 |
+| 搜索与筛选 | 关键词、快捷筛选、高级筛选、列头筛选、应用/重置/取消、已应用条件展示、字段依赖、字段频率与数量分层 | schema 描述字段和交互；宿主控制应用查询和请求；数量布局见第 5.3 节 |
 | 字段 | key、dataIndex、label、valueType、字段显隐、默认值、必填/校验、依赖、选项、转换、控件 props | 公开类型与控件渲染由 Sunxu 固定；复杂字段用自定义 renderer |
 | 表格列 | 列顺序、显隐、宽度/最小/最大宽度、拖拽调整、固定列、对齐、标题、单元格渲染、省略/换行、格式化、复制、响应式 | 列默认行为由 schema 控制；自定义 `render` 由宿主提供 |
 | 列排序/筛选 | 无 / 本地 / 服务端排序，单列/多列排序；本地/服务端过滤；默认排序；筛选菜单 | 一列一种数据权威模式；服务端事件回传宿主 |
@@ -124,7 +171,7 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 | 行交互 | 行点击、行级样式、拖拽排序、行内编辑 | 事件和保存由宿主处理；编辑表单规则复用表单 schema，不把领域保存流程写入 Table |
 | 汇总 | 表头/表尾汇总、自定义汇总行、过滤结果摘要、金额等业务汇总 | 数值和权限过滤由宿主决定；组件只按固定位置呈现 |
 | 列状态 | 用户调宽、排序、显隐、默认锁定列、恢复默认、列组 | 状态存储接口受控；持久化 key 必须按页面和租户范围隔离 |
-| 保存视图 | 系统/个人视图、默认视图、重命名/删除/排序、未保存变更提示 | 宿主管理视图对象和授权；schema 定义允许快照的状态域 |
+| 保存视图 | 系统/个人视图、默认视图、重命名/删除/排序、未保存变更提示、快照字段白名单、视图过多时的收纳 | 宿主管理视图对象和授权；schema 定义允许快照的状态域，行为见第 5.4 节 |
 | 表格显示 | 密度、行号、审计日期列、空态引导、单元格格式、边框、斑马纹 | 有明确业务价值的选项进入 schema；品牌表现由设计 token 固定 |
 | 加载与错误 | 初次加载、刷新、局部加载、错误、重试、过期数据 | 错误原因与重试由宿主提供；组件按状态呈现 |
 | 空状态 | 无数据、筛选无结果、尚未配置/缺少上游数据 | 区分原因并由宿主提供动作或说明；不只显示“暂无数据” |
@@ -190,6 +237,9 @@ type ListFieldSchema<Row, Query> = {
     label?: React.ReactNode;      // 默认使用 title；筛选标签确需不同文案时显式指定
     queryKey?: keyof Query | readonly (keyof Query)[];
     mode?: 'quick' | 'advanced' | 'column';
+    frequency?: 'high' | 'medium' | 'low'; // 帮助布局排序；由业务按任务频率声明
+    order?: number;
+    group?: { key: string; label: React.ReactNode; order?: number };
     valueType?: ListFieldType;    // 默认继承字段 valueType
     dependencies?: readonly string[];
     initialValue?: unknown;
@@ -245,7 +295,11 @@ type FilterFormSchema<Query> = {
   mode: 'inline' | 'advanced' | 'hybrid';
   label: string;
   fields: readonly string[];      // 引用 ListFieldSchema.key；正式类型应收窄为字段 key 联合类型
-  keyword?: { fieldKey: string; placeholder?: string; persistent?: boolean };
+  keyword?: {
+    queryKey: keyof Query;
+    placeholder?: string;
+    matchDescription?: string;
+  };
   columns?: { default: number; breakpoints?: Record<string, number> };
   applyMode?: 'submit' | 'change';
   showApply?: boolean;
@@ -334,8 +388,10 @@ type ToolbarSchema = {
 
 type SavedViewsSchema = {
   enabled: boolean;
-  snapshot: readonly ('filters' | 'sort' | 'columns' | 'density' | 'pageSize')[];
-  includeKeyword?: boolean;       // 默认 false
+  // 默认快照不含 keyword；columns 包含顺序、显隐、宽度、锁定状态，pageSize 可选
+  snapshot: readonly ('scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize')[];
+  maxVisible?: number;            // 默认 5；超出项进入视图选择器
+  overflow?: 'menu' | 'select';
 };
 
 type EmptyStateSchema = {
@@ -456,6 +512,7 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
       filter: {
         visible: true,
         mode: 'quick',
+        frequency: 'high',
         queryKey: 'packageType',
         options: packageTypeOptions,
       },
@@ -469,6 +526,7 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
       filter: {
         visible: true,
         mode: 'advanced',
+        frequency: 'medium',
         queryKey: 'createdAtRange',
         valueType: 'dateTimeRange',
       },
@@ -478,6 +536,11 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
     mode: 'hybrid',
     label: '固件版本筛选',
     fields: ['packageType', 'version', 'createdAt'],
+    keyword: {
+      queryKey: 'keyword',
+      placeholder: '搜索版本号、更新说明',
+      matchDescription: '匹配版本号和更新说明',
+    },
     applyMode: 'submit',
     resetTo: 'initialValues',
   },
@@ -489,6 +552,12 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
     empty: { kind: 'filtered-or-empty' },
   },
   pagination: { enabled: true, defaultPageSize: 20, pageSizeOptions: [10, 20, 50, 100] },
+  views: {
+    enabled: true,
+    snapshot: ['scope', 'filters', 'sort', 'columns', 'density'],
+    maxVisible: 5,
+    overflow: 'menu',
+  },
   toolbar: {
     primary: { key: 'upload', actionKey: 'upload', label: '上传固件' },
     secondary: [
@@ -524,9 +593,9 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
-│ 范围 Tab / 状态筛选 / 已保存视图                                    │
+│ 范围 Tab / 状态筛选 / [全部] [待发布] [我的默认] [更多视图 ▾] [保存] │
 ├────────────────────────────────────────────────────────────────────┤
-│ [关键词搜索……] [包类型 ▾] [更多筛选] [查询] [重置]   [上传固件] [导出]│
+│ [搜索版本号、更新说明……] [包类型 ▾] [更多筛选 2] [查询] [重置] [上传]│
 │ 已生效条件：包类型=全量   ×   版本=2.1.0   ×   清空                  │
 ├────────────────────────────────────────────────────────────────────┤
 │ 已选 2 项  [批量操作 ▾]                 [列设置] [密度] [刷新]       │
@@ -536,6 +605,8 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseQuery> = {
 │                                                    合计 / 分页       │
 └────────────────────────────────────────────────────────────────────┘
 ```
+
+视图有未保存变更时，在当前视图旁显示状态标记并提供“保存”入口；切换到其他视图前提示“保存当前 / 放弃变更 / 取消切换”，不静默丢弃已应用查询或列配置。
 
 ### 高级筛选
 
