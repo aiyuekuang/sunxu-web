@@ -98,7 +98,7 @@
 #### 筛选控件与单元格展示类型策略
 
 - **筛选控件首批候选：** `keyword/text/number/select/multiSelect/treeSelect/cascader/date/dateRange/dateTime/dateTimeRange/time/timeRange/numberRange/boolean/radioGroup/checkGroup`。按基线列表的实际字段确认 P0；字段控件类型可以不同于单元格展示，例如一个日期列使用日期范围筛选。
-- **单元格展示候选：** `text/number/currency/percent/date/dateTime/duration/status/tag/progress/avatar/image/code/json/color`。按 MES 高频内容直接提供；格式、枚举映射和无障碍文本沿用 Pro 中成熟做法，少数业务展示通过具名 renderer 扩展。
+- **单元格展示候选：** `text/number/quantity/currency/percent/date/dateTime/duration/status/tag/progress/avatar/image/code/json/color`。数量和金额支持格式配置；枚举映射和无障碍文本沿用 Pro 中成熟做法，少数业务展示通过具名 renderer 扩展。
 - Pro 的完整类型清单已纳入研究，但不自动成为 Sunxu 类型集合。`week/month/quarter/year` 等日期粒度、评分、滑块、密码、上传、验证码等，只有真实列表/表单任务要求时才决定是否采用；密码、上传等不作为通用列表筛选控件。
 - **`group/formList/formSet/divider/dependency` 是表单结构能力，不是表格值类型；**列表只复用筛选确实需要的分组和依赖语义。复杂嵌套编辑与多步流程由独立表单契约按真实任务设计。
 
@@ -233,7 +233,7 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 | 工作台布局 | `page / embedded`、单列表 `fill`、内容宽度、工具栏响应式、结果区位置 | Sunxu 固定布局；视口高度由工作台管理 |
 | 范围与分面 | 主 Tab、状态筛选、Facet/目录、默认范围 | 值和选项由宿主提供；导航路由不属于列表 schema |
 | 搜索与筛选 | 关键词、快捷筛选、高级筛选、列头筛选、应用/重置/取消、已应用条件展示、字段依赖、字段频率与数量分层 | schema 描述字段和交互；宿主控制应用查询和请求；数量布局见第 5.3 节 |
-| 字段 | key、dataIndex、label、display、filter.control、字段显隐、默认值、必填/校验、依赖、选项、转换、控件 props | 公开类型与控件渲染由 Sunxu 固定；复杂字段用自定义 renderer |
+| 字段 | key、dataIndex、label、display/displayFormat、filter.control、字段显隐、默认值、必填/校验、依赖、选项、转换、控件 props | 公开类型与控件渲染由 Sunxu 固定；复杂字段用自定义 renderer |
 | 表格列 | 列顺序、显隐、宽度/最小/最大宽度、拖拽调整、固定列、对齐、标题、单元格渲染、省略/换行、格式化、复制、响应式 | 列默认行为由 schema 控制；自定义 `render` 由宿主提供 |
 | 列排序/筛选 | 无 / 本地 / 服务端排序，单列/多列排序；本地/服务端过滤；默认排序；筛选菜单 | 一列一种数据权威模式；服务端事件回传宿主 |
 | 分页 | 开关、页大小/选项、总数、位置、页码变化、页数变化、总量摘要 | 服务器返回总数；常用外观固定，极少数布局经显式变体配置 |
@@ -321,6 +321,37 @@ MES 个人视图与快捷范围要选一种权威呈现。同一状态若已作�
 
 上述 profile 以 MES Admin 的单据视图盘点、141 个列表关键词全量盘点和现行 AGENTS/项目规则为来源。它是消费端配置指引；不会要求 Sunxu Web 新增 MES 页面类型、状态常量、菜单、API 或跨结果区全局搜索。
 
+### 6.5 基线 MES 字段覆盖核查
+
+基线的通用查询控件已覆盖主数据、复杂单据、只读台账、作业队列和嵌入列表常见的文本/关键词、数字范围、日期/日期范围、时间、布尔、枚举单选/多选、树形/级联以及远程实体选项。采购、销售、生产、仓储、质量、财务和系统维护字段都通过字段 `key`、`dataIndex`、`title`、`filter` 与 host options 表达；物料、供应商、客户、仓库、设备、工单、用户等不是新的通用控件类型。远程候选由宿主查询并注入 loading/error/options/onSearch；物料这类需要同时辨认名称、编码、规格、单位或自定义字段的复杂候选使用有名称的业务 renderer，不把实体专用字段写入通用 `ListOption`。
+
+字段呈现仍需补两项 MES 明确需要的通用语义：
+
+1. **数量与单位：** `CellDisplayKind` 增加 `quantity`，并支持精度和单位来源。MES 的计划量、订购量、收发量、库存量、报工量等必须使用具体业务字段名；需要带单位时引用单位字段或由具名 renderer 使用宿主单位字典。`SummaryField` 已有 quantity 格式，单元格 API 也必须覆盖。
+2. **金额与币种：** `currency` 展示支持固定币种或引用记录中的币种字段，并采用该币种的格式规则；不能默认所有 MES 金额都使用人民币符号和两位小数。汇总格式与单元格格式统一使用 `currency` 语义。
+
+例如，单位可引用行数据路径，也可固定为已本地化的单位文案；币种可固定或引用行数据。字典编码转换、复杂物料组合标签仍由宿主 formatter/具名 renderer 处理：
+
+```ts
+{
+  key: 'receivedQty',
+  dataIndex: 'receivedQty',
+  title: '收货数量',
+  display: 'quantity',
+  displayFormat: { precision: 'auto', unit: { field: ['unit', 'name'] } },
+}
+
+{
+  key: 'amount',
+  dataIndex: 'amount',
+  title: '金额',
+  display: 'currency',
+  displayFormat: { currencyCode: { field: 'currency' } },
+}
+```
+
+Pro 基础类型、MES 使用的控件和上述字段语义足以构成通用 schema 首批能力；不建议继续增加物料选择器、仓库选择器、供应商选择器等领域专用 `FilterControlKind`。但当前 141 路由关键词盘点不是完整结构化筛选/列配置清单，组件用量快照也不记录全部 props。因此，不能据此声称已逐页覆盖基线所有字段；冻结 P0 API 前仍须按当前 MES `main` 对 A 级单据、C 级主数据、查询台账、任务队列、多结果区和嵌入子表逐页登记字段/列类型、远程选项、单位/币种格式及自定义 renderer。
+
 ## 7. Schema 模型建议
 
 以下类型是**设计示意，不是当前导出 API**。它优先沿用 Pro 中适合业务的字段目录、类型化渲染和表单声明理念，并按 MES 的字段使用方式拆分查询控件与单元格展示；列表工作台另配置范围、视图、操作和状态。字段 key 是 UI/视图快照身份；后端参数映射只在 host request adapter 中定义。
@@ -353,6 +384,7 @@ type CellDisplayKind =
   | 'dateTime'
   | 'time'
   | 'duration'
+  | 'quantity'
   | 'currency'
   | 'percent'
   | 'index'
@@ -368,6 +400,12 @@ type CellDisplayKind =
   | 'custom';
 
 type FieldKey<Values> = Extract<keyof Values, string>;
+type RowDataPath<Row> = keyof Row | readonly (string | number)[];
+type CellDisplayFormat<Row> = {
+  precision?: number | 'auto';
+  unit?: string | { field: RowDataPath<Row> }; // quantity；字段值应已本地化，编码映射由宿主 formatter 负责
+  currencyCode?: string | { field: RowDataPath<Row> }; // currency；可固定币种或读取行数据
+};
 type ListOption<Value = unknown> = { label: string; value: Value; count?: number; disabled?: boolean };
 type FieldGroup = { key: string; label: string; order?: number };
 type SafeFilterControlProps = {
@@ -397,6 +435,7 @@ type ListFieldSchema<Row, Values, Key extends string = string> = {
   dataIndex?: keyof Row | readonly (string | number)[]; // 行数据路径，不是 API 参数名
   title: string;
   display?: CellDisplayKind;       // 单元格展示；默认按值安全呈现
+  displayFormat?: CellDisplayFormat<Row>;
   table?: {
     visible?: boolean;
     width?: number;
@@ -648,7 +687,7 @@ type SummaryField<Values> = {
   key: string;
   label: string;
   valueKey: keyof Values;
-  format?: 'number' | 'money' | 'quantity' | 'duration' | 'text';
+  format?: 'number' | 'currency' | 'quantity' | 'duration' | 'text';
 };
 type SummarySchema<Row, Summary> = {
   currentPage?: {
@@ -797,7 +836,7 @@ type ListRendererRegistry<Row, FilterValues extends object> = {
 |---|---|---|
 | 工作台与范围 | `layout`、`scopes.primaryTabs/statusFilters/facet`、各范围项的 `persistence` | 页面/嵌入边界、范围控件、Facet 位置和响应式行为 |
 | 查询表单 | `query.mode/fields/keyword/applyMode/resetScope`，字段上的 `filter` | 关键词、快捷条件、高级 Drawer、分组、查询/重置、依赖和错误呈现 |
-| 字段目录 | `fields[].key/dataIndex/title/display/filter.control` | 一份字段定义驱动列和筛选；单元格展示与查询控件各有明确类型、选项和必要 renderer key |
+| 字段目录 | `fields[].key/dataIndex/title/display/displayFormat/filter.control` | 一份字段定义驱动列和筛选；单元格展示与查询控件各有明确类型、格式、选项和必要 renderer key |
 | 表格 | `table` 与 `fields[].table` | 表头、行、宽度/固定/排序/筛选、密度、滚动、树/展开、汇总和列设置 |
 | 选择与操作 | `selection`、`rowActions`、`toolbar` | 选择提示、批量操作区、行内/更多操作、列表级主次操作、刷新和列设置按钮 |
 | 分页与状态 | `pagination`、`states`、`table.summary` | 页码、页大小、总数、加载/错误/过期、空态、当前页汇总及服务端结果汇总 |
