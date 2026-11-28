@@ -235,6 +235,8 @@
 - **布局与交互**：`schema.layout="page"` 绘制页面级工作面，`schema.layout="embedded"` 继承父容器；`schema.height="fill"` 适用于父级明确提供高度的单列表视口页，分页与表头可见、表体内部滚动。密度只在结果工具栏提供入口，设置 Drawer 管理列显隐、顺序、宽度和固定位置。快捷/高级筛选、范围/状态、Facet、视图和列表操作按工作区宽度组织，结果区操作紧邻结果区；大量筛选字段提供检索和分组定位。控件使用上游语义、键盘和无障碍行为，查询提交失败聚焦首个无效字段。
 - **使用示例与证据**：完整可运行的 schema、服务端请求、保存视图、列偏好、选择和表单编辑示例见 `examples/catalog/ProTableSunPage.tsx`。当前代码公开 API 以 `src/components/listSchema.types.ts` 为准；目录根路由的桌面/手机、Drawer、Facet、复杂视图和 fill 几何证据见 [`docs/verification/list-schema-2026-11-28/README.md`](./verification/list-schema-2026-11-28/README.md)；ProTableSun 列、呈现、摘要与密度专项证据见 [`docs/verification/protable-sun-domain-2026-11-28/README.md`](./verification/protable-sun-domain-2026-11-28/README.md)。真实 MES 路由、键盘/读屏、深色主题和未覆盖的交叉组合标记为 `UNVERIFIED`。
 
+- **主范围筛选清除**：`scopes.primaryTabs.clearFilterKeys` 只能引用已配置于 `query.fields` 的筛选字段。用户切换主范围时，范围变化、指定筛选清除和分页重置作为一次查询提交；重复点击当前主范围无操作。查询成功提交后才同步清空对应表单值；状态筛选、初始化和保存视图应用不触发此规则。request 模式中该范围变化只发起一次列表请求，`onQueryChange` 仅通知宿主查询快照，不应重复请求列表。
+
 ### `SavedViewBar`
 
 - **职责**：提供受控系统/个人视图切换、另存为、个人视图重命名/删除、设默认、相邻排序；未保存修改时提供保存并切换、放弃并切换、继续编辑。

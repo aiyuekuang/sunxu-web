@@ -8,6 +8,13 @@ import type {
   ListFieldSchema,
   ListOption,
 } from '../listSchema.types';
+import {
+  normalizeFilterValues,
+  withoutFilterValue,
+} from './queryTransitions';
+
+export { normalizeFilterValues, withoutFilterValue } from './queryTransitions';
+export { resetPagination } from './queryTransitions';
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
@@ -83,43 +90,6 @@ export function setPathValue(
     cursor = readPathPart(cursor, part) as MutablePathContainer;
   });
   return target;
-}
-
-export function normalizeFilterValues(value: unknown): unknown {
-  if (value === null || value === undefined || value === '') return undefined;
-  if (Array.isArray(value)) {
-    if (value.length === 0) return undefined;
-    const normalized = value.map((item) => normalizeFilterValues(item));
-    return normalized.some((item) => item !== undefined) ? normalized : undefined;
-  }
-  if (typeof value !== 'object') return value;
-  const output: Record<string, unknown> = {};
-  for (const [key, item] of Object.entries(value)) {
-    const normalized = normalizeFilterValues(item);
-    if (normalized !== undefined) output[key] = normalized;
-  }
-  return Object.keys(output).length ? output : undefined;
-}
-
-/** Returns a new values root and never mutates a nested object from the previous query. */
-export function withoutFilterValue(
-  values: Readonly<Record<string, unknown>>,
-  path: readonly (string | number)[],
-): Record<string, unknown> {
-  if (!path.length) return { ...values };
-  function remove(container: MutablePathContainer, index: number): MutablePathContainer {
-    const copy = Array.isArray(container) ? container.slice() : { ...container };
-    const part = path[index];
-    if (index === path.length - 1) writePathPart(copy, part, undefined);
-    else {
-      const child = readPathPart(container, part);
-      if (child !== null && typeof child === 'object') {
-        writePathPart(copy, part, remove(child as MutablePathContainer, index + 1));
-      }
-    }
-    return copy;
-  }
-  return (normalizeFilterValues(remove(values as Record<string, unknown>, 0)) ?? {}) as Record<string, unknown>;
 }
 
 export function valuesAreApplied(values: Readonly<Record<string, unknown>>) {

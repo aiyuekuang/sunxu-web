@@ -513,7 +513,7 @@ export function ProTableSunPage() {
   const isNoPaginationExport = stateScenario === 'no-pagination-export';
   const isTreeExpanded = stateScenario === 'tree-expanded';
   const isSingleSortMode = stateScenario === 'single-sort';
-  const showCategoryScopes = !isTreeExpanded && (layoutMode === 'category' || isComplex);
+  const showCategoryScopes = !isTreeExpanded && (layoutMode === 'category' || isComplex || stateScenario === 'filter-contract');
   const queryFields = useMemo<Array<keyof ProductFilters>>(() => {
     if (layoutMode === 'light') return ['unit'];
     if (stateScenario === 'filter-contract') {
@@ -602,6 +602,7 @@ export function ProTableSunPage() {
           key: 'baseType',
           ariaLabel: '按产品分类筛选',
           defaultValue: 'all',
+          ...(stateScenario === 'filter-contract' ? { clearFilterKeys: ['nestedCategory'] as const } : {}),
           persistence: 'view',
           items: baseTypeOptions,
         },

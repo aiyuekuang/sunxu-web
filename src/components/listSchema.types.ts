@@ -258,7 +258,7 @@ export type ListSchema<
   fields: readonly ListFieldUnion<Row, FilterValues, Key, ValuePaths>[];
   dynamicFieldSets?: readonly DynamicFieldSet<Row, FilterValues>[];
   query?: FilterFormSchema<FilterValues, Key>;
-  scopes?: ListScopesSchema;
+  scopes?: ListScopesSchema<Key>;
   table: TableSchema<Row, Summary>;
   pagination?: PaginationSchema;
   selection?: SelectionSchema;
@@ -304,8 +304,13 @@ export type ListScopeSchema<Value extends ListQueryScalar = ListQueryScalar> = {
   persistence?: 'view' | 'transient';
 };
 
-export type ListScopesSchema = {
-  primaryTabs?: ListScopeSchema;
+export type PrimaryTabsScopeSchema<Key extends string = string> = ListScopeSchema & {
+  /** Query fields cleared atomically when the selected primary tab changes. */
+  clearFilterKeys?: readonly (Key | DynamicFieldKey)[];
+};
+
+export type ListScopesSchema<Key extends string = string> = {
+  primaryTabs?: PrimaryTabsScopeSchema<Key>;
   statusFilters?: ListScopeSchema;
   facet?: FacetSchema & { persistence?: 'view' | 'transient' };
 };

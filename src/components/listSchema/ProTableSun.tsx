@@ -57,6 +57,7 @@ import { StatusTabs } from '../StatusTabs';
 import { ListFilterControl } from './FilterControl';
 import { ColumnSettingsDrawer } from './ColumnSettingsDrawer';
 import { ViewApplySequence } from './viewApplySequence';
+import { buildScopeTransition } from './queryTransitions';
 import {
   getSourceRow,
   normalizeTreeRows,
@@ -101,6 +102,7 @@ import {
   isMissingCellValue,
   normalizeFilterValues,
   parseFiniteNumber,
+  resetPagination,
   withoutFilterValue,
   parseDynamicFieldKey,
   setPathValue,
@@ -316,12 +318,6 @@ function getDefaultView<Values extends object>(
   const active = allowed.find((record) => record.id === activeId);
   if (active) return active;
   return allowed.find((record) => record.isDefault);
-}
-
-function resetPagination(pagination: ListPaginationParams): ListPaginationParams {
-  if (pagination.mode === 'offset') return { ...pagination, current: 1 };
-  if (pagination.mode === 'cursor') return { mode: 'cursor', pageSize: pagination.pageSize };
-  return pagination;
 }
 
 function changePageSize(pagination: ListPaginationParams, pageSize: number): ListPaginationParams {
@@ -1021,6 +1017,18 @@ export function ProTableSun<
       if (!fieldsByKey.get(key)) add('error', 'missing-query-field', `query.fields[${index}]`, `找不到字段 “${key}”。`);
       else if (!fieldsByKey.get(key)?.filter) add('error', 'query-field-without-filter', `query.fields[${index}]`, `字段 “${key}”未配置 filter。`);
     }
+    const clearFilterKeys = schema.scopes?.primaryTabs?.clearFilterKeys ?? [];
+    const seenClearFilterKeys = new Set<string>();
+    for (const [index, key] of clearFilterKeys.entries()) {
+      if (seenClearFilterKeys.has(key)) {
+        add('error', 'duplicate-primary-tab-clear-filter', `scopes.primaryTabs.clearFilterKeys[${index}]`, `清除字段 “${key}”重复。`);
+        continue;
+      }
+      seenClearFilterKeys.add(key);
+      if (!queryKeys.has(key) || !fieldsByKey.get(key)?.filter) {
+        add('error', 'invalid-primary-tab-clear-filter', `scopes.primaryTabs.clearFilterKeys[${index}]`, `清除字段 “${key}”必须是已配置的筛选字段。`);
+      }
+    }
     if (!isListSortValid(schema, schema.table.defaultSort ?? [], allFields)) {
       add('error', 'invalid-default-sort', 'table.defaultSort', '默认排序必须只引用存在且支持排序的表格字段，并提供有效的方向和优先级。');
     }
@@ -1382,6 +1390,7 @@ export function ProTableSun<
     cursorTransition?: CursorPageTransition,
     viewSequence?: number,
     viewSignal?: AbortSignal,
+    transitionEffects?: { clearFilterPaths?: readonly (readonly (string | number)[])[] },
   ): Promise<boolean> {
     const normalizedSort = normalizeListSort(next.applied.sort, schema.table.sortMode);
     if (stableSerialize(normalizedSort) !== stableSerialize(next.applied.sort)) {
@@ -1418,6 +1427,7 @@ export function ProTableSun<
         cursorRequest ? transition : cursorTransition,
         viewSequence,
         viewSignal,
+        transitionEffects,
       );
     }
 
@@ -1429,6 +1439,9 @@ export function ProTableSun<
     setNotice(undefined);
     if (source === 'filter' || source === 'reset' || source === 'view') {
       form.setFieldsValue(next.applied.values as FilterValues);
+    }
+    for (const path of transitionEffects?.clearFilterPaths ?? []) {
+      form.setFieldValue(path as any, undefined);
     }
     if (source === 'keyword' || source === 'view') {
       setKeywordDraft(next.applied.keyword ?? '');
@@ -1511,11 +1524,11 @@ export function ProTableSun<
     }, 'refresh');
   }, [commitQuery, fixedContextKey, requestMode]);
 
-  const clearFilterChangeTimer = () => {
+  const clearFilterChangeTimer = useCallback(() => {
     if (filterChangeTimerRef.current === undefined) return;
     window.clearTimeout(filterChangeTimerRef.current);
     filterChangeTimerRef.current = undefined;
-  };
+  }, []);
 
   const clearDependentFilterValues = (changedPaths: readonly ValuePath[]) => {
     const pendingPaths = [...changedPaths];
@@ -1548,7 +1561,7 @@ export function ProTableSun<
         void submitFilterValuesRef.current();
       }, 300);
     }
-  }, [clearDependentFilterValues, queryInteractionsEnabled, schema.query?.applyMode]);
+  }, [clearDependentFilterValues, clearFilterChangeTimer, queryInteractionsEnabled, schema.query?.applyMode]);
 
   const submitFilterValues = useCallback(async (values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced') => {
     clearFilterChangeTimer();
@@ -1596,7 +1609,7 @@ export function ProTableSun<
     };
     const committed = await commitQuery(next, 'filter');
     if (schema.query?.applyMode !== 'change' && (current.pagination.mode !== 'cursor' || committed)) setFilterOpen(false);
-  }, [allFields, clearDependentFilterValues, commitQuery, form, queryFieldId, queryFields, schema, viewportWidth]);
+  }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, commitQuery, form, queryFieldId, queryFields, schema, viewportWidth]);
   submitFilterValuesRef.current = submitFilterValues;
   useEffect(() => () => {
     if (filterChangeTimerRef.current !== undefined) window.clearTimeout(filterChangeTimerRef.current);
@@ -1642,7 +1655,7 @@ export function ProTableSun<
     } else {
       clearSelectionForScopeChange(current, next);
     }
-  }, [clearSelectionForScopeChange, commitQuery, queryInteractionsEnabled, schema]);
+  }, [clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, queryInteractionsEnabled, schema]);
 
   const handleRefresh = useCallback(async () => {
     invalidatePendingViewApply();
@@ -1660,17 +1673,42 @@ export function ProTableSun<
   const onScopeChange = useCallback((key: string, value: unknown) => {
     if (!queryInteractionsEnabled) return;
     const current = queryRef.current;
-    const next: ListRequestParams<FilterValues> = {
-      applied: { ...current.applied, scopes: { ...current.applied.scopes, [key]: value } },
-      pagination: resetPagination(current.pagination),
-    };
-    if (current.pagination.mode === 'cursor') {
-      void commitQuery(next, 'scope');
-    } else {
-      void commitQuery(next, 'scope');
-      clearSelectionForScopeChange(current, next);
+    const primaryTabs = schema.scopes?.primaryTabs;
+    const currentPrimaryTabValue = primaryTabs
+      ? current.applied.scopes[primaryTabs.key] !== undefined
+        ? current.applied.scopes[primaryTabs.key]
+        : primaryTabs.defaultValue !== undefined
+          ? primaryTabs.defaultValue
+          : primaryTabs.items[0]?.value
+      : undefined;
+    const clearFilterPaths = new Map<string, readonly (string | number)[]>();
+    if (primaryTabs?.key === key) {
+      for (const fieldKey of primaryTabs.clearFilterKeys ?? []) {
+        const field = fieldsByKey.get(fieldKey);
+        if (field?.filter && queryFields.some((queryField) => queryField.key === fieldKey)) {
+          clearFilterPaths.set(fieldKey, getFilterPath(field));
+        }
+      }
     }
-  }, [clearSelectionForScopeChange, commitQuery, queryInteractionsEnabled]);
+    const transition = buildScopeTransition(
+      current,
+      key,
+      value,
+      primaryTabs,
+      currentPrimaryTabValue,
+      clearFilterPaths,
+    );
+    if (!transition) return;
+    if (primaryTabs?.key === key) {
+      // Do not let a queued change-mode filter submit follow this atomic scope update.
+      clearFilterChangeTimer();
+    }
+    const next = transition.query;
+    void commitQuery(next, 'scope', undefined, undefined, undefined, undefined, {
+      clearFilterPaths: transition.clearFilterPaths,
+    });
+    if (current.pagination.mode !== 'cursor') clearSelectionForScopeChange(current, next);
+  }, [clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, fieldsByKey, queryFields, queryInteractionsEnabled, schema.scopes?.primaryTabs]);
 
   const currentColumnsSnapshot = useMemo<ListColumnSnapshot[]>(() => {
     const stateByKey = new Map(effectiveColumnStates.map((item) => [item.fieldKey, item]));
