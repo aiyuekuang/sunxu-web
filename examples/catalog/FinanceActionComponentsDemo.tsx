@@ -57,8 +57,12 @@ export function FinanceActionComponentsDemo() {
   const { message, notification } = App.useApp();
   const [canCreateFundsTransactions, setCanCreateFundsTransactions] =
     useState(true);
+  const [fundsModalTriggerMode, setFundsModalTriggerMode] =
+    useState<'component' | 'host'>('component');
   const [canReadSourceDocument, setCanReadSourceDocument] = useState(true);
   const [accountListState, setAccountListState] = useState<'available' | 'empty' | 'error'>('available');
+  const [fundsImportOpen, setFundsImportOpen] = useState(false);
+  const [fundsCreateOpen, setFundsCreateOpen] = useState(false);
   const [repairOpen, setRepairOpen] = useState(false);
   const [repairInvoice, setRepairInvoice] = useState(customerInvoice);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -283,14 +287,53 @@ export function FinanceActionComponentsDemo() {
             ]}
             onChange={(value) => setCanCreateFundsTransactions(value === 'allowed')}
           />
-          <FundsTransactionImportModal
-            onDone={() => setLastAction('资金流水导入完成，已刷新列表')}
-            capabilities={importCapabilities}
+          <Typography.Text>弹窗触发方式</Typography.Text>
+          <Segmented
+            aria-label="资金流水弹窗触发方式"
+            value={fundsModalTriggerMode}
+            options={[
+              { label: '组件内置', value: 'component' },
+              { label: '宿主控制', value: 'host' },
+            ]}
+            onChange={(value) =>
+              setFundsModalTriggerMode(value === 'host' ? 'host' : 'component')
+            }
           />
-          <CreateFundsTransactionModal
-            onDone={() => setLastAction('资金流水已记账，已刷新列表')}
-            capabilities={transactionCapabilities}
-          />
+          {canCreateFundsTransactions && fundsModalTriggerMode === 'host' ? (
+            <>
+              <Button onClick={() => setFundsImportOpen(true)}>宿主导入</Button>
+              <Button type="primary" onClick={() => setFundsCreateOpen(true)}>
+                宿主新增
+              </Button>
+            </>
+          ) : null}
+          {fundsModalTriggerMode === 'host' ? (
+            <>
+              <FundsTransactionImportModal
+                open={fundsImportOpen}
+                onOpenChange={setFundsImportOpen}
+                onDone={() => setLastAction('资金流水导入完成，已刷新列表')}
+                capabilities={importCapabilities}
+              />
+              <CreateFundsTransactionModal
+                open={fundsCreateOpen}
+                onOpenChange={setFundsCreateOpen}
+                onDone={() => setLastAction('资金流水已记账，已刷新列表')}
+                capabilities={transactionCapabilities}
+              />
+            </>
+          ) : (
+            <>
+              <FundsTransactionImportModal
+                onDone={() => setLastAction('资金流水导入完成，已刷新列表')}
+                capabilities={importCapabilities}
+              />
+              <CreateFundsTransactionModal
+                onDone={() => setLastAction('资金流水已记账，已刷新列表')}
+                capabilities={transactionCapabilities}
+              />
+            </>
+          )}
         </Space>
 
         <Space wrap>

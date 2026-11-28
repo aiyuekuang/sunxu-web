@@ -129,7 +129,7 @@
 | `ReverseLandedCostModal` | 说明采购附加费用冲销的承运商贷项和库存重估影响，录入必填原因/业务日期并回调成功 | Pro `ModalForm` / ProForm；冲销服务、日期规范化与完成后刷新由宿主注入 |
 | `LandedCostFormDrawer` / `LandedCostDetailDrawer` / `LandedCostReceiptContextCard` | 创建或编辑采购附加费用、查看分摊及会计来源、从采购入库查看相关费用 | AntD Drawer / ProForm / host `ResizableProTable`；费用/入库服务、权限、字典、金额/日期格式和通知由宿主注入 |
 | `AccountingReconciliationModals` / `BookModal` / `AccountModal` / `ProductCostWipPanels` | 对账创建/明细/匹配、账簿/科目编辑及期初/期末在产品处理；`BookModal` / `AccountModal` 支持 `open` / `onOpenChange` 和 `trigger={null}` | AntD / ProForm；账务服务、权限、字典、远程选择器、刷新、受控打开状态和 WIP 宿主表单由调用方注入 |
-| `FundsTransactionModals` / `FinanceInvoiceCurrencyRepairModal` / `FinanceInvoiceCancelModal` / `CreditNoteRefundModal` | 创建/导入资金流水、修复发票币别、取消发票与贷项退款 | ProForm / AntD；资金/发票服务、权限、字典、模板下载、来源导航和消息由宿主注入 |
+| `FundsTransactionModals` / `FinanceInvoiceCurrencyRepairModal` / `FinanceInvoiceCancelModal` / `CreditNoteRefundModal` | 创建/导入资金流水、修复发票币别、取消发票与贷项退款；新增/导入 Modal 支持 `open` 与 `onOpenChange` 成对受控打开，省略时保留内置触发器 | ProForm / AntD；资金/发票服务、权限、字典、模板下载、来源导航和消息由宿主注入 |
 | `PaymentRequestActionModals` / `ExportTemplateModal` / `SendStatementModal` | 调整并执行付款申请、配置对账单导出模板、发送往来对账单 | ProForm / AntD；权限、账户/方式选项、模板查询/上传/下载、发送请求和通知由宿主注入 |
 | `CustomFieldValuePanel` | 查询并展示业务自定义详情/公式字段，必要时打开动态字段编辑抽屉 | Pro `ProDescriptions` / `DrawerForm` + AntD 状态/空态；schema/value 查询、保存与错误格式由 `BusinessUiProvider.customFieldFormCapabilities` 注入 |
 | `FormulaDesigner` | 编辑自定义字段公式，浏览字段/函数/运算符目录并预览结果、类型和依赖 | AntD Modal / Tabs / Input + ProFormTextArea；schema、公式预览、权限结果与错误格式由宿主注入 |

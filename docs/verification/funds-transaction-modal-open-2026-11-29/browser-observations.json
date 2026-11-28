@@ -1,0 +1,156 @@
+{
+  "targetUrl": "http://127.0.0.1:5246",
+  "desktopViewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "cases": [
+    {
+      "title": "导入",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 409.140625
+      },
+      "screenshot": "funds-import-built-in-1440x900.png"
+    },
+    {
+      "title": "导入",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 409.140625
+      },
+      "screenshot": "funds-import-built-in-reopen-1440x900.png"
+    },
+    {
+      "title": "新增",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320,
+        "y": 53,
+        "width": 800,
+        "height": 794
+      },
+      "screenshot": "funds-create-built-in-1440x900.png"
+    },
+    {
+      "title": "新增",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320,
+        "y": 53,
+        "width": 800,
+        "height": 794
+      },
+      "screenshot": "funds-create-built-in-reopen-1440x900.png"
+    },
+    {
+      "title": "导入",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 409.140625
+      },
+      "screenshot": "funds-import-controlled-1440x900.png"
+    },
+    {
+      "title": "导入",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320,
+        "y": 100,
+        "width": 800,
+        "height": 409.140625
+      },
+      "screenshot": "funds-import-controlled-reopen-1440x900.png"
+    },
+    {
+      "title": "新增",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320.00006103515625,
+        "y": 53.00006103515625,
+        "width": 799.9999389648438,
+        "height": 793.9999389648438
+      },
+      "screenshot": "funds-create-controlled-1440x900.png"
+    },
+    {
+      "title": "新增",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "modalRect": {
+        "x": 320,
+        "y": 53,
+        "width": 800,
+        "height": 794
+      },
+      "screenshot": "funds-create-controlled-reopen-1440x900.png"
+    },
+    {
+      "title": "新增",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "modalRect": {
+        "x": 8,
+        "y": 40,
+        "width": 374,
+        "height": 764
+      },
+      "screenshot": "funds-create-controlled-390x844.png"
+    }
+  ],
+  "pageErrors": [],
+  "consoleMessages": [
+    "Warning: [antd: List] The `List` component is deprecated and will be removed in the next major version. If you're using version 6.6.0 or later, please use `Listy` instead.",
+    "[use-antd-resizable-header] 请不要在所有列上添加 `width` 属性，这将导致表格无法自适应",
+    "Warning: [antd: Form.Item] `labelAlign=left|right` is deprecated. Please use `labelAlign=start|end` instead.",
+    "Warning: [antd: Alert] `message` is deprecated. Please use `title` instead.",
+    "Warning: [antd: InputNumber] `addonAfter` is deprecated. Please use `Space.Compact` instead."
+  ],
+  "mobileGeometry": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "document": {
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "scrollHeight": 844,
+      "clientHeight": 844
+    }
+  },
+  "result": "PASS"
+}

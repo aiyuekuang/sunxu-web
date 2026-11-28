@@ -70,10 +70,14 @@ export interface FundsTransactionImportModalCapabilities {
   notifySuccess: (message: string) => void;
 }
 
-export interface FundsTransactionImportModalProps {
+export type FundsTransactionModalOpenProps =
+  | { open: boolean; onOpenChange: (open: boolean) => void }
+  | { open?: undefined; onOpenChange?: undefined };
+
+export type FundsTransactionImportModalProps = FundsTransactionModalOpenProps & {
   onDone: () => void;
   capabilities: FundsTransactionImportModalCapabilities;
-}
+};
 
 export interface FundsTransactionConfigurableSelectProps {
   name: string;
@@ -123,10 +127,10 @@ export interface FundsTransactionCreateModalCapabilities {
   scrollableModalProps: Pick<ModalProps, 'centered' | 'styles'>;
 }
 
-export interface CreateFundsTransactionModalProps {
+export type CreateFundsTransactionModalProps = FundsTransactionModalOpenProps & {
   onDone: () => void;
   capabilities: FundsTransactionCreateModalCapabilities;
-}
+};
 
 export interface FundsTransactionImportFormValues {
   file?: UploadFile[];

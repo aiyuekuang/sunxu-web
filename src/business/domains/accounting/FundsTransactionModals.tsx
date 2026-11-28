@@ -58,6 +58,8 @@ function accountOptionRequest(
  * @sunxu-reason Presents reusable funds transaction import modal behavior consistently while the host supplies data, access decisions, and business side effects.
  */
 export function FundsTransactionImportModal({
+  open,
+  onOpenChange,
   onDone,
   capabilities,
 }: FundsTransactionImportModalProps) {
@@ -66,7 +68,9 @@ export function FundsTransactionImportModal({
   return (
     <ModalForm<FundsTransactionImportFormValues>
       title="导入"
-      trigger={<Button>导入</Button>}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={open === undefined ? <Button>导入</Button> : undefined}
       modalProps={{ destroyOnHidden: true }}
       onFinish={async (values) => {
         const file = values.file?.[0]?.originFileObj;
@@ -112,6 +116,8 @@ export function FundsTransactionImportModal({
  * @sunxu-reason Presents reusable create funds transaction modal behavior consistently while the host supplies data, access decisions, and business side effects.
  */
 export function CreateFundsTransactionModal({
+  open,
+  onOpenChange,
   onDone,
   capabilities,
 }: CreateFundsTransactionModalProps) {
@@ -122,7 +128,11 @@ export function CreateFundsTransactionModal({
     <ModalForm<FundsTransactionCreateFormValues>
       title="新增"
       layout="vertical"
-      trigger={<Button type="primary">新增</Button>}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={
+        open === undefined ? <Button type="primary">新增</Button> : undefined
+      }
       modalProps={{ destroyOnHidden: true, ...capabilities.scrollableModalProps }}
       formRef={formRef}
       onFinish={async (values) => {

@@ -169,7 +169,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `AccountingCrudPage`（`sunxu-web/business`） | 保留会计资料服务端列表、搜索/排序/分页、权限新增/编辑、ModalForm 生命周期和成功刷新；服务、字段、权限与分页由宿主传入 |
 | `AccountImportModal`、`OpeningBalanceImportModal`、`LedgerQueryContext`、`NarrativeSummaryTable`、`TrialBalanceButton`、`PurchaseAccrualDetailDrawer`、`PurchaseAccrualPreviewDrawer`（`sunxu-web/business`） | 保留会计导入、总账筛选/摘要/试算及采购暂估详情/冲销预览；科目导入支持 `open` / `onOpenChange` 和 `trigger={null}`；权限、请求、文件、分页、字典、导航和通知由宿主注入 |
 | `AccountingReconciliationModals`、`BookModal`、`AccountModal`、`ProductCostWipPanels`（`sunxu-web/business`） | 保留银行对账、账簿/科目表单及期初/期末在产品处理；账簿/科目支持 `open` / `onOpenChange` 和 `trigger={null}`；API、字典、权限、刷新和 WIP 表单宿主能力由调用方注入 |
-| `FundsTransactionModals`、`FinanceInvoiceCurrencyRepairModal`、`FinanceInvoiceCancelModal`、`CreditNoteRefundModal`（`sunxu-web/business`） | 保留资金流水导入/记账、币别修复、发票取消和贷项退款操作；权限、API、日期和导航由宿主注入 |
+| `FundsTransactionModals`、`FinanceInvoiceCurrencyRepairModal`、`FinanceInvoiceCancelModal`、`CreditNoteRefundModal`（`sunxu-web/business`） | 保留资金流水导入/记账、币别修复、发票取消和贷项退款操作；新增/导入 Modal 支持成对受控 `open` / `onOpenChange`，省略时保留内置触发器；权限、API、日期和导航由宿主注入 |
 | `PaymentRequestActionModals`、`ExportTemplateModal`、`SendStatementModal`（`sunxu-web/business`） | 保留付款申请调整/执行、对账单导出模板配置与发送；付款账户/方式、权限、模板文件/上传/下载和通知由宿主注入 |
 | `MaterialTablePicker`（`sunxu-web/business`） | 支持物料分类、搜索、服务端分页单/多选、跨页记录回显、数量录入、库存汇总和缩略图预览；物料/分类/库存请求、单位字典与分页设置由宿主注入 |
 | `BatchMaterialAddButton`（`sunxu-web/business`） | 将批量选中的新物料追加为明细行，过滤已存在项、移除空占位行、保留数量并限制最大行数；行结构与明细联动由宿主提供 |
