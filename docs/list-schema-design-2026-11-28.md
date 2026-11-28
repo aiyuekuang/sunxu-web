@@ -372,7 +372,7 @@ Pro 基础类型、MES 使用的控件和上述字段语义足以构成通用 sc
 | 范围 | 基线计数 | 对方案的意义 |
 |---|---:|---|
 | 页面里的直接表格声明 | 251 个：207 个 ProTable、43 个 AntD Table、1 个 EditableProTable；分布于 150 个文件 | 是字段级静态清单主体；直接 JSX 里的 `columns` 和查询字段逐项纳入 JSON |
-| 共享列表壳调用 | 64 处：30 个 `ListPageShell`、34 个 `CrudListWorkbench` | 与直接表格可能是同一个结果区，不和 251 相加；壳的 `columns`、`tableProps`、自定义 `renderTable` 已分别记载 |
+| 共享列表壳调用 | 64 处：30 个 `ListPageShell`、34 个 `CrudListWorkbench` | 与直接表格可能是同一个结果区，不和 251 相加；JSON 记录了调用点的 JSX 属性名和可静态展开的嵌套属性名，不等于已核对属性值、状态行为或服务端语义 |
 | 其他表格型呈现 | 73 处：29 个 `DetailTable`、11 个 `DocumentDetailLedgerTable`、8 个 `AutoScrollTable`、5 个 `SelectedWorkOrdersTable`、4 个 `DocumentLineEditableTable`，以及 16 个单次出现的专用表格组件 | 按只读明细、单据台账、大屏、候选选择、可编辑明细、单次领域呈现分开判断，不全部改造成 ListWorkbench |
 | 全部表格型 JSX 引用 | 324 处 | 等于 251 个直接表格声明 + 73 个专用表格呈现；共享列表壳是包裹层，不属于这个 Table/Grid 标签计数 |
 | 直接声明的字段/列条目 | 2,636 项，含查询字段、操作列、辅助列与重复业务字段 | 这是字段声明次数，不是唯一业务字段数量；929 个不同的原始 `dataIndex` 表达式也不能当作业务字段总数 |
@@ -391,6 +391,27 @@ Pro 基础类型、MES 使用的控件和上述字段语义足以构成通用 sc
 - **共享单据台账：** 11 个 `DocumentDetailLedgerTable` 用保存视图、过滤、排序和导出，具备稳定复用价值；可复用 ListSchema 的字段、查询、列状态和结果请求契约，但业务台账组件继续负责其单据域呈现和导出接缝，不因此合并成一个新的“所有台账”组件。
 - **只读明细与大屏：** `DetailTable` 用字段/展示类型即可，不需要关键词、视图、筛选 Drawer 和列表操作。`AutoScrollTable` 的自动滚动是 8 个大屏实例的独立展示交互，不纳入 ListWorkbench 查询 schema。
 - **编辑明细与一次性业务表格：** `EditableProTable`、编辑型 document line 及单次出现的报价/财务/库存结果表属于表单或业务域，不把单据提交、行编辑和公式引入只读 ListSchema。
+
+### 6.7 当前调用点配置面的覆盖状态
+
+本轮补充了 JSX 属性级静态盘点。JSON 的 `summary.staticPropAudit` 给出调用频次；每个结果区还记录 `jsxPropNames` 与可静态展开的 `nestedPropNames`。它们只证明代码声明了哪些属性，不解析 spread 最终值、运行时条件、闭包状态或 API 请求结果；直接表格与工作台 wrapper 可能是同一结果区，计数不能相加。
+
+| 范围 | 已静态确认的配置面 | 当前判断 |
+|---|---|---|
+| 251 个直接表格声明 | 高频属性包括 `columns` 247、`rowKey` 237、`pagination` 205、`scroll` 173、`search` 157、`request` 150、`params` 98、`toolBarRender` 98、`dataSource` 97、`rowSelection` 26、`tableAlertOptionRender` 23、`summary` 20、`expandable` 17、`columnsState` 12 | 字段、查询、请求、分页、排序、选择、汇总、展开和列状态在方案中均有目标 API；还没有逐个页面核对实际值与 API 映射 |
+| 34 个 `CrudListWorkbench` 调用 | 全部出现 `tableProps`、`as`、`fill`、`renderTable`；32 处有 `search`、29 处有 `toolbarActions`、28 处有 `proTableSearch`；常见嵌套项为 `columns/rowKey/pagination/scroll/options` | 映射到 `ListSchema` 与固定 AntD renderer；`renderTable` 不作为标准列表接管入口，业务专用结果需逐项判定是否保留领域组件 |
+| 30 个 `ListPageShell` 调用 | 全部有 `request/columns/tableProps/title`；27 处有 `tablePersistenceKey`、25 处有 `containerMode`、14 处有 `extraToolbar`、13 处有 `exportConfig`、12 处有 `createPermission`、6 处有 `filterInitialValues`、6 处有 `documentSavedViews`；另有导入、编辑抽屉和批量动作 | 请求、关键词、视图、偏好和工具栏入口已在方案中有归属，但逐页参数、权限与导出条件仍待映射。`title/containerMode` 属页面容器，不应再复制到列表 schema |
+| `ListPageShell.tableProps` | 可解析嵌套键包括 `actionRef` 27、`formRef` 20、`search` 14、`params` 11、`rowSelection/tableAlertOptionRender` 各 7、`toolbar/columnsState` 等 | 分别映射到窄工作台句柄、query/fixedContext/scopes、selection、toolbar 和 preferences；`actionRef` 不能作为第二个全量 ProTable 控制面透传 |
+
+以下能力目前只是**有目标归属，尚未完成逐调用点契约核对**：
+
+- `createPermission/onCreate`、导入、导出、额外工具栏动作要统一复用 toolbar/action API。导出必须按每个列表核实当前已应用筛选、排序和导出列是否来自同一查询快照；静态属性名不能证明闭环。
+- `formDrawer` 在 3 个 `ListPageShell` 调用点出现，但新增/编辑字段、容器、提交、校验和成功后刷新没有纳入本 ListSchema API。第 7.3 节只是 ProForm 设计盘点；独立 `FormSchema` 及其与列表动作的集成尚未完成。
+- `batchActions/getBatchSelectionItem/extraBatchActionRender` 在共享壳中有使用。当前 `BatchActionContext` 只有选中 keys，未定义 MES 已有的 `BatchSelectionItem` 预览、准备参数、单次请求键、逐行重试和失败项续选接缝；这些业务执行规则应留宿主，但标准批量操作的确认/摘要/结果呈现合同仍需补齐。
+- helper、spread、条件列和服务端动态字段无法从 AST 展开。已记录 92 个 helper、56 个 spread 和动态 schema 入口，但尚未完成逐项“映射/renderer/业务组件/不迁移”判断。
+- `style/className/locale/footer/postData/onRow` 等低频直接属性尚未逐项核实。样式类不应任意透传；其余必须判断是否落入设计 token、空态/汇总/行行为，或作为单页领域例外。
+
+**覆盖结论：目前不能说基线 MES 的所有场景都调查清楚。** 当前完成的是 MES Admin 静态字段和 JSX 配置面盘点、既有列表规则的文档核对、若干关键设计问题的归类；未完成 64 个共享工作台调用点的逐页业务映射、完整的动态/helper 字段展开、独立新增/编辑表单盘点，也未验证 mes-node DTO/权限/状态机与 mes-app 的共享业务语义。Sunxu Web 面向 Web Admin，这些服务端和 App 证据不会直接成为本库组件；但实施前需按实际涉及的筛选字段、枚举、动作和接口逐项回查，不能以本方案代替三端契约核验。
 
 #### 基线做法的保留与纠偏
 
@@ -1267,8 +1288,8 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 
 ### 13.1 对 MES 基线的迁移要求
 
-- 先把 MES 常见表格 props、`ResizableProTable` 的扩展项和现有查询字段做机器可读盘点，建立“字段 / 当前来源 / schema 映射 / 例外”清单。
-- 对每个现有参数标记：一对一映射、需业务确认、由 Sunxu 默认吸收、保留适配器、明确淘汰。不能因新 schema 覆盖常见列表就假定财务、明细、树表等例外也覆盖。
+- 已基于 MES Admin 当前 HEAD 建立直接字段和 JSX 属性名的机器可读静态清单；实施前仍须逐页把 64 个共享列表壳与对应直接表格连起来，建立“字段/属性 / 当前值与来源 / request DTO 映射 / schema 映射 / 权限动作 / 例外”清单。
+- 对每个现有参数标记：一对一映射、需业务确认、由 Sunxu 默认吸收、保留适配器、明确淘汰。不能因新 schema 覆盖常见列表就假定财务、明细、树表等例外也覆盖；helper、spread、动态字段和条件分支要逐项消解。
 - 首批试点选含服务端分页、筛选、列宽、行操作和保存视图的真实复杂列表；至少覆盖一个普通 CRUD 列表和一个具有行状态动作的发布列表。
 - 旧 `tableProps` / `advancedFilters.children` / `renderTable` 只在迁移适配器内保留，不能作为 schema 新页面的必需能力；完成逐页映射、迁移、视觉验收和消费端升级后，按发布策略移除旧入口。Pro Components 是否删除仍按实际 import 和其他组件用量独立判断。
 
@@ -1327,13 +1348,15 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 - 当前列表实现与组件约定：[CrudListWorkbench](../src/components/CrudListWorkbench.tsx)、[RowActions](../src/components/RowActions.tsx)、[ResizableProTable](../src/business/domains/shared/ResizableTable.tsx)、[SavedViewBar](../src/components/SavedViewBar.tsx)、[组件契约](component-contracts.md)、[组件使用规范](component-usage-policy.md)、[CRUD Workbench 审计](ux-audit-protable-crud-workbench-2026-11-10.md)。
 - 表格消费基线：[MES 组件用量快照](migrations/mes-admin-component-usage-2026-11-19.json)。快照记录基线仓与扫描范围；实际迁移时需要重新核对新增页面和当前分支差异。
 - MES 业务 profile 另参考 [单据列表视图与筛选改造盘点](../../mes-main/mes-admin/docs/2026-08-22-单据列表视图与筛选改造盘点.md)、[列表关键词落地契约](../../mes-main/mes-admin/docs/2026-11-28-列表关键词落地契约.md) 和 [141 个列表关键词全模块盘点](../../mes-main/mes-admin/docs/2026-11-27-列表关键词全模块盘点.md)：用于区分 A/B/C 单据/主数据、只读台账和多结果区；这些盘点记录各自时间点与范围，不被当作当前实时用量计数。
-- MES Admin 业务规则和 request adapter 只读核对了 [MES Admin AGENTS.md](../../mes-main/mes-admin/AGENTS.md)、[config-driven.md](../../mes-main/mes-admin/.claude/rules/config-driven.md)、[common-components.md](../../mes-main/mes-admin/.claude/rules/common-components.md)、[data-fetching.md](../../mes-main/mes-admin/.claude/rules/data-fetching.md) 和 [createListRequest / DEFAULT_PAGINATION](../../mes-main/mes-admin/src/utils/table.ts)，来源分支 `main` HEAD 为 `ef2f8274d116ed4c0950a949959c4391eb2347c0`。MES 用量 JSON 是另一个历史扫描基线，因此只能说明高频度，不能替代当前逐页 prop 盘点。
+- MES Admin 业务规则和 request adapter 只读核对了 [AGENTS.md](../../mes-main/mes-admin/AGENTS.md)、[CLAUDE.md](../../mes-main/mes-admin/CLAUDE.md)、[config-driven.md](../../mes-main/mes-admin/.claude/rules/config-driven.md)、[common-components.md](../../mes-main/mes-admin/.claude/rules/common-components.md)、[component-patterns.md](../../mes-main/mes-admin/.claude/rules/component-patterns.md)、[state-management.md](../../mes-main/mes-admin/.claude/rules/state-management.md)、[abstraction-reuse.md](../../mes-main/mes-admin/.claude/rules/abstraction-reuse.md)、[data-fetching.md](../../mes-main/mes-admin/.claude/rules/data-fetching.md) 和 [createListRequest / DEFAULT_PAGINATION](../../mes-main/mes-admin/src/utils/table.ts)，来源分支 `main` HEAD 为 `ef2f8274d116ed4c0950a949959c4391eb2347c0`。新字段库存记录了当前 Admin HEAD 的字段和属性名；它仍不能替代逐页查询/权限/动作映射。
 - 行操作业务审计：[固件版本列表操作列与上下游业务审查](../../dongjian/ux-audit-operation-column-2026-11-28.md)。该审计文件位于工作区相邻的 `dongjian` 工程；方案保留了审计列出的上传、编辑、发布、停用/重新启用、按版本查看记录和按设备查看记录等入口。
 - ProComponents 能力清单依据当前 [package.json](../package.json) 中锁定的 beta 版本和本地类型声明：`node_modules/@ant-design/pro-components/lib/table/typing.d.ts`、`form/components/SchemaForm/typing.d.ts`、`utils/typing.d.ts`、`form/BaseForm/BaseForm.d.ts`；官方 API：[SchemaForm](https://procomponents.ant.design/en-US/components/schema-form/)、[ProForm](https://procomponents.ant.design/en-US/components/form/)、[ProTable](https://procomponents.ant.design/en-US/components/table/)、[ProTable 设计指南](https://github.com/ant-design/pro-components/blob/master/guidelines/components/pro-table.md)。
 - 其他交互能力：[Ant Design Table API](https://ant.design/components/table/?locale=en-US)、[MUI X 行操作](https://mui.com/x/react-data-grid/column-definition/)、[Carbon 数据表指南](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)。
 
 ### 实施前需确认的技术细节
 
+- 完成 6.7 列出的共享工作台逐调用点映射、`formDrawer`/独立 `FormSchema` 范围、批量操作上下文与摘要/结果合同；在此之前，不能声明 MES Admin 场景已穷尽或新 schema 可直接替换现有入口。
+- 按实际涉及的筛选字段、状态枚举、字典、动作和接口回查 `mes-node` DTO/权限/状态机及 `mes-app` 共享语义。本方案没有审计这两个仓库的全部调用场景，也没有对动态权限、租户数据或后端排序白名单做端到端验证。
 - AntD 6 `Table` 对树形数据、固定列、虚拟滚动、展开行和受控筛选的组合限制；每种组合应有例子，不只列出属性。
 - schema 的远程候选项如何接受宿主数据、搜索文本和 loading/error 状态；不得把 `request` 当作组件内可任意触发的接口。
 - 每个 MES 列表逐项确认 `views.snapshot` 白名单；通用 schema 已支持列宽、密度和可选页大小，默认排除临时关键词、当前页码与勾选行。列头筛选只有进入后续版本后才能加入快照。
