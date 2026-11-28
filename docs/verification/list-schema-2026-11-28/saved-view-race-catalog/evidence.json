@@ -1,0 +1,103 @@
+{
+  "targetUrl": "http://127.0.0.1:4173",
+  "viewport": "1365x900",
+  "steps": [
+    "started delayed host apply for 停用复核"
+  ],
+  "elapsedToNewPageMs": 1209,
+  "afterNewQuery": {
+    "selectedView": "启用产品\n默认",
+    "selectedStatus": "全部状态",
+    "page": "2",
+    "totalText": "6-9 / 共 9 条",
+    "rowCodes": [
+      "CRM-R-000018",
+      "CRM-R-000021",
+      "CRM-S-000012",
+      "CRM-S-000013"
+    ],
+    "loadingSpinners": 0,
+    "requestErrors": [],
+    "viewErrors": [],
+    "geometry": {
+      "root": {
+        "x": 285,
+        "y": 119.921875,
+        "width": 1019,
+        "height": 726.25,
+        "top": 119.921875,
+        "bottom": 846.171875
+      },
+      "table": {
+        "x": 285,
+        "y": 384.921875,
+        "width": 1019,
+        "height": 419,
+        "top": 384.921875,
+        "bottom": 803.921875
+      },
+      "pagination": {
+        "x": 285,
+        "y": 803.921875,
+        "width": 1019,
+        "height": 42.25,
+        "top": 803.921875,
+        "bottom": 846.171875
+      },
+      "tableToPaginationGap": 0,
+      "viewport": {
+        "width": 1365,
+        "height": 900,
+        "scrollWidth": 1365
+      }
+    }
+  },
+  "afterLateApply": {
+    "selectedView": "启用产品\n默认",
+    "selectedStatus": "全部状态",
+    "page": "2",
+    "totalText": "6-9 / 共 9 条",
+    "rowCodes": [
+      "CRM-R-000018",
+      "CRM-R-000021",
+      "CRM-S-000012",
+      "CRM-S-000013"
+    ],
+    "loadingSpinners": 0,
+    "requestErrors": [],
+    "viewErrors": [],
+    "geometry": {
+      "root": {
+        "x": 285,
+        "y": 239.921875,
+        "width": 1019,
+        "height": 734.25,
+        "top": 239.921875,
+        "bottom": 974.171875
+      },
+      "table": {
+        "x": 285,
+        "y": 504.921875,
+        "width": 1019,
+        "height": 427,
+        "top": 504.921875,
+        "bottom": 931.921875
+      },
+      "pagination": {
+        "x": 285,
+        "y": 931.921875,
+        "width": 1019,
+        "height": 42.25,
+        "top": 931.921875,
+        "bottom": 974.171875
+      },
+      "tableToPaginationGap": 0,
+      "viewport": {
+        "width": 1365,
+        "height": 900,
+        "scrollWidth": 1365
+      }
+    }
+  },
+  "pageErrors": []
+}

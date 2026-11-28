@@ -1,5 +1,5 @@
 import { MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown, Space, Tooltip, type MenuProps } from 'antd';
+import { Button, Dropdown, Space, Tooltip, Typography, type MenuProps } from 'antd';
 import type { ReactNode } from 'react';
 
 type StandardRowActionKind = 'view' | 'edit' | 'delete';
@@ -87,7 +87,12 @@ export function RowActions({
   const overflowActions = validActions.filter((action) => !inlineKeys.has(action.key));
   const toMenuItem = (action: RowActionItem): NonNullable<MenuProps['items']>[number] => ({
     key: action.key,
-    label: actionLabel(action),
+    label: action.disabled && action.disabledReason ? (
+      <span>
+        <span>{actionLabel(action)}</span>
+        <Typography.Text type="secondary" style={{ display: 'block', fontSize: 12 }}>{action.disabledReason}</Typography.Text>
+      </span>
+    ) : actionLabel(action),
     icon: action.icon,
     danger: isDanger(action),
     disabled: action.disabled,
@@ -117,6 +122,7 @@ export function RowActions({
         const button = (
           <Button
             key={action.key}
+            aria-hidden={action.disabled && action.disabledReason ? true : undefined}
             danger={isDanger(action)}
             disabled={action.disabled}
             icon={action.icon}
@@ -129,7 +135,14 @@ export function RowActions({
         );
         return action.disabled && action.disabledReason ? (
           <Tooltip key={action.key} title={action.disabledReason}>
-            <span>{button}</span>
+            <span
+              role="button"
+              aria-disabled="true"
+              aria-label={`${typeof actionLabel(action) === 'string' || typeof actionLabel(action) === 'number' ? String(actionLabel(action)) : action.key}，暂不可用：${action.disabledReason}`}
+              tabIndex={0}
+            >
+              {button}
+            </span>
           </Tooltip>
         ) : (
           button

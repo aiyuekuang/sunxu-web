@@ -17,20 +17,20 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 场景 | MUST 使用 | Sunxu 上游直通出口 / 禁止替代 |
 |---|---|---|
 | 默认当前业务日期 | `todayBusinessDate`（`sunxu-web/business`） | 按 `Asia/Shanghai` 生成 `YYYY-MM-DD`；不得从 UTC ISO 字符串截取日期 |
-| 标准 CRUD 列表 | `CrudListWorkbench` + `ListSchema`；查询、服务、权限和业务副作用由宿主提供 | 列、筛选、范围、视图、分页、选择和动作以一个 schema 配置；组件用 AntD `Form` / `Table` 等基础控件固化布局与交互。ProComponents 的 schema 设计可作参考，但不复制实现、不保留 `tableProps` / `renderTable` 等旧工作台 API 或 Pro schema 转换层。编辑流程使用领域表单/Modal/Drawer，按需直接使用 ProForm |
-| 特殊表格或明细表格 | `ResizableProTable` / `ResizableTable`（`sunxu-web/business/shared/table`）或领域表格组件 | 用于标准 ListSchema 不负责的可编辑明细、特殊导出/汇总或专属列交互；列宽、密度、空态等按该组件契约配置。标准 CRUD 列表迁移到 `CrudListWorkbench`，不把特殊表格包装为它的可替换表格插槽 |
-| 列表单关键词搜索 | `CrudListWorkbench` 的 `ListSchema.query.keyword` | 关键词属于列表查询配置，由工作台管理输入、草稿和提交；是否纳入保存视图由 `views.snapshot` 决定 |
+| 标准 CRUD 列表 | `ProTableSun` + `ListSchema`；查询、服务、权限和业务副作用由宿主提供 | 列、筛选、范围、视图、分页、选择和动作以一个 schema 配置；组件用 AntD `Form` / `Table` 等基础控件固化布局与交互。ProComponents 的 schema 设计可作参考，但不复制实现、不保留 `tableProps` / `renderTable` 等旧工作台 API 或 Pro schema 转换层。编辑流程使用领域表单/Modal/Drawer，按需直接使用 ProForm |
+| 特殊表格或明细表格 | `ResizableProTable` / `ResizableTable`（`sunxu-web/business/shared/table`）或领域表格组件 | 用于标准 ListSchema 不负责的可编辑明细、特殊导出/汇总或专属列交互；列宽、密度、空态等按该组件契约配置。标准 CRUD 列表迁移到 `ProTableSun`，不把特殊表格包装为它的可替换表格插槽 |
+| 列表单关键词搜索 | `ProTableSun` 的 `ListSchema.query.keyword` | 关键词属于列表查询配置，由工作台管理输入、草稿和提交；是否纳入保存视图由 `views.snapshot` 决定 |
 | 有单据领域草稿语义的关键词搜索 | `DocumentKeywordSearch`（`sunxu-web/business/documents`） | 这是 `ListKeywordSearch` 的薄领域适配，不另维护输入样式；只保留单据默认提示和既有草稿/提交语义。可搜索范围写在 placeholder 中，标题属于宿主页头职责 |
-| 其他组件中包含单关键词 | `ListKeywordSearch`（`sunxu-web/components`） | 仅用于不由 `CrudListWorkbench` 管理的搜索组合；标准 CRUD 列表在 `ListSchema.query.keyword` 配置关键词。其他列表不得自绘或另封同义搜索框 |
+| 其他组件中包含单关键词 | `ListKeywordSearch`（`sunxu-web`） | 仅用于不由 `ProTableSun` 管理的搜索组合；标准 CRUD 列表在 `ListSchema.query.keyword` 配置关键词。其他列表不得自绘或另封同义搜索框 |
 | 采购申请列表展开行的只读物料明细 | `PurchaseRequisitionItemsTable`（`sunxu-web/business`） | 固定优先显示物料身份、单位和数量，再显示供应商/采购日期等上下文，最后显示行号、备注和审计时间；宿主传入行数据和格式函数，不在展开表中复制列渲染或数量回退逻辑 |
 | 同单位/同币种字段与表格列一一对应 | `TableSummary`（默认 `fixed`）+ AntD `Table.Summary.Cell` | 可加字段放在对应列下方并固定在表格底部；汇总单元格按最终可见列顺序提供 |
 | 多单位/多货主汇总较长，且要跟随结果行滚动 | `TableSummary fixed={false}` + AntD `Table.Summary.Cell` | 在数据行后显示并随表格纵向、横向滚动；用合并单元格承载分组摘要，固定操作列保持空白；由上游提供全筛选结果口径 |
 | 简短筛选摘要不需要跟随结果行滚动 | `PaginationSummary` + `paginationSummary` 插槽 | 放在分页栏左侧；只承载紧凑摘要。汇总来自上游同一查询，不使用当前页数据累加，也不与列合计重复展示同一指标 |
-| 单列表视口页（整页只有一张列表） | `CrudListWorkbench` + `schema.height="fill"` | 分页和表头必须保持可见；工作台统一拥有表体纵向滚动高度；父级提供确定高度。不得用页面级 `:has()` CSS、`table-viewport-page` 类或外部高度测量控制标准工作台表体 |
-| 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `CrudListWorkbench` + `layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；不得再包一层页面容器 |
+| 单列表视口页（整页只有一张列表） | `ProTableSun` + `schema.height="fill"` | 分页和表头必须保持可见；工作台统一拥有表体纵向滚动高度；父级提供确定高度。不得用页面级 `:has()` CSS、`table-viewport-page` 类或外部高度测量控制标准工作台表体 |
+| 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；不得再包一层页面容器 |
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
 | 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | `children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
-| 列表筛选 | `CrudListWorkbench` 的 `ListSchema.query` 和字段 `filter` | 通过 `inline` / `hybrid` / `advanced` 选择筛选模式；字段通过 `surface`、`frequency`、`groups`、`columns` 和 `searchable` 配置呈现、优先级、分组、响应式列数及大量字段检索。请求和候选数据源由宿主提供 |
+| 列表筛选 | `ProTableSun` 的 `ListSchema.query` 和字段 `filter` | 通过 `inline` / `hybrid` / `advanced` 选择筛选模式；字段通过 `surface`、`frequency`、`groups`、`columns` 和 `searchable` 配置呈现、优先级、分组、响应式列数及大量字段检索。请求和候选数据源由宿主提供 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
 | 宿主状态字典映射成标签、徽标或文本 | `StatusDisplay`（`sunxu-web`） | 同一状态字典和呈现模式复用该组件；状态值、文案、权限和状态变更由宿主管理 |
@@ -56,7 +56,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 ### 列表工作台组合规则
 
-标准 CRUD 列表统一使用 `CrudListWorkbench` 与 `ListSchema`。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
+标准 CRUD 列表统一使用 `ProTableSun` 与 `ListSchema`。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
 
 字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`；列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
 
@@ -87,7 +87,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
   pagination: { mode: 'offset', defaultPageSize: 20 },
 };
 
-<CrudListWorkbench
+<ProTableSun
   schema={productListSchema}
   request={loadProducts}
   onQueryChange={saveQueryToUrl}
@@ -100,13 +100,13 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 `height="fill"` 只用于父级提供确定高度的单列表视口页；内嵌列表使用 `layout="embedded"`。列表操作与筛选必须紧邻所属结果区。所有字段数都可以使用同一套筛选模式；字段少时使用 inline 或 hybrid，大量字段在达到 `query.searchable.threshold`（默认 21）后提供字段检索和分组定位，实际是否开启可配置，不仅按字段数机械切换。
 
-当前公开 schema 类型和回调以 `src/components/listSchema.types.ts` 为准。不存在旧 `tableProps`、`renderTable`、`results` 或 Pro schema 兼容转换层；历史调用应映射到新 schema，旧业务偏好的迁移由宿主负责。目录示例位于 `examples/catalog/CrudListWorkbenchPage.tsx`。
+当前公开 schema 类型和回调以 `src/components/listSchema.types.ts` 为准。不存在旧 `tableProps`、`renderTable`、`results` 或 Pro schema 兼容转换层；历史调用应映射到新 schema，旧业务偏好的迁移由宿主负责。目录示例位于 `examples/catalog/ProTableSunPage.tsx`。
 
 ### 外框与高度所有权
 
-- 一个页面只能有一个外框所有者。宿主 shell 已经提供工作区外框时，在应用根部声明 `<SunxuWebProvider workspaceFrame="host">`；应用默认控件尺寸也在这个根 Provider 设置，列表密集型宿主可选择 `componentSize="small"`。`host` 只取消页面容器重复提供的工作区外框；页面级 `CrudListWorkbench` 绘制的内容面仍按组件契约保留内部 padding，嵌入式列表不绘制自己的内容面或内边距。
+- 一个页面只能有一个外框所有者。宿主 shell 已经提供工作区外框时，在应用根部声明 `<SunxuWebProvider workspaceFrame="host">`；应用默认控件尺寸也在这个根 Provider 设置，列表密集型宿主可选择 `componentSize="small"`。`host` 只取消页面容器重复提供的工作区外框；页面级 `ProTableSun` 绘制的内容面仍按组件契约保留内部 padding，嵌入式列表不绘制自己的内容面或内边距。
 - 没有宿主外框的独立应用保持默认 `workspaceFrame="container"`，由 `ScreenContainer` 应用桌面 24 px / 窄屏 16 px 外框。
-- 页面内嵌容器必须声明 `layout="embedded"`（`CrudListWorkbench`）或 `frame="none"`（其他页面容器），避免第二层页面内边距和重复页头。
+- 页面内嵌容器必须声明 `layout="embedded"`（`ProTableSun`）或 `frame="none"`（其他页面容器），避免第二层页面内边距和重复页头。
 - `fill` 只用于单列表视口页；长页面、图表页、多列表页不得开启，否则会把本应整页滚动的内容锁进固定高度。
 - 标准 CRUD 工作台只通过 `ListSchema.height="fill"` 管理表体高度，不接入 `ResizableProTable.fitContainerHeight`。后者属于 `ResizableProTable` 的独立业务表格 API，适用范围和已有调用按该组件契约管理；不要把它当成 ListSchema 配置或页面级高度入口。
 

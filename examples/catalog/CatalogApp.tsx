@@ -26,9 +26,9 @@ import {
 } from '@ant-design/icons';
 import { SectionCard, SunxuWebProvider } from '../../src';
 import { componentMappings, type ComponentMapping } from './componentMappings';
-const CrudListWorkbenchPage = lazy(() =>
-  import('./CrudListWorkbenchPage').then((module) => ({
-    default: module.CrudListWorkbenchPage,
+const ProTableSunPage = lazy(() =>
+  import('./ProTableSunPage').then((module) => ({
+    default: module.ProTableSunPage,
   })),
 );
 const EditableDetailTablePage = lazy(() =>
@@ -226,7 +226,7 @@ function CatalogWorkspace({
               ) : page === 'editable-table' ? (
                 <EditableDetailTablePage />
               ) : page === 'crud-workbench' ? (
-                <CrudListWorkbenchPage />
+                <ProTableSunPage />
               ) : page === 'table-summary' ? (
                 <TableSummaryPage />
               ) : page === 'business-suite' ? (

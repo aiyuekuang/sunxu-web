@@ -1,0 +1,113 @@
+{
+  "targetUrl": "http://127.0.0.1:4173",
+  "route": "Catalog > CRUD 列表工作台",
+  "desktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "pageWidth": 1440,
+    "workbench": {
+      "x": 285,
+      "y": 388,
+      "width": 1094,
+      "height": 501,
+      "scrollWidth": 1094,
+      "clientWidth": 1094
+    },
+    "toolbar": {
+      "x": 285,
+      "y": 502,
+      "width": 1094,
+      "height": 52,
+      "scrollWidth": 1094,
+      "clientWidth": 1094
+    },
+    "tableRegion": {
+      "x": 285,
+      "y": 562,
+      "width": 1094,
+      "height": 327,
+      "scrollWidth": 1094,
+      "clientWidth": 1094
+    },
+    "tableBody": {
+      "x": 285,
+      "y": 609,
+      "width": 1094,
+      "height": 238,
+      "scrollWidth": 1094,
+      "clientWidth": 1094
+    },
+    "pagination": {
+      "x": 285,
+      "y": 847,
+      "width": 1094,
+      "height": 42,
+      "scrollWidth": 1094,
+      "clientWidth": 1094
+    },
+    "taggedCells": [
+      {
+        "text": "成品",
+        "hasCopyControl": false
+      },
+      {
+        "text": "启用",
+        "hasCopyControl": true
+      },
+      {
+        "text": "自制",
+        "hasCopyControl": false
+      }
+    ],
+    "schemaErrors": []
+  },
+  "requestError": {
+    "alertRole": "alert",
+    "retryVisible": true,
+    "retainedRowCount": 5,
+    "recoveredAfterRetry": true
+  },
+  "mobile": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "pageWidth": 390,
+    "workbench": {
+      "x": 41,
+      "y": 183,
+      "width": 308,
+      "height": 661,
+      "scrollWidth": 308,
+      "clientWidth": 308
+    },
+    "tableRegion": {
+      "x": 41,
+      "y": 517,
+      "width": 308,
+      "height": 327,
+      "scrollWidth": 308,
+      "clientWidth": 308
+    },
+    "tableBody": {
+      "x": 41,
+      "y": 564,
+      "width": 308,
+      "height": 238,
+      "scrollWidth": 1040,
+      "clientWidth": 308
+    },
+    "pagination": {
+      "x": 41,
+      "y": 802,
+      "width": 308,
+      "height": 42,
+      "scrollWidth": 308,
+      "clientWidth": 308
+    }
+  },
+  "consoleErrors": [],
+  "pageErrors": []
+}

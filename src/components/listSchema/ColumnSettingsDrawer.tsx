@@ -4,12 +4,12 @@ import {
   Checkbox,
   Drawer,
   InputNumber,
-  Radio,
+  Select,
   Space,
   Typography,
 } from 'antd';
 
-export type ColumnSettingsDensity = 'compact' | 'middle' | 'comfortable';
+type ColumnFixedChoice = 'none' | 'start' | 'end';
 
 export type ColumnSettingsColumn = {
   key: string;
@@ -17,6 +17,7 @@ export type ColumnSettingsColumn = {
   visible: boolean;
   locked: boolean;
   width?: number;
+  fixed?: 'start' | 'end' | false;
   minWidth?: number;
   maxWidth?: number;
   order: number;
@@ -27,19 +28,12 @@ export type ColumnSettingsDrawerProps = {
   columns: readonly ColumnSettingsColumn[];
   /** Whether users may change column order. Locked columns remain in place. */
   orderable: boolean;
-  density: ColumnSettingsDensity;
   onColumnsChange: (columns: readonly ColumnSettingsColumn[]) => void;
-  onDensityChange: (density: ColumnSettingsDensity) => void;
-  /** Restore the host's default column and density preferences. */
-  onReset: () => void;
+  /** Restore the effective view or host defaults for columns and density. */
+  onReset?: () => void;
+  resetLabel?: string;
   onClose: () => void;
 };
-
-const densityOptions: { label: string; value: ColumnSettingsDensity }[] = [
-  { label: '紧凑', value: 'compact' },
-  { label: '标准', value: 'middle' },
-  { label: '宽松', value: 'comfortable' },
-];
 
 function orderColumns(columns: readonly ColumnSettingsColumn[]) {
   return columns
@@ -60,10 +54,9 @@ export function ColumnSettingsDrawer({
   open,
   columns,
   orderable,
-  density,
   onColumnsChange,
-  onDensityChange,
   onReset,
+  resetLabel = '恢复列与密度默认',
   onClose,
 }: ColumnSettingsDrawerProps) {
   const orderedColumns = orderColumns(columns);
@@ -101,6 +94,16 @@ export function ColumnSettingsDrawer({
     );
   };
 
+  const setFixed = (key: string, choice: ColumnFixedChoice) => {
+    commitColumns(
+      orderedColumns.map((column) =>
+        column.key === key && !column.locked
+          ? { ...column, fixed: choice === 'none' ? false : choice }
+          : column,
+      ),
+    );
+  };
+
   const moveColumn = (index: number, offset: -1 | 1) => {
     const targetIndex = index + offset;
     const column = orderedColumns[index];
@@ -123,7 +126,7 @@ export function ColumnSettingsDrawer({
       onClose={onClose}
       footer={
         <Space style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <Button onClick={onReset}>恢复默认</Button>
+          {onReset ? <Button onClick={onReset}>{resetLabel}</Button> : null}
           <Button type="primary" onClick={onClose}>
             完成
           </Button>
@@ -131,29 +134,6 @@ export function ColumnSettingsDrawer({
       }
     >
       <Space orientation="vertical" size={20} style={{ display: 'flex' }}>
-        <fieldset
-          style={{ border: 0, margin: 0, minWidth: 0, padding: 0 }}
-          aria-labelledby="sxw-column-settings-density-label"
-        >
-          <Typography.Text
-            strong
-            id="sxw-column-settings-density-label"
-            style={{ display: 'block', marginBottom: 8 }}
-          >
-            表格密度
-          </Typography.Text>
-          <Radio.Group
-            aria-labelledby="sxw-column-settings-density-label"
-            optionType="button"
-            buttonStyle="solid"
-            options={densityOptions}
-            value={density}
-            onChange={(event) =>
-              onDensityChange(event.target.value as ColumnSettingsDensity)
-            }
-          />
-        </fieldset>
-
         <section aria-labelledby="sxw-column-settings-columns-label">
           <Typography.Text
             strong
@@ -179,14 +159,16 @@ export function ColumnSettingsDrawer({
                       borderBottom:
                         '1px solid var(--ant-color-border-secondary, #f0f0f0)',
                       display: 'flex',
-                      gap: 8,
+                      flexWrap: 'wrap',
+                      gap: 4,
                       justifyContent: 'space-between',
                       minHeight: 48,
                       padding: '6px 0',
                     }}
                   >
-                    <Space size={8}>
+                    <Space size={8} style={{ flex: '0 0 120px', minWidth: 120 }}>
                       <Checkbox
+                        style={{ whiteSpace: 'nowrap' }}
                         checked={column.locked || column.visible}
                         disabled={column.locked}
                         onChange={(event) =>
@@ -196,11 +178,24 @@ export function ColumnSettingsDrawer({
                         {column.title}
                       </Checkbox>
                       {column.locked ? (
-                        <Typography.Text type="secondary">锁定</Typography.Text>
+                        <Typography.Text type="secondary" style={{ whiteSpace: 'nowrap' }}>锁定</Typography.Text>
                       ) : null}
                     </Space>
 
-                    <Space size={6} wrap>
+                    <Space size={6} wrap style={{ flex: '1 1 328px', justifyContent: 'flex-end', minWidth: 0 }}>
+                      <Typography.Text type="secondary">固定</Typography.Text>
+                      <Select<ColumnFixedChoice>
+                        aria-label={`“${column.title}”固定位置`}
+                        disabled={column.locked}
+                        value={column.fixed === 'start' || column.fixed === 'end' ? column.fixed : 'none'}
+                        onChange={(value) => setFixed(column.key, value)}
+                        options={[
+                          { label: '不固定', value: 'none' },
+                          { label: '左侧', value: 'start' },
+                          { label: '右侧', value: 'end' },
+                        ]}
+                        style={{ width: 84 }}
+                      />
                       <Typography.Text type="secondary">列宽</Typography.Text>
                       <InputNumber
                         aria-label={`“${column.title}”列宽（像素）`}
@@ -210,7 +205,7 @@ export function ColumnSettingsDrawer({
                         step={10}
                         value={column.width}
                         onChange={(value) => setWidth(column.key, value)}
-                        style={{ width: 92 }}
+                        style={{ width: 80 }}
                       />
                       <Typography.Text type="secondary">px</Typography.Text>
 

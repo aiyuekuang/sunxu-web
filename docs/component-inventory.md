@@ -11,7 +11,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 有条件渲染的页面标题、说明、面包屑和操作插槽 |
 | `ListScreenContainer` | 标题 → 紧邻列表工具栏 → 结果区 |
-| `CrudListWorkbench` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择、工具栏和行操作；使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换 |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
 | `SavedViewBar` | 受控系统/个人视图切换和管理操作；标签与操作共用全宽底部分隔线并对齐底边；宽屏同一行，视图溢出使用 Ant Design Tabs 菜单；窄容器下操作移至标签下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
 | `BatchFieldSettingsButton` | 选择批量覆盖字段并在确认后生成宿主 patch |
@@ -202,7 +202,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer` | 按需直通 Ant Design / Pro Components 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 
-`CrudListWorkbench` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入。标准工作台使用 AntD Form/Table，不允许以 ProTable props 或 JSX 结果插槽补充配置。可运行组合示例见目录的“CRUD 列表工作台”页。
+`ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table，不允许以 ProTable props 或 JSX 结果插槽补充配置。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效列顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
 
 关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 
@@ -264,7 +264,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 其余来源代码当时映射到目标已有契约或 Ant Design / Pro Components，或标记为宿主/业务领域/待评估；逐文件路径、SHA-256、旧处理决定见 [来源业务 Web 组件迁移账本](./migrations/mes-web-components.json)。该处理决定不再作为当前迁移目标。
 
-host `DocumentViewBar` 的通用视图选择、脏状态切换和视图管理交互由 `SavedViewBar` 承接；`DocumentFilterDrawer` 的筛选草稿、应用/重置/取消容器由 `CrudListWorkbench` 承接。视图 API、权限、字段 schema、筛选值和持久化仍由业务宿主负责。
+host `DocumentViewBar` 的通用视图选择、脏状态切换和视图管理交互由 `SavedViewBar` 承接；`DocumentFilterDrawer` 的筛选草稿、应用/重置/取消容器由 `ProTableSun` 承接。视图 API、权限、字段 schema、筛选值和持久化仍由业务宿主负责。
 
 ### 业务当前运行时代码组件使用快照（2026-11-19）
 
@@ -284,4 +284,4 @@ host `DocumentViewBar` 的通用视图选择、脏状态切换和视图管理交
 
 ## 东健 CRM 列表场景
 
-CRM 产品列表的一级产品分类、启用状态、关键词、列表操作和 AntD Table 结果区由 `CrudListWorkbench` 的 schema 配置；低频状态切换可以作为普通筛选字段。CRM 产品字段、字典、增删改表单、请求和权限仍由 CRM 宿主负责。综合示例位于目录的“CRUD 列表工作台”页，展示轻量、分类/状态、复杂视图和大量筛选字段模式。
+CRM 产品列表的一级产品分类、启用状态、关键词、列表操作和 AntD Table 结果区由 `ProTableSun` 的 schema 配置；低频状态切换可以作为普通筛选字段。CRM 产品字段、字典、增删改表单、请求和权限仍由 CRM 宿主负责。综合示例位于目录的“CRUD 列表工作台”页，展示轻量、分类/状态、复杂视图和大量筛选字段模式。

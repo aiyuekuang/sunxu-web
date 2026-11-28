@@ -1,0 +1,515 @@
+{
+  "schema_version": 1,
+  "task": "ProTableSun fields, grouping/order, column preferences, density, sticky layout and summaries",
+  "route": "/",
+  "runtime": "Catalog route / from isolated /tmp final-v4 copy at http://127.0.0.1:4179/",
+  "executed_browser_command": "/bin/zsh -lc 'NODE_PATH=/Users/suconnect/.codex/skills/playwright-skill/node_modules node /tmp/playwright-test-protable-sun-domain-integrated.js'",
+  "surface_frame_gate": {
+    "status": "PASS",
+    "rows": [
+      {
+        "route": "/",
+        "state": "desktop complex list, populated default view",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "workspace": ".sxw-docs-main",
+        "workspace_rect": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2597.734375,
+          "width": 1216,
+          "height": 2541.734375
+        },
+        "content": ".sxw-docs-surface",
+        "content_rect": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2573.734375,
+          "width": 1168,
+          "height": 2493.734375
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "left",
+          "right"
+        ],
+        "insets_px": {
+          "top": 24,
+          "left": 24,
+          "right": 24
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "24px main gutter frames the docs surface",
+          "source": "examples/catalog/catalog.css:145-159"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "settled 1440x900 screenshot inspection",
+          "painted_frame_sides": [
+            "top",
+            "left",
+            "right"
+          ]
+        },
+        "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-complex-1440x900.png",
+        "screenshot_sha256": "7baea6cd86985c2cfaedde9af09a484a4d5f8f10e643633c3a3d3192daf2f801",
+        "status": "PASS",
+        "runtime": "http://127.0.0.1:4179/"
+      },
+      {
+        "route": "/",
+        "state": "mobile complex list, populated default view",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "workspace": ".sxw-docs-main",
+        "workspace_rect": {
+          "left": 0,
+          "top": 56,
+          "right": 390,
+          "bottom": 3291.484375,
+          "width": 390,
+          "height": 3235.484375
+        },
+        "content": ".sxw-docs-surface",
+        "content_rect": {
+          "left": 16,
+          "top": 72,
+          "right": 374,
+          "bottom": 3275.484375,
+          "width": 358,
+          "height": 3203.484375
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "left",
+          "right"
+        ],
+        "insets_px": {
+          "top": 16,
+          "left": 16,
+          "right": 16
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "16px mobile main gutter frames the docs surface",
+          "source": "examples/catalog/catalog.css:554-562"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "settled 390x844 screenshot inspection",
+          "painted_frame_sides": [
+            "top",
+            "left",
+            "right"
+          ]
+        },
+        "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/mobile-complex-390x844.png",
+        "screenshot_sha256": "0da2e4d0e478dba6f3958f053385e82a470c6791336f67db8aeb769d9dcff4f3",
+        "status": "PASS",
+        "runtime": "http://127.0.0.1:4179/"
+      }
+    ]
+  },
+  "seams": [
+    {
+      "route": "/",
+      "state": "desktop complex list, populated default view",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "axis": "vertical",
+      "previous": ".sxw-docs-page-heading",
+      "previous_rect": {
+        "left": 273,
+        "top": 105,
+        "right": 1391,
+        "bottom": 200.28125,
+        "width": 1118,
+        "height": 95.28125
+      },
+      "next": ".sxw-docs-page-content",
+      "next_rect": {
+        "left": 273,
+        "top": 220.28125,
+        "right": 1391,
+        "bottom": 2548.734375,
+        "width": 1118,
+        "height": 2328.453125
+      },
+      "gap_px": 20.0,
+      "expected": {
+        "kind": "contract",
+        "value": "20px page heading bottom margin",
+        "source": "examples/catalog/catalog.css:162-166"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled screenshot inspection; blank band measured from adjacent DOM edges",
+        "observed_clear_band_px": 20.0
+      },
+      "executed_command": "/bin/zsh -lc 'NODE_PATH=/Users/suconnect/.codex/skills/playwright-skill/node_modules node /tmp/playwright-test-protable-sun-domain-integrated.js'",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-complex-1440x900.png",
+      "screenshot_sha256": "7baea6cd86985c2cfaedde9af09a484a4d5f8f10e643633c3a3d3192daf2f801",
+      "status": "PASS",
+      "runtime": "http://127.0.0.1:4179/"
+    },
+    {
+      "route": "/",
+      "state": "mobile complex list, populated default view",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "axis": "vertical",
+      "previous": ".sxw-docs-page-heading",
+      "previous_rect": {
+        "left": 33,
+        "top": 89,
+        "right": 357,
+        "bottom": 262.28125,
+        "width": 324,
+        "height": 173.28125
+      },
+      "next": ".sxw-docs-page-content",
+      "next_rect": {
+        "left": 33,
+        "top": 278.28125,
+        "right": 357,
+        "bottom": 3258.484375,
+        "width": 324,
+        "height": 2980.203125
+      },
+      "gap_px": 16.0,
+      "expected": {
+        "kind": "contract",
+        "value": "16px mobile page heading bottom margin",
+        "source": "examples/catalog/catalog.css:569-571"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled screenshot inspection; blank band measured from adjacent DOM edges",
+        "observed_clear_band_px": 16.0
+      },
+      "executed_command": "/bin/zsh -lc 'NODE_PATH=/Users/suconnect/.codex/skills/playwright-skill/node_modules node /tmp/playwright-test-protable-sun-domain-integrated.js'",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/mobile-complex-390x844.png",
+      "screenshot_sha256": "0da2e4d0e478dba6f3958f053385e82a470c6791336f67db8aeb769d9dcff4f3",
+      "status": "PASS",
+      "runtime": "http://127.0.0.1:4179/"
+    },
+    {
+      "route": "/",
+      "state": "desktop complex list, populated default view",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "axis": "vertical",
+      "previous": ".sxw-list-screen__toolbar",
+      "previous_rect": {
+        "left": 285,
+        "top": 388.421875,
+        "right": 1379,
+        "bottom": 641.421875,
+        "width": 1094,
+        "height": 253
+      },
+      "next": ".sxw-list-screen__results",
+      "next_rect": {
+        "left": 285,
+        "top": 649.421875,
+        "right": 1379,
+        "bottom": 1297.671875,
+        "width": 1094,
+        "height": 648.25
+      },
+      "gap_px": 8.0,
+      "expected": {
+        "kind": "contract",
+        "value": "12px list gap minus 4px toolbar margin gives an 8px visible seam",
+        "source": "src/styles.css:323,411-416"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled screenshot inspection; blank band measured from adjacent DOM edges",
+        "observed_clear_band_px": 8.0
+      },
+      "executed_command": "/bin/zsh -lc 'NODE_PATH=/Users/suconnect/.codex/skills/playwright-skill/node_modules node /tmp/playwright-test-protable-sun-domain-integrated.js'",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-complex-1440x900.png",
+      "screenshot_sha256": "7baea6cd86985c2cfaedde9af09a484a4d5f8f10e643633c3a3d3192daf2f801",
+      "status": "PASS",
+      "runtime": "http://127.0.0.1:4179/"
+    },
+    {
+      "route": "/",
+      "state": "mobile complex list, populated default view",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "axis": "vertical",
+      "previous": ".sxw-list-screen__toolbar",
+      "previous_rect": {
+        "left": 41,
+        "top": 508.421875,
+        "right": 349,
+        "bottom": 1049.421875,
+        "width": 308,
+        "height": 541
+      },
+      "next": ".sxw-list-screen__results",
+      "next_rect": {
+        "left": 41,
+        "top": 1057.421875,
+        "right": 349,
+        "bottom": 1757.421875,
+        "width": 308,
+        "height": 700
+      },
+      "gap_px": 8.0,
+      "expected": {
+        "kind": "contract",
+        "value": "12px list gap minus 4px toolbar margin gives an 8px visible seam",
+        "source": "src/styles.css:323,411-416"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled screenshot inspection; blank band measured from adjacent DOM edges",
+        "observed_clear_band_px": 8.0
+      },
+      "executed_command": "/bin/zsh -lc 'NODE_PATH=/Users/suconnect/.codex/skills/playwright-skill/node_modules node /tmp/playwright-test-protable-sun-domain-integrated.js'",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/mobile-complex-390x844.png",
+      "screenshot_sha256": "0da2e4d0e478dba6f3958f053385e82a470c6791336f67db8aeb769d9dcff4f3",
+      "status": "PASS",
+      "runtime": "http://127.0.0.1:4179/"
+    }
+  ],
+  "browser_matrix": [
+    {
+      "id": "desktop-complex-default-view",
+      "viewport": "1440x900",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-complex-1440x900.png",
+      "screenshot_sha256": "7baea6cd86985c2cfaedde9af09a484a4d5f8f10e643633c3a3d3192daf2f801"
+    },
+    {
+      "id": "desktop-column-settings-edited",
+      "viewport": "1440x900",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-column-settings-edited.png",
+      "screenshot_sha256": "433229cd6bda0b1193e2beca40b0c7a0344973449d14dff1e41e6d525e5723a8"
+    },
+    {
+      "id": "desktop-view-reset",
+      "viewport": "1440x900",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-column-settings-reset.png",
+      "screenshot_sha256": "6fc8806562586397cdde5fd1e90cd0882ca22824b6aafc2606e7acd04877bb9b"
+    },
+    {
+      "id": "desktop-numeric-zero",
+      "viewport": "1440x900",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-zero-is-valid.png",
+      "screenshot_sha256": "c20335618edeab36c4ae91d39d71fa8ad75f5707a5ba34497d134c215b7c9d7a"
+    },
+    {
+      "id": "desktop-fill-sticky",
+      "viewport": "1440x900 focused crop",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-fill-sticky.png",
+      "screenshot_sha256": "89e0e5c674aa14ed031b7d421bcc4a9def74cd0189509ca8936d9cf4dc869abe"
+    },
+    {
+      "id": "mobile-complex-populated",
+      "viewport": "390x844",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/mobile-complex-390x844.png",
+      "screenshot_sha256": "0da2e4d0e478dba6f3958f053385e82a470c6791336f67db8aeb769d9dcff4f3"
+    },
+    {
+      "id": "mobile-column-settings",
+      "viewport": "390x844",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/mobile-column-settings-390x844.png",
+      "screenshot_sha256": "96e65bc8223ae0b1d5347c67b69b5a60ae99f27f56143d18bdde04dfce6a8875"
+    },
+    {
+      "id": "desktop-host-column-preferences",
+      "viewport": "1440x900",
+      "status": "PASS",
+      "screenshot": "./docs/verification/protable-sun-domain-2026-11-28/desktop-host-preferences-1440x900.png",
+      "screenshot_sha256": "e1b3aa5bba45716afd129a1ad0eea61d83cb3dbde0736e042fc915fc51ee6d21"
+    }
+  ],
+  "behavior_observations": {
+    "rendering": {
+      "summaryText": "当前页\n售价合计：¥14,340.00\n有售价产品：3\n最低售价：¥2,860.00\n筛选结果\n售价合计：¥15,120.00\n有售价产品：5",
+      "headerRows": [
+        "序号产品识别产品属性参考售价操作",
+        "产品名称产品编码规格型号单位系统分类状态供应来源参考售价"
+      ],
+      "firstRowCells": [
+        "",
+        "1",
+        "上肢关节康复器",
+        "CRM-P-000002",
+        "单关节",
+        "个",
+        "成品",
+        "启用",
+        "自制",
+        "—",
+        "编辑查看编码"
+      ],
+      "whitespacePriceCells": [
+        "",
+        "5",
+        "不锈钢管材",
+        "CRM-R-000018",
+        "304 / 30mm",
+        "米",
+        "原材料",
+        "启用",
+        "外购",
+        "—",
+        "编辑查看编码"
+      ],
+      "customRenderer": {
+        "value": "上肢关节康复器",
+        "rowKey": "p-001",
+        "rowIndex": "0"
+      },
+      "schemaErrorAlerts": []
+    },
+    "column_settings_before_edit": {
+      "lockedVisibilityDisabled": true,
+      "lockedMoveDisabled": true,
+      "hasFixedPositionControl": true,
+      "codeFixedLabel": "左侧",
+      "densityRadioGroups": 0,
+      "resetButtonText": "恢复当前视图默认"
+    },
+    "column_settings_after_edit_and_drag": {
+      "codeFixedLabel": "不固定",
+      "codeHeaderClass": "antd-resizable-header ant-table-cell ant-table-column-sort ant-table-cell-ellipsis ant-table-column-has-sorters",
+      "priceWidthValue": "272",
+      "priceWidthBeforeDrag": 240,
+      "priceWidthAfterDrag": 272,
+      "reorderedHeaderRows": [
+        "序号产品识别参考售价产品属性操作",
+        "产品名称规格型号产品编码参考售价单位系统分类状态供应来源"
+      ],
+      "resizeHandleCount": 9,
+      "lockedVisibilityDisabled": true,
+      "toolbarDensityControlCount": 1,
+      "densityRadioGroups": 0
+    },
+    "view_reset": {
+      "codeFixedLabel": "左侧",
+      "codeHeaderClass": "antd-resizable-header ant-table-cell ant-table-column-sort ant-table-cell-fix ant-table-cell-fix-start ant-table-cell-fix-start-shadow ant-table-cell-ellipsis ant-table-cell-fix-sticky ant-table-column-has-sorters",
+      "priceWidthValue": "",
+      "densityRadioGroups": 0,
+      "hostOnResetProvided": false
+    },
+    "numeric_zero": {
+      "rowCells": [
+        "",
+        "1",
+        "上肢关节康复器",
+        "CRM-P-000002",
+        "单关节",
+        "个",
+        "成品",
+        "启用",
+        "自制",
+        "¥0.00",
+        "编辑查看编码"
+      ],
+      "summaryText": "当前页\n售价合计：¥14,340.00\n有售价产品：4\n最低售价：¥0.00\n筛选结果\n售价合计：¥15,120.00\n有售价产品：6"
+    },
+    "host_preferences": {
+      "initial": {
+        "codeFixedClass": "ant-table-cell ant-table-column-sort ant-table-column-has-sorters",
+        "priceWidth": 220
+      },
+      "afterDrawerChangeAndRemount": {
+        "codeFixedClass": "ant-table-cell ant-table-column-sort ant-table-column-has-sorters",
+        "priceWidth": 230
+      }
+    },
+    "mobile": {
+      "drawerWidth": 390,
+      "densityToolbarButtons": 1,
+      "densityRadioGroups": 0,
+      "lockedNameControlDisabled": true
+    },
+    "sticky_geometry": {
+      "fillScroll": {
+        "before": 0,
+        "after": 24.5,
+        "clientHeight": 213,
+        "scrollHeight": 238
+      },
+      "stickyHeaderBefore": {
+        "x": 290,
+        "y": 111.953125,
+        "width": 1084,
+        "height": 47
+      },
+      "stickyHeaderAfter": {
+        "x": 290,
+        "y": 111.953125,
+        "width": 1084,
+        "height": 47
+      },
+      "headerTopDelta": 0
+    },
+    "schema_diagnostic_alerts": 0,
+    "runtime_errors": [],
+    "document_geometry": {
+      "desktop": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "scrollHeight": 2597
+      },
+      "mobile": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "scrollHeight": 3291
+      }
+    }
+  },
+  "limitations": [
+    "The real host application and production preference persistence were unavailable; the Catalog supplied deterministic host adapters and in-memory preference storage.",
+    "Keyboard-only and screen-reader end-to-end coverage, dark theme, and additional browsers were not run.",
+    "Virtual table combinations with groups/fixed columns/tree/detail remain UNVERIFIED; virtual/tree-detail mutual exclusion is handled by another task.",
+    "Export is outside this domain audit."
+  ],
+  "verification": {
+    "typecheck": "PASS: npm run typecheck on isolated v4 source.",
+    "build": "PASS: npm run build on isolated v4 source (library and Catalog). Existing large-chunk warning includes the Three.js Catalog bundle.",
+    "spacing_ledger": "PASS: validate_spacing_audit.py; 4 seams checked.",
+    "browser_preflight": {
+      "access_mode": "public local deterministic catalog",
+      "navigation_attempts": 1,
+      "status": "PASS",
+      "response_status": 200,
+      "route_label": "Catalog root /"
+    },
+    "browser": "PASS: eight Catalog states on isolated v4 source; HTTP 200; actual width drag 240px → 272px; no runtime errors or schema diagnostics."
+  }
+}

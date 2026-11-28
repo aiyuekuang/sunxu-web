@@ -1,0 +1,236 @@
+{
+  "target": "http://127.0.0.1:4173",
+  "steps": [
+    "opened real Catalog route; no schema diagnostics",
+    "switched scenario: 嵌套筛选契约",
+    "verified nested path values, remote metadata refresh, recursive dependency clear, opt-out retention and cancellation",
+    "verified controlled local query keeps an unsaved draft when the host rebuilds an equal-valued query object",
+    "verified fixedContext refresh preserves query filters and returns to page 1",
+    "switched scenario: 权限受限",
+    "verified hidden/disabled permissions and blocked Enter/Space row activation",
+    "switched scenario: 正常列表",
+    "verified Enter activates an explicitly visible and permitted row action",
+    "switched scenario: 跨页选择与导出",
+    "verified cross-page selected keys/rows feed selected-row export",
+    "switched scenario: 无分页全量导出",
+    "verified mode=none renders and exports the full matching query without pagination state",
+    "regressed cursor failure retains old rows/page; same pending cursor retry advances once"
+  ],
+  "browserErrors": [],
+  "screenshots": [
+    "filter-contract-desktop-1365x900.png",
+    "no-pagination-export-desktop-1365x900.png",
+    "no-pagination-export-mobile-390x844.png",
+    "cursor-same-request-retry-1365x900.png"
+  ],
+  "checks": {
+    "remoteSelectedLabel": "米（更新）",
+    "nestedDependencies": {
+      "category": "成品",
+      "unit": "",
+      "leaf": "",
+      "pinned": "保留值",
+      "abortedHint": "嵌套路径展示初值合并、递归依赖清除、远程候选标签更新与取消；已取消候选请求 1 次。另含受控本地列表，用于检查同值查询对象重建不会覆盖未提交草稿。"
+    },
+    "nestedSubmitRows": [
+      "CRM-P-000002",
+      "CRM-P-000003",
+      "CRM-P-000004",
+      "CRM-P-000005",
+      "CRM-P-000008"
+    ],
+    "desktopGeometry": {
+      "root": {
+        "x": 285,
+        "y": 413.5625,
+        "width": 1019,
+        "height": 478.5,
+        "right": 1304,
+        "bottom": 892.0625
+      },
+      "toolbar": {
+        "x": 285,
+        "y": 413.5625,
+        "width": 1019,
+        "height": 144,
+        "right": 1304,
+        "bottom": 557.5625
+      },
+      "table": {
+        "x": 285,
+        "y": 565.5625,
+        "width": 1019,
+        "height": 284.5,
+        "right": 1304,
+        "bottom": 850.0625
+      },
+      "pagination": {
+        "x": 285,
+        "y": 850.0625,
+        "width": 1019,
+        "height": 42,
+        "right": 1304,
+        "bottom": 892.0625
+      },
+      "tableToPaginationGap": 0,
+      "viewport": {
+        "width": 1365,
+        "height": 900,
+        "scrollX": 0,
+        "scrollY": 131,
+        "documentScrollWidth": 1365,
+        "bodyScrollWidth": 1365
+      },
+      "tableViewport": {
+        "clientWidth": 1019,
+        "scrollWidth": 1019
+      }
+    },
+    "controlledDraft": {
+      "before": "304",
+      "afterEqualControllerRebuild": "draft-survives-refresh"
+    },
+    "fixedContext": {
+      "page": "1",
+      "rows": [
+        "CRM-P-000002",
+        "CRM-P-000003",
+        "CRM-P-000004",
+        "CRM-P-000005",
+        "CRM-P-000008"
+      ],
+      "transition": "最近转换：refresh；父级 parent-b；筛选 {\"code\":\"CRM\",\"criteria\":{\"category\":\"all\",\"pinned\":\"保留值\"}}"
+    },
+    "permissionAndKeyboard": {
+      "disabled": "true",
+      "description": "此行操作暂不可用：当前账号不能查看产品详情。",
+      "editReasonCount": 5,
+      "deleteVisibleCount": 0
+    },
+    "keyboardEnabledRowAction": {
+      "activatedRow": "CRM-P-000002"
+    },
+    "crossPageExport": {
+      "selected": [
+        "CRM-P-000002",
+        "CRM-S-000012"
+      ],
+      "csvLines": 3,
+      "filename": "product-catalog.csv"
+    },
+    "noPaginationExport": {
+      "rows": 9,
+      "paginationCount": 0,
+      "csvLines": 10,
+      "filename": "all-product-catalog.csv"
+    },
+    "desktopNoPaginationGeometry": {
+      "root": {
+        "x": 285,
+        "y": -0.078125,
+        "width": 1019,
+        "height": 1243,
+        "right": 1304,
+        "bottom": 1242.921875
+      },
+      "toolbar": {
+        "x": 285,
+        "y": -0.078125,
+        "width": 1019,
+        "height": 257,
+        "right": 1304,
+        "bottom": 256.921875
+      },
+      "table": {
+        "x": 285,
+        "y": 264.921875,
+        "width": 1019,
+        "height": 939,
+        "right": 1304,
+        "bottom": 1203.921875
+      },
+      "pagination": null,
+      "tableToPaginationGap": null,
+      "viewport": {
+        "width": 1365,
+        "height": 900,
+        "scrollX": 0,
+        "scrollY": 388.5,
+        "documentScrollWidth": 1365,
+        "bodyScrollWidth": 1365
+      },
+      "tableViewport": {
+        "clientWidth": 1019,
+        "scrollWidth": 1019
+      }
+    },
+    "mobileNoPaginationGeometry": {
+      "root": {
+        "x": 41,
+        "y": -0.078125,
+        "width": 308,
+        "height": 1587,
+        "right": 349,
+        "bottom": 1586.921875
+      },
+      "toolbar": {
+        "x": 41,
+        "y": -0.078125,
+        "width": 308,
+        "height": 541,
+        "right": 349,
+        "bottom": 540.921875
+      },
+      "table": {
+        "x": 41,
+        "y": 548.921875,
+        "width": 308,
+        "height": 939,
+        "right": 349,
+        "bottom": 1487.921875
+      },
+      "pagination": null,
+      "tableToPaginationGap": null,
+      "viewport": {
+        "width": 390,
+        "height": 844,
+        "scrollX": 0,
+        "scrollY": 508.5,
+        "documentScrollWidth": 390,
+        "bodyScrollWidth": 390
+      },
+      "tableViewport": {
+        "clientWidth": 308,
+        "scrollWidth": 308
+      }
+    },
+    "cursorRetry": {
+      "before": [
+        "CRM-P-000002",
+        "CRM-P-000003",
+        "CRM-P-000004",
+        "CRM-P-000005",
+        "CRM-S-000012"
+      ],
+      "failure": {
+        "rows": [
+          "CRM-P-000002",
+          "CRM-P-000003",
+          "CRM-P-000004",
+          "CRM-P-000005",
+          "CRM-S-000012"
+        ],
+        "pageLabel": "上一页\n第 1 页\n下一页\n5 条\n10 条"
+      },
+      "afterRetry": {
+        "rows": [
+          "CRM-S-000013",
+          "CRM-R-000018",
+          "CRM-R-000021",
+          "CRM-P-000008"
+        ],
+        "pageLabel": "上一页\n第 2 页\n下一页\n5 条\n10 条"
+      }
+    }
+  }
+}

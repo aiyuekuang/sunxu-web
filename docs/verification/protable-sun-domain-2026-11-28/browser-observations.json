@@ -1,0 +1,390 @@
+{
+  "runtime": "Sunxu Web Catalog Vite development server from the main worktree",
+  "target": "http://127.0.0.1:4173/",
+  "route": "/",
+  "preflight": {
+    "access_mode": "public local deterministic catalog",
+    "navigation_attempts": 1,
+    "status": "PASS",
+    "response_status": 200,
+    "route_label": "Catalog root /"
+  },
+  "matrix": [
+    {
+      "id": "desktop-complex-default-view",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "complex mode, default enabled-products view, populated rows and summaries",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/desktop-complex-1440x900.png",
+      "screenshot_sha256": "4296c409ed0f3fbea4d6aa244637b837bdcc960ca76dce3e7168155bd768229c"
+    },
+    {
+      "id": "desktop-column-settings-edited",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "column drawer open; nonlocked fixed position, effective width and field order edited; locked field preserved",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/desktop-column-settings-edited.png",
+      "screenshot_sha256": "5d7acc6dabc860c037dce4757b250ca007981d660f67b8cee87a0355471191fb"
+    },
+    {
+      "id": "desktop-view-reset",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "column drawer open after restoring active view snapshot without host onReset",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/desktop-column-settings-reset.png",
+      "screenshot_sha256": "0d6e765980a5a42f285e1da8d3b7063afb210e130445676152bd47ab2d510824"
+    },
+    {
+      "id": "desktop-numeric-zero",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "edit zero price and verify numeric formatter and current-page count",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/desktop-zero-is-valid.png",
+      "screenshot_sha256": "202716d8ef3eabbd918d1bdc1e3777839092fcf7fdda0d81a94939eb18dbdc5e"
+    },
+    {
+      "id": "desktop-fill-sticky",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "fill mode with internal body scroll at end position",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/desktop-fill-sticky.png",
+      "screenshot_sha256": "17c8e7b5983fbe691c9f3530e30111a6e85c8243da36656e92232a6038bcf195"
+    },
+    {
+      "id": "mobile-complex-populated",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": "complex mode populated list, summaries and table horizontal scroll constrained to table region",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/mobile-complex-390x844.png",
+      "screenshot_sha256": "0da2e4d0e478dba6f3958f053385e82a470c6791336f67db8aeb769d9dcff4f3"
+    },
+    {
+      "id": "mobile-column-settings",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "state": "column settings drawer open; fixed/order/width controls fit viewport",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/mobile-column-settings-390x844.png",
+      "screenshot_sha256": "e34a7d0a29d3dad4df9bf7ceceaec812f3e71f4812a642b985521c90fb6da550"
+    },
+    {
+      "id": "desktop-host-column-preferences",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "state": "host preference fixed:false and saved width survive layout remount",
+      "status": "PASS",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-sun-domain-2026-11-28/desktop-host-preferences-1440x900.png",
+      "screenshot_sha256": "d9abb038c0104f6fb62435d830835705d872f576121e010746597941681c08c8"
+    }
+  ],
+  "interactions": {
+    "complexView": {
+      "summaryText": "当前页\n售价合计：¥14,340.00\n有售价产品：3\n最低售价：¥2,860.00\n筛选结果\n售价合计：¥15,120.00\n有售价产品：5",
+      "headerRows": [
+        "序号产品识别产品属性参考售价操作",
+        "产品名称产品编码规格型号单位系统分类状态供应来源参考售价"
+      ],
+      "firstRowCells": [
+        "",
+        "1",
+        "上肢关节康复器",
+        "CRM-P-000002",
+        "单关节",
+        "个",
+        "成品",
+        "启用",
+        "自制",
+        "—",
+        "编辑查看编码"
+      ],
+      "whitespacePriceCells": [
+        "",
+        "5",
+        "不锈钢管材",
+        "CRM-R-000018",
+        "304 / 30mm",
+        "米",
+        "原材料",
+        "启用",
+        "外购",
+        "—",
+        "编辑查看编码"
+      ],
+      "customRenderer": {
+        "value": "上肢关节康复器",
+        "rowKey": "p-001",
+        "rowIndex": "0"
+      },
+      "schemaErrorAlerts": []
+    },
+    "toolbarControlCounts": {
+      "density": 1,
+      "columnSettings": 1
+    },
+    "drawerBefore": {
+      "lockedVisibilityDisabled": true,
+      "lockedMoveDisabled": true,
+      "hasFixedPositionControl": true,
+      "codeFixedLabel": "左侧",
+      "densityRadioGroups": 0,
+      "resetButtonText": "恢复当前视图默认"
+    },
+    "drawerEdited": {
+      "codeFixedLabel": "不固定",
+      "codeHeaderClass": "antd-resizable-header ant-table-cell ant-table-column-sort ant-table-cell-ellipsis ant-table-column-has-sorters",
+      "priceWidthValue": "240",
+      "reorderedHeaderRows": [
+        "序号产品识别参考售价产品属性操作",
+        "产品名称规格型号产品编码参考售价单位系统分类状态供应来源"
+      ],
+      "resizeHandleCount": 9,
+      "lockedVisibilityDisabled": true,
+      "toolbarDensityControlCount": 1,
+      "densityRadioGroups": 0
+    },
+    "viewReset": {
+      "codeFixedLabel": "左侧",
+      "codeHeaderClass": "antd-resizable-header ant-table-cell ant-table-column-sort ant-table-cell-fix ant-table-cell-fix-start ant-table-cell-fix-start-shadow ant-table-cell-ellipsis ant-table-cell-fix-sticky ant-table-column-has-sorters",
+      "priceWidthValue": "",
+      "densityRadioGroups": 0,
+      "hostOnResetProvided": false
+    },
+    "numericZero": {
+      "rowCells": [
+        "",
+        "1",
+        "上肢关节康复器",
+        "CRM-P-000002",
+        "单关节",
+        "个",
+        "成品",
+        "启用",
+        "自制",
+        "¥0.00",
+        "编辑查看编码"
+      ],
+      "summaryText": "当前页\n售价合计：¥14,340.00\n有售价产品：4\n最低售价：¥0.00\n筛选结果\n售价合计：¥15,120.00\n有售价产品：6"
+    },
+    "mobile": {
+      "drawerWidth": 390,
+      "densityToolbarButtons": 1,
+      "densityRadioGroups": 0,
+      "lockedNameControlDisabled": true
+    },
+    "hostPreferences": {
+      "initial": {
+        "codeFixedClass": "ant-table-cell ant-table-column-sort ant-table-column-has-sorters",
+        "priceWidth": 220
+      },
+      "afterDrawerChangeAndRemount": {
+        "codeFixedClass": "ant-table-cell ant-table-column-sort ant-table-column-has-sorters",
+        "priceWidth": 230
+      }
+    }
+  },
+  "screenshots": {},
+  "geometry": {
+    "desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "scrollWidth": 1440,
+        "clientWidth": 1440,
+        "scrollHeight": 2597
+      },
+      "main": {
+        "left": 224,
+        "top": 56,
+        "right": 1440,
+        "bottom": 2597.734375,
+        "width": 1216,
+        "height": 2541.734375
+      },
+      "surface": {
+        "left": 248,
+        "top": 80,
+        "right": 1416,
+        "bottom": 2573.734375,
+        "width": 1168,
+        "height": 2493.734375
+      },
+      "pageHeading": {
+        "left": 273,
+        "top": 105,
+        "right": 1391,
+        "bottom": 200.28125,
+        "width": 1118,
+        "height": 95.28125
+      },
+      "pageContent": {
+        "left": 273,
+        "top": 220.28125,
+        "right": 1391,
+        "bottom": 2548.734375,
+        "width": 1118,
+        "height": 2328.453125
+      },
+      "workbenchToolbar": {
+        "left": 285,
+        "top": 388.421875,
+        "right": 1379,
+        "bottom": 641.421875,
+        "width": 1094,
+        "height": 253
+      },
+      "workbenchResults": {
+        "left": 285,
+        "top": 649.421875,
+        "right": 1379,
+        "bottom": 1297.671875,
+        "width": 1094,
+        "height": 648.25
+      },
+      "tableWrap": {
+        "left": 533,
+        "top": 649.421875,
+        "right": 1379,
+        "bottom": 1216.421875,
+        "width": 846,
+        "height": 567
+      },
+      "summary": {
+        "left": 533,
+        "top": 1216.421875,
+        "right": 1379,
+        "bottom": 1255.421875,
+        "width": 846,
+        "height": 39
+      }
+    },
+    "fillSticky": {
+      "fillScroll": {
+        "before": 0,
+        "after": 24.5,
+        "clientHeight": 213,
+        "scrollHeight": 238
+      },
+      "stickyHeaderBefore": {
+        "x": 290,
+        "y": 111.953125,
+        "width": 1084,
+        "height": 47
+      },
+      "stickyHeaderAfter": {
+        "x": 290,
+        "y": 111.953125,
+        "width": 1084,
+        "height": 47
+      },
+      "headerTopDelta": 0
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "document": {
+        "scrollWidth": 390,
+        "clientWidth": 390,
+        "scrollHeight": 3291
+      },
+      "main": {
+        "left": 0,
+        "top": 56,
+        "right": 390,
+        "bottom": 3291.484375,
+        "width": 390,
+        "height": 3235.484375
+      },
+      "surface": {
+        "left": 16,
+        "top": 72,
+        "right": 374,
+        "bottom": 3275.484375,
+        "width": 358,
+        "height": 3203.484375
+      },
+      "pageHeading": {
+        "left": 33,
+        "top": 89,
+        "right": 357,
+        "bottom": 262.28125,
+        "width": 324,
+        "height": 173.28125
+      },
+      "pageContent": {
+        "left": 33,
+        "top": 278.28125,
+        "right": 357,
+        "bottom": 3258.484375,
+        "width": 324,
+        "height": 2980.203125
+      },
+      "workbenchToolbar": {
+        "left": 41,
+        "top": 508.421875,
+        "right": 349,
+        "bottom": 1049.421875,
+        "width": 308,
+        "height": 541
+      },
+      "workbenchResults": {
+        "left": 41,
+        "top": 1057.421875,
+        "right": 349,
+        "bottom": 1757.421875,
+        "width": 308,
+        "height": 700
+      },
+      "tableWrap": {
+        "left": 41,
+        "top": 1057.421875,
+        "right": 349,
+        "bottom": 1616.421875,
+        "width": 308,
+        "height": 559
+      },
+      "summary": {
+        "left": 41,
+        "top": 1616.421875,
+        "right": 349,
+        "bottom": 1715.421875,
+        "width": 308,
+        "height": 99
+      }
+    },
+    "mobileDrawer": {
+      "left": 0,
+      "top": 0,
+      "right": 390,
+      "bottom": 844,
+      "width": 390,
+      "height": 844
+    }
+  },
+  "runtimeErrors": []
+}

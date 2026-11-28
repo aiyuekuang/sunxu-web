@@ -44,11 +44,11 @@
 ## 标准 CRUD 列表改为 ListSchema + Ant Design（2026-11-28）
 
 - 复核 ProTable / ProForm 的 schema 设计、字段注册、查询状态和列状态后，确定采用有价值的配置模型与交互原则，不复制 ProComponents 源码，也不把 ProTable / ProForm 作为标准工作台渲染内核。新标准列表固定由 Ant Design `Form`、`Table`、`Input`、`Select`、`DatePicker`、`Drawer` 等基础控件实现；Sunxu 负责稳定的列表布局与交互，宿主注入请求、候选数据、权限结果、持久化与业务副作用。
-- `CrudListWorkbench` 的唯一列表 UI 配置入口为 `schema: ListSchema<Row, FilterValues, Summary>`。字段目录以稳定 `key` / `title` 标识业务字段；需要成为表格列时使用 `dataIndex` 或 `getValue`，筛选字段用 `filter` 描述，列与筛选可单独或同时配置。列表级的 `query`、`scopes`、`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views`、`states` 描述筛选、范围、列、分页、操作、视图和状态。请求模式使用 `request(params, { signal, reason })`；本地受控模式使用 `dataSource + queryController`。宿主能力通过 option source、renderer registry、view/selection/preference controller、action availability 和显式回调接入。
+- `ProTableSun` 的唯一列表 UI 配置入口为 `schema: ListSchema<Row, FilterValues, Summary>`。字段目录以稳定 `key` / `title` 标识业务字段；需要成为表格列时使用 `dataIndex` 或 `getValue`，筛选字段用 `filter` 描述，列与筛选可单独或同时配置。列表级的 `query`、`scopes`、`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views`、`states` 描述筛选、范围、列、分页、操作、视图和状态。请求模式使用 `request(params, { signal, reason })`；本地受控模式使用 `dataSource + queryController`。宿主能力通过 option source、renderer registry、view/selection/preference controller、action availability 和显式回调接入。
 - 新契约不提供旧 `tableProps`、`renderTable`、`results`、`proTableSearch` 等插槽 API，不提供 Pro schema 导入/自动转换，也不保留旧签名别名。字段数策略、筛选 surface、视图快照、列偏好与请求语义以 `docs/component-contracts.md`、`docs/component-usage-policy.md` 和 `src/components/listSchema.types.ts` 为准。
-- 目录示例 `examples/catalog/CrudListWorkbenchPage.tsx` 已从旧插槽组合迁为 `ListSchema`，覆盖普通/复杂筛选、关键词、范围和状态、保存视图、列偏好、分页、选择、工具栏与标准 AntD Table。目录编辑对话框仍使用 AntD Form；不把业务 CRUD 提交塞入通用列表 schema。
-- `src/business/domains/quality/FqcRulesPanel.tsx` 已迁到 `CrudListWorkbench + ListSchema`，接入物料/系列筛选、服务端请求、列表操作和宿主能力；规则新增/编辑仍使用 ProForm，因为它是业务表单而非列表查询 schema。
-- `src/business/domains/procurement/PurchaseOrderDetailLedger.tsx` 的高业务密度采购台账继续使用 `ListScreenContainer + ResizableProTable`，保留专属筛选、视图、批量收货、费用/质检权限、导出和打印接缝；它是经过场景判断保留的领域台账，不作为 `CrudListWorkbench` 的可插拔表格实现，也不表示其页面已完成 ListSchema 迁移。
+- 目录示例 `examples/catalog/ProTableSunPage.tsx` 已从旧插槽组合迁为 `ListSchema`，覆盖普通/复杂筛选、关键词、范围和状态、保存视图、列偏好、分页、选择、工具栏与标准 AntD Table。目录编辑对话框仍使用 AntD Form；不把业务 CRUD 提交塞入通用列表 schema。
+- `src/business/domains/quality/FqcRulesPanel.tsx` 已迁到 `ProTableSun + ListSchema`，接入物料/系列筛选、服务端请求、列表操作和宿主能力；规则新增/编辑仍使用 ProForm，因为它是业务表单而非列表查询 schema。
+- `src/business/domains/procurement/PurchaseOrderDetailLedger.tsx` 的高业务密度采购台账继续使用 `ListScreenContainer + ResizableProTable`，保留专属筛选、视图、批量收货、费用/质检权限、导出和打印接缝；它是经过场景判断保留的领域台账，不作为 `ProTableSun` 的可插拔表格实现，也不表示其页面已完成 ListSchema 迁移。
 - 基线 MES 盘点是静态源代码/API 属性快照，不是逐页业务语义验收：当前盘点记录 421 个页面源文件、251 个直接表格声明和 64 个共享列表壳调用（34 个 `CrudListWorkbench`、30 个 `ListPageShell`）。字段、动态 helper/spread、请求 DTO、权限动作、视图、表单及导入/导出仍需按消费页逐项映射。MES 来源仓未修改；当前没有证据支持“基线 MES 所有列表场景已经调查并迁完”的结论。盘点细项见 [`docs/list-schema-design-2026-11-28.md`](./list-schema-design-2026-11-28.md) 和 [`docs/migrations/mes-list-schema-field-inventory-2026-11-28.json`](./migrations/mes-list-schema-field-inventory-2026-11-28.json)。
 - 本轮目录真实路由已在 1440×900 与 390×844 检查标准筛选、高级筛选 Drawer、复杂视图、Facet、列设置、表格内部横向滚动和 `height:'fill'`；schema 错误为 0，页面无横向溢出，控制台错误/告警为 0。截图和 DOM 几何见 [`docs/verification/list-schema-2026-11-28/README.md`](./verification/list-schema-2026-11-28/README.md)。该确定性目录示例不覆盖真实 MES 服务/权限接线、键盘/读屏、深色主题及未渲染的交叉组合；这些状态继续为 `UNVERIFIED`。
 
@@ -60,7 +60,7 @@
 - 页面容器新增 `as="main|section"` 语义根元素；工作台默认嵌入现有应用 landmark，避免 CRM / 组件目录应用中出现嵌套 `<main>`。
 - ESM 发布构建将 React JSX runtimes 标记为外部依赖；真实 Umi 页面曾因打包的 `require('react')` 白屏，此次通过目录路由运行验证修正。
 - 包版本提升并发布为 `sunxu-web@0.2.1`；CRM Web 已将依赖范围和 lockfile 更新到 0.2.1。
-- 当时的发布门禁要求源码与目录通过类型检查、构建；未实际渲染的适配状态继续标记为 `UNVERIFIED`。该条是 0.2.1 发布记录，不构成当前 `CrudListWorkbench` 使用 `renderTable` 或默认 ProTable 的依据。
+- 当时的发布门禁要求源码与目录通过类型检查、构建；未实际渲染的适配状态继续标记为 `UNVERIFIED`。该条是 0.2.1 发布记录，不构成当前 `ProTableSun` 使用 `renderTable` 或默认 ProTable 的依据。
 
 ## MES Web 基线组件库引入（2026-11-10）
 

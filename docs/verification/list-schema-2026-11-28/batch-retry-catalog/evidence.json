@@ -1,0 +1,60 @@
+{
+  "targetUrl": "http://127.0.0.1:4173",
+  "viewport": "1365x900",
+  "visibleTableRows": 5,
+  "selectedRowsBefore": [
+    "\t1\t\n上肢关节康复器\n\tCRM-P-000002\n\t单关节\t个\t成品\t启用\n\t自制\t¥1,280.00\t\n编辑\n查看编码",
+    "\t2\t\n上肢综合训练器\n\tCRM-P-000003\n\t标准型\t台\t成品\t启用\n\t自制\t¥3,680.00\t\n编辑\n查看编码",
+    "\t3\t\n下肢关节康复运动器\n\tCRM-P-000004\n\t双关节\t台\t成品\t启用\n\t自制\t¥2,860.00\t\n编辑\n查看编码"
+  ],
+  "selectedRowsAfterPartial": [
+    "\t2\t\n上肢综合训练器\n\tCRM-P-000003\n\t标准型\t台\t成品\t启用\n\t自制\t¥3,680.00\t\n编辑\n查看编码",
+    "\t3\t\n下肢关节康复运动器\n\tCRM-P-000004\n\t双关节\t台\t成品\t启用\n\t自制\t¥2,860.00\t\n编辑\n查看编码"
+  ],
+  "selectedRowsAfterRetry": [
+    "\t3\t\n下肢关节康复运动器\n\tCRM-P-000004\n\t双关节\t台\t成品\t启用\n\t自制\t¥2,860.00\t\n编辑\n查看编码"
+  ],
+  "initialPreflight": "批量停用预检\n请核对预检范围后确认；执行前仍会检查当前记录状态。\n共影响 3 项。\n可执行\n产品 p-001\n可执行\n产品 p-002\n可执行\n产品 p-003\n取 消\n确认执行",
+  "initialPartialItems": "批量停用：成功 1 项，失败 1 项，跳过 1 项（查看逐项结果）\n成功\n产品 p-001\n已停用。\n失败\n产品 p-002\n模拟服务暂时不可用。\n跳过\n产品 p-003\n前置项未完成，已跳过。",
+  "retryPreflight": "批量停用预检\n请核对预检范围后确认；执行前仍会检查当前记录状态。\n共影响 1 项。\n可执行\n产品 p-002\n取 消\n确认执行",
+  "afterRetrySelectedStatus": "已选 1 项",
+  "geometry": {
+    "viewport": {
+      "width": 1365,
+      "height": 900
+    },
+    "document": {
+      "scrollWidth": 1365,
+      "clientWidth": 1365,
+      "scrollHeight": 2021
+    },
+    "viewportHorizontalOverflow": false,
+    "resultToolbar": {
+      "x": 285,
+      "y": 593,
+      "width": 1019,
+      "height": 52,
+      "right": 1304,
+      "bottom": 645,
+      "scrollWidth": 1019,
+      "clientWidth": 1019
+    },
+    "tableWrap": {
+      "x": 285,
+      "y": 693,
+      "width": 1019,
+      "height": 520,
+      "right": 1304,
+      "bottom": 1213,
+      "scrollWidth": 1019,
+      "clientWidth": 1019
+    },
+    "toolbarToTableGap": 48,
+    "selectedStatus": "已选 1 项"
+  },
+  "pageErrors": [],
+  "screenshots": [
+    "retry-preflight-1365x900.png",
+    "retry-completed-1365x900.png"
+  ]
+}

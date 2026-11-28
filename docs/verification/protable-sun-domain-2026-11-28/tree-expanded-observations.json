@@ -1,0 +1,134 @@
+{
+  "target": "http://127.0.0.1:4173",
+  "catalogRoute": "/",
+  "routeStatus": 200,
+  "scenario": "tree-expanded",
+  "requestMode": "async request; 250ms delay before returning nested children",
+  "pendingAfter80ms": {
+    "rowCount": 0,
+    "loading": false
+  },
+  "schemaDiagnostics": [],
+  "firstTreeResult": {
+    "rootCount": 3,
+    "childCount": 9,
+    "totalRenderedRows": 12,
+    "allRootsExpanded": true
+  },
+  "userCollapse": {
+    "renderedRowsAfterCollapse": 10,
+    "hiddenChildKeys": [
+      "p-007",
+      "p-008"
+    ]
+  },
+  "refresh": {
+    "renderedRowsAfterRefresh": 10,
+    "rawRootRemainedCollapsed": true
+  },
+  "desktopGeometry": {
+    "root": {
+      "x": 285,
+      "y": 388.421875,
+      "width": 1094,
+      "height": 677,
+      "right": 1379,
+      "bottom": 1065.421875
+    },
+    "toolbar": {
+      "x": 285,
+      "y": 388.421875,
+      "width": 1094,
+      "height": 52,
+      "right": 1379,
+      "bottom": 440.421875
+    },
+    "table": {
+      "x": 285,
+      "y": 448.421875,
+      "width": 1094,
+      "height": 617,
+      "right": 1379,
+      "bottom": 1065.421875
+    },
+    "tableBody": {
+      "x": 285,
+      "y": 495.421875,
+      "width": 1094,
+      "height": 570,
+      "right": 1379,
+      "bottom": 1065.421875
+    },
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "scrollX": 0,
+      "scrollY": 0,
+      "documentScrollWidth": 1440,
+      "bodyScrollWidth": 1440
+    },
+    "tableViewport": {
+      "clientWidth": 1094,
+      "scrollWidth": 1094
+    },
+    "tableBodyViewport": {
+      "clientWidth": 1094,
+      "scrollWidth": 1094
+    }
+  },
+  "mobileGeometry": {
+    "root": {
+      "x": 41,
+      "y": 508.421875,
+      "width": 308,
+      "height": 717,
+      "right": 349,
+      "bottom": 1225.421875
+    },
+    "toolbar": {
+      "x": 41,
+      "y": 508.421875,
+      "width": 308,
+      "height": 84,
+      "right": 349,
+      "bottom": 592.421875
+    },
+    "table": {
+      "x": 41,
+      "y": 600.421875,
+      "width": 308,
+      "height": 625,
+      "right": 349,
+      "bottom": 1225.421875
+    },
+    "tableBody": {
+      "x": 41,
+      "y": 647.421875,
+      "width": 308,
+      "height": 570,
+      "right": 349,
+      "bottom": 1217.421875
+    },
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "scrollX": 0,
+      "scrollY": 0,
+      "documentScrollWidth": 390,
+      "bodyScrollWidth": 390
+    },
+    "tableViewport": {
+      "clientWidth": 308,
+      "scrollWidth": 308
+    },
+    "tableBodyViewport": {
+      "clientWidth": 308,
+      "scrollWidth": 1040
+    }
+  },
+  "browserErrors": [],
+  "screenshots": [
+    "tree-expanded-1440x900.png",
+    "tree-expanded-390x844.png"
+  ]
+}

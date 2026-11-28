@@ -1,0 +1,45 @@
+{
+  "target": "http://127.0.0.1:4173",
+  "route": "/",
+  "steps": [
+    "opened Catalog root route and selected single-column sort scenario",
+    "applied a two-column saved view and confirmed the highest-priority sort is the only committed and visibly sorted column",
+    "clicked a different sortable header and confirmed prior sort clears and visible sort arrow direction matches the callback",
+    "saved the personal view and confirmed host onSave received exactly one normalized status sort"
+  ],
+  "checks": {
+    "appliedMultiSortView": {
+      "text": "最近提交：view；父级 parent-a；筛选 {}；排序 [{\"fieldKey\":\"price\",\"direction\":\"descend\"}]",
+      "sort": [
+        {
+          "fieldKey": "price",
+          "direction": "descend"
+        }
+      ],
+      "headers": [
+        {
+          "title": "参考售价",
+          "direction": "descend"
+        }
+      ]
+    },
+    "headerSortReplacement": {
+      "text": "最近提交：sort；父级 parent-a；筛选 {}；排序 [{\"fieldKey\":\"status\",\"direction\":\"ascend\"}]",
+      "sort": [
+        {
+          "fieldKey": "status",
+          "direction": "ascend"
+        }
+      ],
+      "headers": [
+        {
+          "title": "状态",
+          "direction": "ascend"
+        }
+      ]
+    },
+    "savedViewSnapshot": "最近保存：1 项：status:ascend"
+  },
+  "errors": [],
+  "result": "PASS"
+}

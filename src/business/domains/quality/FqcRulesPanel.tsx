@@ -9,7 +9,7 @@ import {
 } from '@ant-design/pro-components';
 import { Alert, Form, Space } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CrudListWorkbench } from '../../../components/CrudListWorkbench';
+import { ProTableSun } from '../../../components/ProTableSun';
 import type {
   ListOption,
   ListRequestParams,
@@ -534,7 +534,7 @@ export function FqcRulesPanel({
   );
 
   const workbench = (
-    <CrudListWorkbench<FqcControlRuleRecord, FqcRuleListFilters>
+    <ProTableSun<FqcControlRuleRecord, FqcRuleListFilters>
       ref={workbenchRef}
       as="section"
       schema={schema}
@@ -545,15 +545,15 @@ export function FqcRulesPanel({
       request={async (params: ListRequestParams<FqcRuleListFilters>, { signal }) => {
         if (params.pagination.mode === 'none') throw new Error('FQC 规则列表必须使用分页模式。');
         const page = params.pagination.mode === 'offset' ? params.pagination.current : 1;
-        const sort = [...params.applied.sort].sort((left, right) => (left.priority ?? 1) - (right.priority ?? 1))[0];
+        const sort = [...params.applied.sort].sort((left, right) => (right.priority ?? 1) - (left.priority ?? 1))[0];
         const values = params.applied.values;
         const query = {
           page,
           pageSize: params.pagination.pageSize,
-          ...(sort ? { orderBy: sort.fieldKey, orderDir: sort.direction === 'ascend' ? 'ASC' as const : 'DESC' as const } : {}),
+          ...(sort ? { orderBy: sort.sortKey ?? sort.fieldKey, orderDir: sort.direction === 'ascend' ? 'ASC' as const : 'DESC' as const } : {}),
           ...(params.applied.keyword ? { keyword: params.applied.keyword } : {}),
           ...(values.materialId ? { materialId: values.materialId } : {}),
-          ...(values.familyId ? { familyId: values.familyId } : {}),
+          ...(capabilitiesRef.current.familyManagementVisible && values.familyId ? { familyId: values.familyId } : {}),
           ...(values.lotFormationMode ? { lotFormationMode: values.lotFormationMode } : {}),
           ...(values.receiptGateMode ? { receiptGateMode: values.receiptGateMode } : {}),
           ...(typeof values.isActive === 'boolean' ? { isActive: values.isActive } : {}),

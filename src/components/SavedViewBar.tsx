@@ -104,6 +104,7 @@ export function SavedViewBar({
   const [error, setError] = useState<string>();
   const tabsRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
+  const sortBaseViewIdsRef = useRef<string[]>([]);
 
   const activeView = views.find((view) => view.id === activeViewId);
   const visibleLimit = Math.max(1, Math.floor(maxVisible));
@@ -209,7 +210,9 @@ export function SavedViewBar({
   };
 
   const openSortDialog = () => {
-    setOrderedViewIds(views.map((view) => view.id));
+    const currentViewIds = views.map((view) => view.id);
+    sortBaseViewIdsRef.current = currentViewIds;
+    setOrderedViewIds(currentViewIds);
     setSortDialogOpen(true);
   };
 
@@ -231,6 +234,19 @@ export function SavedViewBar({
 
   const saveViewOrder = async () => {
     if (!onReorder) return;
+    const currentViewIds = views.map((view) => view.id);
+    const requestedViewIds = new Set(orderedViewIds);
+    if (
+      currentViewIds.some((viewId, index) => viewId !== sortBaseViewIdsRef.current[index]) ||
+      orderedViewIds.length !== currentViewIds.length ||
+      requestedViewIds.size !== orderedViewIds.length ||
+      currentViewIds.some((viewId) => !requestedViewIds.has(viewId))
+    ) {
+      const error = new Error('视图列表已更新，当前排序未保存。请关闭后重新打开排序。');
+      setError(error.message);
+      onActionError?.(error);
+      return;
+    }
     const succeeded = await runAction(() => onReorder(orderedViewIds));
     if (succeeded) setSortDialogOpen(false);
   };

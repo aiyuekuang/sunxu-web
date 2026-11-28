@@ -25,10 +25,23 @@ export type CellDisplayKind =
   | 'custom';
 
 export type FieldKey<Values> = Extract<keyof Values, string>;
+export type ListFilterValuePath = readonly [string | number, ...(string | number)[]];
+/** Dynamic keys use `dynamic:<setKey>:<fieldKey>`; both non-empty segments must not contain `:`. */
 export type DynamicFieldKey = `dynamic:${string}:${string}`;
 export type FieldFilterValue<Values, Key extends string> = Key extends keyof Values
   ? Values[Key]
   : unknown;
+export type ValueAtPath<Source, Path extends readonly (string | number)[]> =
+  Path extends readonly [infer Head, ...infer Tail]
+    ? Head extends keyof NonNullable<Source>
+      ? ValueAtPath<NonNullable<Source>[Head], Extract<Tail, readonly (string | number)[]>>
+      : unknown
+    : Path extends readonly [] ? Source : unknown;
+export type FieldFilterValueAtPath<
+  Values,
+  Key extends string,
+  Path extends ListFilterValuePath | undefined,
+> = Path extends ListFilterValuePath ? ValueAtPath<Values, Path> : FieldFilterValue<Values, Key>;
 export type ListQueryScalar = string | number | boolean;
 export type DateOnlyValue = string;
 export type DateTimeValue = string;
@@ -45,7 +58,9 @@ export type BuiltInFilterValue =
   | DateRangeValue
   | undefined;
 export type DynamicFilterValues = {
-  customFilters?: Readonly<Record<string, BuiltInFilterValue>>;
+  customFilters?: Readonly<
+    Record<string, Readonly<Record<string, BuiltInFilterValue>>>
+  >;
 };
 
 export type RowDataPath<Row> = Extract<keyof Row, string> | readonly (string | number)[];
@@ -91,7 +106,17 @@ export type ListFieldUnion<
   Row,
   Values extends object,
   Keys extends string,
-> = { [Key in Keys]: ListFieldSchema<Row, Values, Key> }[Keys];
+  ValuePaths extends Partial<Record<Keys, ListFilterValuePath>> = {},
+> = {
+  [Key in Keys]: ListFieldSchema<
+    Row,
+    Values,
+    Key,
+    FieldFilterValueAtPath<Values, Key, Key extends keyof ValuePaths ? ValuePaths[Key] : undefined>,
+    Key extends keyof ValuePaths ? ValuePaths[Key] : undefined,
+    Keys
+  >;
+}[Keys];
 
 export type ListFieldTableSchema<Row> = {
   visible?: boolean;
@@ -117,13 +142,17 @@ export type ListFieldTableSchema<Row> = {
 export type ListFieldFilterSchema<
   Values extends object,
   Key extends string,
+  CodecValue = FieldFilterValue<Values, Key>,
+  Path extends ListFilterValuePath | undefined = undefined,
+  Dependencies extends string = string,
 > = {
   label?: string;
   surface?: 'quick' | 'advanced' | 'both';
   frequency?: 'high' | 'medium' | 'low';
   groupKey?: string;
-  dependencies?: readonly (FieldKey<Values> | DynamicFieldKey)[];
-  valuePath?: readonly (string | number)[];
+  dependencies?: readonly (Dependencies | DynamicFieldKey)[];
+  /** Overrides the root field path; dynamic keys always use customFilters[setKey][fieldKey]. */
+  valuePath?: Path extends ListFilterValuePath ? Path : ListFilterValuePath;
   clearOnDependencyChange?: boolean;
   visibleWhen?: (values: Readonly<Values>) => boolean;
   disabledWhen?: (values: Readonly<Values>) => boolean;
@@ -132,13 +161,13 @@ export type ListFieldFilterSchema<
   formItem?: FilterFormItemSchema;
   valueCodec?: {
     toControlValue?: (
-      value: FieldFilterValue<Values, Key>,
+      value: CodecValue,
       values: Readonly<Values>,
     ) => unknown;
     fromControlValue?: (
       value: unknown,
       values: Readonly<Values>,
-    ) => FieldFilterValue<Values, Key>;
+    ) => CodecValue;
   };
   rules?: readonly FormRule[];
 } & (
@@ -148,22 +177,27 @@ export type ListFieldFilterSchema<
       options?: never;
       optionSourceKey?: never;
     }
-  | ({
+  | {
       control?: Exclude<FilterControlKind, 'custom'>;
       rendererKey?: never;
-    } & (
-      | { options?: readonly ListOption[]; optionSourceKey?: never }
-      | { options?: never; optionSourceKey?: string }
-    ))
-  );
+      options?: readonly ListOption[];
+      optionSourceKey?: never;
+    }
+  | {
+      control: 'select' | 'multiSelect' | 'treeSelect' | 'boolean';
+      rendererKey?: never;
+      options?: never;
+      optionSourceKey: string;
+    }
+);
 
-type ListFieldBase<Row, Values extends object, Key extends string> = {
+type ListFieldBase<Row, Values extends object, Key extends string, CodecValue, Path extends ListFilterValuePath | undefined, Dependencies extends string> = {
   key: Key;
   title: string;
   getSortValue?: (row: Row) => string | number | boolean | null | undefined;
   display?: CellDisplayKind;
   displayFormat?: CellDisplayFormat<Row>;
-  filter?: ListFieldFilterSchema<Values, Key>;
+  filter?: ListFieldFilterSchema<Values, Key, CodecValue, Path, Dependencies>;
 };
 
 type ListFieldValueGetter<Row, Key extends string> = (
@@ -202,25 +236,28 @@ export type ListFieldSchema<
   Row,
   Values extends object,
   Key extends string = string,
-> = ListFieldBase<Row, Values, Key> & ListFieldValueSource<Row, Key>;
+  CodecValue = FieldFilterValue<Values, Key>,
+  Path extends ListFilterValuePath | undefined = undefined,
+  Dependencies extends string = string,
+> = ListFieldBase<Row, Values, Key, CodecValue, Path, Dependencies> & ListFieldValueSource<Row, Key>;
 
 export type ListSchema<
   Row,
   FilterValues extends object,
   Summary = unknown,
   Key extends string = Extract<keyof Row | keyof FilterValues, string>,
+  ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
 > = {
   id: string;
   schemaVersion: string | number;
+  /** Optional heading shown in the result toolbar, next to list-level actions. */
+  title?: string;
   layout?: 'page' | 'embedded';
   height?: 'content' | 'fill';
   rowKey: keyof Row | ((row: Row) => ReactKey);
-  fields: readonly ListFieldUnion<Row, FilterValues, Key>[];
+  fields: readonly ListFieldUnion<Row, FilterValues, Key, ValuePaths>[];
   dynamicFieldSets?: readonly DynamicFieldSet<Row, FilterValues>[];
-  query?: FilterFormSchema<
-    FilterValues,
-    Extract<Key, FieldKey<FilterValues>>
-  >;
+  query?: FilterFormSchema<FilterValues, Key>;
   scopes?: ListScopesSchema;
   table: TableSchema<Row, Summary>;
   pagination?: PaginationSchema;
@@ -275,7 +312,7 @@ export type ListScopesSchema = {
 
 export type FilterFormSchema<
   FilterValues extends object,
-  Key extends FieldKey<FilterValues> = FieldKey<FilterValues>,
+  Key extends string = FieldKey<FilterValues>,
 > = {
   mode: 'inline' | 'advanced' | 'hybrid';
   ariaLabel: string;
@@ -336,6 +373,8 @@ export type ListRequestResult<Row, Summary = unknown> = {
   total?: number;
   nextCursor?: string;
   previousCursor?: string;
+  /** Host signal for an empty result caused by missing setup or upstream data. */
+  emptyKind?: 'not-configured';
   summary?: Summary;
 };
 
@@ -447,7 +486,7 @@ export type SelectionController<Row> = {
   ) => void;
   onInvalidated?: (
     keys: readonly ReactKey[],
-    reason: 'deleted' | 'missing' | 'scope-changed' | 'permission-changed',
+    reason: 'scope-changed',
   ) => void;
 };
 
@@ -504,6 +543,8 @@ export type ListOptionSource<FilterValues extends object> = (context: {
   search?: string;
   cursor?: string;
   values: Readonly<FilterValues>;
+  /** Host-owned tenant, route, or other stable source context used to scope candidates. */
+  fixedContext?: Readonly<Record<string, unknown>>;
   signal: AbortSignal;
 }) => Promise<{ items: readonly ListOption[]; nextCursor?: string }>;
 
@@ -513,7 +554,8 @@ export type ListPreferenceState = {
     visible?: boolean;
     order?: number;
     width?: number;
-    fixed?: 'start' | 'end';
+    /** `false` explicitly clears a schema default fixed position. */
+    fixed?: 'start' | 'end' | false;
   }[];
   pageSize?: number;
   density?: 'compact' | 'middle' | 'comfortable';
@@ -522,7 +564,7 @@ export type ListPreferenceState = {
 export type ListPreferenceController = {
   value: ListPreferenceState;
   onChange: (next: Partial<ListPreferenceState>) => void | Promise<void>;
-  onReset?: () => void | Promise<void>;
+  onReset?: (keys: readonly ('columns' | 'density')[]) => void | Promise<void>;
 };
 
 export type ListWorkbenchHandle<Values extends object> = {
@@ -534,19 +576,21 @@ export type ListWorkbenchHandle<Values extends object> = {
   focusFilter(fieldKey: string): void;
 };
 
-export type CrudListWorkbenchProps<
+export type ProTableSunProps<
   Row,
   FilterValues extends object,
   Summary = unknown,
+  Key extends string = Extract<keyof Row | keyof FilterValues, string>,
+  ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
 > = {
-  schema: ListSchema<Row, FilterValues, Summary>;
+  schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths>;
   /** Semantic container element; defaults to section. */
   as?: 'main' | 'section';
   className?: string;
   ref?: Ref<ListWorkbenchHandle<FilterValues>>;
   initialQuery?: ListInitialQuery<FilterValues>;
   optionSources?: Readonly<Record<string, ListOptionSource<FilterValues>>>;
-  renderers?: ListRendererRegistry<Row, FilterValues, Summary>;
+  renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key>;
   viewController?: SavedViewController<FilterValues>;
   selectionController?: SelectionController<Row>;
   preferences?: ListPreferenceController;
@@ -599,6 +643,7 @@ export type TableSchema<Row, Summary = unknown> = {
   ariaLabel?: string;
   density?: 'compact' | 'middle' | 'comfortable';
   rowIndex?: boolean;
+  /** Prefer one visible column without effective width for adaptation; the runtime does not enforce this. */
   resizableColumns?: boolean;
   columnSettings?: boolean;
   columnState?: {
@@ -608,11 +653,16 @@ export type TableSchema<Row, Summary = unknown> = {
   columnGroups?: readonly {
     key: string;
     title: string;
+    /** Membership only; group position and child order follow effective column order. */
     fieldKeys: readonly string[];
   }[];
   defaultSort?: readonly ListSort[];
+  /** Defaults to `multiple`; `single` keeps the highest-priority sort, or the first item when priorities are absent. */
+  sortMode?: 'single' | 'multiple';
   sortDirections?: readonly ('ascend' | 'descend')[];
   childrenColumnName?: string;
+  /** Open all nested child rows when the tree table first renders. Defaults to the `children` field. */
+  defaultExpandAllRows?: boolean;
   stickyHeader?: boolean;
   virtual?: boolean;
   bordered?: boolean;
@@ -633,7 +683,7 @@ export type ListStateSchema = {
   loading?: { label?: string; delayMs?: number };
   requestError?: { title?: string; retryLabel?: string; retryActionKey?: string };
   staleResult?: { label: string; refreshActionKey?: string };
-  empty?: Partial<Record<EmptyStateSchema['kind'], EmptyStateSchema>>;
+  empty?: Partial<Record<'no-data' | 'no-match' | 'not-configured' | 'filtered-or-empty', EmptyStateSchema>>;
 };
 
 export type SummaryField<Values> = {
@@ -667,6 +717,7 @@ export type PaginationSchema = {
   defaultPageSize?: number;
   pageSizeOptions?: readonly number[];
   position?: 'top' | 'bottom' | 'both';
+  /** Hides the page-size control in both offset and cursor modes when false. */
   showSizeChanger?: boolean;
   showQuickJumper?: boolean;
   showTotal?: boolean;
@@ -755,7 +806,8 @@ export type SavedViewSnapshot<FilterValues extends object> = {
     visible?: boolean;
     order?: number;
     width?: number;
-    fixed?: 'start' | 'end';
+    /** `false` explicitly clears a schema default fixed position. */
+    fixed?: 'start' | 'end' | false;
   }[];
   density?: 'compact' | 'middle' | 'comfortable';
   pageSize?: number;
@@ -775,12 +827,19 @@ export type SavedViewMutationResult<FilterValues extends object> =
   | { status: 'conflict'; currentVersion?: number; message?: string }
   | { status: 'rejected'; message?: string };
 
+export type SavedViewApplyContext = {
+  /** Aborted when a newer query or view replaces this pending application. */
+  signal: AbortSignal;
+};
+
 export type SavedViewController<FilterValues extends object> = {
   items: readonly SavedViewRecord<FilterValues>[];
+  /** Host-requested applied view; later changes apply the matching compatible snapshot. */
   activeId?: string;
   loading?: boolean;
   error?: unknown;
-  onApply: (id: string) => void | Promise<void>;
+  /** Accepts a user-selected view before local query/results commit; set activeId on success and honor signal. */
+  onApply: (id: string, context: SavedViewApplyContext) => void | Promise<void>;
   onSave: (input: {
     id?: string;
     expectedVersion?: number;
@@ -802,6 +861,7 @@ export type SavedViewController<FilterValues extends object> = {
   onSetDefault?: (input: { id: string; expectedVersion: number }) =>
     | SavedViewMutationResult<FilterValues>
     | Promise<SavedViewMutationResult<FilterValues>>;
+  /** Persist this exact ID order, update items before resolving, and reject on conflict. */
   onReorder?: (ids: readonly string[]) => void | Promise<void>;
   onRetry?: () => void;
 };
@@ -819,6 +879,7 @@ export type ListRendererRegistry<
   Row,
   FilterValues extends object,
   Summary = unknown,
+  Key extends string = FieldKey<FilterValues>,
 > = {
   icons?: Readonly<Record<string, ReactNode>>;
   cells?: Readonly<
@@ -831,7 +892,7 @@ export type ListRendererRegistry<
     Record<
       string,
       (context: {
-        fieldKey: FieldKey<FilterValues> | DynamicFieldKey;
+        fieldKey: Key | DynamicFieldKey;
         value: unknown;
         onChange: (value: unknown) => void;
         disabled?: boolean;

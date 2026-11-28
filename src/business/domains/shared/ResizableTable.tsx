@@ -228,7 +228,7 @@ export type ResizableProTableProps<
   columns?: Array<LocalSortableColumn<T> & ResizableColumnOptions>;
   resizable?: boolean | ResizableTableConfig;
   /**
-   * @deprecated For single-list viewport pages, use `CrudListWorkbench` with `fill`.
+   * @deprecated For single-list viewport pages, use `ProTableSun` with `fill`.
    * Retained for existing host integrations and locally bounded nested tables while they migrate.
    */
   fitContainerHeight?: FitContainerHeight;
@@ -1618,7 +1618,7 @@ function resolveProTableSearch<T extends object, U extends ParamsType>(
   // 搜索表单由外部宿主（如单据筛选抽屉的 searchFormRender）托管时，宿主期望完整
   // 查询表单；此时不再套用可搜索列数的 light 简洁模式降级。
   // LightFilter is rendered inside ProTable's own toolbar. A host such as
-  // CrudListWorkbench sets toolBarRender=false and expects QueryFilter to remain
+  // ProTableSun sets toolBarRender=false and expects QueryFilter to remain
   // visible; auto-selecting LightFilter there also prevents the search form's
   // initialization from starting the first request.
   if (hasCustomSearchHost || !canRenderLightSearch) return search;

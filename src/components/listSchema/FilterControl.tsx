@@ -15,32 +15,37 @@ import type { TreeSelectProps } from 'antd/es/tree-select';
 import * as React from 'react';
 import type {
   DateRangeValue,
-  DynamicFieldKey,
-  FieldKey,
   FieldFilterValue,
   FilterControlKind,
   ListFieldSchema,
+  ListFilterValuePath,
   ListOption,
   ListOptionSource,
   ListRendererRegistry,
 } from '../listSchema.types';
+import { getFilterPath, getPathValue, parseDynamicFieldKey, withoutFilterValue } from './utils';
 
 type FilterRendererMap<
   Row,
   FilterValues extends object,
-> = NonNullable<ListRendererRegistry<Row, FilterValues>['filters']>;
+  Key extends string,
+> = NonNullable<ListRendererRegistry<Row, FilterValues, unknown, Key>['filters']>;
 
 export type ListFilterControlProps<
   Row,
   FilterValues extends object,
   Key extends string,
+  Value = FieldFilterValue<FilterValues, Key>,
+  Path extends ListFilterValuePath | undefined = undefined,
 > = {
-  field: ListFieldSchema<Row, FilterValues, Key>;
-  value: FieldFilterValue<FilterValues, Key>;
-  onChange: (value: FieldFilterValue<FilterValues, Key>) => void;
+  field: ListFieldSchema<Row, FilterValues, Key, Value, Path>;
+  value: Value;
+  onChange: (value: Value) => void;
   values: Readonly<FilterValues>;
+  fixedContext?: Readonly<Record<string, unknown>>;
+  dependencyPaths?: Readonly<Record<string, readonly (string | number)[]>>;
   optionSource?: ListOptionSource<FilterValues>;
-  renderers?: FilterRendererMap<Row, FilterValues>;
+  renderers?: FilterRendererMap<Row, FilterValues, Key>;
   id: string;
   errorId?: string;
   disabled?: boolean;
@@ -346,17 +351,20 @@ function toDefaultFilterValue(
 function getDependencySignature<FilterValues extends object>(
   values: Readonly<FilterValues>,
   dependencies: readonly (keyof FilterValues | string)[] | undefined,
+  dependencyPaths?: Readonly<Record<string, readonly (string | number)[]>>,
 ): string {
   if (!dependencies?.length) return '[]';
   const readValue = (key: keyof FilterValues | string) => {
-    if (typeof key === 'string' && key.startsWith('dynamic:')) {
-      const customFilters = (
-        values as { customFilters?: Readonly<Record<string, unknown>> }
-      ).customFilters;
-      const dynamicFieldKey = key.slice(key.lastIndexOf(':') + 1);
-      return customFilters?.[key] ?? customFilters?.[dynamicFieldKey];
-    }
-    return values[key as keyof FilterValues];
+    const dynamic =
+      typeof key === 'string' ? parseDynamicFieldKey(key) : undefined;
+    const path = dependencyPaths?.[String(key)] ?? (dynamic
+      ? [
+        'customFilters',
+        dynamic.setKey,
+        dynamic.fieldKey,
+      ]
+      : [String(key)]);
+    return getPathValue(values, path);
   };
   try {
     return JSON.stringify(dependencies.map((key) => [key, readValue(key)]));
@@ -371,20 +379,35 @@ function mergeOptionPages(
   current: readonly ListOption[],
   next: readonly ListOption[],
 ): readonly ListOption[] {
-  const values = new Set(
-    current
-      .map((option) => encodeOptionValue(option.value))
-      .filter((value): value is string => value !== undefined),
-  );
-  return [
-    ...current,
-    ...next.filter((option) => {
-      const value = encodeOptionValue(option.value);
-      if (value === undefined || values.has(value)) return false;
-      values.add(value);
-      return true;
-    }),
-  ];
+  const merged = [...current];
+  const indexes = new Map<string, number>();
+  for (const [index, option] of merged.entries()) {
+    const value = encodeOptionValue(option.value);
+    if (value !== undefined) indexes.set(value, index);
+  }
+  for (const option of next) {
+    const value = encodeOptionValue(option.value);
+    if (value === undefined) continue;
+    const existingIndex = indexes.get(value);
+    if (existingIndex === undefined) {
+      indexes.set(value, merged.length);
+      merged.push(option);
+    } else {
+      const previous = merged[existingIndex];
+      merged[existingIndex] = {
+        ...previous,
+        ...option,
+        children: option.children
+          ? mergeOptionPages(previous.children ?? [], option.children)
+          : previous.children,
+      };
+    }
+  }
+  return merged;
+}
+
+function containsOption(options: readonly ListOption[], value: unknown): boolean {
+  return options.some((option) => Object.is(option.value, value) || containsOption(option.children ?? [], value));
 }
 
 function isRemoteOptionControl(control: FilterControlKind): boolean {
@@ -402,7 +425,7 @@ function isListFilterControlVisible<
   FilterValues extends object,
   Key extends string,
 >(
-  field: ListFieldSchema<Row, FilterValues, Key>,
+  field: ListFieldSchema<Row, FilterValues, Key, any, any>,
   values: Readonly<FilterValues>,
 ): boolean {
   return field.filter?.visibleWhen?.(values) !== false;
@@ -413,17 +436,21 @@ export function ListFilterControl<
   Row,
   FilterValues extends object,
   Key extends string,
+  Value = FieldFilterValue<FilterValues, Key>,
+  Path extends ListFilterValuePath | undefined = undefined,
 >({
   field,
   value,
   onChange,
   values,
+  fixedContext,
+  dependencyPaths,
   optionSource,
   renderers,
   id,
   errorId,
   disabled: externallyDisabled = false,
-}: ListFilterControlProps<Row, FilterValues, Key>) {
+}: ListFilterControlProps<Row, FilterValues, Key, Value, Path>) {
   const filter = field.filter;
   const control = filter?.control ?? 'text';
   const visible = isListFilterControlVisible(field, values);
@@ -431,9 +458,11 @@ export function ListFilterControl<
     externallyDisabled || (filter?.disabledWhen?.(values) ?? false);
   const sourceKey = filter?.optionSourceKey;
   const hasStaticOptions = filter?.options !== undefined;
-  const remoteOptionsEnabled = Boolean(sourceKey) && !hasStaticOptions;
+  const remoteOptionsEnabled =
+    Boolean(sourceKey) && !hasStaticOptions && isRemoteOptionControl(control);
   const hasOptionSource = optionSource !== undefined;
   const valuesRef = React.useRef(values);
+  const fixedContextRef = React.useRef(fixedContext);
   const optionSourceRef = React.useRef(optionSource);
   const activeRequestRef = React.useRef<{
     id: number;
@@ -441,6 +470,8 @@ export function ListFilterControl<
   } | null>(null);
   const requestIdRef = React.useRef(0);
   const failedRequestRef = React.useRef<OptionRequest | null>(null);
+  const optionCacheRef = React.useRef(new Map<string, ListOption>());
+  const optionCacheContextRef = React.useRef<string | undefined>(undefined);
   const [searchText, setSearchText] = React.useState('');
   const [remoteSearch, setRemoteSearch] = React.useState('');
   const [remoteState, setRemoteState] = React.useState<RemoteOptionState>({
@@ -449,12 +480,39 @@ export function ListFilterControl<
   });
 
   valuesRef.current = values;
+  fixedContextRef.current = fixedContext;
   optionSourceRef.current = optionSource;
+  const fixedContextKey = serializeOptionValues(fixedContext);
 
   const dependenciesKey = getDependencySignature(
     values,
     filter?.dependencies,
+    dependencyPaths,
   );
+  const optionCacheContextKey = JSON.stringify([
+    sourceKey,
+    field.key,
+    optionSource ? getOptionSourceId(optionSource) : undefined,
+    dependenciesKey,
+    fixedContextKey,
+    serializeOptionValues(withoutFilterValue(values as Readonly<Record<string, unknown>>, getFilterPath(field))),
+  ]);
+  if (optionCacheContextRef.current !== optionCacheContextKey) {
+    optionCacheRef.current.clear();
+    optionCacheContextRef.current = optionCacheContextKey;
+  }
+
+  const rememberOptions = React.useCallback((items: readonly ListOption[]) => {
+    for (const item of items) {
+      const encoded = encodeOptionValue(item.value);
+      if (encoded !== undefined) {
+        const previous = optionCacheRef.current.get(encoded);
+        const merged = previous ? mergeOptionPages([previous], [item])[0] : item;
+        optionCacheRef.current.set(encoded, merged);
+      }
+      if (item.children?.length) rememberOptions(item.children);
+    }
+  }, []);
 
   React.useEffect(() => {
     if (!remoteOptionsEnabled || !isRemoteOptionControl(control)) {
@@ -490,12 +548,14 @@ export function ListFilterControl<
           cursor,
           dependenciesKey,
           serializeOptionValues(valuesRef.current),
+          fixedContextKey,
         ]);
         const result = await requestSharedOptionPage(requestKey, source, {
           fieldKey: field.key,
           search: remoteSearch || undefined,
           cursor,
           values: valuesRef.current,
+          fixedContext: fixedContextRef.current,
           signal: controller.signal,
         });
         if (
@@ -504,10 +564,11 @@ export function ListFilterControl<
         ) {
           return;
         }
+        rememberOptions(result.items);
         setRemoteState((current) => ({
           items: append
             ? mergeOptionPages(current.items, result.items)
-            : result.items,
+            : mergeOptionPages(EMPTY_OPTIONS, result.items),
           loading: false,
           nextCursor: result.nextCursor,
         }));
@@ -526,7 +587,15 @@ export function ListFilterControl<
         }
       }
     },
-    [dependenciesKey, field.key, optionSource, remoteSearch, sourceKey],
+    [
+      dependenciesKey,
+      field.key,
+      fixedContextKey,
+      rememberOptions,
+      optionSource,
+      remoteSearch,
+      sourceKey,
+    ],
   );
 
   React.useEffect(() => {
@@ -568,7 +637,7 @@ export function ListFilterControl<
       ? codec.fromControlValue(controlValue, values)
       : toDefaultFilterValue(control, controlValue);
     onChange(
-      normalizeFilterValue(nextValue) as FieldFilterValue<FilterValues, Key>,
+      normalizeFilterValue(nextValue) as Value,
     );
   };
 
@@ -576,10 +645,18 @@ export function ListFilterControl<
   const controlValue = toControlValue
     ? toControlValue(value, values)
     : toDefaultControlValue(control, value);
+  const selectedValues = control === 'multiSelect'
+    ? Array.isArray(controlValue) ? controlValue : []
+    : [controlValue];
+  const cachedSelectedOptions = selectedValues.flatMap((selectedValue) => {
+    const encoded = encodeOptionValue(selectedValue);
+    const cached = encoded ? optionCacheRef.current.get(encoded) : undefined;
+    return cached && !containsOption(remoteState.items, selectedValue) ? [cached] : [];
+  });
   const options = hasStaticOptions
     ? filter?.options ?? EMPTY_OPTIONS
     : remoteOptionsEnabled
-      ? remoteState.items
+      ? [...remoteState.items, ...cachedSelectedOptions]
       : control === 'boolean'
         ? BOOLEAN_OPTIONS
         : EMPTY_OPTIONS;
@@ -645,7 +722,10 @@ export function ListFilterControl<
   );
 
   const emptyContent = remoteState.loading ? (
-    <Spin size="small" />
+    <Space size={6} role="status" aria-live="polite">
+      <Spin size="small" />
+      <Typography.Text type="secondary">正在加载候选项</Typography.Text>
+    </Space>
   ) : (
     '暂无选项'
   );
@@ -661,7 +741,7 @@ export function ListFilterControl<
       );
     }
     return renderer({
-      fieldKey: field.key as FieldKey<FilterValues> | DynamicFieldKey,
+      fieldKey: field.key,
       value: controlValue,
       onChange: changeValue,
       disabled,
@@ -711,7 +791,7 @@ export function ListFilterControl<
             filter?.placeholder ??
             (control === 'boolean' ? '全部' : undefined)
           }
-          allowClear={control === 'boolean' ? true : allowClear}
+          allowClear={allowClear}
           showSearch={showSearch}
           optionFilterProp={controlProps?.optionFilterProp ?? 'label'}
           filterOption={filterOption}
@@ -762,7 +842,7 @@ export function ListFilterControl<
           placeholder={filter?.placeholder}
           allowClear={allowClear}
           showSearch={showSearch}
-          treeNodeFilterProp="title"
+          treeNodeFilterProp={controlProps?.optionFilterProp ?? 'title'}
           filterTreeNode={filterOption}
           notFoundContent={emptyContent}
           popupRender={renderPopup}
@@ -800,7 +880,7 @@ export function ListFilterControl<
         : ['开始日期', '结束日期'];
       return (
         <DatePicker.RangePicker
-          id={id}
+          id={{ start: `${id}-start`, end: `${id}-end` }}
           value={controlValue as [Dayjs | null, Dayjs | null] | null}
           disabled={disabled}
           placeholder={placeholder}

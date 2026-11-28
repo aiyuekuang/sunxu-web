@@ -1,4 +1,6 @@
 import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
 import { Tag, Typography } from 'antd';
 import type { ReactNode } from 'react';
 import type {
@@ -7,7 +9,24 @@ import type {
   ListOption,
 } from '../listSchema.types';
 
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
 export type AnyListField = ListFieldSchema<any, any, any>;
+
+export type ParsedDynamicFieldKey = {
+  setKey: string;
+  fieldKey: string;
+};
+
+/** Parses the unambiguous `dynamic:<setKey>:<fieldKey>` form. Colons are reserved as separators. */
+export function parseDynamicFieldKey(
+  key: string,
+): ParsedDynamicFieldKey | undefined {
+  const match = /^dynamic:([^:]+):([^:]+)$/.exec(key);
+  if (!match) return undefined;
+  return { setKey: match[1], fieldKey: match[2] };
+}
 
 export function getPathValue(source: unknown, path?: string | number | readonly (string | number)[]) {
   if (path === undefined) return undefined;
@@ -19,24 +38,49 @@ export function getPathValue(source: unknown, path?: string | number | readonly 
 }
 
 export function getFilterPath(field: AnyListField): (string | number)[] {
+  const dynamic = parseDynamicFieldKey(field.key);
+  if (dynamic) return ['customFilters', dynamic.setKey, dynamic.fieldKey];
+  // `dynamic:` is reserved. Leave malformed keys isolated for schema diagnostics to reject.
+  if (field.key.startsWith('dynamic:')) return [field.key];
   const explicit = field.filter?.valuePath;
   if (explicit?.length) return [...explicit];
-  const dynamic = /^dynamic:[^:]+:(.+)$/.exec(field.key);
-  if (dynamic) return ['customFilters', dynamic[1]];
   return [field.key];
 }
 
-export function setPathValue(target: Record<string, unknown>, path: readonly (string | number)[], value: unknown) {
-  let cursor = target;
+type MutablePathContainer = Record<string, unknown> | unknown[];
+
+function isArrayIndex(value: string | number): value is number {
+  return typeof value === 'number' && Number.isInteger(value) && value >= 0;
+}
+
+function readPathPart(container: MutablePathContainer, part: string | number) {
+  return (container as unknown as Record<string | number, unknown>)[part];
+}
+
+function writePathPart(container: MutablePathContainer, part: string | number, value: unknown) {
+  (container as unknown as Record<string | number, unknown>)[part] = value;
+}
+
+export function setPathValue(
+  target: Record<string, unknown>,
+  path: readonly (string | number)[],
+  value: unknown,
+) {
+  let cursor: MutablePathContainer = target;
   path.forEach((part, index) => {
-    const key = String(part);
     if (index === path.length - 1) {
-      cursor[key] = value;
+      writePathPart(cursor, part, value);
       return;
     }
-    const current = cursor[key];
-    if (!current || typeof current !== 'object' || Array.isArray(current)) cursor[key] = {};
-    cursor = cursor[key] as Record<string, unknown>;
+    const current = readPathPart(cursor, part);
+    const nextPart = path[index + 1];
+    const needsArray = nextPart !== undefined && isArrayIndex(nextPart);
+    const hasExpectedShape =
+      current !== null &&
+      typeof current === 'object' &&
+      Array.isArray(current) === needsArray;
+    if (!hasExpectedShape) writePathPart(cursor, part, needsArray ? [] : {});
+    cursor = readPathPart(cursor, part) as MutablePathContainer;
   });
   return target;
 }
@@ -45,7 +89,8 @@ export function normalizeFilterValues(value: unknown): unknown {
   if (value === null || value === undefined || value === '') return undefined;
   if (Array.isArray(value)) {
     if (value.length === 0) return undefined;
-    return value.map((item) => normalizeFilterValues(item));
+    const normalized = value.map((item) => normalizeFilterValues(item));
+    return normalized.some((item) => item !== undefined) ? normalized : undefined;
   }
   if (typeof value !== 'object') return value;
   const output: Record<string, unknown> = {};
@@ -53,11 +98,32 @@ export function normalizeFilterValues(value: unknown): unknown {
     const normalized = normalizeFilterValues(item);
     if (normalized !== undefined) output[key] = normalized;
   }
-  return output;
+  return Object.keys(output).length ? output : undefined;
+}
+
+/** Returns a new values root and never mutates a nested object from the previous query. */
+export function withoutFilterValue(
+  values: Readonly<Record<string, unknown>>,
+  path: readonly (string | number)[],
+): Record<string, unknown> {
+  if (!path.length) return { ...values };
+  function remove(container: MutablePathContainer, index: number): MutablePathContainer {
+    const copy = Array.isArray(container) ? container.slice() : { ...container };
+    const part = path[index];
+    if (index === path.length - 1) writePathPart(copy, part, undefined);
+    else {
+      const child = readPathPart(container, part);
+      if (child !== null && typeof child === 'object') {
+        writePathPart(copy, part, remove(child as MutablePathContainer, index + 1));
+      }
+    }
+    return copy;
+  }
+  return (normalizeFilterValues(remove(values as Record<string, unknown>, 0)) ?? {}) as Record<string, unknown>;
 }
 
 export function valuesAreApplied(values: Readonly<Record<string, unknown>>) {
-  return Object.values(values).filter((value) => value !== undefined && value !== null && value !== '').length;
+  return Object.values(values).filter((value) => normalizeFilterValues(value) !== undefined).length;
 }
 
 export function compareValues(left: unknown, right: unknown) {
@@ -85,32 +151,7 @@ function formatDateValue(value: unknown, display: 'date' | 'dateTime', format: C
     return parsed.format(dateFormat);
   }
   try {
-    const date = parsed.toDate();
-    const parts = new Intl.DateTimeFormat('en', {
-      timeZone,
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hourCycle: 'h23',
-    }).formatToParts(date);
-    const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
-    const monthShort = new Intl.DateTimeFormat('en', { timeZone, month: 'short' }).format(date);
-    const monthLong = new Intl.DateTimeFormat('en', { timeZone, month: 'long' }).format(date);
-    const tokens: Record<string, string> = {
-      YYYY: values.year ?? '',
-      YY: (values.year ?? '').slice(-2),
-      MMMM: monthLong,
-      MMM: monthShort,
-      MM: values.month ?? '',
-      DD: values.day ?? '',
-      HH: values.hour ?? '',
-      mm: values.minute ?? '',
-      ss: values.second ?? '',
-    };
-    return dateFormat.replace(/YYYY|MMMM|MMM|YY|MM|DD|HH|mm|ss/g, (token) => tokens[token] ?? token);
+    return parsed.tz(timeZone).format(dateFormat);
   } catch {
     return parsed.format(dateFormat);
   }
@@ -125,6 +166,17 @@ function toneColor(tone?: ListOption['tone']) {
   return 'default';
 }
 
+export function isMissingCellValue(value: unknown): boolean {
+  return value === null || value === undefined || (typeof value === 'string' && value.trim() === '');
+}
+
+export function parseFiniteNumber(value: unknown): number | undefined {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined;
+  if (typeof value !== 'string' || value.trim() === '') return undefined;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : undefined;
+}
+
 export function formatCellValue<Row>(
   value: unknown,
   row: Row,
@@ -133,20 +185,21 @@ export function formatCellValue<Row>(
   options?: readonly ListOption[] | ((row: Row) => readonly ListOption[]),
   copyable = false,
 ): ReactNode {
-  if (value === null || value === undefined || value === '') return format?.emptyText ?? '—';
+  if (isMissingCellValue(value)) return format?.emptyText ?? '—';
   const optionList = typeof options === 'function' ? options(row) : options;
   const option = optionList?.find((item) => Object.is(item.value, value));
   if (display === 'status' || display === 'tag') {
     const label = option?.label ?? String(value);
-    return <Tag color={toneColor(option?.tone)}>{label}</Tag>;
+    const tag = <Tag color={toneColor(option?.tone)}>{label}</Tag>;
+    return copyable ? <Typography.Text copyable={{ text: label }}>{tag}</Typography.Text> : tag;
   }
   if (display === 'date' || display === 'dateTime') {
     const result = formatDateValue(value, display, format);
     return copyable ? <Typography.Text copyable>{result}</Typography.Text> : result;
   }
   if (display === 'number' || display === 'quantity' || display === 'currency') {
-    const numeric = typeof value === 'number' ? value : Number(value);
-    if (!Number.isFinite(numeric)) return String(value);
+    const numeric = parseFiniteNumber(value);
+    if (numeric === undefined) return String(value);
     const precision = typeof format?.precision === 'number' ? Math.max(0, Math.min(20, Math.floor(format.precision))) : undefined;
     const formatted = new Intl.NumberFormat(undefined, {
       minimumFractionDigits: precision,
@@ -169,7 +222,7 @@ export function formatCellValue<Row>(
   }
   if (option) {
     const tag = <Tag color={toneColor(option.tone)}>{option.label}</Tag>;
-    return tag;
+    return copyable ? <Typography.Text copyable={{ text: option.label }}>{tag}</Typography.Text> : tag;
   }
   const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
   return copyable ? <Typography.Text copyable>{text}</Typography.Text> : text;
