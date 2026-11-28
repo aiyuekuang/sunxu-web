@@ -66,18 +66,18 @@
 | Sunxu schema + Ant Design 基础组件 | 表现、布局、状态与 API 可由 Sunxu 固化；依赖边界清晰；字段和操作契约可以按真实用量取舍 | 需要承担表格/筛选/分页/列状态的组合实现与完整视觉验收；需要审慎处理现有能力迁移 | **推荐** |
 | 全量通用 JSON / 低代码 DSL | 看似覆盖所有属性，可序列化 | 类型安全与业务边界差；函数、权限、复杂交互无法安全表达；最后容易变成第二套组件框架 | 不采用 |
 
-ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、表格显隐、`formItemProps`、查询转换和依赖关系；ProForm 的可借鉴点是字段类型驱动控件、表单项配置和依赖更新。Ant Design Table 则提供列、分页、排序/筛选、行选择、展开、滚动、汇总和虚拟列表等底层能力。方案保留这些“声明能力”的经验，以 Sunxu schema 转换为 AntD 基础组件 props。
+路线是以 ProTable / ProForm 的公开 schema 契约作为**完整功能基线**，再增加 Sunxu 的固定工作台、视图、状态归属、操作分层、响应式和 MES 业务约束；不是只挑一部分能力重做。ProComponents 负责给出字段/列/表单声明模型，Ant Design 基础组件负责 Sunxu renderer。ProComponents 的每个公开 schema 能力都必须进入“直接兼容、语义映射、同体系其他 Schema、分阶段交付”之一，不得因第一版暂缓就从总设计中删除。
 
 参考：[Pro Components SchemaForm](https://procomponents.ant.design/en-US/components/schema-form/)、[ProForm](https://procomponents.ant.design/en-US/components/form/)、[ProTable](https://procomponents.ant.design/en-US/components/table/)、[Ant Design Table](https://ant.design/components/table/?locale=en-US)。
 
 ### 4.1 ProComponents 能力盘点与 Sunxu 映射
 
-本方案按当前工程安装的 `@ant-design/pro-components@3.1.15-9` beta、`antd@6.7.0` 类型声明盘点，并以 ProComponents 官方 API 页面和 Ant Design Table API 交叉核对。具体核对了 ProTable `table/typing.d.ts`、ProForm Schema `form/components/SchemaForm/typing.d.ts`、字段 registry `utils/typing.d.ts` 和 ProForm `form/BaseForm/BaseForm.d.ts`。盘点范围是 ProTable 列表和 ProForm/SchemaForm 中可复用于列表筛选字段的能力；ProDescriptions、登录表单等与列表契约无关的组件不属于本方案。能力状态分为：**Schema**（进入稳定的 Sunxu 配置）、**AntD**（由固定 renderer 映射到 AntD）、**宿主**（由宿主提供函数、数据、服务或副作用）、**业务配置**（同一组件按业务 profile 配置）、**范围外**（列出原因与后续归属，不算遗漏）。
+本方案按当前工程安装的 `@ant-design/pro-components@3.1.15-9` beta、`antd@6.7.0` 类型声明盘点，并以 ProComponents 官方 API 页面和 Ant Design Table API 交叉核对。具体核对了 ProTable `table/typing.d.ts`、ProForm Schema `form/components/SchemaForm/typing.d.ts`、字段 registry `utils/typing.d.ts` 和 ProForm `form/BaseForm/BaseForm.d.ts`。列表基线覆盖 ProTable schema 与可复用到筛选表单的 ProForm schema；完整 ModalForm/DrawerForm/StepForm/StepsForm 的表单布局另属于同一 Schema 体系下的 `FormSchema`，不塞入 `ListSchema`，但不能因此视为被舍弃。映射状态分为：**兼容**（保留上游语义/API 映射）、**扩展**（Sunxu 新增）、**宿主**（服务/数据/权限/副作用注入）、**FormSchema**（完整表单族归入兄弟 schema）、**分阶段**（纳入全量基线但后续交付）。
 
 | ProComponents 能力 | 上游公开能力 | Sunxu schema / renderer 映射 | 归属与决定 |
 |---|---|---|---|
-| 列与筛选共用 schema | `ProColumns` 同时描述 `key`、`dataIndex`、`title`、`valueType`、`hideInTable`、`hideInSearch`、`search`、`order`、`width`、`formWidth`、`colSize` | `ListFieldSchema` 作为唯一字段目录，分别用 `table` 与 `filter` 配置列和筛选表面；字段 key 稳定且不依赖标题 | **Schema**；用正向 `visible/surface` 表达，不复制两份字段定义 |
-| 值类型、枚举和格式 | 内置文本、数值、日期/范围、时间、选择、树选择、级联、开关、单选/复选、金额、百分比、图片、头像、进度、颜色、代码等 `valueType` 和 `valueEnum` | 建立有版本的 Sunxu 字段类型注册表，区分筛选控件与只读单元格格式；字典/枚举值通过 typed options 或 row-aware value map 注入 | **Schema + AntD**；仅纳入有 MES/组件使用证据的类型，其余先走窄自定义 renderer |
+| 列与筛选共用 schema | `ProColumns` 同时描述 `key`、`dataIndex`、`title`、`valueType`、`hideInTable`、`hideInSearch`、`search`、`order`、`width`、`formWidth`、`colSize` | `ListFieldSchema` 是对 `ProColumns` 的语义扩展映射：一份字段目录承载 table/filter 两侧配置；迁移适配器必须保留上游语义，不可静默丢属性 | **兼容 + 扩展**；新 API 可用 Sunxu 名称，但每项需有 Pro 属性映射和迁移规则 |
+| 值类型、枚举和格式 | 内置文本、数值、日期/范围、时间、选择、树选择、级联、开关、单选/复选、金额、百分比、图片、头像、进度、颜色、代码等 `valueType` 和 `valueEnum` | 建立有版本的完整类型映射：常用类型由 AntD 原生控件/展示器承载，低频类型由注册 renderer 或 `FormSchema` 承载；不能因低频从类型表删除 | **兼容 + 分阶段**；交付顺序可按 MES 用量排，但所有上游类型都要有落点和理由 |
 | 表单项属性和自定义渲染 | `fieldProps`、`formItemProps`、`renderText`、`render`、`formItemRender`、`ignoreFormItem` | 以字段 schema 和控件类型配置作为标准；只有注册的类型不足时才提供局部 typed renderer，且必须保留值、校验、label、错误和响应式契约 | **AntD + 宿主**；局部 renderer 不能替代筛选区或工作台布局 |
 | 查询表单排版 | ProTable Search / `QueryFilter` 有 `collapsed`、`defaultCollapsed`、`defaultFormItemsNumber`、`span`、`labelWidth`、提交/重置动作；ProForm 另有 `LightFilter` | `query.mode = inline / hybrid / advanced`，由列表工作台固定“快捷字段 + 统一高级筛选 Drawer”的结构；字段数量策略见 5.3 | **Schema + AntD**；不照搬 QueryFilter 的内部折叠器；MES Drawer 所有字段默认展开。`LightFilter` 只作为轻量筛选候选，不是复杂单据默认模式 |
 | 字段依赖和条件显示 | `dependencies`、`shouldUpdate`、动态 `columns(values)`、依赖字段请求参数 | 字段以稳定 key 声明依赖；条件显隐/禁用使用受限的类型化回调；上游变化时按字段策略清空失效的下游值 | **Schema + 宿主**；校验依赖环、避免任意表达式；异步候选由宿主驱动 |
@@ -92,7 +92,7 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 | 行结构与数据呈现 | 树形 children、展开行、固定列、滚动、虚拟列表、`summary`、`mergeFields/autoMerge`、表格密度和边框 | 进入 `TableSchema` 的语义化配置；特殊展开内容只能用命名的行内容 renderer，不能用 slot 接管 Table 布局 | **Schema + AntD**；虚拟化、树/展开/合并交叉组合列为 P2 验证项，不开放整份 AntD `TableProps` 作为 schema |
 | 容器表面与标准控件 | `cardProps`、`cardBordered`、`ghost`、`defaultSize`、`onSizeChange`、`options` 中的刷新/密度/列设置/全屏 | `page/embedded`、设计 token 和 Workbench 的固定控件组定义表面；`table` 声明是否支持密度/列设置，`toolbar.controls` 控制工作台何时显示刷新、密度、列设置、全屏 | **Schema + AntD**；不把 Card 任意属性或空白/边框样式暴露给业务页面 |
 | 工具栏和区域自定义 | `headerTitle`、`toolbar`、`toolBarRender`、`optionsRender`、`tableExtraRender`、`searchFormRender`、`tableRender`、`tableViewRender` | 标准标题、工具按钮、摘要、视图、筛选和空态都由 schema 配置；特殊内容使用受限 renderer，但位置和主布局由 Workbench 固定 | **Schema + 宿主**；新标准列表不开放 JSX 工具栏/结果区插槽；所有列表级操作仍紧邻其结果区 |
-| ProForm/SchemaForm 字段布局 | `Form`、`ModalForm`、`DrawerForm`、`QueryFilter`、`LightFilter`、`StepForm`、`StepsForm`、`Embed`；字段支持 `group/formList/formSet/divider/dependency`、`rowProps/colProps/grid/order/colSize/readonly/hidden` | 列表 FilterForm 只使用 `inline/hybrid/advanced` 和字段分组；长表单或多步业务另由未来独立 `FormSchema` 承载，可复用字段类型注册表 | **范围外但已归位**；Modal/Drawer/Steps 的业务流程不塞入 ListSchema，保留各自表单组件契约 |
+| ProForm/SchemaForm 字段布局 | `Form`、`ModalForm`、`DrawerForm`、`QueryFilter`、`LightFilter`、`StepForm`、`StepsForm`、`Embed`；字段支持 `group/formList/formSet/divider/dependency`、`rowProps/colProps/grid/order/colSize/readonly/hidden` | `FilterFormSchema` 兼容 QueryFilter/LightFilter 中适用于列表查询的语义；同一字段类型/校验/依赖映射进入兄弟 `FormSchema`，由它覆盖 Modal/Drawer/Steps、分组、列表字段和布局 | **兼容 + FormSchema**；表单族不塞进 ListSchema，但 ProForm schema 能力继续作为 Sunxu 表单 schema 的基线 |
 | 表单校验、提交与 URL | `rules`、异步 `onFinish`、`submitter`、`loading`、`onInit`、`onValuesChange`、`syncToUrl`、`syncToInitialValues`、`extraUrlParams` | FilterForm 使用 AntD `Form` Rule；异步应用由工作台管理 loading 和错误；URL 同步为可选 host serializer，必须有字段白名单 | **AntD + 宿主**；URL 同步默认关闭，不能泄露关键词/敏感条件；编辑/创建表单提交不在本列表协议内 |
 
 #### valueType 覆盖策略
@@ -102,7 +102,18 @@ ProTable 的可借鉴点是列 schema 同时描述 `valueType`、查询显隐、
 - 当前 Pro 的完整字段类型集合还包括 `password`、`rate`、`slider`、`radioButton`、`dateWeek/dateMonth/dateQuarter/dateYear`、`dateWeekRange/dateMonthRange/dateQuarterRange/dateYearRange`、`digitRange`、`second`、`segmented` 等。它们都已盘点：区间类型映射相应 AntD 控件或 typed custom renderer；状态互斥时优先配置为 `scopes.statusFilters`；密码、评分、滑块、代码编辑、上传和验证码等不作为通用列表筛选控件，留给独立表单 schema 按真实用量决定。
 - **ProForm 的 `group/formList/formSet/divider/dependency` 是表单结构能力，不是表格值类型；** ListSchema 只接受分组和依赖的必要子集。复杂嵌套编辑、多步流程、上传/验证码等不能通过随意加字符串 `valueType` 绕过 FormSchema 边界。
 
-这份矩阵要求后续实现逐项登记“支持 / 由 AntD 承载 / 宿主注入 / 业务 profile 限定 / 明确不支持”。Pro 的函数型配置不是可序列化 JSON；Sunxu schema 是 TypeScript 应用配置，不承诺跨端/后端无代码执行。
+这份矩阵要求后续实现逐项登记“兼容 / 映射 / FormSchema / 宿主 / 分阶段”；Pro 的公开 schema 项不得出现无归属的空白。只有明确依赖内部实现、已废弃或与 Web 不适用的能力才能标记“不支持”，并保留证据和替代配置。Pro 的函数型配置不是可序列化 JSON；Sunxu schema 是 TypeScript 应用配置，不承诺跨端/后端无代码执行。
+
+### 4.2 以 Pro schema 为基线，再做 Sunxu 扩展
+
+| 层次 | 设计要求 | 示例 |
+|---|---|---|
+| ProTable 基线 | `ProColumns` 中公开的列、搜索字段、`valueType`、枚举、依赖、转换、排序/筛选、编辑、列状态、请求与分页语义均须在矩阵中有一一对应；属性改名时保留语义和迁移说明 | `hideInSearch` → `filter.enabled/surface`；`valueEnum` → typed options/value map；`request + sort + filter` → 标准 `ListRequestParams` |
+| ProForm 基线 | ProForm Schema 的字段类型、校验、依赖、动态选项/请求参数、值转换和字段布局，筛选适用的归 FilterForm，其余完整表单能力归共享字段模型和 `FormSchema`；不把表单流程能力从产品路线里排除 | `convertValue` → `valueCodec`；`transform` → request adapter；`group/formList/formSet/StepForm` → FormSchema 的分组/列表/步骤布局 |
+| Sunxu 增量 | 在基线能力上补齐业务列表整页体验、状态所有权和企业业务约束 | 固定工作台布局、关键词与范围分层、个人视图快照、列偏好优先级、行操作混排、批量风险合同、MES A/B/C profile |
+| AntD 实现层 | 只负责渲染，不反向限制 schema 语义；上游能力由多个基础控件组合时仍保持一个上层字段 API | Pro 的日期/金额/状态语义由 AntD DatePicker/InputNumber/Tag 等渲染；请求和权限依然由宿主提供 |
+
+因此这里不是另起一套比 Pro 更小的配置，也不是把 Pro 属性原样透传给 AntD。每项 Pro schema 语义先保留，再由 Sunxu 固定视觉与业务行为；优化项作为增量字段加入。名称需要归一化时，要同时提供 Pro→Sunxu 映射和旧 schema 转换策略。实现阶段应提供可重复使用的迁移适配器/脚本，先报告无法无损转换项，不能静默忽略。
 
 ## 5. 组件组合与数据流
 
@@ -312,7 +323,7 @@ MES 个人视图与快捷范围要选一种权威呈现。同一状态若已作�
 
 ## 7. Schema 模型建议
 
-以下类型是**设计示意，不是当前导出 API**。它把 Pro 的“字段 schema”和“表格 schema”借鉴为一套稳定配置，但不原样复刻 Pro 属性名，也避免用 `any` 或任意对象作为公共配置。字段 key 是 UI/视图快照身份；后端参数映射只在 host request adapter 中定义。
+以下类型是**设计示意，不是当前导出 API**。它以 Pro 的字段/列 schema 为语义基线，再扩展列表工作台所需的范围、视图、操作和状态能力；属性名可以归一化，但每项上游语义必须有对应配置和迁移映射。字段 key 是 UI/视图快照身份；后端参数映射只在 host request adapter 中定义。
 
 ```ts
 type FilterFieldType =
@@ -345,6 +356,9 @@ type FilterFieldType =
   | 'checkbox'
   | 'segmented'
   | 'custom';
+// ListSchema 的 FilterFieldType 是列表查询子集。
+// ProForm 其他字段类型（例如 password/rate/slider）与 group/formList/formSet/StepForm
+// 由共享字段注册表和独立 FormSchema 承载，不从 Sunxu schema 总路线中删除。
 type CellValueType =
   | 'text'
   | 'money'
@@ -813,6 +827,21 @@ type ListRendererRegistry<Row, FilterValues extends object> = {
 工作台运行时的主 API 是 `CrudListWorkbenchProps`：`schema` 必填；远程场景传 `request`，本地/外部受控场景传 `dataSource` 与必要的 `queryController`，两者互斥。宿主另注入 `fieldRuntime`（远程字典/候选选项状态）、`viewController`、`preferences`、`selectionController`、`renderers`（局部内容扩展）和 `onAction/onRowAction/onToolbarAction/onBatchAction`。这些输入提供数据、动作和少量业务内容，不得通过 JSX 接管视觉区域。
 
 “完整 schema”不等于零函数或纯 JSON：schema 是带 TypeScript 类型的应用配置，request、远程选项、行动作解析及少数 renderer 可以是函数。标准字段名、按钮文案、范围项、状态说明和布局属性使用普通类型化值，不接受 JSX label/toolbar。图标注册表和 `renderers` 中被 schema 以 key 点名的极少数内容扩展可以返回 ReactNode，但只能填充受控内容位。边界是：**函数负责取数、提供局部内容或触发业务行为；展示顺序、组件类型、区域位置、状态样式和响应式规则由 Sunxu schema/renderer 固定拥有。**
+
+### 7.3 ProForm Schema 的兄弟契约
+
+ListSchema 只承载列表查询表单，但 ProForm Schema 的完整能力继续作为 Sunxu schema 体系的基线，不因本方案的范围而省略。后续独立 `FormSchema` 与列表共享字段类型、校验、依赖、选项状态、值 codec 和局部 renderer registry，并映射这些 ProForm 能力：
+
+| ProForm Schema 面 | Sunxu `FormSchema` 归属 |
+|---|---|
+| 字段注册和值类型 | 共享 `FormFieldSchema`；包含文本/数值/日期/选择及 `password/rate/slider/upload` 等适用类型 |
+| 字段关系与结构 | `dependencies`、条件显示/禁用、`group/formList/formSet/divider`、字段排序 |
+| 表单排版 | `vertical/horizontal/inline/grid`、row/col、label 宽度、字段跨度与响应式断点 |
+| 表单容器 | 普通 Form、Modal、Drawer、Step/Steps、嵌入式表单；容器与业务提交流程通过配置选择，不塞进 ListSchema |
+| 提交与校验 | 同步/异步校验、提交状态、submitter、初始化/值变化、受控提交回调 |
+| 值与 URL | `convertValue/transform/dateFormatter/omitNil` 等语义的共享 codec/adapter；URL 同步由宿主白名单控制 |
+
+实现列表筛选时不能把这些共享字段能力做成一次性专用实现；新增/编辑/多步表单实施时由独立 FormSchema 详细冻结完整属性和组件 API。
 
 ## 8. FilterForm Schema
 
