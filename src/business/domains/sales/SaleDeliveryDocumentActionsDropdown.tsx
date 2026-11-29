@@ -11,6 +11,7 @@ import {
 import type { MenuProps } from 'antd';
 import { Button, Dropdown, Input, Modal, Select } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { markCompleteRowActionMenu } from '../../../components/rowActionMenuMarker';
 import type {
   SaleDeliveryAction,
   SaleDeliveryActionDetail,
@@ -448,3 +449,5 @@ export function SaleDeliveryDocumentActionsDropdown({
     </>
   );
 }
+
+markCompleteRowActionMenu(SaleDeliveryDocumentActionsDropdown);

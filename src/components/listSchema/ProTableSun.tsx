@@ -36,6 +36,8 @@ import type {
 import { useAntdResizableHeader } from 'use-antd-resizable-header';
 import 'use-antd-resizable-header/dist/style.css';
 import {
+  Children,
+  isValidElement,
   useCallback,
   useEffect,
   useId,
@@ -52,6 +54,9 @@ import { ListKeywordSearch } from '../ListKeywordSearch';
 import { ListScreenContainer } from '../PageContainers';
 import { RowActions } from '../RowActions';
 import type { RowActionItem as DisplayRowActionItem } from '../RowActions';
+import TableActions from '../TableActions';
+import { isInteractiveActionNode, toActionNodes } from '../tableActionNodes';
+import { isCompleteRowActionMenuComponent } from '../rowActionMenuMarker';
 import { SavedViewBar } from '../SavedViewBar';
 import type { SavedViewItem } from '../SavedViewBar';
 import { StatusTabs } from '../StatusTabs';
@@ -160,6 +165,60 @@ const DEFAULT_PAGINATION_SPACE = 64;
 const FILL_BOTTOM_GAP = 2;
 const ROW_INDEX_KEY = '__sxw_row_index__';
 const ROW_ACTIONS_KEY = '__sxw_row_actions__';
+const ROW_ACTION_COLUMN_WIDTH = 48;
+
+function isRowActionColumn(field: { key: unknown; table?: { rendererKey?: string } }) {
+  const normalizedKeys = [field.key, field.table?.rendererKey]
+    .filter(Boolean)
+    .map((key) => String(key).toLowerCase().replace(/[^a-z0-9]/g, ''));
+  return normalizedKeys.some((key) => key.endsWith('actions'));
+}
+
+function containsCompleteRowActionMenu(node: ReactNode): boolean {
+  return Children.toArray(node).some((child) => {
+    if (!isValidElement(child)) return false;
+    if (isCompleteRowActionMenuComponent(child.type)) return true;
+    return containsCompleteRowActionMenu(
+      (child.props as { children?: ReactNode } | null)?.children,
+    );
+  });
+}
+
+function renderRowActionCell(rendered: ReactNode): ReactNode {
+  const actionNodes = toActionNodes(rendered);
+  if (!actionNodes.some(isInteractiveActionNode)) return rendered;
+
+  const hasCompleteMenu = actionNodes.some(containsCompleteRowActionMenu);
+  if (!hasCompleteMenu) return <TableActions actions={actionNodes} />;
+
+  const segments: ReactNode[] = [];
+  let pendingActions: ReactNode[] = [];
+  const flushPendingActions = () => {
+    if (pendingActions.length === 0) return;
+    segments.push(
+      <TableActions
+        key={`row-action-menu-${segments.length}`}
+        actions={pendingActions}
+      />,
+    );
+    pendingActions = [];
+  };
+
+  actionNodes.forEach((action) => {
+    if (containsCompleteRowActionMenu(action)) {
+      flushPendingActions();
+      segments.push(action);
+    } else if (isInteractiveActionNode(action)) {
+      pendingActions.push(action);
+    } else {
+      flushPendingActions();
+      segments.push(action);
+    }
+  });
+  flushPendingActions();
+
+  return <Space size={4}>{segments}</Space>;
+}
 
 function domIdPart(value: string): string {
   return Array.from(value, (character) => character.codePointAt(0)!.toString(16)).join('_') || 'empty';
@@ -2286,15 +2345,20 @@ export function ProTableSun<
   }, [clearSelectionForPageChange, commitQuery, handlePreferenceChange, viewSnapshotsPageSize]);
 
   const fieldColumnMap = useMemo(() => new Map(effectiveColumnStates.map((item) => [item.fieldKey, item])), [effectiveColumnStates]);
-  const orderedTableFields = useMemo(() => allFields.filter((field) => field.table).slice().sort((left, right) =>
-    (fieldColumnMap.get(left.key)?.order ?? 0) - (fieldColumnMap.get(right.key)?.order ?? 0)), [allFields, fieldColumnMap]);
+  const orderedTableFields = useMemo(() => allFields.filter((field) => field.table).slice().sort((left, right) => {
+    const leftIsActionColumn = isRowActionColumn(left);
+    const rightIsActionColumn = isRowActionColumn(right);
+    if (leftIsActionColumn !== rightIsActionColumn) return leftIsActionColumn ? 1 : -1;
+    return (fieldColumnMap.get(left.key)?.order ?? 0) - (fieldColumnMap.get(right.key)?.order ?? 0);
+  }), [allFields, fieldColumnMap]);
   const remoteSortPriorities = useMemo(() => resolveRemoteSortPriorities(allFields, query.applied.sort), [allFields, query.applied.sort]);
 
   const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; width?: number }) => {
     const fieldKey = String(column.key ?? '');
     if (!fieldKey || fieldKey === ROW_INDEX_KEY || fieldKey === ROW_ACTIONS_KEY || typeof column.width !== 'number') return;
+    if (allFields.some((field) => field.key === fieldKey && isRowActionColumn(field))) return;
     handleColumnsChange(effectiveColumnStates.map((item) => item.fieldKey === fieldKey ? { ...item, width: column.width } : item));
-  }, [effectiveColumnStates, handleColumnsChange]);
+  }, [allFields, effectiveColumnStates, handleColumnsChange]);
 
   const tableColumns = useMemo<TableColumnsType<Row>>(() => {
     const columns: any[] = [];
@@ -2319,17 +2383,18 @@ export function ProTableSun<
     const fieldColumns = new Map<string, any>();
     for (const field of orderedTableFields) {
       const tableConfig = field.table!;
+      const isActionColumn = isRowActionColumn(field);
       const state = fieldColumnMap.get(field.key);
-      if (!(state?.visible ?? tableConfig.visible ?? true)) continue;
+      if (!isActionColumn && !(state?.visible ?? tableConfig.visible ?? true)) continue;
       const sort = queryRef.current.applied.sort.find((item) => item.fieldKey === field.key);
       const options = tableConfig.valueMap;
       const column: any = {
         key: field.key,
         title: field.title,
         dataIndex: field.dataIndex as any,
-        width: state?.width ?? tableConfig.width,
-        fixed: antFixed(state?.fixed ?? tableConfig.fixed),
-        align: tableConfig.align,
+        width: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : state?.width ?? tableConfig.width,
+        fixed: isActionColumn ? 'right' : antFixed(state?.fixed ?? tableConfig.fixed),
+        align: isActionColumn ? 'right' : tableConfig.align,
         ellipsis: tableConfig.ellipsis,
         className: tableConfig.wrap ? 'sxw-list-schema-table__cell--wrap' : undefined,
         sorter: tableConfig.sortable === 'remote'
@@ -2342,15 +2407,18 @@ export function ProTableSun<
             : false,
         sortOrder: sort?.direction,
         sortDirections: schema.table.sortDirections ?? ['ascend', 'descend'],
-        resizable: Boolean(schema.table.resizableColumns && (state?.width ?? tableConfig.width) && tableConfig.resizable !== false),
-        minConstraints: tableConfig.minWidth,
-        maxConstraints: tableConfig.maxWidth,
+        resizable: !isActionColumn && Boolean(schema.table.resizableColumns && (state?.width ?? tableConfig.width) && tableConfig.resizable !== false),
+        minConstraints: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : tableConfig.minWidth,
+        maxConstraints: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : tableConfig.maxWidth,
         render: (_value: unknown, row: Row, index: number) => {
           const sourceRow = getOriginalRow(row);
           const value = buildFieldValue(field, sourceRow, index);
           if (tableConfig.rendererKey) {
             const renderer = propsRef.current.renderers?.cells?.[tableConfig.rendererKey];
-            if (renderer) return renderer({ value, row: sourceRow, index });
+            if (renderer) {
+              const rendered = renderer({ value, row: sourceRow, index });
+              return isActionColumn ? renderRowActionCell(rendered) : rendered;
+            }
           }
           return formatCellValue(value, sourceRow, field.display, field.displayFormat, options, tableConfig.copyable);
         },
@@ -2379,7 +2447,7 @@ export function ProTableSun<
       columns.push({
         key: ROW_ACTIONS_KEY,
         title: schema.rowActions.headerLabel ?? '操作',
-        width: schema.rowActions.columnWidth === 'auto' ? undefined : schema.rowActions.columnWidth,
+        width: ROW_ACTION_COLUMN_WIDTH,
         fixed: 'right',
         align: 'right',
         render: (_value: unknown, row: Row) => {
@@ -2389,19 +2457,17 @@ export function ProTableSun<
             const availability = propsRef.current.actionAvailability?.[action.actionKey];
             if (availability?.visible === false) return [];
             return [{
-            key: action.key,
-            label: action.label,
-            icon: action.iconKey ? propsRef.current.renderers?.icons?.[action.iconKey] : undefined,
-            danger: action.tone === 'danger',
+              key: action.key,
+              label: action.label,
+              icon: action.iconKey ? propsRef.current.renderers?.icons?.[action.iconKey] : undefined,
+              danger: action.tone === 'danger',
               disabled: action.disabled || availability?.disabled || actionBusy,
-            disabledReason: action.disabledReason ?? availability?.disabledReason,
-            priority: action.priority,
-            placement: action.placement ?? 'auto',
+              disabledReason: action.disabledReason ?? availability?.disabledReason,
               group: action.group,
-            onClick: () => void runRowAction(action.actionKey, sourceRow),
+              onClick: () => void runRowAction(action.actionKey, sourceRow),
             }];
           });
-          return <RowActions actions={mapped} maxInline={schema.rowActions?.maxInline ?? 2} overflowLabel={schema.rowActions?.overflowLabel} />;
+          return <RowActions actions={mapped} overflowLabel={schema.rowActions?.overflowLabel} />;
         },
       });
     }

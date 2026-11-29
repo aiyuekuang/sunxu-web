@@ -229,6 +229,7 @@
 - **数据 API**：二选一使用 `request(params, { signal, reason })` 或受控本地 `dataSource`。请求参数统一包含 `applied.values/keyword/fixedContext/scopes/sort` 与 `pagination`；`reason` 区分 `initial/keyword/filter/scope/view/sort/pagination/refresh`；结果必须包含 `data` 数组，offset 分页还必须返回非负整数 `total`，cursor 可返回 `nextCursor/previousCursor`，并可返回 `summary`。当前页 `count` 按 `valueKey` 非空值计数，`sum/min/max` 忽略缺失值、空白字符串和非有限数值，`0` 有效；筛选结果汇总只显示 request 返回的 `summary`，不从当前页推算。空结果可用 `emptyKind: 'not-configured'` 明确表示上游尚未配置；标题、说明和动作由 `states.empty['not-configured']` 配置，普通空结果仍按已应用查询区分无数据与无匹配。缺少 offset `total` 会进入请求错误状态，不会把当前页长度冒充总数。`dataSource` 场景若声明查询、排序、范围或分页，必须提供 `queryController`；刷新入口需通过 `onRetry` 或 `onQueryChange` 接入宿主。宿主负责服务映射、业务权限、选项 API、路由、导出和操作副作用；组件会报告缺少 handler、schema 引用错误等诊断。
 - **宿主控制器和回调**：`initialQuery`、`fixedContext`、`optionSources`、`renderers`、`viewController`、`selectionController`、`preferences`、`actionAvailability` 是显式接缝；`renderers.cells[rendererKey]` 接收 `{ value, row, index }` 并返回单元格内容；`fixedContext` 由宿主持有并随请求发送，变化会重查第一页并保留筛选值。受控本地列表只在已应用查询实际变化时同步表单，等价查询对象重建不会清除未提交草稿。动作经 `onAction/onRowAction/onToolbarAction/onBatchAction/onPrepareBatchAction/onExport` 注入，查询变化、请求错误和 schema 诊断经 `onQueryChange/onRequestError/onSchemaDiagnostic` 通知。`ref` 提供 `refresh/submitQuery/resetQuery/getAppliedQuery/clearSelection/focusFilter`，focus 只定位已配置的查询字段并先打开其可见区域。
 - **动作和权限路径**：工具栏、导出、空态、配置 action key 的重试/过期刷新以及行点击都按 action key fail-closed；缺少 `visible: true` 时隐藏且不能执行。状态 action 配置了 key 后，权限未通过不会回退为内部刷新；没有 key 才使用内部重试。`rowClickActionKey` 复用 `onRowAction`，要求明确 `visible: true`，支持 Enter/Space，并忽略行内链接和控件。禁用入口保留宿主原因供键盘和辅助技术读取；入口显隐不代替服务端授权。
+- **行操作呈现**：`rowActions` 始终显示为最右侧 48px 操作列中的单个三点菜单；自定义操作列中的普通交互节点也自动收纳，已标记为完整菜单的组件保持原菜单，静态状态文案仍留在单元格。`placement`、`priority`、`maxInline` 和 `columnWidth` 作为旧 schema 字段保留以兼容现有调用，但不再改变行操作呈现；权限过滤、禁用状态、确认和副作用仍由宿主负责。
 - **选择和导出**：`selectedRowsCoverage` 必须如实声明 `all-selected`、`current-page-only` 或 `keys-only`；组件只把所声明范围的 rows 放入动作上下文，不补取缺失行或用当前页伪装全量。当前查询导出只包含应用筛选/范围/排序，不包含 pagination；列快照已按导出范围筛选并按当前顺序排列。选中行导出的跨页 keys/rows 由宿主提供或解析，导出权限在按钮渲染和回调执行时都会检查。
 - **保存视图快照**：`views.snapshot` 是快照白名单；只保存和应用其中声明的 `scope/filters/keyword/sort/columns/density/pageSize` 类别。筛选值进一步限于 `query.fields`，范围值限于声明为 `persistence: 'view'` 的范围，列配置限于 schema 中的表格字段；未列出的类别和未知列不进入当前查询。快照的 schemaVersion、动态字段版本和形状须有效，否则保留现有视图与查询状态。列快照支持 `fixed: false` 清除未锁定列的 schema 固定；当前视图快照包含列或密度时，设置面板可恢复该视图初始状态而无需宿主 `preferences.onReset`，个人偏好清理仍由宿主回调负责。
 - **保存视图状态与并发**：`viewController.activeId` 是宿主指定的已应用视图；变更为可用视图 ID 时，组件加载该视图快照并同步查询、结果、选中标签及快照列/密度。运行期间宿主将具体 ID 清空为 `undefined` 时，只清除选中标签并保留当前查询和结果；首次加载时若未指定 ID，则按可用默认视图初始化。用户在视图栏选择视图时，组件先请求候选结果再调用 `onApply(id, { signal })`；宿主成功后更新 `activeId`，组件才一起提交查询与结果。新查询或新视图会使旧 signal 中止并废弃旧应用序列；宿主异步 `onApply` 必须遵守 signal，不得在取消后继续改写 `activeId`。迟到的旧列表响应或宿主回调不得覆盖新查询、结果、页码、加载或错误状态。无效或不兼容的宿主 ID 会报告错误并保留当前应用状态。
@@ -316,10 +317,10 @@
 
 ### `RowActions`
 
-- **API**：`actions` 为行操作数组（`key`、`onClick`、`danger`、`disabled`、`icon`、`children` 子菜单；标准操作通过 `kind: view | edit | delete` 统一显示“查看 / 编辑 / 删除”，不可另传 `label`。领域操作传入自定义 `label`，不从 `key` 推断语义；`delete` 默认危险样式）；全部操作收进单个竖向省略号菜单。`ariaLabel` 缺省“更多操作”。
+- **API**：`actions` 为行操作数组（`key`、`onClick`、`danger`、`disabled`、`icon`、`children` 子菜单；标准操作通过 `kind: view | edit | delete` 统一显示“查看 / 编辑 / 删除”，不可另传 `label`。领域操作传入自定义 `label`，不从 `key` 推断语义；`delete` 默认危险样式）；全部操作收进单个竖向省略号菜单。旧 `placement`、`priority`、`maxInline` 参数保留兼容但不改变呈现。`ariaLabel` 缺省“更多操作”。
 - **可访问性**：触发按钮有可读名称并通过 `title` 补充悬停说明；键盘走 AntD Dropdown 原生行为。
 - **状态与布局**：危险操作自动在其前加分隔线（首个之前不加）；操作列表为空时渲染 `null`，不留空按钮。
-- **边界**：不做权限判断、不弹确认框、不做跳转；这些语义由宿主在 `onClick` / `label` 中表达。行内主操作（如“编辑”链接）若需要平铺展示，直接用 AntD Button，不用本组件收纳。
+- **边界**：不做权限判断、不弹确认框、不做跳转；这些语义由宿主在 `onClick` / `label` 中表达。列表行级操作统一通过本组件的三点菜单访问；列表级主操作放在结果工具栏。
 - **表格适配**：在 `ResizableProTable` 操作列中直接返回 `RowActions`；适配器识别它是完整菜单并原样保留，不再包入第二层菜单。用 `Fragment` 或 AntD `Space` 包裹时同样识别。
 - **证据**：目录路由的 1440×900 单菜单、菜单展开态及 390×844 横向滚动，以及 Tel Admin `/customers` 本地禁网夹具的 1600×1000 渲染见 [`docs/verification/row-actions-menu-2026-11-28/README.md`](./verification/row-actions-menu-2026-11-28/README.md)。生产授权环境未触达。
 

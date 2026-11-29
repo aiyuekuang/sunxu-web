@@ -204,3 +204,7 @@ export default [
 `component-classification` 要求组件层级标记；业务复合组件必须有领域和复用理由。迁移期旧标记仍被接受，但新代码不得新增。`page-container` 要求页面标记与根容器匹配。`required-components` 按 `@sunxu-use` 校验控件。规则作为 lint error 接入本地开发和 CI 后才会阻断绕用。静态规则不猜业务含义；页面/组件的场景标签应由开发者依据真实职责维护。
 
 例外须通过 `@sunxu-page custom` 和 `@sunxu-reason` 说明，并由代码评审确认；不用长期关闭规则或悄悄新增第二套通用实现。
+
+## 列表行操作呈现
+
+`ProTableSun` 的行操作统一放在最右侧 48px 操作列的三点菜单中；schema `rowActions` 的 `placement`、`priority`、`maxInline` 和 `columnWidth` 仅为旧配置兼容保留，不改变呈现。自定义操作单元格返回的普通按钮也会由工作台收纳，已经使用完整共享菜单的 renderer 保留其现有菜单。

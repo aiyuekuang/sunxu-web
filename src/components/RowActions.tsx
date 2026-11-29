@@ -1,9 +1,11 @@
 import { MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown, Space, Tooltip, Typography, type MenuProps } from 'antd';
+import { Button, Dropdown, Space, Typography, type MenuProps } from 'antd';
 import type { ReactNode } from 'react';
+import { markCompleteRowActionMenu } from './rowActionMenuMarker';
 
 type StandardRowActionKind = 'view' | 'edit' | 'delete';
 
+/** @deprecated Retained for compatibility; all actions render in the overflow menu. */
 export type RowActionPlacement = 'inline' | 'overflow' | 'auto';
 
 export type RowActionItem = {
@@ -13,9 +15,9 @@ export type RowActionItem = {
   disabled?: boolean;
   disabledReason?: string;
   icon?: ReactNode;
-  /** Direct users default to the overflow menu; schema workbenches pass `auto`. */
+  /** @deprecated Row actions always render in the overflow menu. */
   placement?: RowActionPlacement;
-  /** Higher values stay inline first when `placement` is `auto`. */
+  /** @deprecated Row actions no longer use inline priority. */
   priority?: number;
   /** Groups overflow actions under a named menu heading. */
   group?: string;
@@ -39,7 +41,7 @@ export type RowActionsProps = {
   /** Accessible name for the overflow trigger; defaults to “更多操作”. */
   ariaLabel?: string;
   className?: string;
-  /** Maximum number of automatic actions shown inline; explicit inline actions are not counted. */
+  /** @deprecated All row actions render in the overflow menu. */
   maxInline?: number;
   overflowLabel?: string;
 };
@@ -51,40 +53,20 @@ function actionLabel(action: RowActionItem): ReactNode {
 /**
  * @sunxu-layer composite
  * @sunxu-page list
- * @sunxu-reason Presents stable row actions inline or in an overflow menu while action meaning and authorization remain host-owned.
+ * @sunxu-reason Presents all row actions in one overflow menu while action meaning and authorization remain host-owned.
  *
- * Direct use defaults to an overflow menu because this component cannot infer task frequency. List schemas can opt into `auto`,
- * where safe high-priority actions stay inline and lower-priority or dangerous actions move into the menu.
+ * Legacy placement and priority fields remain accepted for source compatibility but do not change presentation.
  */
 export function RowActions({
   actions,
   ariaLabel = '更多操作',
   className,
-  maxInline = 2,
+  maxInline,
   overflowLabel = '更多操作',
 }: RowActionsProps) {
   const validActions = actions.filter(Boolean);
   if (validActions.length === 0) return null;
-
-  const automatic = validActions
-    .map((action, index) => ({ action, index }))
-    .filter(({ action }) => (action.placement ?? 'overflow') === 'auto')
-    .sort((left, right) => {
-      const priority = (item: RowActionItem) =>
-        item.priority ?? (isDanger(item) ? Number.NEGATIVE_INFINITY : 0);
-      return priority(right.action) - priority(left.action) || left.index - right.index;
-    });
-  const inlineKeys = new Set(
-    validActions
-      .filter((action) => action.placement === 'inline')
-      .map((action) => action.key),
-  );
-  for (const { action } of automatic.slice(0, Math.max(0, maxInline))) {
-    inlineKeys.add(action.key);
-  }
-
-  const inlineActions = validActions.filter((action) => inlineKeys.has(action.key));
-  const overflowActions = validActions.filter((action) => !inlineKeys.has(action.key));
+  void maxInline;
   const toMenuItem = (action: RowActionItem): NonNullable<MenuProps['items']>[number] => ({
     key: action.key,
     label: action.disabled && action.disabledReason ? (
@@ -101,7 +83,7 @@ export function RowActions({
     children: action.children?.filter(Boolean).map(toMenuItem),
   });
   const groupedOverflow = new Map<string, RowActionItem[]>();
-  for (const action of overflowActions) {
+  for (const action of validActions) {
     const groupKey = action.group ?? '';
     groupedOverflow.set(groupKey, [...(groupedOverflow.get(groupKey) ?? []), action]);
   }
@@ -118,47 +100,17 @@ export function RowActions({
 
   return (
     <Space className={['sxw-row-actions', className].filter(Boolean).join(' ')} size={4} wrap>
-      {inlineActions.map((action) => {
-        const button = (
-          <Button
-            key={action.key}
-            aria-hidden={action.disabled && action.disabledReason ? true : undefined}
-            danger={isDanger(action)}
-            disabled={action.disabled}
-            icon={action.icon}
-            onClick={action.onClick}
-            size="small"
-            type="link"
-          >
-            {actionLabel(action)}
-          </Button>
-        );
-        return action.disabled && action.disabledReason ? (
-          <Tooltip key={action.key} title={action.disabledReason}>
-            <span
-              role="button"
-              aria-disabled="true"
-              aria-label={`${typeof actionLabel(action) === 'string' || typeof actionLabel(action) === 'number' ? String(actionLabel(action)) : action.key}，暂不可用：${action.disabledReason}`}
-              tabIndex={0}
-            >
-              {button}
-            </span>
-          </Tooltip>
-        ) : (
-          button
-        );
-      })}
-      {overflowActions.length > 0 ? (
-        <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
-          <Button
-            aria-label={ariaLabel}
-            title={overflowLabel}
-            icon={<MoreOutlined aria-hidden="true" />}
-            size="small"
-            type="text"
-          />
-        </Dropdown>
-      ) : null}
+      <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+        <Button
+          aria-label={ariaLabel}
+          title={overflowLabel}
+          icon={<MoreOutlined aria-hidden="true" />}
+          size="small"
+          type="text"
+        />
+      </Dropdown>
     </Space>
   );
 }
+
+markCompleteRowActionMenu(RowActions);

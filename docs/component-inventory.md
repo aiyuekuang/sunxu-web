@@ -11,7 +11,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 有条件渲染的页面标题、说明、面包屑和操作插槽 |
 | `ListScreenContainer` | 标题 → 紧邻列表工具栏 → 结果区 |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；主范围在查询行前、状态 Tab 紧接查询行后，缺少主范围时不留弹性占位；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；行操作固定在最右侧 48px 三点菜单列；主范围在查询行前、状态 Tab 紧接查询行后，缺少主范围时不留弹性占位；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
 | `SavedViewBar` | 受控系统/个人视图切换和管理操作；视图标签与“更多视图”入口组成选择区，选择区和操作共用全宽底部分隔线并对齐底边；宽屏同一行，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
@@ -182,7 +182,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ResizableTable`（`sunxu-web/business/shared/table`） | 原生 AntD Table 的业务明细表适配：可调列宽、可选行号、密度、空态、金额显隐刷新和本地排序 |
 | `TableActions`、`TableDensityOption`、`TableEmpty`（`sunxu-web/business/shared/table`） | 业务表格的行操作收纳、密度控制和带业务引导的空态；根主题联动通过共享密度状态 API；共享菜单可直接作为完整操作列，其他宿主完整菜单用 `markCompleteActionMenuColumn` 标记 |
 | `todayBusinessDate`（`sunxu-web/business`） | 以 `Asia/Shanghai` 返回当前业务业务日 `YYYY-MM-DD`，供日期默认值和业务日比较复用 |
-| `RowActions` | 标准表格行操作菜单；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |
+| `RowActions` | 标准三点表格行操作菜单；全部动作统一进菜单，旧 `placement` / `priority` / `maxInline` 参数不改变呈现；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |
 | `TableSummary` | 在表格结果区末尾固定展示列合计，或以普通表格行承载多单位摘要；`fullWidth` 由业务表格适配器按最终可见列解析，独立适配器可调用 `withResolvedTableSummary`；不承担请求、聚合或单位换算 |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的简短筛选摘要；不承担请求或聚合 |
 | `FormScreenContainer` | 表单内容滚动 + 固定底部操作 |

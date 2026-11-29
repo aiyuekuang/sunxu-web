@@ -8,6 +8,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { markCompleteRowActionMenu } from '../../../components/rowActionMenuMarker';
 import { useHostPermissionChecker } from '../../providers/BusinessUiProvider';
 
 export interface DocumentActionState {
@@ -187,3 +188,5 @@ export function DocumentActionsDropdown<T extends DocumentActionState>({
     </Dropdown>
   );
 }
+
+markCompleteRowActionMenu(DocumentActionsDropdown);

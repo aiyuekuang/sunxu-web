@@ -927,7 +927,9 @@ export type ListRowActionSchemaItem = {
   label: string;
   iconKey?: string;
   tone?: 'default' | 'danger';
+  /** @deprecated ProTableSun row actions always render in the overflow menu. */
   placement?: 'inline' | 'overflow' | 'auto';
+  /** @deprecated Inline priority no longer applies to ProTableSun row actions. */
   priority?: number;
   group?: string;
   disabled?: boolean;
@@ -936,8 +938,10 @@ export type ListRowActionSchemaItem = {
 
 export type RowActionsSchema<Row> = {
   getActions: (row: Row) => readonly ListRowActionSchemaItem[];
+  /** @deprecated ProTableSun always renders row actions in one overflow menu. */
   maxInline?: number;
   overflowLabel?: string;
+  /** @deprecated ProTableSun fixes the row action column at 48px. */
   columnWidth?: number | 'auto';
   headerLabel?: string;
 };

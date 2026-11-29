@@ -693,13 +693,11 @@ export function ProTableSunPage() {
         } : {}),
       },
       rowActions: {
-        maxInline: 2,
         overflowLabel: '更多操作',
-        columnWidth: 158,
         getActions: (product) => [
-          { key: 'edit', actionKey: 'products.edit', label: '编辑', placement: 'inline', priority: 10 },
-          { key: 'copy-code', actionKey: 'products.copy-code', label: '查看编码', placement: 'auto', priority: 5 },
-          { key: 'delete', actionKey: 'products.delete', label: '删除', tone: 'danger', placement: 'overflow' },
+          { key: 'edit', actionKey: 'products.edit', label: '编辑' },
+          { key: 'copy-code', actionKey: 'products.copy-code', label: '查看编码' },
+          { key: 'delete', actionKey: 'products.delete', label: '删除', tone: 'danger' },
         ],
       },
     } : {}),

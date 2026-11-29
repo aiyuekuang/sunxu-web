@@ -41,7 +41,7 @@
 - 目录页和 FQC 规则列表已有 `ListSchema` 使用示例/消费点；采购订单明细台账保留专用可调整表格，并使用列表容器承担列表区布局。这不等于 MES 全部列表已迁移。
 - 旧版 `ResizableProTable` / `ResizableTable` 仍承载专用表格能力。普通只读列表是否应迁入 Workbench，必须逐页按业务任务和复用价值判断；编辑子表、文档台账和专用结果不因 schema 完整而强制迁移。
 - `ResizableProTable` / `ResizableTable` 承载列宽、列顺序/显隐、密度、行号、分页摘要、空态引导、导出布局等既有能力。新 schema 只把经审查、适用于通用只读列表的能力收进自身 API；领域表格仍可保留专用实现。
-- 新版 `RowActions` 与 `rowActions` schema 已支持行内、溢出菜单和自动收纳的混合表达；自动收纳阈值、窄屏行为与操作菜单状态仍需真实目录页验证。
+- 新版 `RowActions` 与 `rowActions` schema 的所有列表行操作统一收纳在最右侧 48px 三点菜单中；旧 `placement`、`priority`、`maxInline` 和 `columnWidth` 参数仅保留兼容，不改变呈现。
 - MES 用量快照显示，公共表格已经是高频基础设施：基线仓扫描了 1,066 个运行时代码文件；`ResizableProTable` 有 322 处 JSX 使用、分布在 175 个导入文件中，`ResizableTable` 有 172 处、分布在 62 个导入文件中。该快照用于迁移范围规划；新 API 不兼容旧参数，迁移需按页面清单显式完成并验证。
 
 ### 2.2 设计要解决的问题
@@ -49,7 +49,7 @@
 1. 一个列表的字段定义不能同时、清晰地驱动筛选表单和表格列。
 2. 查询草稿、已应用条件、表格筛选、排序和保存视图的归属分散，容易出现状态不同步。
 3. 页面 JSX 隐含了列宽、显隐、筛选控件、格式化、操作列等配置，难以查阅和复用。
-4. 旧消费点的行操作由业务页面手工排列，旧组件只支持“全部收进更多”时容易增加点击或造成主次失衡；新 `rowActions` schema 已提供混合呈现入口，仍需验证实际布局。
+4. 旧消费点的行操作由业务页面手工排列，跨页面在行内按钮与三点菜单之间不一致；新 `rowActions` schema 与共享操作列统一收纳操作，同时保留宿主提供的顺序、权限、危险状态和确认流程。
 5. 旧工作台的插槽提供了布局组合，却没有统一声明各稳定区域的 API；新 `ListSchema` 正在收敛这些职责，首版覆盖度和验证状态见 1.1 节。
 
 ## 3. 设计目标与边界
@@ -136,7 +136,7 @@
 |---|---|---|
 | ProTable 设计 | 列与筛选共享字段、类型化值呈现、枚举、依赖、请求、排序/过滤、列状态和分页 | 适合的概念直接进入 Sunxu schema；例如字段目录、类型化选项、受控状态与规范化请求。筛选控件和单元格展示拆开定义，避免一种类型承担两种含义 |
 | ProForm 设计 | 字段类型、校验、依赖、动态选项、值转换、字段布局和表单容器 | 列表筛选采用适用的字段和校验设计；复杂表单按真实新增/编辑任务单独定范围，避免为覆盖 Pro API 预先建设没有业务依据的结构 |
-| Sunxu 业务扩展 | 在已采纳的成熟设计上补齐业务列表整页体验、状态所有权和 MES 业务约束 | 固定工作台布局、关键词与范围分层、个人视图快照、列偏好优先级、行操作混排、批量风险合同、MES A/B/C profile |
+| Sunxu 业务扩展 | 在已采纳的成熟设计上补齐业务列表整页体验、状态所有权和 MES 业务约束 | 固定工作台布局、关键词与范围分层、个人视图快照、列偏好优先级、统一三点行操作菜单、批量风险合同、MES A/B/C profile |
 | AntD 实现层 | 负责基础控件和可访问交互；Sunxu schema 固定业务列表的语义与布局 | 日期、金额、状态等字段由 AntD 基础控件组合渲染；请求和权限仍由宿主提供 |
 
 Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro。某个 Pro API 的名称和结构如果本身清晰、与业务语义和宿主边界吻合，可以直接沿用；只有语义冲突或业务规则要求时才改造，不为差异化而改名。当前 Sunxu/MES 旧调用的迁移另按真实用量制定，不提供 Pro schema 到 Sunxu schema 的通用兼容层或无损转换承诺。
@@ -283,7 +283,7 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 | 列排序/筛选 | 本地/服务端排序、单列/多列排序、默认排序；可选列头筛选 | 排序纳入首期；MES 直接字段清单没有列头 `filters` / `onFilter` 用量，列头筛选不进入首期 API，按未来复用证据再评审 |
 | 分页 | 开关、页大小/选项、总数、位置、页码变化、页数变化、总量摘要 | 服务器返回总数；常用外观固定，极少数布局经显式变体配置 |
 | 行选择 | checkbox / radio、默认选中、禁选规则、跨页保留、选择列宽、选中提示、批量动作 | 选择 keys 和批量行为由宿主管理 |
-| 行操作 | 行内/更多混排、顺序、优先级、危险语义、禁用/显示、菜单分组、操作列宽 | 行操作契约见第 9 节；业务规则仍由宿主提供 |
+| 行操作 | 统一三点菜单、稳定顺序、危险语义、禁用/显示、菜单分组 | 行操作契约见第 9 节；业务规则仍由宿主提供 |
 | 列表级操作 | 新增/导入/刷新/导出/打印/设置等 | 处于结果区紧邻工具栏；主操作最多一个视觉 primary |
 | 行结构 | 展开行、树形数据、子表/详情区域、展开图标与默认展开项 | 数据结构由宿主提供；复杂详情使用命名的行内容 renderer，展开区位置和表格结构仍由 schema/工作台拥有 |
 | 行交互 | 行点击、行级样式、拖拽排序、行内编辑 | 事件和保存由宿主处理；编辑表单规则复用表单 schema，不把领域保存流程写入 Table |
@@ -300,7 +300,7 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 
 ### 6.1 第一版能力分级
 
-**P0：** 字段 schema、查询表单、关键词/快捷/高级筛选、表格列、服务端分页/排序/筛选、加载/错误/空态、工具栏、行操作混排、行选择/批量操作、固定布局、列显隐与默认宽度。
+**P0：** 字段 schema、查询表单、关键词/快捷/高级筛选、表格列、服务端分页/排序/筛选、加载/错误/空态、工具栏、统一三点行操作、行选择/批量操作、固定布局、列显隐与默认宽度。
 
 **P1：** 拖拽列宽/排序、保存视图、密度、Facet/状态 Tab、汇总、展开行/树形数据、填充高度、导出列布局。
 **P2 / 待收口：** 大规模虚拟滚动组合、复杂多级表头、服务端全选、复杂本地聚合等仍需 MES 用量和交叉组合证据。当前类型已暴露 `TableSchema.virtual` 与 `columnGroups`，但其稳定支持范围尚未验收；正式发布前要么补齐示例/组合验证并写明限制，要么从公开 API 移除，不能用“类型已存在”替代该决策。
@@ -319,7 +319,7 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 | 重复查询工作队列 | 支持用户个人视图，保存业务筛选、状态预设、排序和列设置 | MES 用 `personal-only`；首次建用户 starter views 由 host service 一次性完成，用户删除后不自动重建；升级旧“记住筛选”时按字段白名单迁移，失败/损坏需保留本地记忆并提示重试；导出、汇总、深链和刷新复用同一当前查询 |
 | 请求、分页和排序 | Workbench request 模式接入规范化 request adapter，明确总数/错误/重试/并发请求行为 | 适配现有 `createListRequest`、`DEFAULT_PAGINATION` 和 ProTable 服务端排序映射；公共库不直接 import MES 工具；页大小记忆只有一个宿主存储 owner |
 | 字典和关联候选 | 支持静态 `options`，以及宿主推送的 loading/error/搜索回调状态 | MES 状态枚举来自 `constants/status.ts`，字典通过 `useDict`，用户/设备/客户/供应商等候选优先通过 `selectOptions` 中的具名 request；页面不重复请求和映射 label/value |
-| 行权限与状态动作 | 行操作 schema 支持行内/更多混排、禁用原因、动作顺序；无动作时隐藏空操作列 | 列表与详情复用后端 `availableActions`、RBAC、状态机和主 Service；消费端传入可见动作数据，不能在 schema 复制状态分支或权限码；后端始终复核 |
+| 行权限与状态动作 | 行操作 schema 支持三点菜单、稳定顺序、禁用原因；无动作时隐藏空操作列 | 列表与详情复用后端 `availableActions`、RBAC、状态机和主 Service；消费端传入可见动作数据，不能在 schema 复制状态分支或权限码；后端始终复核 |
 | 批量动作 | 支持 `rowSelection` 和与选中状态相邻的批量操作区，保留已选数量和清除动作 | 只有后端提供批量 ID 合同、幂等、逐行权限/状态校验及逐行结果时才开放；事实类出入库还要预检和逐单复核；编辑、物流、数量/仓库/批次、退货默认逐单 |
 | MES 列识别顺序 | `ListSchema.fields` 声明顺序决定默认列顺序；字段的 `table` 配置列固定、显隐和宽度；用户可调顺序由列状态管理 | 物料类列表优先展示物料名称、编码、规格/型号、单位、业务数量；审批、异常处置、时间线追踪或状态待办可将状态/时间前置，但不挤掉物料识别与数量核对信息；图片、备注、创建时间等辅助信息后置 |
 | 可选上游配置 | 字段校验、disabled 和必要提示可以由宿主业务契约驱动 | 不把 BOM、路线、设备、仓库、质检模板、班次、审批链等增强配置写死为所有客户必填；仅 OpenAPI/后端策略明确阻断时才拦截主流程 |
@@ -467,7 +467,7 @@ Pro 基础类型、MES 使用的控件和上述字段语义足以构成通用 sc
 
 | 基线做法 / 证据 | 纠偏后的设计 | 适用范围 |
 |---|---|---|
-| 固件与 App 发布行操作由 JSX 按状态拼接；现有 `RowActions` 把所有动作收进更多菜单，审计指出常用动作会多一次点击，且行按钮主次不一致 | 改用逐动作 `placement/priority/tone`：高频、安全动作可行内显示，危险或低频动作进更多；行级主操作降为次级强调，只有列表页级主 CTA 使用主按钮。确认、授权和副作用仍由宿主处理，不删减必要动作 | 发布列表和通用 `RowActions`；依据[操作列审计](../../dongjian/ux-audit-operation-column-2026-11-28.md) |
+| 固件与 App 发布行操作由 JSX 按状态拼接；旧审计指出全部进入更多菜单会增加一次点击 | 列表行操作统一使用三点菜单以保证页面间一致；高频主任务应由列表工具栏或行选择后的批量操作承载。危险语义、顺序、授权和确认流程仍由宿主处理，不删减必要动作 | 发布列表和通用 `RowActions`；依据[操作列审计](../../dongjian/ux-audit-operation-column-2026-11-28.md) |
 | 复杂单据有很多筛选字段，容易通过嵌套折叠或把所有字段挤在首行解决 | 首行只留关键词和业务确认的高频条件；多字段进入统一 Drawer。MES 文档筛选继续全部展开、固定底部操作、不新增第二层折叠；字段超过 20 个时加分组/字段搜索，而不是再隐藏字段 | 通用布局策略 + MES 文档筛选特例；字段数量策略见 5.3 |
 | 关键词、范围和不同结果区可能被页面放到一个共享状态中，重置或查询时跨结果区联动 | 每个结果区拥有自己的关键词和查询快照；关键词默认临时、不进视图；默认重置 `allQuery`，显式选择 `formOnly` 才保留关键词/范围 | 通用多结果页规则；关键词值与重置规则见 5.2、5.3 |
 | MES `formatCurrency` 默认人民币符号、`formatQty` 自动拼单位，直接通用化会误报外币、计价精度或单位 | 金额必须声明币种或币种字段，数量必须声明单位或具名 formatter；汇总只有在币种/单位一致时才允许相加 | 所有跨业务消费方；具体格式由字段 schema / 宿主 formatter 提供 |
@@ -1101,7 +1101,7 @@ type ListRendererRegistry<Row, FilterValues extends object, Summary = unknown> =
 | 查询表单 | `query.mode/fields/keyword/applyMode/resetScope`，字段上的 `filter` | 关键词、快捷条件、高级 Drawer、分组、查询/重置、依赖和错误呈现 |
 | 字段目录 | `fields[].key/dataIndex/title/display/displayFormat/filter.control` | 一份字段定义驱动列和筛选；单元格展示与查询控件各有明确类型、格式、选项和必要 renderer key |
 | 表格 | `table` 与 `fields[].table` | 表头、行、宽度/固定/排序、密度、滚动、树/展开、汇总和列设置 |
-| 选择与操作 | `selection`、`rowActions`、`toolbar`、`onPrepareBatchAction/onBatchAction` | 选择提示、批量预检摘要/逐项结果、行内/更多操作、列表级主次操作、刷新和列设置按钮；业务预检/执行由宿主注入 |
+| 选择与操作 | `selection`、`rowActions`、`toolbar`、`onPrepareBatchAction/onBatchAction` | 选择提示、批量预检摘要/逐项结果、三点行操作菜单、列表级主次操作、刷新和列设置按钮；业务预检/执行由宿主注入 |
 | 导入与导出 | `toolbar.export`、普通 `toolbar` action | 导出取得当前已应用 query 和有效列快照；导入只作为宿主动作入口，不在通用 schema 重做文件解析流程 |
 | 分页与状态 | `pagination`、`states`、`table.summary` | 页码、页大小、总数、加载/错误/过期、空态、当前页汇总及服务端结果汇总 |
 | 个性化 | `views`、`table.columnState`、`preferences`、`viewController` | 视图入口、版本化快照、列/密度/页大小唯一有效值与冲突/失败反馈 |
@@ -1159,7 +1159,7 @@ Pro `readonly`、`hidden`、`formWidth`、`colSize` 不作为兼容字段：条�
 | `request` | `(params, {signal, reason}) => Promise<{data,total?,nextCursor?,previousCursor?,emptyKind?,summary?}>` | 结果必须包含 `data` 数组；offset 分页必须返回非负整数 `total`，不允许用本页长度推断总数；cursor 使用 `nextCursor` / `previousCursor`。仅空结果可通过 `emptyKind:'not-configured'` 明确标记缺少上游配置/数据，文案与动作由 `states.empty['not-configured']` 提供。服务端请求由 Workbench 管唯一生命周期；取消/忽略旧响应，错误通过 `states` 和可用 retry 入口处理；宿主把 MES `createListRequest` 与 Service 映射接到此处 |
 | `selection` | 单选/多选、当前页选择、跨页 key 保留、禁选行、失效选择策略、选择列宽、批量动作、宿主已知选择行覆盖范围 | `selectionController` 提供 keys、已知 rows/覆盖范围和逐行可选状态；P0 支持显式 row keys 跨页保留。“选择全部符合查询结果”没有基线后端 token 证据，先不公开 |
 | `batchActions` | action key、危险语义、是否需要预检、逐项预览、结果状态、失败项保留/重试 | 组件呈现选择工具栏/标准摘要/逐项结果；`onPrepareBatchAction` 和 `onBatchAction` 由宿主注入，幂等键和业务状态校验不由组件生成 |
-| `rowActions` | 每项 key/actionKey/文案/iconKey/危险语义/inline-overflow-auto/优先级 | 宿主纯函数 `getActions(row)` 只返回当前行应显示的动作；用 `disabled/disabledReason` 表示可见但暂不可执行。权限码、状态机和确认流程留宿主 |
+| `rowActions` | 每项 key/actionKey/文案/iconKey/危险语义/禁用状态/菜单分组 | 宿主纯函数 `getActions(row)` 只返回当前行应显示的动作；用 `disabled/disabledReason` 表示可见但暂不可执行。所有可见动作进入三点菜单；权限码、状态机和确认流程留宿主 |
 | `toolbar` | 最多一个主操作、次操作、溢出项、刷新/密度/列设置/全屏能力 | 静态动作外观写入 schema；实时状态从宿主 `actionAvailability[actionKey]` 注入。handler 收到 applied query、分页、选择与列状态；所有操作紧邻结果区 |
 | `export` | 导出 action key、范围 `current-query/selected-rows`、列范围 `visible/all-exportable` | `onExport` 收到不含当前分页的 query snapshot 和稳定列 key；宿主选格式、取数、权限和文件下载。导入不建通用 `ImportSchema`，只由普通 toolbar action 打开宿主导入流程 |
 | `views/preferences` | 系统/个人模式、snapshot 白名单、列宽/顺序/显隐、密度、页大小、视图版本与并发写入结果 | `viewController` 与 `preferences` 是宿主存储接缝；快照含 `schemaVersion`/动态字段版本；脏视图切换/冲突/失败不丢当前编辑状态 |
@@ -1230,7 +1230,7 @@ MES 当前主列表证据不要求首期支持表头列筛选、任意表格编�
 
 ## 9. 行操作 schema（含审计要求）
 
-操作列配置是本方案的 P0 核心。固件 / App 发布列表审计发现：宿主页面现在按状态直接拼 JSX；新版 `RowActions` / `rowActions` schema 已允许**每个动作分别指定行内、更多菜单或自动收纳**，并支持组别与可见/禁用状态输入。行操作的权限和状态判断仍由宿主提供；自动收纳效果与发布操作案例的真实渲染验收尚需目录页证据。
+操作列配置是本方案的 P0 核心。为统一列表页操作方式，`RowActions` / `rowActions` schema 将每行所有可见操作收纳在最右侧 48px 三点菜单中，并支持稳定顺序、组别与禁用状态。旧 `placement`、`priority`、`maxInline` 和 `columnWidth` 调用仍可读取，但不再影响呈现；新页面不得依赖行内/更多混排。行操作的权限和状态判断仍由宿主提供。
 
 ### 9.1 操作项契约
 
@@ -1241,8 +1241,8 @@ type RowActionItem = {
   label: string;
   iconKey?: string;               // 由 Sunxu/host 图标注册表解析，不直接传 JSX
   tone?: 'default' | 'danger';
-  placement?: 'inline' | 'overflow' | 'auto';
-  priority?: number;              // auto 收纳时，数值高的优先留在行内
+  placement?: 'inline' | 'overflow' | 'auto'; // deprecated；保留字段不改变三点菜单呈现
+  priority?: number;              // deprecated；不再用于改变行内/菜单位置
   group?: string;
   disabled?: boolean;             // getActions 返回该项时已经确认可见；仅描述是否可执行
   disabledReason?: string;
@@ -1250,20 +1250,19 @@ type RowActionItem = {
 
 type RowActionsSchema<Row> = {
   getActions: (row: Row) => readonly RowActionItem[];
-  maxInline?: number;             // 默认 2；只约束 placement=auto
+  maxInline?: number;             // deprecated；所有动作均进入三点菜单
   overflowLabel?: string;         // 默认“更多操作”
-  columnWidth?: number | 'auto';
+  columnWidth?: number | 'auto';  // deprecated；操作列固定为 48px
   headerLabel?: string;
 };
 ```
 
 ### 9.2 呈现决策
 
-- `placement: 'inline'` 明确要求保留行内；`'overflow'` 明确进入更多；`'auto'` 由组件结合优先级和可用宽度收纳。
-- 未指定 `placement` 时，按 `auto` 处理。默认先保留高频、低风险操作；低优先级和危险动作默认放入菜单。业务可显式指定例外，并由宿主审查其必要性。
-- `maxInline` 只约束 `auto` 项，不覆盖明确的 inline/overflow。窄屏或操作列宽度不足时，组件只能把 `auto` 项移入菜单；不得丢弃动作。
-- 行内常规操作统一使用轻量文本/链接样式，行内不渲染高强调的 `primary` 按钮。页面结果区可以有一个主 CTA；行级发布、启用等状态动作使用次级强调。
-- 危险或低频操作优先进入菜单，并由宿主按业务风险决定确认流程。共享组件仅呈现 `danger`、`disabled` 和可选原因，不生成权限判断、确认文案、API 或成功/失败消息。
+- 所有可见行操作均进入三点菜单，遵循宿主传入顺序和可选分组；旧 `placement`、`priority`、`maxInline` 不改变菜单位置。
+- 操作列固定在最右侧 48px，列不可拖动、不可由个人列设置隐藏或移出最后位置。
+- 高频主任务由列表工具栏或行选择后的批量操作承载；行级动作统一通过三点菜单进入。
+- 危险操作使用 `danger` 标记，并由宿主按业务风险决定确认流程。共享组件只呈现危险和禁用状态，不生成权限判断、确认文案、API 或成功/失败消息。
 - 行操作由宿主 `getActions(row)` 预先筛选；工具栏和批量动作由 `actionAvailability[actionKey].visible` 预先决定。缺少 availability key 时默认隐藏。不可在 schema 中写 `visibleIf`、角色名、权限码或状态机条件；隐去按钮不构成服务端授权。
 - 刷新、分页、排序、筛选或视图切换后，不得静默清除仍有效的已选 row keys；无效/已删除/越权项需由宿主确认或由后端批量结果逐项揭示，并提供可理解的清理反馈。若某业务必须切换 scope 时清空选择，应显式选择 `clear-with-notice`。
 - 当所有动作因宿主规则不可见时，不显示空操作列或空的“更多”按钮。
@@ -1274,18 +1273,18 @@ type RowActionsSchema<Row> = {
 | 动作 | 建议位置 | 呈现层级 | 业务所有者 |
 |---|---|---|---|
 | 上传固件 | 结果区紧邻工具栏 | 页面唯一主 CTA | 宿主 |
-| 编辑版本 | 行内 | 轻量操作 | 宿主按状态提供 |
-| 按版本查看更新记录 | 行内 | 与“编辑”同级轻量操作 | 宿主 |
-| 发布 | 行内优先或 `auto` | 次级强调，不用 primary | 宿主按草稿状态提供 |
-| 停用 | 更多菜单 | 危险操作；宿主确认 | 宿主按发布状态提供 |
-| 重新启用 | 行内优先或 `auto` | 次级强调，不用 primary | 宿主按停用状态提供 |
-| 按设备查看更新记录 | 更多或当前版本详情入口 | 低频辅助操作 | 宿主 |
+| 编辑版本 | 三点菜单 | 常规操作 | 宿主按状态提供 |
+| 按版本查看更新记录 | 三点菜单 | 常规操作 | 宿主 |
+| 发布 | 三点菜单 | 危险语义与确认由宿主按状态提供 | 宿主按草稿状态提供 |
+| 停用 | 三点菜单 | 危险操作；宿主确认 | 宿主按发布状态提供 |
+| 重新启用 | 三点菜单 | 常规操作 | 宿主按停用状态提供 |
+| 按设备查看更新记录 | 三点菜单或当前版本详情入口 | 辅助操作 | 宿主 |
 
 不合并“上传”和“发布”；也不将发布成功、设备下载成功、设备安装成功合并为同一状态。该审计还指出当前 Air8000 固件结果上报链路与更新记录页面之间存在闭环证据缺口；列表 schema 只能保留查看入口，不能替代业务链路修复。
 
 审计还记录了 `core_delta` 可从管理端上传、而当前设备 OTA 查询固定选取 `SCRIPT_FULL` 的消费范围差异。列表配置应完整保留包类型、基线版本等业务字段，不替业务擅自隐藏差分包能力；该差异应由固件 / 后端业务闭环另行确认。
 
-对照：[MUI X 行操作 `showInMenu`](https://mui.com/x/react-data-grid/column-definition/) 支持逐项混排；[Carbon 数据表指南](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)建议将低频或破坏性操作收纳到溢出菜单。这些依据支持按语义分层，不支持把所有动作统一隐藏。
+对照：[MUI X 行操作 `showInMenu`](https://mui.com/x/react-data-grid/column-definition/) 支持逐项混排；[Carbon 数据表指南](https://www.carbondesignsystem.com/building-blocks/core/components/data-table/guidelines)建议将低频或破坏性操作收纳到溢出菜单。Sunxu MES 列表采用统一三点菜单以保持页面间一致；动作仍全部保留，高频任务应由结果工具栏或批量操作承载。
 
 ## 10. Schema 页面示意
 
@@ -1377,7 +1376,6 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
     export: { actionKey: 'export', label: '导出', scope: 'current-query', columns: 'visible' },
   },
   rowActions: {
-    maxInline: 3,
     getActions: (row) => actionsFromAvailableActions(row.availableActions),
   },
 };
@@ -1500,11 +1498,11 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 - 首版 `ListFieldSchema`、`FilterFormSchema`、受控查询/排序/分页、AntD Table 和目录示例已在工作区实现。
 - 类型检查、构建和 Catalog 真实路由的桌面/窄屏、筛选 Drawer、复杂视图、Facet、列设置、fill 已通过；证据见 `docs/verification/list-schema-2026-11-28/README.md`。列头筛选不属于首期契约。
 
-**剩余验收门槛：** 无结果/请求失败与重试、必填/规则校验后的首错聚焦、请求取消和键盘滚动仍需在真实状态下补证；这些未验证状态不能由基础桌面/窄屏通过推断。
+**剩余验收门槛：** 行操作呈现已改为统一三点菜单，当前页面的真实路由、视口和 DOM 几何证据仍为 `UNVERIFIED`；无结果/请求失败与重试、必填/规则校验后的首错聚焦、请求取消和键盘滚动也需在真实状态下补证。
 
 ### 阶段 2：列表操作与列状态（API / runtime 首版已实现，组合验收中）
 
-- 新版行操作混排、选择/批量动作、工具栏、列宽/显隐/顺序、密度、分页和视图 controller 已形成公开 schema/runtime API。
+- 新版统一三点行操作、选择/批量动作、工具栏、列宽/显隐/顺序、密度、分页和视图 controller 已形成公开 schema/runtime API。
 - 固件操作审计用例、已选行、批量预检/逐项失败、列偏好与视图冲突等状态仍要通过目录示例和真实 render 验收，不能仅以类型存在作为完成依据。
 
 **验收门槛：** 通过固件/App 发布操作场景；动作可达且危险动作有明确层级；权限/禁用原因在 UI 可理解，服务端拒绝由宿主处理。
@@ -1530,7 +1528,7 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 4. `docs/component-inventory.md`：来源能力映射到 AntD 基础组件和 Sunxu 复合层。
 5. `docs/migration-record.md`：ProTable/ProForm 研究过的设计、实际采纳点、明确不复制源码与不提供兼容转换的依据。
 6. `docs/dependencies.md`、根 `package.json` 和 `src/upstream.ts`：只有在代码和公开出口确已不需要 Pro Components 后才能调整 peer 依赖。
-7. `examples/catalog/**`：普通列表、复杂筛选、混合行操作、列设置、状态示例和移动窄屏示例。
+7. `examples/catalog/**`：普通列表、复杂筛选、三点行操作菜单、列设置、状态示例和移动窄屏示例。
 
 ## 16. 证据与待核实项
 
