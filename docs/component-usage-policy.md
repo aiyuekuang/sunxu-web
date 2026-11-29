@@ -34,8 +34,9 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
 | 宿主状态字典映射成标签、徽标或文本 | `StatusDisplay`（`sunxu-web`） | 同一状态字典和呈现模式复用该组件；状态值、文案、权限和状态变更由宿主管理 |
-| 标准表单页 | `FormScreenContainer` | 字段用 AntD `Form.Item` 与 Input/Select/DatePicker 等上游控件；长表单不自制滚动和固定页脚骨架 |
-| 复杂表单 | `FormScreenContainer` + Pro Components `ProForm`（按场景选择） | 不在 Sunxu Web 复制 Form.Item、表单校验或字段控件 |
+| 多个记录表单重复同一套字段、分组和栅格配置 | `SchemaForm` + AntD `Form`；页面容器按需使用 `FormScreenContainer` | 字段、规则、依赖和布局由 `FormSchema` 配置，数据加载、Modal/Drawer 外壳、请求、DTO、权限和提交反馈由宿主提供。只有跨场景复用收益明确时才引入；一次性简单表单直接用 AntD Form |
+| 复杂表单或需要 ProForm 高层能力 | 根出口直通的 Pro Components `ProForm` / `ModalForm` / `DrawerForm`；页面级表单按需使用 `FormScreenContainer` | 直接使用上游组件，不经 `SchemaForm` 包装或 schema 转换；可编辑明细、多步骤、公式、上传导入等由领域表单负责 |
+| 长页面表单的滚动内容与固定操作 | `FormScreenContainer` | 组件只管理页面字段内容与 footer 布局；表单状态和提交由 AntD Form、ProForm 或宿主控制器提供 |
 | 详情页 | `DetailScreenContainer` | 属性分组用 `DetailCard` 或 AntD Descriptions；不复刻页面安全区、标题和固定操作区 |
 | 固定流程操作 | `FormScreenContainer` / `DetailScreenContainer` 的 `footer`（内部使用 `StickyActionBar`） | 保存、取消等操作不放入滚动内容或标题区 |
 | 核心指标摘要 | `MetricCard`（需要 Sunxu 统一的指标容器契约时） | 普通 Statistic 可直接用上游，不额外包一层同义卡片 |
@@ -98,7 +99,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。
 
-`height="fill"` 只用于父级提供确定高度的单列表视口页；内嵌列表使用 `layout="embedded"`。列表操作与筛选必须紧邻所属结果区。所有字段数都可以使用同一套筛选模式；字段少时使用 inline 或 hybrid，大量字段在达到 `query.searchable.threshold`（默认 21）后提供字段检索和分组定位，实际是否开启可配置，不仅按字段数机械切换。
+`schema.height="fill"` 只用于父级提供确定高度的单列表视口页；内嵌列表使用 `schema.layout="embedded"`。列表操作与筛选必须紧邻所属结果区。所有字段数都可以使用同一套筛选模式；字段少时使用 inline 或 hybrid，大量字段在达到 `query.searchable.threshold`（默认 21）后提供字段检索和分组定位，实际是否开启可配置，不仅按字段数机械切换。
 
 当前公开 schema 类型和回调以 `src/components/listSchema.types.ts` 为准。不存在旧 `tableProps`、`renderTable`、`results` 或 Pro schema 兼容转换层；历史调用应映射到新 schema，旧业务偏好的迁移由宿主负责。目录示例位于 `examples/catalog/ProTableSunPage.tsx`。
 
@@ -106,7 +107,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 - 一个页面只能有一个外框所有者。宿主 shell 已经提供工作区外框时，在应用根部声明 `<SunxuWebProvider workspaceFrame="host">`；应用默认控件尺寸也在这个根 Provider 设置，列表密集型宿主可选择 `componentSize="small"`。`host` 只取消页面容器重复提供的工作区外框；页面级 `ProTableSun` 绘制的内容面仍按组件契约保留内部 padding，嵌入式列表不绘制自己的内容面或内边距。
 - 没有宿主外框的独立应用保持默认 `workspaceFrame="container"`，由 `ScreenContainer` 应用桌面 24 px / 窄屏 16 px 外框。
-- 页面内嵌容器必须声明 `layout="embedded"`（`ProTableSun`）或 `frame="none"`（其他页面容器），避免第二层页面内边距和重复页头。
+- 页面内嵌列表必须声明 `schema.layout="embedded"`；其他页面容器使用 `frame="none"`，避免第二层页面内边距和重复页头。
 - `fill` 只用于单列表视口页；长页面、图表页、多列表页不得开启，否则会把本应整页滚动的内容锁进固定高度。
 - 标准 CRUD 工作台只通过 `ListSchema.height="fill"` 管理表体高度，不接入 `ResizableProTable.fitContainerHeight`。后者属于 `ResizableProTable` 的独立业务表格 API，适用范围和已有调用按该组件契约管理；不要把它当成 ListSchema 配置或页面级高度入口。
 

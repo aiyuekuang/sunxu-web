@@ -6,6 +6,7 @@ export * from './DetailCard';
 export * from './EditableDetailTable';
 export * from './ErrorBoundary';
 export * from './FilterBar';
+export * from './formSchema';
 export * from './HeaderActionButton';
 export * from './LongText';
 export * from './ListKeywordSearch';

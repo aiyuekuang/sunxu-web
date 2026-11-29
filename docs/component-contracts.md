@@ -25,6 +25,7 @@
 | `PageHeader` | 识别当前页面并放置页级动作 | AntD `Breadcrumb` / `Typography`；`headingLevel` 默认 1 |
 | `ListScreenContainer` | 组织特殊列表的标题、紧邻工具栏和单一结果区 | `ScreenContainer` + `PageHeader`；标准 CRUD 列表优先用 `ProTableSun` |
 | `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择和操作；布局与交互由工作台固定，服务与业务副作用由宿主注入 | AntD `Form` / `Table` / `Input` / `Select` / `Drawer` + Sunxu `StatusTabs` / `RowActions` |
+| `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件与响应式栅格 | AntD `Form` / `Form.Item` 与基础输入控件；表单容器与提交流程由宿主提供 |
 | `ListKeywordSearch` | 统一单一关键词列表查询的输入、清空、提交和可选折叠呈现；查询字段、草稿与请求由宿主提供 | AntD 6.7 `Input.Search` + `Button` |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的筛选结果摘要 | AntD `Pagination.showTotal`；统计口径由宿主提供 |
 | `SavedViewBar` | 选择和管理受控的系统/个人列表视图；宽屏把视图标签与操作放在同一行，标签超宽时由 Ant Design Tabs 提供溢出菜单 | AntD Tabs / Dropdown / Modal；视图数据和持久化由宿主提供 |
@@ -245,6 +246,15 @@
 - **持久化与快照**：不读写本地存储或调用 API。宿主提供系统/个人视图和访问权限，并只保存允许的筛选、排序、列可见性/顺序/固定状态；不保存授权决定、选择行、临时抽屉草稿或业务动作。
 - **布局与可访问性**：视图标签按基线业务的紧凑间距排列，当前标签文字下方显示主题色指示线；每个可管理视图在标签内提供菜单。标签与右侧操作共用一条跨整栏的底部分隔线；标签导航底边和操作按钮底边对齐，操作区不得以独立列的居中位置形成第二条视觉基线。宽屏中标签和排序、保存、另存动作同处一行，按钮保持自身宽度；标签超出可用空间时使用 Ant Design Tabs 的溢出菜单，操作按钮不被挤到下一行。列表工作区窄于 900px 时，操作区移至标签下方，标签仍保持单行，分隔线位于整个组合栏底部；选中标签自动滚动到可见位置。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
 - **证据**：`examples/catalog` CRUD 列表工作台的复杂视图真实路由，以及桌面/窄工作区同行与换行几何验收记录于 `docs/verification/saved-view-bar-inline-2026-11-28/README.md`；共享分隔线和底边对齐的修复前后截图及 DOM 审计账本见 `docs/verification/saved-view-bar-alignment-2026-11-28/README.md`；管理菜单、排序、未保存、另存和切换确认的既有截图与 DOM 几何数据见 `docs/verification/saved-view-bar-mes-alignment-2026-11-16/`。Tel Admin 真实业务路由需要经授权的测试会话继续验收；未覆盖的键盘读屏流程、深色主题和其他视口仍标 `UNVERIFIED`。
+
+### `SchemaForm`
+
+- **职责**：用 `FormSchema<Values>` 配置可复用的单记录字段、分组顺序、AntD 表单规则、依赖条件和响应式栅格；组件使用 AntD `Form`、`Form.Item` 与基础输入控件。它只拥有表单字段区，不承载页面/Modal/Drawer 外壳或固定操作栏。
+- **公开 API**：`schema` 必填，含稳定 `id`、`schemaVersion`、可选 `layout.columns: 1 | 2 | 3` 以及有序 `sections[]`；分组含 `key/title/visibleWhen/fields[]`。字段用 `name/label/control` 声明路径、可见名称与控件，公共配置有 `span/placeholder/rules/tooltip/validateTrigger/dependencies/visibleWhen/disabledWhen/clearOnDependencyChange/preserve`。控件为 `text/textarea/number/select/multiSelect/radio/switch/date/dateRange/dateTime/custom`；候选使用静态数组或依赖当前表单值的纯同步函数，业务远程候选由具名 renderer 承接。`SchemaForm` 接收宿主 `form: FormInstance<Values>`、`initialValues`、`disabled`、`renderers`、必填 `onFinish`、可选 `onValuesChange/onFinishFailed` 和 `aria-labelledby`。
+- **值与动作边界**：AntD Form 管理字段状态和校验；日期字段的 Form 值为 AntD 日期对象，由宿主转换 DTO。宿主管理表单容器、记录加载/切换后的重置、远程候选、权限、请求、提交反馈及成功后的刷新/关闭；业务明细行、公式、上传导入和多步骤流程继续使用领域表单或 ProForm，不扩展成通用 schema DSL。
+- **与 ProForm 的边界**：ProForm 是可从根出口直接使用的高层表单组件；当场景需要 ProForm 的提交/容器/高级字段能力，直接使用上游组件。`SchemaForm` 只在多个记录表单重复同一字段声明、分组与栅格配置且这些约束能被纯配置表达时使用；它不是 ProForm 的复制、包装或兼容层。一次性简单表单继续直接使用 AntD Form。
+- **可访问性/布局**：Schema 数组顺序同时决定 DOM 和 Tab 顺序；有标题的分组用 `fieldset/legend`，标签由字段 schema 生成。宽屏列数由 `layout.columns` 限制，窄屏单列，textarea 默认跨整行。页面级滚动内容和固定 footer 由 `FormScreenContainer` 管理。
+- **证据**：可运行示例位于 Catalog“Schema 表单”路由；覆盖状态、焦点顺序、校验错误、窄视口及 DOM 几何的真实浏览器证据尚未归档，以上响应式和交互验收当前为 `UNVERIFIED`。
 
 ### `SectionCard`
 

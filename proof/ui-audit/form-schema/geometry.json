@@ -1,0 +1,359 @@
+{
+  "schema_version": 1,
+  "audit": {
+    "intent": "Review shared FormSchema UI needed by MES Admin integration",
+    "scope": "local sunxu-web catalog only; MES protected routes remain unverified",
+    "status": "PASS WITH UNVERIFIED",
+    "pageErrors": [],
+    "overflow": [
+      {
+        "state": "create, light, desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "document": {
+          "width": 1440,
+          "height": 1063
+        },
+        "horizontalOverflow": false
+      },
+      {
+        "state": "edit with conditional repair fields, light, desktop",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "document": {
+          "width": 1440,
+          "height": 1239
+        },
+        "horizontalOverflow": false
+      },
+      {
+        "state": "edit with conditional repair fields, light, narrow",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "document": {
+          "width": 390,
+          "height": 1647
+        },
+        "horizontalOverflow": false
+      }
+    ],
+    "notes": [
+      "SchemaForm create and edit states rendered with no page errors.",
+      "Desktop 1440px and narrow 390px document widths match their viewports.",
+      "Keyboard and screen-reader acceptance and protected MES Admin route acceptance remain UNVERIFIED."
+    ]
+  },
+  "surface_frame_gate": {
+    "status": "PASS",
+    "rows": [
+      {
+        "route": "http://127.0.0.1:4173/",
+        "state": "create, light, desktop",
+        "workspace": "catalog main over #f5f6f8 workspace",
+        "content": ".sxw-docs-surface white primary content surface",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "workspace_rect": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 1063.5625,
+          "width": 1216,
+          "height": 1007.5625
+        },
+        "content_rect": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 1039.5625,
+          "width": 1168,
+          "height": 959.5625
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 24,
+          "right": 24,
+          "bottom": 24,
+          "left": 24
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "24px desktop / 16px narrow frame from .sxw-docs-main padding",
+          "source": "examples/catalog/catalog.css:143"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "settled full-page screenshot inspected; computed background colors and DOM insets recorded",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/proof/ui-audit/form-schema/create-desktop.png",
+        "screenshot_sha256": "701e79a351eb5a394e7f40a4c86bb5e430a413345ec2c01d43e6d511fa32a9f2",
+        "status": "PASS"
+      },
+      {
+        "route": "http://127.0.0.1:4173/",
+        "state": "edit with conditional repair fields, light, desktop",
+        "workspace": "catalog main over #f5f6f8 workspace",
+        "content": ".sxw-docs-surface white primary content surface",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "workspace_rect": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 1239.703125,
+          "width": 1216,
+          "height": 1183.703125
+        },
+        "content_rect": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 1215.703125,
+          "width": 1168,
+          "height": 1135.703125
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 24,
+          "right": 24,
+          "bottom": 24,
+          "left": 24
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "24px desktop / 16px narrow frame from .sxw-docs-main padding",
+          "source": "examples/catalog/catalog.css:143"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "settled full-page screenshot inspected; computed background colors and DOM insets recorded",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/proof/ui-audit/form-schema/edit-desktop.png",
+        "screenshot_sha256": "70a923af44437d21ab99381a7156866353e02ccd5d606e6ccf07f224f897f90c",
+        "status": "PASS"
+      },
+      {
+        "route": "http://127.0.0.1:4173/",
+        "state": "edit with conditional repair fields, light, narrow",
+        "workspace": "catalog main over #f5f6f8 workspace",
+        "content": ".sxw-docs-surface white primary content surface",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "workspace_rect": {
+          "left": 0,
+          "top": 56,
+          "right": 390,
+          "bottom": 1647.703125,
+          "width": 390,
+          "height": 1591.703125
+        },
+        "content_rect": {
+          "left": 16,
+          "top": 72,
+          "right": 374,
+          "bottom": 1631.703125,
+          "width": 358,
+          "height": 1559.703125
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 16,
+          "right": 16,
+          "bottom": 16,
+          "left": 16
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "24px desktop / 16px narrow frame from .sxw-docs-main padding",
+          "source": "examples/catalog/catalog.css:143"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "settled full-page screenshot inspected; computed background colors and DOM insets recorded",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/proof/ui-audit/form-schema/edit-narrow.png",
+        "screenshot_sha256": "be03b1bf37545321dfeec4eb415c95cf0f594b85a005d771a157c96315f7362b",
+        "status": "PASS"
+      }
+    ]
+  },
+  "seams": [
+    {
+      "route": "http://127.0.0.1:4173/",
+      "state": "create, light, desktop",
+      "previous": "page heading block",
+      "next": "SchemaForm section card",
+      "executed_command": "Playwright desktop/narrow catalog render with DOM geometry collection",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/proof/ui-audit/form-schema/create-desktop.png",
+      "screenshot_sha256": "701e79a351eb5a394e7f40a4c86bb5e430a413345ec2c01d43e6d511fa32a9f2",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "axis": "vertical",
+      "previous_rect": {
+        "left": 273,
+        "top": 105,
+        "right": 1391,
+        "bottom": 200.28125,
+        "width": 1118,
+        "height": 95.28125
+      },
+      "next_rect": {
+        "left": 273,
+        "top": 220.28125,
+        "right": 1391,
+        "bottom": 1014.5625,
+        "width": 1118,
+        "height": 794.28125
+      },
+      "gap_px": 20,
+      "expected": {
+        "kind": "contract",
+        "value": "page-heading margin-bottom separates title and form content",
+        "source": "examples/catalog/catalog.css:162"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspected for visible neutral workspace band between heading and form card",
+        "observed_clear_band_px": 20
+      },
+      "status": "PASS"
+    },
+    {
+      "route": "http://127.0.0.1:4173/",
+      "state": "edit with conditional repair fields, light, desktop",
+      "previous": "page heading block",
+      "next": "SchemaForm section card",
+      "executed_command": "Playwright desktop/narrow catalog render with DOM geometry collection",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/proof/ui-audit/form-schema/edit-desktop.png",
+      "screenshot_sha256": "70a923af44437d21ab99381a7156866353e02ccd5d606e6ccf07f224f897f90c",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "axis": "vertical",
+      "previous_rect": {
+        "left": 273,
+        "top": 105,
+        "right": 1391,
+        "bottom": 200.28125,
+        "width": 1118,
+        "height": 95.28125
+      },
+      "next_rect": {
+        "left": 273,
+        "top": 220.28125,
+        "right": 1391,
+        "bottom": 1190.703125,
+        "width": 1118,
+        "height": 970.421875
+      },
+      "gap_px": 20,
+      "expected": {
+        "kind": "contract",
+        "value": "page-heading margin-bottom separates title and form content",
+        "source": "examples/catalog/catalog.css:162"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspected for visible neutral workspace band between heading and form card",
+        "observed_clear_band_px": 20
+      },
+      "status": "PASS"
+    },
+    {
+      "route": "http://127.0.0.1:4173/",
+      "state": "edit with conditional repair fields, light, narrow",
+      "previous": "page heading block",
+      "next": "SchemaForm section card",
+      "executed_command": "Playwright desktop/narrow catalog render with DOM geometry collection",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/proof/ui-audit/form-schema/edit-narrow.png",
+      "screenshot_sha256": "be03b1bf37545321dfeec4eb415c95cf0f594b85a005d771a157c96315f7362b",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "axis": "vertical",
+      "previous_rect": {
+        "left": 33,
+        "top": 89,
+        "right": 357,
+        "bottom": 240.28125,
+        "width": 324,
+        "height": 151.28125
+      },
+      "next_rect": {
+        "left": 33,
+        "top": 256.28125,
+        "right": 357,
+        "bottom": 1614.703125,
+        "width": 324,
+        "height": 1358.421875
+      },
+      "gap_px": 16,
+      "expected": {
+        "kind": "contract",
+        "value": "page-heading margin-bottom separates title and form content",
+        "source": "examples/catalog/catalog.css:162"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspected for visible neutral workspace band between heading and form card",
+        "observed_clear_band_px": 16
+      },
+      "status": "PASS"
+    }
+  ]
+}
