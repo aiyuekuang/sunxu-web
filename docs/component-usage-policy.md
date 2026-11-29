@@ -99,7 +99,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 请求模式由 `request(params, { signal, reason })` 管理异步数据；本地受控模式使用 `dataSource` 和 `queryController`。两种模式都使用标准化的 applied query：筛选值、关键词、固定上下文、范围、排序与分页。只读一次性明细、可编辑行项目或有专属布局/交互的表格应继续使用对应领域组件；不为它们添加工作台结果插槽。
 
-视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。列宽默认跟随当前视图或宿主偏好；只有需要跨刷新、跨视图保留本地拖动宽度时，才在 `table.columnWidthPersistenceKey` 提供稳定的 `sunxu-web:table-width:*` key。启用后，本地宽度覆盖当前视图和 schema 宽度。
+视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。列宽默认跟随当前视图或宿主偏好；需要跨刷新、跨视图保留本地拖动宽度时，在 `table.columnWidthPersistenceKey` 提供稳定的 `sunxu-web:table-width:*` key。启用后，本地宽度覆盖当前视图和 schema 宽度；若没有可自适应的可见列，运行时会加入不可配置、不可拖动的内部弹性占位列，保证表格继续适应容器。省略 `columnWidthPersistenceKey` 时，列宽仍由视图快照或宿主偏好控制。
 
 `schema.height="fill"` 只用于父级提供确定高度的单列表视口页；内嵌列表使用 `schema.layout="embedded"`。列表操作与筛选必须紧邻所属结果区。所有字段数都可以使用同一套筛选模式；字段少时使用 inline 或 hybrid，大量字段在达到 `query.searchable.threshold`（默认 21）后提供字段检索和分组定位，实际是否开启可配置，不仅按字段数机械切换。
 

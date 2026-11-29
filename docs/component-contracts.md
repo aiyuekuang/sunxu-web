@@ -243,7 +243,7 @@
 
 - **主范围筛选清除**：`scopes.primaryTabs.clearFilterKeys` 只能引用已配置于 `query.fields` 的筛选字段。用户切换主范围时，范围变化、指定筛选清除和分页重置作为一次查询提交；重复点击当前主范围无操作。查询成功提交后才同步清空对应表单值；状态筛选、初始化和保存视图应用不触发此规则。request 模式中该范围变化只发起一次列表请求，`onQueryChange` 仅通知宿主查询快照，不应重复请求列表。
 
-- **列宽边界**：`width` 声明默认像素宽度；未设 `width` 的列允许参与剩余空间自适应。需要稳定显示边界的长文本列应同时声明 `width` 与 `ellipsis`，并按内容设置 `minWidth/maxWidth`。拖拽和 `columnWidthPersistenceKey` 恢复的宽度都受该范围约束；完整文本保留在单元格内容中。
+- **列宽边界**：`width` 声明默认像素宽度；未设 `width` 的列允许参与剩余空间自适应。需要稳定显示边界的长文本列应同时声明 `width` 与 `ellipsis`，并按内容设置 `minWidth/maxWidth`。拖拽和 `columnWidthPersistenceKey` 恢复的宽度都受该范围约束；完整文本保留在单元格内容中。启用列宽拖动且没有可见的自适应列时，运行时会在末尾或最右固定列之前加入不可配置、不可拖动的内部空白列，让表格继续适应容器。
 
 ### `SavedViewBar`
 
