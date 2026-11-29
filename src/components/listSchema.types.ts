@@ -327,6 +327,8 @@ export type FilterFormSchema<
     initialValue?: string;
     placeholder?: string;
     ariaLabel: string;
+    /** Defaults to the filter row; use result-toolbar for the main list keyword. */
+    placement?: 'filter-row' | 'result-toolbar';
     mode?: 'expanded' | 'collapsible';
   };
   /** Search and group-jump controls appear automatically from 21 query fields unless disabled. */

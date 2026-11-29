@@ -2684,6 +2684,25 @@ export function ProTableSun<
     }} /></Tooltip>,
   );
 
+  const keywordPlacement = schema.query?.keyword?.placement ?? 'filter-row';
+  const keywordSearch = schema.query?.keyword ? (
+    <div className="sxw-list-schema-workbench__keyword">
+      <ListKeywordSearch
+        ariaLabel={schema.query.keyword.ariaLabel}
+        placeholder={schema.query.keyword.placeholder}
+        value={keywordDraft}
+        mode={schema.query.keyword.mode ?? 'expanded'}
+        hasCommittedQuery={Boolean(query.applied.keyword)}
+        disabled={!queryInteractionsEnabled}
+        onChange={(event) => setKeywordDraft(event.target.value)}
+        onSearch={(value, event) => {
+          if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
+          submitKeyword(value);
+        }}
+      />
+    </div>
+  ) : null;
+
   const toolbarActions = (
     <Space size={6} wrap className="sxw-list-schema-workbench__actions">
       {schema.toolbar?.primary ? renderToolbarAction(schema.toolbar.primary, true) : null}
@@ -2792,25 +2811,13 @@ export function ProTableSun<
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
       {schema.query ? (
         <div ref={filterBarRef} className="sxw-list-schema-workbench__filter-row">
-          <FilterBar ariaLabel={schema.query.ariaLabel} landmark={!schema.query.keyword} className="sxw-list-schema-workbench__filter-bar">
+          <FilterBar
+            ariaLabel={schema.query.ariaLabel}
+            landmark={!schema.query.keyword || keywordPlacement === 'result-toolbar'}
+            className="sxw-list-schema-workbench__filter-bar"
+          >
             <div className="sxw-list-schema-workbench__filter-fields">
-              {schema.query.keyword ? (
-                <div className="sxw-list-schema-workbench__keyword">
-                  <ListKeywordSearch
-                    ariaLabel={schema.query.keyword.ariaLabel}
-                    placeholder={schema.query.keyword.placeholder}
-                    value={keywordDraft}
-                    mode={schema.query.keyword.mode ?? 'expanded'}
-                    hasCommittedQuery={Boolean(query.applied.keyword)}
-                    disabled={!queryInteractionsEnabled}
-                    onChange={(event) => setKeywordDraft(event.target.value)}
-                    onSearch={(value, event) => {
-                      if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
-                      submitKeyword(value);
-                    }}
-                  />
-                </div>
-              ) : null}
+              {keywordPlacement === 'filter-row' ? keywordSearch : null}
               {visibleQuickFields.map((field) => getFilterElement(field, 'quick'))}
               {collapsedQuickFields.length ? (
                 <>
@@ -2875,6 +2882,7 @@ export function ProTableSun<
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
           {schema.title ? <Typography.Title level={5} className="sxw-list-schema-workbench__title">{schema.title}</Typography.Title> : null}
+          {keywordPlacement === 'result-toolbar' ? keywordSearch : null}
         {hasSelectionActions ? (
           <Space size={8} wrap>
             <Typography.Text role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
