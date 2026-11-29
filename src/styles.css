@@ -878,6 +878,12 @@
   justify-content: flex-end;
 }
 
+.sxw-list-schema-workbench__drawer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 .sxw-list-schema-workbench__applied {
   display: flex;
   min-width: 0;

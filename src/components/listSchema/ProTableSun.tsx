@@ -3524,7 +3524,7 @@ export function ProTableSun<
           forceRender
           onClose={() => { form.setFieldsValue(queryRef.current.applied.values as FilterValues); setFilterOpen(false); }}
           destroyOnHidden={false}
-          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery('formOnly')}>重置</Button><Space><Button onClick={() => { form.setFieldsValue(queryRef.current.applied.values as FilterValues); setFilterOpen(false); }}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>查询</Button></Space></div>}
+          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery('formOnly')}>重置</Button><Button onClick={() => { form.setFieldsValue(queryRef.current.applied.values as FilterValues); setFilterOpen(false); }}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>查询</Button></Space></div>}
         >
           <div className="sxw-list-schema-workbench__drawer-content">
             {useFilterSearch ? <div className="sxw-list-schema-workbench__filter-search"><Input allowClear prefix={<SearchOutlined aria-hidden="true" />} aria-label={typeof schema.query?.searchable === 'object' ? schema.query.searchable.ariaLabel ?? '搜索筛选字段' : '搜索筛选字段'} placeholder={typeof schema.query?.searchable === 'object' ? schema.query.searchable.placeholder ?? '搜索字段名称' : '搜索字段名称'} value={filterSearch} onChange={(event) => setFilterSearch(event.target.value)} /></div> : null}
