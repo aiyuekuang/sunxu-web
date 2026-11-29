@@ -1,0 +1,105 @@
+{
+  "route": "sunxu-web catalog / CRUD 列表工作台 / 复杂视图（8 views）",
+  "desktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 900,
+      "dpr": 1
+    },
+    "scrollWidth": 1440,
+    "clientWidth": 1440,
+    "row": {
+      "x": 285,
+      "y": 428.4,
+      "width": 1094,
+      "height": 41,
+      "bottom": 469.4
+    },
+    "views": {
+      "x": 285,
+      "y": 428.4,
+      "width": 948,
+      "height": 40,
+      "bottom": 468.4
+    },
+    "tabs": {
+      "x": 285,
+      "y": 428.4,
+      "width": 848,
+      "height": 40,
+      "bottom": 468.4
+    },
+    "more": {
+      "x": 1141,
+      "y": 436.4,
+      "width": 92,
+      "height": 32,
+      "bottom": 468.4
+    },
+    "actions": {
+      "x": 1249,
+      "y": 436.4,
+      "width": 130,
+      "height": 32,
+      "bottom": 468.4
+    },
+    "gridColumns": "948px 130px",
+    "viewLabels": [
+      "启用产品默认",
+      "全部产品",
+      "待补规格",
+      "成品核对"
+    ]
+  },
+  "narrow": {
+    "viewport": {
+      "width": 1024,
+      "height": 768,
+      "dpr": 1
+    },
+    "scrollWidth": 1024,
+    "clientWidth": 1024,
+    "row": {
+      "x": 257,
+      "y": 442.4,
+      "width": 718,
+      "height": 81,
+      "bottom": 523.4
+    },
+    "views": {
+      "x": 257,
+      "y": 442.4,
+      "width": 718,
+      "height": 40,
+      "bottom": 482.4
+    },
+    "tabs": {
+      "x": 257,
+      "y": 442.4,
+      "width": 618,
+      "height": 40,
+      "bottom": 482.4
+    },
+    "more": {
+      "x": 883,
+      "y": 450.4,
+      "width": 92,
+      "height": 32,
+      "bottom": 482.4
+    },
+    "actions": {
+      "x": 257,
+      "y": 490.4,
+      "width": 718,
+      "height": 32,
+      "bottom": 522.4
+    },
+    "gridColumns": "718px",
+    "viewLabels": [
+      "启用产品默认",
+      "全部产品",
+      "待补规格",
+      "成品核对"
+    ]
+  }
+}
