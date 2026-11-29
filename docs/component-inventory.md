@@ -23,7 +23,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DocumentModalForm`（`sunxu-web/business`） | 业务单据表单全屏容器、当前工作区定位、最小化草稿保留与还原 |
 | `mergeDocumentModalStyles`、`mergeDocumentModalPanelStyle`（`sunxu-web/business`） | 合并业务单据表单、公式工作台、视口/工作区浮层和 Ant Design 语义样式槽 |
 | `DocumentCustomFieldPanel`（`sunxu-web/business`） | 保留单据自定义字段区的空态隐藏、错误展示和单据切换隔离；字段结构与编辑器由宿主渲染 |
-| `DocumentLedgerViewSwitch`（`sunxu-web/business`） | 单据列表与只读明细间的受控切换；页面状态、路由和列表刷新由宿主管理 |
+| `DocumentLedgerViewSwitch`（`sunxu-web/business`） | 单据列表与只读明细间的默认受控切换；也可由业务列表和明细台账注入同一个领域切换组件；页面状态、路由和列表刷新由宿主管理 |
 | `DocumentLineQuantityInput`（`sunxu-web/business`） | 可清空的数量编辑草稿；有效值由宿主控制，空值失焦时恢复最近有效值 |
 | `StatusDisplay`（`sunxu-web`） | 唯一状态字典映射组件；支持 Tag、Badge、文本三种呈现 |
 | `ReportQuickRangeButtons`（`sunxu-web/business`） | 报表快捷范围的受控 Segmented 选择；匹配规则、日期范围和数据刷新由宿主提供 |
@@ -160,7 +160,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DocumentViewSortModal`（`sunxu-web/business`） | 支持拖动与键盘传感器调整业务视图顺序；保存请求由宿主处理 |
 | `DocumentLineCustomFieldFormItems`（`sunxu-web/business`） | 按单据行 schema 排序并渲染启用、可见的输入字段；字段值路径由宿主指定，表单/行布局由调用方提供 |
 | `documentLineCustomFieldColumns`（`sunxu-web/business`） | 统一单据行 schema 显隐/排序/宽度、编辑与只读列、payload、预览投影及聚合；API 数据、权限、业务计算与持久化由宿主负责 |
-| `DocumentDetailLedgerTable`（`sunxu-web/business`） | 保留单据/明细切换、轻量筛选与个人视图、恢复当前视图筛选基线的重置、服务端分页排序、当前查询导出和新增入口；请求、权限、导出下载与记忆分页由宿主注入 |
+| `DocumentDetailLedgerTable`（`sunxu-web/business`） | 保留可复用领域切换组件的单据/明细切换、轻量筛选与个人视图、恢复当前视图筛选基线的重置、服务端分页排序、当前查询导出和新增入口；请求、权限、导出下载与记忆分页由宿主注入 |
 | `PrintLayout`、`DotMatrixLayout`、`LabelLayout`（`sunxu-web/business`） | 保留 A4、针式连续纸、标签纸三种业务打印根布局；打印模板样式导出供打印宿主注入，标签纸方向由宿主当前设置提供 |
 | 业务单据打印模板（`sunxu-web/business`） | 送货单针打/A4、质检报告、领料单、工序流转卡、采购订单针打/A4、采购入库单、销售订单和生产工单；二维码、单位/状态/质量/付款文案及金额脱敏由宿主注入 |
 | `usePrint`、`useDotMatrixPrint`、`useLabelPrint`（`sunxu-web/business`） | 分别提供 A4、可配置连续纸和可配置标签纸打印 ref、纸型/抬头设置及隔离样式；使用 `react-to-print` |

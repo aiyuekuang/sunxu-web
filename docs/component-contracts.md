@@ -507,11 +507,12 @@
 
 - **职责 / 层级**：业务单据明细台账列表外壳；统一同一菜单中的单据/明细切换、筛选表单、个人视图、服务端列表和汇总展示。
 - **非目标 / 可见所有者**：不定义具体筛选字段、后端查询契约、导出格式或新增表单；页面提供 `columns`、`buildQuery`、服务 API、导出回调、权限码和新增处理。
-- **来源真相 / 组成**：host `ResizableProTable`、`DocumentLedgerViewSwitch`、`DocumentViewBar`、`DocumentFilterDrawer` 与 `PermissionButton`；能力缺省时导出按钮关闭并明确显示未配置状态。
+- **来源真相 / 组成**：host `ResizableProTable`、默认 `DocumentLedgerViewSwitch`（或调用方注入的业务视图切换组件）、`DocumentViewBar`、`DocumentFilterDrawer` 与 `PermissionButton`；能力缺省时导出按钮关闭并明确显示未配置状态。
+- **视图切换 API**：`onViewChange` 可选；只有传入回调时才显示“明细/单据”切换。`viewSwitchComponent` 可注入 `ComponentType<DocumentViewSwitchProps>`，默认使用 `DocumentLedgerViewSwitch`，传 `null` 可隐藏；同一业务模块应把列表视图实际使用的切换组件传入明细台账，保持两种模式复用同一组件及无障碍名称。
 - **API / 查询**：`initialFilters` 同时用于搜索初值及首屏请求，查询合并初始/个人视图/临时参数与 ProTable 表单值；分页默认 `page=1/pageSize=20`，标量过滤值透传。ProTable 排序字段会规范化关系字段前缀、逗号和点号路径。导出读取表单格式化值，合并临时条件并保留当前或个人视图排序。
 - **状态 / 权限**：个人视图控制器由调用方传入，控制视图、排序、列设置、变更保存及筛选；`resetFilters` 恢复当前视图的筛选基线，并同步表单与查询参数，同时保留排序和列设置。筛选重置还会调用宿主的临时查询重置回调（如关键字清空）。新增通过 `PermissionButton` 由宿主权限判定。导出渲染器接收导出回调、文件名、权限码和标签，宿主负责下载能力。请求仅最新响应更新汇总，避免迟到响应覆盖当前状态。
 - **布局 / 交互**：复用 host `ResizableProTable`，由调用方定义列宽、滚动宽度、表格 footer、行选择和工具栏扩展；筛选复杂时使用固定底栏抽屉，轻筛选保留 ProTable 的 light 模式。
-- **证据**：业务源文件 SHA-256 为 `faf353aa70bc5ced4458a05ba1318a252000c615b05f40150296206465733620`。Catalog 的 `业务组件目录套件` 路由在 1280×720 下已检查个人视图重置：临时单据编号清空后保留 1 项“进行中”预设，表格仍显示 2 条进行中记录。目标卡片为 958×561px，表格为 876×163px，筛选抽屉宽 440px；目标卡片未溢出。Catalog 页面整体 `scrollWidth=1768px`，来自其他示例区；真实 host Admin 路由仍为 `UNVERIFIED`。
+- **证据**：业务源文件 SHA-256 为 `3d2d360e992c245ba30145110a59704deebba741dac0bd0550ec1ef430111a36`。Catalog 示例已覆盖列表与明细共用注入切换组件；本次实际路由截图、视口与 DOM 几何见 `docs/verification/quotation-ledger-view-switch-2026-11-29/`。真实 host Admin 路由证据单独记录在该目录中。
 
 #### 业务打印布局规格
 
