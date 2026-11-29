@@ -769,6 +769,7 @@ export function ListFilterControl<
         <InputNumber
           id={id}
           value={controlValue as number | string | undefined}
+          style={{ width: '100%' }}
           disabled={disabled}
           placeholder={filter?.placeholder}
           allowClear={allowClear}

@@ -338,6 +338,8 @@ export type FilterFormSchema<
     placeholder?: string;
     ariaLabel?: string;
   };
+  /** Maximum advanced-filter drawer width in CSS pixels; defaults to 720 and is capped to the viewport. */
+  drawerWidth?: number;
   columns?: { default: number; breakpoints?: Readonly<Record<string, number>> };
   applyMode?: 'submit' | 'change';
   resetTo?: 'empty' | 'initialValues';

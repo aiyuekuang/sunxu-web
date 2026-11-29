@@ -433,6 +433,7 @@ const controlledDraftSchema: ProductListSchema = {
     fields: ['nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'],
     groups: [{ key: 'basic', label: '嵌套条件' }],
     searchable: true,
+    drawerWidth: 560,
     columns: { default: 2 },
   },
   table: { rowIndex: true, tableLayout: 'fixed', scroll: { x: 1040 } },

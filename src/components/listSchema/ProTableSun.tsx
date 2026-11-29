@@ -1167,6 +1167,9 @@ export function ProTableSun<
         if (!isPositiveInteger(count)) add('error', 'invalid-filter-column-breakpoint', `query.columns.breakpoints.${breakpoint}`, '筛选表单断点列数必须是正整数。');
       }
     }
+    if (schema.query?.drawerWidth !== undefined && !isPositiveInteger(schema.query.drawerWidth)) {
+      add('error', 'invalid-filter-drawer-width', 'query.drawerWidth', '筛选抽屉宽度必须是正整数。');
+    }
     const groupKeys = new Set<string>();
     for (const [index, group] of (schema.query?.groups ?? []).entries()) {
       if (groupKeys.has(group.key)) add('error', 'duplicate-filter-group', `query.groups[${index}].key`, `分组 key “${group.key}”重复。`);
@@ -2568,6 +2571,10 @@ export function ProTableSun<
   const filterBreakpoint = viewportWidth < 576 ? 'xs' : viewportWidth < 768 ? 'sm' : viewportWidth < 992 ? 'md' : viewportWidth < 1200 ? 'lg' : viewportWidth < 1600 ? 'xl' : 'xxl';
   const filterGridColumns = schema.query?.columns?.breakpoints?.[filterBreakpoint] ??
     (viewportWidth < 768 ? 1 : schema.query?.columns?.default ?? 2);
+  const configuredDrawerWidth = schema.query?.drawerWidth;
+  const filterDrawerWidth = typeof configuredDrawerWidth === 'number' && Number.isInteger(configuredDrawerWidth) && configuredDrawerWidth > 0
+    ? configuredDrawerWidth
+    : 720;
 
   const getFilterElement = (field: FilterableRuntimeField<Row, FilterValues, SchemaKey>, placement: 'quick' | 'advanced') => {
     const path = getFilterPath(field);
@@ -3511,7 +3518,7 @@ export function ProTableSun<
       {shouldShowDrawer ? (
         <Drawer
           title={<Space><span>筛选条件</span>{activeFilters.length ? <Tag color="blue">已应用 {activeFilters.length} 项</Tag> : null}</Space>}
-          size="min(720px, 100vw)"
+          size={`min(${filterDrawerWidth}px, 100dvw)`}
           className="sxw-list-schema-workbench__filter-drawer"
           open={filterOpen}
           forceRender
