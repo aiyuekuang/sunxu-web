@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { theme as antdTheme } from 'antd';
 import { PageHeader, type PageHeaderProps } from './PageHeader';
 import { useWorkspaceFrame } from '../theme/WorkspaceFrame';
 
@@ -75,12 +76,16 @@ export function ListScreenContainer({
   as,
   frame,
   fill,
+  style,
 }: ListScreenContainerProps) {
+  const { token } = antdTheme.useToken();
+
   return (
     <ScreenContainer
       as={as}
       frame={frame}
       fill={fill}
+      style={{ backgroundColor: token.colorBgContainer, ...style }}
       className={['sxw-list-screen', className].filter(Boolean).join(' ')}
     >
       {title || description || breadcrumbs?.length || actions ? (
