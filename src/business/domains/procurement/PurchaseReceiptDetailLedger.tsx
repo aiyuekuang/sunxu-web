@@ -2,6 +2,7 @@ import type { ProColumns } from '@ant-design/pro-components';
 import { Button, Space, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { DocumentDetailLedgerTable } from '../documents/DocumentDetailLedgerTable';
+import { PurchaseReceiptViewSwitch } from '../documents/DocumentViewSwitchPresets';
 import { ListKeywordSearch } from '../../../components/ListKeywordSearch';
 import { restoreDetailLedgerDateRange } from '../documents/DetailLedgerFilterDrawer';
 import { StatusDisplay } from '../../../components/StatusDisplay';
@@ -117,7 +118,7 @@ export function PurchaseReceiptDetailLedger({ capabilities: c, initialDateRange,
       showHeaderTitle initialQuery={{ orderBy: 'receiptDate', orderDir: 'DESC' }} initialFilters={initialFilters} transientQueryParams={{ keyword }} onTransientQueryReset={() => { setKeyword(''); setKeywordDraft(''); c.onKeywordSearch(''); }}
       apiFn={responseAdapter} buildQuery={buildQuery} columns={columns} exportFn={async (q) => { const blob = await c.exportExcel(q); if (!(blob instanceof Blob)) throw new Error('采购入库单明细导出响应不是文件'); return blob; }}
       exportFileName={c.exportFileName ?? `采购入库单明细_${Date.now()}.xlsx`} exportPermission={c.exportPermission} createPermission={c.canCreate ? c.createPermission : undefined} onCreate={onCreate} showExport={c.canExport}
-      resizable={{ ...(c.resizableForPriceVisibility?.(priceVisible) ?? c.resizable), sortPersistenceKey: false }} serverSortFields={c.serverSortFields} scrollX={priceVisible ? 3390 : 2790} onViewChange={onViewChange}
+      resizable={{ ...(c.resizableForPriceVisibility?.(priceVisible) ?? c.resizable), sortPersistenceKey: false }} serverSortFields={c.serverSortFields} scrollX={priceVisible ? 3390 : 2790} onViewChange={onViewChange} viewSwitchComponent={PurchaseReceiptViewSwitch}
       toolbarExtra={<Space wrap>{c.amountDisplayToggle}{c.initialPurchaseOrderItemId ? <Typography.Text type="secondary">已按来源明细精确筛选，并兼容历史无明细关联的入库记录；历史重复物料行按订单、物料和品质等级归组展示。</Typography.Text> : null}{clearSourceDetail}</Space>}
       onResponse={(r) => { setPriceVisible(r.priceVisible); c.onPriceVisibilityChange?.(r.priceVisible); setSummary(r.summary); }} footer={footer} lightFilter={lightFilter}
     />

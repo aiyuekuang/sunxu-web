@@ -25,6 +25,11 @@ import { DocumentCustomFieldPanel } from '../documents/DocumentCustomFieldPanel'
 import { FileUrlsInline } from '../shared/DrawingFilesInline';
 import { DetailLedgerDocumentActions } from '../documents/DetailLedgerDocumentActions';
 import { DocumentDetailLedgerTable } from '../documents/DocumentDetailLedgerTable';
+import {
+  SaleDeliveryViewSwitch,
+  SaleOrderViewSwitch,
+  SaleReturnViewSwitch,
+} from '../documents/DocumentViewSwitchPresets';
 import { EntityThumbnail } from '../documents/EntityThumbnail';
 import { SaleDeliveryDocumentActionsDropdown } from './SaleDeliveryDocumentActionsDropdown';
 import { SaleDeliveryItemsPanel } from './SaleDeliveryItemsPanel';
@@ -973,6 +978,7 @@ export function SaleOrderDetailLedger({
         serverSortFields={capabilities.serverSortFields}
         scrollX={3420}
         onViewChange={onViewChange}
+        viewSwitchComponent={SaleOrderViewSwitch}
         toolbarExtra={capabilities.renderAmountVisibilityToggle(priceAllowed)}
         exportLabel={priceAllowed ? '导出明细' : '导出明细（不含金额）'}
         onResponse={onResponse}
@@ -1547,6 +1553,7 @@ export function SaleReturnDetailLedger({
         serverSortFields={capabilities.serverSortFields}
         scrollX={priceAllowed ? 3110 : 2980}
         onViewChange={onViewChange}
+        viewSwitchComponent={SaleReturnViewSwitch}
         toolbarExtra={capabilities.renderAmountVisibilityToggle(priceAllowed)}
         exportLabel={priceAllowed ? '导出明细' : '导出明细（不含金额）'}
         onResponse={onResponse}
@@ -2170,6 +2177,7 @@ export function SaleDeliveryDetailLedger({
       serverSortFields={capabilities.serverSortFields}
       scrollX={2920}
       onViewChange={onViewChange}
+      viewSwitchComponent={SaleDeliveryViewSwitch}
       toolbarExtra={capabilities.renderAmountVisibilityToggle(priceAllowed)}
       exportLabel={priceAllowed ? '导出明细' : '导出明细（不含金额）'}
       onResponse={handleResponse}

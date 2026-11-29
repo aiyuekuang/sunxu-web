@@ -353,11 +353,15 @@ export function StockTransferDetailLedger({
         scroll={{ x: 2050 }}
         toolBarRender={() => [
           exportAction ? <span key="export">{exportAction}</span> : null,
-          <DocumentLedgerViewSwitch
-            key="view-switch"
-            value="detail"
-            onChange={onViewChange ?? (() => undefined)}
-          />,
+          ...(onViewChange
+            ? [
+                <DocumentLedgerViewSwitch
+                  key="view-switch"
+                  value="detail"
+                  onChange={onViewChange}
+                />,
+              ]
+            : []),
         ]}
       />
     </ListScreenContainer>

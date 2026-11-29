@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -21,7 +22,10 @@ import {
   type DocumentViewBarView,
 } from './DocumentViewBar';
 import { DocumentLedgerViewSwitch } from './DocumentLedgerViewSwitch';
-import type { DocumentViewMode } from './DocumentViewSwitch';
+import type {
+  DocumentViewMode,
+  DocumentViewSwitchProps,
+} from './DocumentViewSwitch';
 import { PermissionButton } from '../shared/PermissionButton';
 import {
   ResizableProTable,
@@ -100,6 +104,8 @@ export interface DocumentDetailLedgerTableProps<
   serverSortFields?: readonly string[];
   scrollX: number;
   onViewChange?: (view: DocumentViewMode) => void;
+  /** Reuses the owning document page's view-switch preset in the detail ledger. */
+  viewSwitchComponent?: ComponentType<DocumentViewSwitchProps> | null;
   onResponse?: (response: R) => void;
   footer?: ReactNode;
   tableActionRef?: RefObject<ActionType | null>;
@@ -278,6 +284,7 @@ export function DocumentDetailLedgerTable<
   serverSortFields,
   scrollX,
   onViewChange,
+  viewSwitchComponent = DocumentLedgerViewSwitch,
   onResponse,
   footer,
   tableActionRef,
@@ -295,6 +302,7 @@ export function DocumentDetailLedgerTable<
   onTransientQueryReset,
   lightFilter,
 }: DocumentDetailLedgerTableProps<T, D, R, TView>) {
+  const ViewSwitch = viewSwitchComponent;
   const ledgerCapabilities = useDocumentDetailLedgerCapabilities();
   const internalTableRef = useRef<ActionType>(null);
   const tableRef = tableActionRef ?? internalTableRef;
@@ -474,11 +482,15 @@ export function DocumentDetailLedgerTable<
         ) : null
       }
       toolBarRender={() => [
-        <DocumentLedgerViewSwitch
-          key="view-switch"
-          value="detail"
-          onChange={onViewChange ?? (() => undefined)}
-        />,
+        ...(onViewChange && ViewSwitch
+          ? [
+              <ViewSwitch
+                key="view-switch"
+                value="detail"
+                onChange={onViewChange}
+              />,
+            ]
+          : []),
         toolbarExtra,
         exportAction ? <span key="export">{exportAction}</span> : null,
         createPermission && onCreate ? (

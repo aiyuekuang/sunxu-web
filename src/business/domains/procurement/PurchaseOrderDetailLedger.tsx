@@ -17,10 +17,10 @@ import { ListKeywordSearch } from '../../../components/ListKeywordSearch';
 import { ListScreenContainer } from '../../../components/PageContainers';
 import { QuickProFormDateRangePicker } from '../../../components/QuickDateRangePicker';
 import { markCompleteActionMenuColumn } from '../../table/completeActionMenuColumn';
-import { DocumentLedgerViewSwitch } from '../documents/DocumentLedgerViewSwitch';
 import { DocumentViewBar } from '../documents/DocumentViewBar';
 import { PermissionButton } from '../shared/PermissionButton';
 import { ResizableProTable } from '../shared/ResizableTable';
+import { PurchaseOrderViewSwitch } from './PurchaseOrderViewSwitch';
 import { StatusDisplay } from '../../../components/StatusDisplay';
 import type {
   PurchaseOrderDetailLedgerCapabilities,
@@ -933,10 +933,12 @@ export function PurchaseOrderDetailLedger({
                 </div>
               </Space>
               <Space wrap size={8} className="sxw-crud-list-workbench__primary-actions">
-                <DocumentLedgerViewSwitch
-                  value="detail"
-                  onChange={onViewChange ?? (() => undefined)}
-                />
+                {onViewChange ? (
+                  <PurchaseOrderViewSwitch
+                    value="detail"
+                    onChange={onViewChange}
+                  />
+                ) : null}
                 {capabilities.canExport
                   ? capabilities.renderExportAction({
                       getCurrentQuery: () => latestQueryRef.current,

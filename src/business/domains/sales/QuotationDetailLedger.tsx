@@ -2,6 +2,7 @@ import type { ProColumns } from '@ant-design/pro-components';
 import { useMemo, useState } from 'react';
 import { Button, Space } from 'antd';
 import { DocumentDetailLedgerTable } from '../documents/DocumentDetailLedgerTable';
+import { QuotationViewSwitch } from '../documents/DocumentViewSwitchPresets';
 import { restoreDetailLedgerDateRange } from '../documents/DetailLedgerFilterDrawer';
 import { StatusDisplay } from '../../../components/StatusDisplay';
 import { EntityThumbnail } from '../documents/EntityThumbnail';
@@ -92,7 +93,7 @@ export function QuotationDetailLedger({ capabilities: c, initialStatuses = ['dra
       initialQuery={{ orderBy: 'quotationDate', orderDir: 'DESC' }} initialFilters={{ statuses: initialStatuses, ...(initialDateRange ? { startDate: initialDateRange[0], endDate: initialDateRange[1] } : {}) }}
       apiFn={c.requestList} buildQuery={buildQuery} columns={columns} exportFn={c.exportExcel} exportFileName={c.exportFileName ?? `报价单明细_${Date.now()}.xlsx`}
       exportPermission={c.exportPermission} exportLabel={priceVisible ? '导出明细' : '导出明细（不含金额）'} showExport={c.canExport} createPermission={c.canCreate ? c.createPermission : undefined}
-      onCreate={onCreate} resizable={{ ...(c.resizableForPriceVisibility?.(priceVisible) ?? c.resizable), sortPersistenceKey: false }} serverSortFields={c.serverSortFields} scrollX={3180} onViewChange={onViewChange}
+      onCreate={onCreate} resizable={{ ...(c.resizableForPriceVisibility?.(priceVisible) ?? c.resizable), sortPersistenceKey: false }} serverSortFields={c.serverSortFields} scrollX={3180} onViewChange={onViewChange} viewSwitchComponent={QuotationViewSwitch}
       rowSelection={batchPrint.rowSelection} tableAlertOptionRender={batchPrint.tableAlertOptionRender} toolbarExtra={c.amountDisplayToggle}
       onResponse={(r) => { setPriceVisible(r.priceVisible); c.onPriceVisibilityChange?.(r.priceVisible); setSummary(r.summary); }} footer={footer} lightFilter={lightFilter}
     />

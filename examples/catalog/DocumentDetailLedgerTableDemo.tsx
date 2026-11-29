@@ -4,11 +4,13 @@ import type { ColumnsState } from '@ant-design/pro-components';
 import { Button, Segmented, Space, Typography } from 'antd';
 import { SectionCard } from '../../src';
 import {
+  createDocumentViewSwitch,
   DocumentDetailLedgerTable,
   BusinessUiProvider,
   type DocumentDetailLedgerSavedViewController,
   type DocumentViewBarView,
   type DocumentDetailLedgerCapabilities,
+  type DocumentViewMode,
 } from '../../src/business';
 
 type DemoLedgerRow = {
@@ -29,6 +31,10 @@ type DemoLedgerQuery = {
 };
 
 type DemoView = DocumentViewBarView;
+
+const DemoDocumentViewSwitch = createDocumentViewSwitch({
+  ariaLabel: '采购收货单据与明细视图切换',
+});
 
 const demoRows: DemoLedgerRow[] = [
   {
@@ -67,6 +73,7 @@ const demoColumns: ProColumns<DemoLedgerRow>[] = [
 ];
 
 export function DocumentDetailLedgerTableDemo() {
+  const [documentView, setDocumentView] = useState<DocumentViewMode>('detail');
   const [mode, setMode] = useState<'light' | 'saved'>('saved');
   const [permissions, setPermissions] = useState<'full' | 'read-only'>('full');
   const [activeViewId, setActiveViewId] = useState('active');
@@ -188,7 +195,8 @@ export function DocumentDetailLedgerTableDemo() {
           hasPermission={() => permissions === 'full'}
           documentDetailLedgerCapabilities={ledgerCapabilities}
         >
-          <DocumentDetailLedgerTable<DemoLedgerRow, DemoLedgerQuery, { list: DemoLedgerRow[]; total: number }, DemoView>
+          {documentView === 'detail' ? (
+            <DocumentDetailLedgerTable<DemoLedgerRow, DemoLedgerQuery, { list: DemoLedgerRow[]; total: number }, DemoView>
             headerTitle="采购收货明细"
             initialQuery={{ page: 1, pageSize: 20, orderBy: 'documentNo', orderDir: 'ASC' }}
             apiFn={async (rawQuery) => {
@@ -223,6 +231,8 @@ export function DocumentDetailLedgerTableDemo() {
             serverSortFields={['documentNo', 'quantity']}
             scrollX={960}
             showHeaderTitle
+            onViewChange={setDocumentView}
+            viewSwitchComponent={DemoDocumentViewSwitch}
             toolbarExtra={<Typography.Text type="secondary">当前结果区</Typography.Text>}
             initialFilters={mode === 'light' ? { status: 'active' } : undefined}
             savedView={
@@ -243,6 +253,17 @@ export function DocumentDetailLedgerTableDemo() {
             onResponse={(response) => setResponseCount(response.total)}
             footer={<Typography.Text>{responseCount} 行</Typography.Text>}
           />
+          ) : (
+            <Space direction="vertical" size={12} style={{ width: '100%' }}>
+              <DemoDocumentViewSwitch
+                value="orders"
+                onChange={setDocumentView}
+              />
+              <Typography.Text type="secondary">
+                单据列表由宿主页面提供；此处与明细台账复用同一个切换组件。
+              </Typography.Text>
+            </Space>
+          )}
         </BusinessUiProvider>
         <Typography.Text role="status" aria-live="polite">
           {lastAction}
