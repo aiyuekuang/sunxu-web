@@ -2773,6 +2773,32 @@ export function ProTableSun<
     </div>
   ) : null;
 
+  const keywordSchema = schema.query?.keyword;
+  const keywordPlacement = keywordSchema?.placement ?? 'query';
+  const keywordSearch = keywordSchema ? (
+    <div className={[
+      'sxw-list-schema-workbench__keyword',
+      keywordPlacement === 'toolbar' ? 'sxw-list-schema-workbench__keyword--toolbar' : '',
+    ].filter(Boolean).join(' ')}>
+      <ListKeywordSearch
+        ariaLabel={keywordSchema.ariaLabel}
+        placeholder={keywordSchema.placeholder}
+        value={keywordDraft}
+        mode={keywordPlacement === 'toolbar' ? 'expanded' : keywordSchema.mode ?? 'expanded'}
+        hasCommittedQuery={Boolean(query.applied.keyword)}
+        disabled={!queryInteractionsEnabled}
+        onChange={(event) => setKeywordDraft(event.target.value)}
+        onSearch={(value, event) => {
+          if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
+          submitKeyword(value);
+        }}
+      />
+    </div>
+  ) : null;
+  const shouldRenderFilterBar = Boolean(
+    schema.query && (keywordPlacement !== 'toolbar' || schema.query.fields.length > 0),
+  );
+
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
       {primaryScope || statusScope || (facet && (facetCompact || facet.placement === 'drawer')) ? (
@@ -2800,27 +2826,11 @@ export function ProTableSun<
         </div>
       ) : null}
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
-      {schema.query ? (
+      {schema.query && shouldRenderFilterBar ? (
         <div ref={filterBarRef} className="sxw-list-schema-workbench__filter-row">
-          <FilterBar ariaLabel={schema.query.ariaLabel} landmark={!schema.query.keyword} className="sxw-list-schema-workbench__filter-bar">
+          <FilterBar ariaLabel={schema.query.ariaLabel} landmark={keywordPlacement === 'toolbar' || !schema.query.keyword} className="sxw-list-schema-workbench__filter-bar">
             <div className="sxw-list-schema-workbench__filter-fields">
-              {schema.query.keyword ? (
-                <div className="sxw-list-schema-workbench__keyword">
-                  <ListKeywordSearch
-                    ariaLabel={schema.query.keyword.ariaLabel}
-                    placeholder={schema.query.keyword.placeholder}
-                    value={keywordDraft}
-                    mode={schema.query.keyword.mode ?? 'expanded'}
-                    hasCommittedQuery={Boolean(query.applied.keyword)}
-                    disabled={!queryInteractionsEnabled}
-                    onChange={(event) => setKeywordDraft(event.target.value)}
-                    onSearch={(value, event) => {
-                      if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
-                      submitKeyword(value);
-                    }}
-                  />
-                </div>
-              ) : null}
+              {keywordPlacement === 'query' ? keywordSearch : null}
               {visibleQuickFields.map((field) => getFilterElement(field, 'quick'))}
               {collapsedQuickFields.length ? (
                 <>
@@ -2873,6 +2883,7 @@ export function ProTableSun<
       ) : null}
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
+          {keywordPlacement === 'toolbar' ? keywordSearch : null}
           {schema.title ? <Typography.Title level={5} className="sxw-list-schema-workbench__title">{schema.title}</Typography.Title> : null}
         {hasSelectionActions ? (
           <Space size={8} wrap>

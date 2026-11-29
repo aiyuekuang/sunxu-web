@@ -328,6 +328,8 @@ export type FilterFormSchema<
     placeholder?: string;
     ariaLabel: string;
     mode?: 'expanded' | 'collapsible';
+    /** Placement in the query row or result toolbar. Defaults to the current query-row placement. */
+    placement?: 'query' | 'toolbar';
   };
   /** Search and group-jump controls appear automatically from 21 query fields unless disabled. */
   searchable?: boolean | {
