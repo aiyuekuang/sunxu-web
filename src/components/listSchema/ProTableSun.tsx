@@ -2480,6 +2480,7 @@ export function ProTableSun<
   );
   const drawerFields = useFilterSearch ? queryFields : advancedFields;
   const shouldShowDrawer = schema.query?.mode === 'advanced' || advancedFields.length > 0 || Boolean(useFilterSearch && drawerFields.length);
+  const filterDrawerActionLabel = useFilterSearch ? '全部筛选' : '高级筛选';
   const filteredDrawerFields = drawerFields.filter((field) => {
     if (!filterSearch.trim()) return true;
     return `${field.filter?.label ?? field.title} ${field.key} ${field.filter?.groupKey ?? ''}`.toLocaleLowerCase().includes(filterSearch.trim().toLocaleLowerCase());
@@ -2823,7 +2824,7 @@ export function ProTableSun<
               {visibleQuickFields.map((field) => getFilterElement(field, 'quick'))}
               {collapsedQuickFields.length ? (
                 <>
-                  {!quickExpanded ? <Button ref={quickExpandButtonRef} key="show-quick" type="text" onClick={() => setQuickExpanded(true)}>展开筛选</Button> : null}
+                  {!quickExpanded ? <Button ref={quickExpandButtonRef} key="show-quick" type="text" onClick={() => setQuickExpanded(true)}>展开快捷筛选</Button> : null}
                   <div
                     className="sxw-list-schema-workbench__quick-expanded"
                     style={{ display: quickExpanded ? undefined : 'none' }}
@@ -2842,11 +2843,11 @@ export function ProTableSun<
               {shouldShowDrawer ? (
                 <Button
                   icon={<FilterOutlined aria-hidden="true" />}
-                  aria-label={`更多筛选（${schema.query.ariaLabel}）${activeFilters.length ? `，已应用 ${activeFilters.length} 项` : ''}`}
+                  aria-label={`${filterDrawerActionLabel}（${schema.query.ariaLabel}）${activeFilters.length ? `，已应用 ${activeFilters.length} 项` : ''}`}
                   disabled={!queryInteractionsEnabled}
                   onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
                 >
-                  更多筛选{activeFilters.length ? ` ${activeFilters.length}` : ''}
+                  {filterDrawerActionLabel}{activeFilters.length ? ` ${activeFilters.length}` : ''}
                 </Button>
               ) : null}
               {schema.query.applyMode !== 'change' ? <Button type="primary" aria-label={schema.query.applyMode === 'submit' ? '查询' : '应用'} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'quick')}>{schema.query.applyMode === 'submit' ? '查询' : '应用'}</Button> : null}
@@ -3420,7 +3421,7 @@ export function ProTableSun<
 
       {shouldShowDrawer ? (
         <Drawer
-          title={<Space><span>筛选条件</span>{activeFilters.length ? <Tag color="blue">已应用 {activeFilters.length} 项</Tag> : null}</Space>}
+          title={<Space><span>{filterDrawerActionLabel}</span>{activeFilters.length ? <Tag color="blue">已应用 {activeFilters.length} 项</Tag> : null}</Space>}
           size="min(720px, 100vw)"
           className="sxw-list-schema-workbench__filter-drawer"
           open={filterOpen}
