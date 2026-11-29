@@ -658,6 +658,9 @@ export function ProTableSunPage() {
       tableLayout: 'fixed',
       scroll: { x: 1040 },
       resizableColumns: isComplex,
+      columnWidthPersistenceKey: isComplex
+        ? 'sunxu-web:table-width:catalog-products-complex'
+        : undefined,
       columnSettings: isComplex || layoutMode === 'light',
       columnState: { orderable: true, lockedKeys: ['name'] },
       ...(isComplex ? {

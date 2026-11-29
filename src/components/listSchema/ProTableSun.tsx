@@ -167,6 +167,60 @@ const ROW_INDEX_KEY = '__sxw_row_index__';
 const ROW_ACTIONS_KEY = '__sxw_row_actions__';
 const ROW_ACTION_COLUMN_WIDTH = 48;
 
+function getColumnWidthIdentity(column: { key?: unknown; dataIndex?: unknown }): string | undefined {
+  const identity = column.key ?? column.dataIndex;
+  if (Array.isArray(identity)) return identity.map((part) => String(part)).join('.');
+  return typeof identity === 'string' || typeof identity === 'number' ? String(identity) : undefined;
+}
+
+function readPersistedColumnWidths(storageKey?: string): Record<string, number> {
+  if (!storageKey || typeof window === 'undefined') return {};
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(storageKey) || '{}') as {
+      widths?: Record<string, unknown>;
+      resizableColumns?: unknown;
+    };
+    const widths: Record<string, number> = {};
+    if (saved.widths && typeof saved.widths === 'object' && !Array.isArray(saved.widths)) {
+      for (const [key, width] of Object.entries(saved.widths)) {
+        if (typeof width === 'number' && Number.isFinite(width) && width > 0) widths[key] = width;
+      }
+      return widths;
+    }
+    const collect = (columns: unknown) => {
+      if (!Array.isArray(columns)) return;
+      for (const candidate of columns) {
+        if (!candidate || typeof candidate !== 'object') continue;
+        const column = candidate as { key?: unknown; dataIndex?: unknown; width?: unknown; children?: unknown };
+        const key = getColumnWidthIdentity(column);
+        if (key && typeof column.width === 'number' && Number.isFinite(column.width) && column.width > 0) widths[key] = column.width;
+        collect(column.children);
+      }
+    };
+    collect(saved.resizableColumns);
+    return widths;
+  } catch {
+    return {};
+  }
+}
+
+function applyPersistedColumnWidths(
+  columns: TableColumnsType<any>,
+  widths: Readonly<Record<string, number>>,
+): TableColumnsType<any> {
+  return columns.map((column: any) => {
+    const key = getColumnWidthIdentity(column);
+    const width = key ? widths[key] : undefined;
+    return {
+      ...column,
+      ...(width !== undefined ? { width } : {}),
+      ...(Array.isArray(column.children)
+        ? { children: applyPersistedColumnWidths(column.children, widths) }
+        : {}),
+    };
+  });
+}
+
 function isRowActionColumn(field: { key: unknown; table?: { rendererKey?: string } }) {
   const normalizedKeys = [field.key, field.table?.rendererKey]
     .filter(Boolean)
@@ -800,6 +854,19 @@ export function ProTableSun<
   props: ProTableSunProps<Row, FilterValues, Summary, SchemaKey, ValuePaths>,
 ) {
   const { schema } = props;
+  const columnWidthPersistenceKey = schema.table.resizableColumns
+    ? schema.table.columnWidthPersistenceKey
+    : undefined;
+  const [persistedColumnWidths, setPersistedColumnWidths] = useState<Readonly<Record<string, number>>>(
+    () => readPersistedColumnWidths(columnWidthPersistenceKey),
+  );
+  const persistedColumnWidthsRef = useRef(persistedColumnWidths);
+  persistedColumnWidthsRef.current = persistedColumnWidths;
+  useEffect(() => {
+    const next = readPersistedColumnWidths(columnWidthPersistenceKey);
+    persistedColumnWidthsRef.current = next;
+    setPersistedColumnWidths(next);
+  }, [columnWidthPersistenceKey]);
   const [form] = Form.useForm<FilterValues>();
   const requestMode = isRequestMode(props);
   const queryController = !requestMode && 'queryController' in props ? props.queryController : undefined;
@@ -2368,12 +2435,26 @@ export function ProTableSun<
   }), [allFields, fieldColumnMap]);
   const remoteSortPriorities = useMemo(() => resolveRemoteSortPriorities(allFields, query.applied.sort), [allFields, query.applied.sort]);
 
-  const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; width?: number }) => {
+  const persistColumnWidth = useCallback((column: { key?: unknown; dataIndex?: unknown }, width: number) => {
+    const key = getColumnWidthIdentity(column);
+    if (!columnWidthPersistenceKey || !key) return;
+    const next = { ...persistedColumnWidthsRef.current, [key]: width };
+    persistedColumnWidthsRef.current = next;
+    setPersistedColumnWidths(next);
+    try {
+      window.localStorage.setItem(columnWidthPersistenceKey, JSON.stringify({ version: 1, widths: next }));
+    } catch {
+      // Keep the current session usable when browser storage is unavailable.
+    }
+  }, [columnWidthPersistenceKey]);
+
+  const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; dataIndex?: unknown; width?: number }) => {
+    if (typeof column.width === 'number') persistColumnWidth(column, column.width);
     const fieldKey = String(column.key ?? '');
     if (!fieldKey || fieldKey === ROW_INDEX_KEY || fieldKey === ROW_ACTIONS_KEY || typeof column.width !== 'number') return;
     if (allFields.some((field) => field.key === fieldKey && isRowActionColumn(field))) return;
     handleColumnsChange(effectiveColumnStates.map((item) => item.fieldKey === fieldKey ? { ...item, width: column.width } : item));
-  }, [allFields, effectiveColumnStates, handleColumnsChange]);
+  }, [allFields, effectiveColumnStates, handleColumnsChange, persistColumnWidth]);
 
   const tableColumns = useMemo<TableColumnsType<Row>>(() => {
     const columns: any[] = [];
@@ -2489,8 +2570,12 @@ export function ProTableSun<
     return columns;
   }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, runRowAction, schema]);
 
+  const persistedTableColumns = useMemo(
+    () => applyPersistedColumnWidths(tableColumns, persistedColumnWidths),
+    [persistedColumnWidths, tableColumns],
+  );
   const resizable = useAntdResizableHeader({
-    columns: schema.table.resizableColumns ? tableColumns as any : EMPTY_RESIZABLE_COLUMNS,
+    columns: schema.table.resizableColumns ? persistedTableColumns as any : EMPTY_RESIZABLE_COLUMNS,
     defaultWidth: 120,
     minConstraints: 48,
     onResizeEnd: onResizeEnd as any,

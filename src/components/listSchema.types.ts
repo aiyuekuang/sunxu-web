@@ -656,6 +656,8 @@ export type TableSchema<Row, Summary = unknown> = {
   rowIndex?: boolean;
   /** Prefer one visible column without effective width for adaptation; the runtime does not enforce this. */
   resizableColumns?: boolean;
+  /** Stable localStorage key for manually resized widths; local widths take precedence over view and schema widths. */
+  columnWidthPersistenceKey?: string;
   columnSettings?: boolean;
   columnState?: {
     orderable?: boolean;
