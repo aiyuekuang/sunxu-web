@@ -1034,6 +1034,7 @@ export function ProTableSunPage() {
         onOk: () => {
           setProducts((current) => current.filter((item) => item.id !== product.id));
           setSelectedKeys((current) => current.filter((key) => key !== product.id));
+          window.setTimeout(() => void workbenchRef.current?.refresh(), 0);
         },
       });
     }
