@@ -182,7 +182,8 @@ function clampColumnWidth(width: number, column: ColumnWidthConstraints): number
   const maxWidth = typeof configuredMax === 'number' && Number.isFinite(configuredMax)
     ? Math.max(minWidth, configuredMax)
     : Number.POSITIVE_INFINITY;
-  return Math.max(minWidth, Math.min(maxWidth, width));
+  const normalizedWidth = Number.isFinite(width) ? width : minWidth;
+  return Math.max(minWidth, Math.min(maxWidth, normalizedWidth));
 }
 
 function getColumnWidthIdentity(column: { key?: unknown; dataIndex?: unknown }): string | undefined {
