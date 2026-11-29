@@ -334,62 +334,64 @@ export function SavedViewBar({
   return (
     <div className="sxw-saved-view-bar" role="group" aria-label="列表视图">
       <div className="sxw-saved-view-bar__row">
-        <div
-          className="sxw-saved-view-bar__tabs"
-          aria-busy={loading}
-          ref={tabsRef}
-        >
-          <Spin
-            classNames={{
-              root: 'sxw-saved-view-bar__tabs-spin',
-              container: 'sxw-saved-view-bar__tabs-spin-container',
-            }}
-            spinning={loading}
-            size="small"
+        <div className="sxw-saved-view-bar__views">
+          <div
+            className="sxw-saved-view-bar__tabs"
+            aria-busy={loading}
+            ref={tabsRef}
           >
-            <Tabs
-              activeKey={activeViewId}
-              animated={false}
+            <Spin
               classNames={{
-                root: 'sxw-saved-view-bar__tabs-root',
-                item: 'sxw-saved-view-bar__tabs-item',
-                indicator: 'sxw-saved-view-bar__tabs-indicator',
-                header: 'sxw-saved-view-bar__tabs-header',
+                root: 'sxw-saved-view-bar__tabs-spin',
+                container: 'sxw-saved-view-bar__tabs-spin-container',
               }}
-              styles={{ header: { marginBlockEnd: 0 } }}
-              items={tabItems}
-              onChange={requestChange}
+              spinning={loading}
               size="small"
-              tabBarGutter={12}
-            />
-          </Spin>
-        </div>
-        {overflowViews.length ? (
-          overflow === 'select' ? (
-            <Select
-              aria-label="其他列表视图"
-              className="sxw-saved-view-bar__overflow-select"
-              placeholder="更多视图"
-              options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
-              onChange={requestChange}
-              disabled={loading || busy}
-              showSearch
-              optionFilterProp="label"
-            />
-          ) : (
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
-                onClick: ({ key }) => requestChange(String(key)),
-              }}
             >
-              <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
-                更多视图 <DownOutlined aria-hidden="true" />
-              </Button>
-            </Dropdown>
-          )
-        ) : null}
+              <Tabs
+                activeKey={activeViewId}
+                animated={false}
+                classNames={{
+                  root: 'sxw-saved-view-bar__tabs-root',
+                  item: 'sxw-saved-view-bar__tabs-item',
+                  indicator: 'sxw-saved-view-bar__tabs-indicator',
+                  header: 'sxw-saved-view-bar__tabs-header',
+                }}
+                styles={{ header: { marginBlockEnd: 0 } }}
+                items={tabItems}
+                onChange={requestChange}
+                size="small"
+                tabBarGutter={12}
+              />
+            </Spin>
+          </div>
+          {overflowViews.length ? (
+            overflow === 'select' ? (
+              <Select
+                aria-label="其他列表视图"
+                className="sxw-saved-view-bar__overflow-select"
+                placeholder="更多视图"
+                options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
+                onChange={requestChange}
+                disabled={loading || busy}
+                showSearch
+                optionFilterProp="label"
+              />
+            ) : (
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
+                  onClick: ({ key }) => requestChange(String(key)),
+                }}
+              >
+                <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
+                  更多视图 <DownOutlined aria-hidden="true" />
+                </Button>
+              </Dropdown>
+            )
+          ) : null}
+        </div>
         <Space size={6} className="sxw-saved-view-bar__actions">
           {sortAction}
           {dirty ? <Tag color="orange">未保存</Tag> : null}
