@@ -13,7 +13,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ListScreenContainer` | 标题 → 紧邻列表工具栏 → 结果区 |
 | `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；行操作固定在最右侧 48px 三点菜单列；主范围在查询行前、状态 Tab 紧接查询行后，缺少主范围时不留弹性占位；可选 `table.columnWidthPersistenceKey` 将拖动宽度写入本地并覆盖视图宽度；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
-| `SavedViewBar` | 受控系统/个人视图切换和管理操作；按 overflow 模式呈现菜单、选择框或单行横向滚动区，选择区和操作共用全宽底部分隔线并对齐底边；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
+| `SavedViewBar` | 受控系统/个人视图切换和管理操作；视图标签与溢出入口组成选择区，可使用菜单、选择框或单行横向滚动；选择区和操作共用全宽底部分隔线并对齐底边；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
 | `BatchFieldSettingsButton` | 选择批量覆盖字段并在确认后生成宿主 patch |
 | `RemoteSelect` | 搜索候选时由宿主请求并由组件防抖的 Select |

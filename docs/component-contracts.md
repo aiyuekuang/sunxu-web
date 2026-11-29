@@ -251,7 +251,7 @@
 - **API**：`views: { id, name, scope: system | personal, isDefault? }[]`、`onChange` 必填；`activeViewId`、`dirty`、`loading` 受控；`overflow?: 'menu' | 'select' | 'scroll'` 选择溢出呈现方式，`maxVisible` 控制 menu/select 模式的可见数量；滚动模式呈现全部视图。`onSave`、`onSaveAs`、`onRename`、`onDelete`、`onSetDefault`、`onReorder` 可选；`trailingActions` 可插入与排序、保存相邻的宿主操作。操作回调可以同步或返回 Promise；返回 `false` 或 reject 表示未成功。
 - **状态/恢复**：加载中有 Spin 并禁止重复变更；回调失败保留当前视图，显示通用恢复提示并把原错误传给 `onActionError`。删除个人视图要求二次确认；系统视图不可重命名/删除；仅个人视图可保存覆盖。
 - **持久化与快照**：不读写本地存储或调用 API。宿主提供系统/个人视图和访问权限，并只保存允许的筛选、排序、列可见性/顺序/固定状态；不保存授权决定、选择行、临时抽屉草稿或业务动作。
-- **布局与可访问性**：视图按基线业务的紧凑间距排列，当前项以主题色和底部指示线呈现；每个可管理视图有独立菜单按钮。`overflow="scroll"` 时全部视图按钮位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图。`menu` / `select` 模式仍按 `maxVisible` 显示视图并由对应入口访问其余项。视图选择区与右侧操作共用底部分隔线，宽屏同一行；工作区窄于 900px 时操作区移到下一行，选择区保持单行横向滚动。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
+- **布局与可访问性**：视图按基线业务的紧凑间距排列，当前项以主题色和底部指示线呈现；每个可管理视图有独立菜单按钮。`overflow="scroll"` 时全部视图按钮位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图。`menu` / `select` 模式按 `maxVisible` 显示视图，溢出入口与标签共同组成选择区。选择区与右侧操作共用底部分隔线，宽屏同一行；工作区窄于 900px 时操作区移到选择区下方。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
 - **证据**：本次 Catalog“CRUD 列表工作台 / 复杂视图”的桌面与窄工作区截图、DOM 几何及溢出数据见 `docs/verification/work-order-saved-view-layout-2026-11-29/README.md`；此前标签与操作同行的复杂视图记录见 `docs/verification/saved-view-bar-inline-2026-11-28/README.md`，共享分隔线和底边对齐的修复前后截图及 DOM 审计账本见 `docs/verification/saved-view-bar-alignment-2026-11-28/README.md`，管理菜单、排序、未保存、另存和切换确认的既有记录见 `docs/verification/saved-view-bar-mes-alignment-2026-11-16/`。MES `/production/work-orders` 宿主路由因本地认证服务不可用标为 `UNVERIFIED`；未覆盖的键盘读屏流程、深色主题和其他视口仍标 `UNVERIFIED`。
 
 ### `SchemaForm`

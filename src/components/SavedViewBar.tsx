@@ -459,96 +459,98 @@ export function SavedViewBar({
   return (
     <div className="sxw-saved-view-bar" role="group" aria-label="列表视图">
       <div className="sxw-saved-view-bar__row">
-        <div
-          className={`sxw-saved-view-bar__tabs${overflow === 'scroll' ? ' sxw-saved-view-bar__tabs--scroll' : ''}`}
-          aria-busy={loading}
-          ref={tabsRef}
-        >
-          <Spin
-            classNames={{
-              root: 'sxw-saved-view-bar__tabs-spin',
-              container: 'sxw-saved-view-bar__tabs-spin-container',
-            }}
-            spinning={loading}
-            size="small"
+        <div className="sxw-saved-view-bar__views">
+          <div
+            className={`sxw-saved-view-bar__tabs${overflow === 'scroll' ? ' sxw-saved-view-bar__tabs--scroll' : ''}`}
+            aria-busy={loading}
+            ref={tabsRef}
           >
-            {overflow === 'scroll' ? (
-              <div
-                aria-label="视图选择"
-                className="sxw-saved-view-bar__scroll-tabs"
-                data-scroll-position={scrollPosition}
-                ref={scrollTabsRef}
-                role="group"
-                onKeyDown={handleScrollTabsKeyDown}
-                onScroll={updateScrollPosition}
-                onFocusCapture={(event) => {
-                  const target = event.target;
-                  if (target instanceof HTMLButtonElement && target.hasAttribute('aria-pressed')) {
-                    scrollSavedViewIntoViewport(event.currentTarget, target);
-                  }
+            <Spin
+              classNames={{
+                root: 'sxw-saved-view-bar__tabs-spin',
+                container: 'sxw-saved-view-bar__tabs-spin-container',
+              }}
+              spinning={loading}
+              size="small"
+            >
+              {overflow === 'scroll' ? (
+                <div
+                  aria-label="视图选择"
+                  className="sxw-saved-view-bar__scroll-tabs"
+                  data-scroll-position={scrollPosition}
+                  ref={scrollTabsRef}
+                  role="group"
+                  onKeyDown={handleScrollTabsKeyDown}
+                  onScroll={updateScrollPosition}
+                  onFocusCapture={(event) => {
+                    const target = event.target;
+                    if (target instanceof HTMLButtonElement && target.hasAttribute('aria-pressed')) {
+                      scrollSavedViewIntoViewport(event.currentTarget, target);
+                    }
+                  }}
+                >
+                  {views.map((view) => (
+                    <div className="sxw-saved-view-bar__scroll-view" key={view.id}>
+                      <Button
+                        aria-pressed={view.id === activeViewId}
+                        className="sxw-saved-view-bar__scroll-tab"
+                        disabled={loading || busy}
+                        onClick={() => requestChange(view.id)}
+                        size="small"
+                        type="text"
+                      >
+                        {renderViewLabel(view, true)}
+                      </Button>
+                      {renderViewMenuAction(view)}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <Tabs
+                  activeKey={activeViewId}
+                  animated={false}
+                  classNames={{
+                    root: 'sxw-saved-view-bar__tabs-root',
+                    item: 'sxw-saved-view-bar__tabs-item',
+                    indicator: 'sxw-saved-view-bar__tabs-indicator',
+                    header: 'sxw-saved-view-bar__tabs-header',
+                  }}
+                  styles={{ header: { marginBlockEnd: 0 } }}
+                  items={tabItems}
+                  onChange={requestChange}
+                  size="small"
+                  tabBarGutter={12}
+                />
+              )}
+            </Spin>
+          </div>
+          {overflowViews.length ? (
+            overflow === 'select' ? (
+              <Select
+                aria-label="其他列表视图"
+                className="sxw-saved-view-bar__overflow-select"
+                placeholder="更多视图"
+                options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
+                onChange={requestChange}
+                disabled={loading || busy}
+                showSearch
+                optionFilterProp="label"
+              />
+            ) : (
+              <Dropdown
+                trigger={['click']}
+                menu={{
+                  items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
+                  onClick: ({ key }) => requestChange(String(key)),
                 }}
               >
-                {views.map((view) => (
-                  <div className="sxw-saved-view-bar__scroll-view" key={view.id}>
-                    <Button
-                      aria-pressed={view.id === activeViewId}
-                      className="sxw-saved-view-bar__scroll-tab"
-                      disabled={loading || busy}
-                      onClick={() => requestChange(view.id)}
-                      size="small"
-                      type="text"
-                    >
-                      {renderViewLabel(view, true)}
-                    </Button>
-                    {renderViewMenuAction(view)}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <Tabs
-                activeKey={activeViewId}
-                animated={false}
-                classNames={{
-                  root: 'sxw-saved-view-bar__tabs-root',
-                  item: 'sxw-saved-view-bar__tabs-item',
-                  indicator: 'sxw-saved-view-bar__tabs-indicator',
-                  header: 'sxw-saved-view-bar__tabs-header',
-                }}
-                styles={{ header: { marginBlockEnd: 0 } }}
-                items={tabItems}
-                onChange={requestChange}
-                size="small"
-                tabBarGutter={12}
-              />
-            )}
-          </Spin>
+                <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
+                  更多视图 <DownOutlined aria-hidden="true" />
+                </Button>
+              </Dropdown>
+            )
+          ) : null}
         </div>
-        {overflowViews.length ? (
-          overflow === 'select' ? (
-            <Select
-              aria-label="其他列表视图"
-              className="sxw-saved-view-bar__overflow-select"
-              placeholder="更多视图"
-              options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
-              onChange={requestChange}
-              disabled={loading || busy}
-              showSearch
-              optionFilterProp="label"
-            />
-          ) : (
-            <Dropdown
-              trigger={['click']}
-              menu={{
-                items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
-                onClick: ({ key }) => requestChange(String(key)),
-              }}
-            >
-              <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
-                更多视图 <DownOutlined aria-hidden="true" />
-              </Button>
-            </Dropdown>
-          )
-        ) : null}
         <Space size={6} className="sxw-saved-view-bar__actions">
           {sortAction}
           {trailingActions}
