@@ -1289,7 +1289,7 @@ export function ProTableSun<
     if (schema.states?.staleResult?.refreshActionKey && !hasActionHandler) add('error', 'missing-stale-refresh-handler', 'states.staleResult.refreshActionKey', '配置 refreshActionKey 时必须提供 onAction。');
     if (schema.toolbar && (schema.toolbar.primary || schema.toolbar.secondary?.length || schema.toolbar.overflow?.length) && !hasToolbarActionHandler) add('error', 'missing-toolbar-action-handler', 'toolbar', '配置工具栏业务动作时必须提供 onToolbarAction。');
     if (schema.toolbar?.controls?.includes('refresh') && !canRefresh) add('error', 'missing-refresh-handler', 'toolbar.controls', 'dataSource 模式的刷新按钮必须提供 onRetry 或 onQueryChange。');
-    if (schema.toolbar?.primary && actionAvailability?.[schema.toolbar.primary.actionKey]?.visible !== true) add('warning', 'hidden-primary-action', 'toolbar.primary', '主操作没有明确提供 visible: true，将不会显示。');
+    if (schema.toolbar?.primary && actionAvailability?.[schema.toolbar.primary.actionKey]?.visible == null) add('warning', 'hidden-primary-action', 'toolbar.primary', '主操作没有明确提供 visible: true，将不会显示。');
     if (schema.selection?.type === 'radio' && schema.selection.batchActions?.length) add('error', 'radio-batch-selection', 'selection.batchActions', '单选模式不能配置批量操作。');
     if (schema.selection && !selectionController) add('warning', 'missing-selection-controller', 'selection', '配置 selection 但没有 selectionController，选择控件将不启用。');
     for (const [index, action] of (schema.selection?.batchActions ?? []).entries()) {

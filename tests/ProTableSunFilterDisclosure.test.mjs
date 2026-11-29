@@ -22,8 +22,7 @@ test('quick filters use the responsive field set without expansion controls', ()
 
 test('the drawer entry is accessible and follows the saved-view or query toolbar', () => {
   const filterButton = sourceBlock('const filterButton = shouldShowDrawer ?', 'const filteredDrawerFields =');
-  const drawer = sourceBlock('<Drawer
-          title={<Space>', '</Drawer>');
+  const drawer = sourceBlock('<Drawer\n          title={<Space>', '</Drawer>');
 
   assert.match(component, /const filterDrawerActionLabel = useFilterSearch \? '全部筛选' : '高级筛选';/);
   assert.match(filterButton, /title=\{filterDrawerActionLabel\}/);
