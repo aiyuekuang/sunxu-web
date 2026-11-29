@@ -254,6 +254,16 @@ body {
   border-radius: var(--ant-border-radius-lg, 10px);
 }
 
+.sxw-crud-workbench-example__surface {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 24px;
+  background: var(--sxw-surface);
+  border: 1px solid var(--sxw-border);
+  border-radius: var(--ant-border-radius-lg, 10px);
+}
+
 .sxw-crud-workbench-example__scene-mobile {
   display: none;
   width: min(240px, 100%);
@@ -514,6 +524,10 @@ body {
 
   .sxw-crud-workbench-example__surface-host {
     padding: 8px;
+  }
+
+  .sxw-crud-workbench-example__surface {
+    padding: 16px;
   }
 
   .sxw-docs-header {

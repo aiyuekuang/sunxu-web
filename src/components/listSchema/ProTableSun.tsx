@@ -3463,6 +3463,7 @@ export function ProTableSun<
         frame={schema.layout === 'embedded' ? 'none' : 'inherit'}
         fill={schema.height === 'fill'}
         toolbar={listToolbar}
+        style={schema.layout === 'embedded' ? { backgroundColor: 'transparent' } : undefined}
         className={[
           'sxw-crud-list-workbench',
           'sxw-list-schema-workbench',

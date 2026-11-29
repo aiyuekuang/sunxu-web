@@ -1,0 +1,26 @@
+{
+  "url": "http://127.0.0.1:5177/",
+  "title": "榫序 Web 组件目录",
+  "route": "组件目录 → CRUD 列表工作台",
+  "state": "default light theme; normal product list; category=all; status=active",
+  "desktop": {
+    "viewport": { "width": 1440, "height": 1000 },
+    "document": { "clientWidth": 1440, "scrollWidth": 1440, "bodyScrollWidth": 1440 },
+    "host": { "x": 273, "y": 376, "width": 1118, "height": 615, "padding": "12px", "background": "rgb(245, 246, 248)", "overflowX": "visible", "clientWidth": 1118, "scrollWidth": 1118 },
+    "surface": { "x": 285, "y": 388, "width": 1094, "height": 591, "padding": "24px", "background": "rgb(255, 255, 255)", "overflowX": "visible", "clientWidth": 1092, "scrollWidth": 1092 },
+    "embeddedList": { "x": 310, "y": 413, "width": 1044, "height": 541, "padding": "0px", "background": "rgba(0, 0, 0, 0)", "overflowX": "visible", "clientWidth": 1044, "scrollWidth": 1044 },
+    "results": { "x": 310, "y": 627, "width": 1044, "height": 327, "padding": "0px", "clientWidth": 1044, "scrollWidth": 1044 },
+    "tableRegion": { "x": 310, "y": 627, "width": 1044, "height": 327, "padding": "0px", "clientWidth": 1044, "scrollWidth": 1044 },
+    "table": { "clientWidth": 1044, "scrollWidth": 1044 }
+  },
+  "narrow": {
+    "viewport": { "width": 390, "height": 844 },
+    "document": { "clientWidth": 390, "scrollWidth": 390, "bodyScrollWidth": 390 },
+    "host": { "x": 33, "y": 500, "width": 324, "height": 759, "padding": "8px", "background": "rgb(245, 246, 248)", "overflowX": "visible", "clientWidth": 324, "scrollWidth": 324 },
+    "surface": { "x": 41, "y": 508, "width": 308, "height": 743, "padding": "16px", "background": "rgb(255, 255, 255)", "overflowX": "visible", "clientWidth": 306, "scrollWidth": 306 },
+    "embeddedList": { "x": 58, "y": 525, "width": 274, "height": 709, "padding": "0px", "background": "rgba(0, 0, 0, 0)", "overflowX": "visible", "clientWidth": 274, "scrollWidth": 274 },
+    "results": { "x": 58, "y": 907, "width": 274, "height": 327, "padding": "0px", "clientWidth": 274, "scrollWidth": 274 },
+    "tableRegion": { "x": 58, "y": 907, "width": 274, "height": 327, "padding": "0px", "clientWidth": 274, "scrollWidth": 274 },
+    "table": { "clientWidth": 274, "scrollWidth": 274 }
+  }
+}

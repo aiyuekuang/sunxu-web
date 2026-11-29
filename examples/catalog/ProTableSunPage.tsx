@@ -1239,105 +1239,107 @@ export function ProTableSunPage() {
       ) : null}
 
       <div className="sxw-crud-workbench-example__surface-host">
-        <ProTableSun<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths>
-          key={`${layoutMode}-${isNoPaginationExport ? 'no-pagination' : 'paginated'}-${isTreeExpanded ? 'tree' : 'flat'}-${isSingleSortMode ? 'single-sort' : 'multi-sort'}-${isCustomActionColumn ? 'custom-actions' : 'schema-actions'}`}
-          ref={workbenchRef}
-          schema={schema}
-          toolbarLeadingContent={(
-            <Segmented
-              aria-label="产品列表展示方式"
-              value={isTreeExpanded ? 'tree' : 'list'}
-              options={[{ label: '列表', value: 'list' }, { label: '树形', value: 'tree' }]}
-              onChange={(value) => changeStateScenario(value === 'tree' ? 'tree-expanded' : 'normal')}
-            />
-          )}
-          request={requestProducts}
-          renderers={{
-            cells: {
-              'product-name-cell': ({ value, row, index }) => (
-                <span data-protable-renderer="product-name" data-renderer-row={row.id} data-renderer-index={index}>
-                  {String(value ?? '—')}
-                </span>
-              ),
-              'product-actions': ({ row }) => (
-                <Button
-                  type="link"
-                  size="small"
-                  aria-label={`查看产品 ${row.code}`}
-                  onClick={() => message.info(`查看产品 ${row.code}`)}
-                >
-                  查看
-                </Button>
-              ),
-            },
-          }}
-          initialQuery={{
-            values: stateScenario === 'filter-contract'
-              ? { ...baseFilters, criteria: { category: 'raw' } }
-              : baseFilters,
-            scopes: {
-              ...(showCategoryScopes ? { baseType: 'all', status: isNoPaginationExport ? 'all' : 'active' } : {}),
-              ...(isComplex ? { source: 'all' } : {}),
-            },
-          }}
-          fixedContext={{ parentId: fixedContextParent }}
-          optionSources={optionSources}
-          onQueryChange={(next, source) => setLastQueryTransition(`${source}；父级 ${String(next.applied.fixedContext.parentId ?? '无')}；筛选 ${JSON.stringify(next.applied.values)}；排序 ${JSON.stringify(next.applied.sort)}`)}
-          viewController={viewController}
-          selectionController={isComplex ? selectionController : undefined}
-          preferences={preferencesController}
-          actionAvailability={actionAvailability}
-          onAction={async (actionKey) => {
-            if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
-            if (actionKey === 'products.create') openEditor();
-            if (actionKey === 'products.retry') await workbenchRef.current?.refresh();
-          }}
-          onToolbarAction={(actionKey) => {
-            if (actionKey === 'products.create') openEditor();
-            else if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
-          }}
-          onRowAction={handleRowAction}
-          onBatchAction={handleBatchAction}
-          onPrepareBatchAction={async (actionKey, context) => {
-            const selectedRowKeys = [...context.selection.selectedRowKeys];
-            return {
-              title: '批量停用预检',
-              description: '请核对预检范围后确认；执行前仍会检查当前记录状态。',
-              affectedCount: selectedRowKeys.length,
-              items: selectedRowKeys.map((rowKey) => ({
-                rowKey,
-                label: `产品 ${String(rowKey)}`,
-                status: 'ready' as const,
-              })),
-              opaqueToken: { actionKey, attempt: context.attempt, selectedRowKeys },
-            };
-          }}
-          onExport={(context) => {
-            const columns = context.columns;
-            if (!columns.length) {
-              message.warning('当前没有可导出的列');
-              return;
-            }
-            const queryRows = filterProductsForQuery(products, context.applied);
-            const rows = context.scope === 'selected-rows'
-              ? context.selection.selectedRowsCoverage === 'all-selected'
-                ? context.selection.selectedRows ?? []
-                : products.filter((product) => context.selection.selectedRowKeys.some((key) => String(key) === product.id))
-              : queryRows;
-            const csv = [
-              columns.map((column) => csvCell(column.title)).join(','),
-              ...rows.map((product) => columns.map((column) => csvCell(getProductColumnValue(product, column.dataIndex, column.fieldKey))).join(',')),
-            ].join('\r\n');
-            const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
-            const link = document.createElement('a');
-            link.href = url;
-            link.download = 'product-catalog.csv';
-            link.click();
-            window.setTimeout(() => URL.revokeObjectURL(url), 0);
-            message.success(`已导出 ${rows.length} 条记录`);
-          }}
-          className="sxw-crud-workbench-example__list"
-        />
+        <div className="sxw-crud-workbench-example__surface">
+          <ProTableSun<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths>
+            key={`${layoutMode}-${isNoPaginationExport ? 'no-pagination' : 'paginated'}-${isTreeExpanded ? 'tree' : 'flat'}-${isSingleSortMode ? 'single-sort' : 'multi-sort'}-${isCustomActionColumn ? 'custom-actions' : 'schema-actions'}`}
+            ref={workbenchRef}
+            schema={schema}
+            toolbarLeadingContent={(
+              <Segmented
+                aria-label="产品列表展示方式"
+                value={isTreeExpanded ? 'tree' : 'list'}
+                options={[{ label: '列表', value: 'list' }, { label: '树形', value: 'tree' }]}
+                onChange={(value) => changeStateScenario(value === 'tree' ? 'tree-expanded' : 'normal')}
+              />
+            )}
+            request={requestProducts}
+            renderers={{
+              cells: {
+                'product-name-cell': ({ value, row, index }) => (
+                  <span data-protable-renderer="product-name" data-renderer-row={row.id} data-renderer-index={index}>
+                    {String(value ?? '—')}
+                  </span>
+                ),
+                'product-actions': ({ row }) => (
+                  <Button
+                    type="link"
+                    size="small"
+                    aria-label={`查看产品 ${row.code}`}
+                    onClick={() => message.info(`查看产品 ${row.code}`)}
+                  >
+                    查看
+                  </Button>
+                ),
+              },
+            }}
+            initialQuery={{
+              values: stateScenario === 'filter-contract'
+                ? { ...baseFilters, criteria: { category: 'raw' } }
+                : baseFilters,
+              scopes: {
+                ...(showCategoryScopes ? { baseType: 'all', status: isNoPaginationExport ? 'all' : 'active' } : {}),
+                ...(isComplex ? { source: 'all' } : {}),
+              },
+            }}
+            fixedContext={{ parentId: fixedContextParent }}
+            optionSources={optionSources}
+            onQueryChange={(next, source) => setLastQueryTransition(`${source}；父级 ${String(next.applied.fixedContext.parentId ?? '无')}；筛选 ${JSON.stringify(next.applied.values)}；排序 ${JSON.stringify(next.applied.sort)}`)}
+            viewController={viewController}
+            selectionController={isComplex ? selectionController : undefined}
+            preferences={preferencesController}
+            actionAvailability={actionAvailability}
+            onAction={async (actionKey) => {
+              if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
+              if (actionKey === 'products.create') openEditor();
+              if (actionKey === 'products.retry') await workbenchRef.current?.refresh();
+            }}
+            onToolbarAction={(actionKey) => {
+              if (actionKey === 'products.create') openEditor();
+              else if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
+            }}
+            onRowAction={handleRowAction}
+            onBatchAction={handleBatchAction}
+            onPrepareBatchAction={async (actionKey, context) => {
+              const selectedRowKeys = [...context.selection.selectedRowKeys];
+              return {
+                title: '批量停用预检',
+                description: '请核对预检范围后确认；执行前仍会检查当前记录状态。',
+                affectedCount: selectedRowKeys.length,
+                items: selectedRowKeys.map((rowKey) => ({
+                  rowKey,
+                  label: `产品 ${String(rowKey)}`,
+                  status: 'ready' as const,
+                })),
+                opaqueToken: { actionKey, attempt: context.attempt, selectedRowKeys },
+              };
+            }}
+            onExport={(context) => {
+              const columns = context.columns;
+              if (!columns.length) {
+                message.warning('当前没有可导出的列');
+                return;
+              }
+              const queryRows = filterProductsForQuery(products, context.applied);
+              const rows = context.scope === 'selected-rows'
+                ? context.selection.selectedRowsCoverage === 'all-selected'
+                  ? context.selection.selectedRows ?? []
+                  : products.filter((product) => context.selection.selectedRowKeys.some((key) => String(key) === product.id))
+                : queryRows;
+              const csv = [
+                columns.map((column) => csvCell(column.title)).join(','),
+                ...rows.map((product) => columns.map((column) => csvCell(getProductColumnValue(product, column.dataIndex, column.fieldKey))).join(',')),
+              ].join('\r\n');
+              const url = URL.createObjectURL(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }));
+              const link = document.createElement('a');
+              link.href = url;
+              link.download = 'product-catalog.csv';
+              link.click();
+              window.setTimeout(() => URL.revokeObjectURL(url), 0);
+              message.success(`已导出 ${rows.length} 条记录`);
+            }}
+            className="sxw-crud-workbench-example__list"
+          />
+        </div>
       </div>
 
       {stateScenario === 'filter-contract' ? <ControlledQueryDraftPreview /> : null}
