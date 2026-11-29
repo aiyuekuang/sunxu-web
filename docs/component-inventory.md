@@ -209,7 +209,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 主范围切换可通过 `scopes.primaryTabs.clearFilterKeys` 原子清除指定查询筛选，并与分页重置合并为一次查询提交；重复点击当前主范围不提交，筛选表单值在请求成功后清空。`onQueryChange` 只通知宿主查询快照，不应重复请求。
 
-关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
+关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`query.keyword.placement` 默认 `query`，也可设为 `toolbar` 将唯一关键词控件移入结果工具栏标题区。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 
 标准工具栏动作在 `ListSchema.toolbar` 声明，由宿主通过 `onToolbarAction` 执行；行操作由 `ListSchema.rowActions` 声明并通过 `onRowAction` 执行。操作可见性和禁用状态由宿主提供，业务标签、权限、确认与副作用留在宿主。
 

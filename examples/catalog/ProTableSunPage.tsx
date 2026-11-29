@@ -601,8 +601,9 @@ export function ProTableSunPage() {
       keyword: {
         ariaLabel: '搜索产品名称、编码或规格',
         placeholder: '产品名称、编码或规格',
-        placement: 'result-toolbar',
+        placement: 'toolbar',
         mode: 'collapsible',
+        placement: isComplex ? 'toolbar' : 'query',
       },
       searchable: { enabled: true, threshold: 3, placeholder: '搜索筛选字段' },
       columns: { default: 2 },

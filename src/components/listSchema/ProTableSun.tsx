@@ -2562,6 +2562,7 @@ export function ProTableSun<
   );
   const drawerFields = useFilterSearch ? queryFields : advancedFields;
   const shouldShowDrawer = schema.query?.mode === 'advanced' || advancedFields.length > 0 || Boolean(useFilterSearch && drawerFields.length);
+  const filterDrawerActionLabel = useFilterSearch ? '全部筛选' : '高级筛选';
   const filteredDrawerFields = drawerFields.filter((field) => {
     if (!filterSearch.trim()) return true;
     return `${field.filter?.label ?? field.title} ${field.key} ${field.filter?.groupKey ?? ''}`.toLocaleLowerCase().includes(filterSearch.trim().toLocaleLowerCase());
@@ -2770,25 +2771,6 @@ export function ProTableSun<
     }} /></Tooltip>,
   );
 
-  const keywordPlacement = schema.query?.keyword?.placement ?? 'filter-row';
-  const keywordSearch = schema.query?.keyword ? (
-    <div className="sxw-list-schema-workbench__keyword">
-      <ListKeywordSearch
-        ariaLabel={schema.query.keyword.ariaLabel}
-        placeholder={schema.query.keyword.placeholder}
-        value={keywordDraft}
-        mode={schema.query.keyword.mode ?? 'expanded'}
-        hasCommittedQuery={Boolean(query.applied.keyword)}
-        disabled={!queryInteractionsEnabled}
-        onChange={(event) => setKeywordDraft(event.target.value)}
-        onSearch={(value, event) => {
-          if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
-          submitKeyword(value);
-        }}
-      />
-    </div>
-  ) : null;
-
   const toolbarActions = (
     <Space size={6} wrap className="sxw-list-schema-workbench__actions">
       {schema.toolbar?.primary ? renderToolbarAction(schema.toolbar.primary, true) : null}
@@ -2878,6 +2860,48 @@ export function ProTableSun<
     </div>
   ) : null;
 
+  const keywordSchema = schema.query?.keyword;
+  const keywordPlacement = keywordSchema?.placement ?? 'query';
+  const keywordSearch = keywordSchema ? (
+    <div className={[
+      'sxw-list-schema-workbench__keyword',
+      keywordPlacement === 'toolbar' ? 'sxw-list-schema-workbench__keyword--toolbar' : '',
+    ].filter(Boolean).join(' ')}>
+      <ListKeywordSearch
+        ariaLabel={keywordSchema.ariaLabel}
+        placeholder={keywordSchema.placeholder}
+        value={keywordDraft}
+        mode={keywordPlacement === 'toolbar' ? 'expanded' : keywordSchema.mode ?? 'expanded'}
+        hasCommittedQuery={Boolean(query.applied.keyword)}
+        disabled={!queryInteractionsEnabled}
+        onChange={(event) => setKeywordDraft(event.target.value)}
+        onSearch={(value, event) => {
+          if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
+          submitKeyword(value);
+        }}
+      />
+    </div>
+  ) : null;
+  const shouldRenderFilterBar = Boolean(
+    schema.query && (keywordPlacement !== 'toolbar' || schema.query.fields.length > 0),
+  );
+
+  const appliedFiltersSummary = activeFilters.length || query.applied.keyword ? (
+    <div className="sxw-list-schema-workbench__applied">
+      {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
+      {activeFilters.map(({ field, value }) => (
+        <Tag key={field.key} closable={{ 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` }} onClose={(event) => {
+          event.preventDefault();
+          const nextValues = withoutFilterValue(queryRef.current.applied.values, getFilterPath(field)) as FilterValues;
+          const next: ListRequestParams<FilterValues> = { ...queryRef.current, applied: { ...queryRef.current.applied, values: nextValues }, pagination: resetPagination(queryRef.current.pagination) };
+          form.setFieldValue(getFilterPath(field) as any, undefined);
+          void commitQuery(next, 'filter');
+        }}>{field.filter?.label ?? field.title}：{valueLabel(value, field)}</Tag>
+      ))}
+      <Button type="link" size="small" onClick={() => void resetQuery('allQuery')}>清空全部</Button>
+    </div>
+  ) : null;
+
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
       {primaryScope || (facet && (facetCompact || facet.placement === 'drawer')) ? (
@@ -2895,19 +2919,15 @@ export function ProTableSun<
         </div>
       ) : null}
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
-      {schema.query ? (
+      {schema.query && shouldRenderFilterBar ? (
         <div ref={filterBarRef} className="sxw-list-schema-workbench__filter-row">
-          <FilterBar
-            ariaLabel={schema.query.ariaLabel}
-            landmark={!schema.query.keyword || keywordPlacement === 'result-toolbar'}
-            className="sxw-list-schema-workbench__filter-bar"
-          >
+          <FilterBar ariaLabel={schema.query.ariaLabel} landmark={keywordPlacement === 'toolbar' || !schema.query.keyword} className="sxw-list-schema-workbench__filter-bar">
             <div className="sxw-list-schema-workbench__filter-fields">
-              {keywordPlacement === 'filter-row' ? keywordSearch : null}
+              {keywordPlacement === 'query' ? keywordSearch : null}
               {visibleQuickFields.map((field) => getFilterElement(field, 'quick'))}
               {collapsedQuickFields.length ? (
                 <>
-                  {!quickExpanded ? <Button ref={quickExpandButtonRef} key="show-quick" type="text" onClick={() => setQuickExpanded(true)}>展开筛选</Button> : null}
+                  {!quickExpanded ? <Button ref={quickExpandButtonRef} key="show-quick" type="text" onClick={() => setQuickExpanded(true)}>展开快捷筛选</Button> : null}
                   <div
                     className="sxw-list-schema-workbench__quick-expanded"
                     style={{ display: quickExpanded ? undefined : 'none' }}
@@ -2926,11 +2946,11 @@ export function ProTableSun<
               {shouldShowDrawer ? (
                 <Button
                   icon={<FilterOutlined aria-hidden="true" />}
-                  aria-label={`更多筛选（${schema.query.ariaLabel}）${activeFilters.length ? `，已应用 ${activeFilters.length} 项` : ''}`}
+                  aria-label={`${filterDrawerActionLabel}（${schema.query.ariaLabel}）${activeFilters.length ? `，已应用 ${activeFilters.length} 项` : ''}`}
                   disabled={!queryInteractionsEnabled}
                   onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
                 >
-                  更多筛选{activeFilters.length ? ` ${activeFilters.length}` : ''}
+                  {filterDrawerActionLabel}{activeFilters.length ? ` ${activeFilters.length}` : ''}
                 </Button>
               ) : null}
               {schema.query.applyMode !== 'change' ? <Button type="primary" aria-label={schema.query.applyMode === 'submit' ? '查询' : '应用'} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'quick')}>{schema.query.applyMode === 'submit' ? '查询' : '应用'}</Button> : null}
@@ -2950,25 +2970,11 @@ export function ProTableSun<
           />
         </div>
       ) : null}
-      {activeFilters.length || query.applied.keyword ? (
-        <div className="sxw-list-schema-workbench__applied">
-          {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
-          {activeFilters.map(({ field, value }) => (
-            <Tag key={field.key} closable={{ 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` }} onClose={(event) => {
-              event.preventDefault();
-              const nextValues = withoutFilterValue(queryRef.current.applied.values, getFilterPath(field)) as FilterValues;
-              const next: ListRequestParams<FilterValues> = { ...queryRef.current, applied: { ...queryRef.current.applied, values: nextValues }, pagination: resetPagination(queryRef.current.pagination) };
-              form.setFieldValue(getFilterPath(field) as any, undefined);
-              void commitQuery(next, 'filter');
-            }}>{field.filter?.label ?? field.title}：{valueLabel(value, field)}</Tag>
-          ))}
-          <Button type="link" size="small" onClick={() => void resetQuery('allQuery')}>清空全部</Button>
-        </div>
-      ) : null}
+      {keywordPlacement === 'query' ? appliedFiltersSummary : null}
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
+          {keywordPlacement === 'toolbar' ? keywordSearch : null}
           {schema.title ? <Typography.Title level={5} className="sxw-list-schema-workbench__title">{schema.title}</Typography.Title> : null}
-          {keywordPlacement === 'result-toolbar' ? keywordSearch : null}
         {hasSelectionActions ? (
           <Space size={8} wrap>
             <Typography.Text role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
@@ -3004,6 +3010,7 @@ export function ProTableSun<
         </div>
         {toolbarActions}
       </div>
+      {keywordPlacement === 'toolbar' ? appliedFiltersSummary : null}
     </div>
   );
 
@@ -3517,7 +3524,7 @@ export function ProTableSun<
 
       {shouldShowDrawer ? (
         <Drawer
-          title={<Space><span>筛选条件</span>{activeFilters.length ? <Tag color="blue">已应用 {activeFilters.length} 项</Tag> : null}</Space>}
+          title={<Space><span>{filterDrawerActionLabel}</span>{activeFilters.length ? <Tag color="blue">已应用 {activeFilters.length} 项</Tag> : null}</Space>}
           size={`min(${filterDrawerWidth}px, 100dvw)`}
           className="sxw-list-schema-workbench__filter-drawer"
           open={filterOpen}
