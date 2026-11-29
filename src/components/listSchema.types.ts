@@ -589,6 +589,8 @@ export type ProTableSunProps<
   ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
 > = {
   schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths>;
+  /** Host-owned controls placed after the primary action and before secondary actions in the result toolbar. */
+  toolbarLeadingContent?: ReactNode;
   /** Semantic container element; defaults to section. */
   as?: 'main' | 'section';
   className?: string;

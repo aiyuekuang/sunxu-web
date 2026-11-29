@@ -1208,6 +1208,14 @@ export function ProTableSunPage() {
           key={`${layoutMode}-${isNoPaginationExport ? 'no-pagination' : 'paginated'}-${isTreeExpanded ? 'tree' : 'flat'}-${isSingleSortMode ? 'single-sort' : 'multi-sort'}`}
           ref={workbenchRef}
           schema={schema}
+          toolbarLeadingContent={(
+            <Segmented
+              aria-label="产品列表展示方式"
+              value={isTreeExpanded ? 'tree' : 'list'}
+              options={[{ label: '列表', value: 'list' }, { label: '树形', value: 'tree' }]}
+              onChange={(value) => changeStateScenario(value === 'tree' ? 'tree-expanded' : 'normal')}
+            />
+          )}
           request={requestProducts}
           renderers={{
             cells: {
