@@ -47,6 +47,7 @@ import {
 } from 'react';
 import type { Key, ReactNode, RefObject } from 'react';
 import { FilterBar } from '../FilterBar';
+import { HeaderActionButton } from '../HeaderActionButton';
 import { ListKeywordSearch } from '../ListKeywordSearch';
 import { ListScreenContainer } from '../PageContainers';
 import { RowActions } from '../RowActions';
@@ -2652,7 +2653,7 @@ export function ProTableSun<
 
   const toolbarControls: ReactNode[] = [];
   if (schema.toolbar?.controls?.includes('refresh') && canRefresh) toolbarControls.push(
-    <Tooltip key="refresh" title="刷新列表"><Button aria-label="刷新列表" icon={<ReloadOutlined aria-hidden="true" />} disabled={actionBusy} loading={runtime.loading} onClick={() => void handleRefresh()} /></Tooltip>,
+    <Tooltip key="refresh" title="刷新列表"><HeaderActionButton aria-label="刷新列表" icon={<ReloadOutlined aria-hidden="true" />} disabled={actionBusy} loading={runtime.loading} onClick={() => void handleRefresh()} /></Tooltip>,
   );
   if (schema.toolbar?.controls?.includes('density')) toolbarControls.push(
     <Dropdown key="density" menu={{
@@ -2665,14 +2666,14 @@ export function ProTableSun<
       ],
       onClick: ({ key }) => handleDensityChange(key as NonNullable<ListPreferenceState['density']>),
     }}>
-      <Button aria-label="表格密度" icon={<ColumnHeightOutlined aria-hidden="true" />} />
+      <HeaderActionButton aria-label="表格密度" icon={<ColumnHeightOutlined aria-hidden="true" />} />
     </Dropdown>,
   );
   if (schema.toolbar?.controls?.includes('columnSettings') || schema.table.columnSettings) toolbarControls.push(
-    <Tooltip key="columns" title="列设置"><Button aria-label="列设置" icon={<SettingOutlined aria-hidden="true" />} onClick={() => setColumnSettingsOpen(true)} /></Tooltip>,
+    <Tooltip key="columns" title="列设置"><HeaderActionButton aria-label="列设置" icon={<SettingOutlined aria-hidden="true" />} onClick={() => setColumnSettingsOpen(true)} /></Tooltip>,
   );
   if (schema.toolbar?.controls?.includes('fullscreen')) toolbarControls.push(
-    <Tooltip key="fullscreen" title={fullscreen ? '退出全屏' : '全屏显示列表'}><Button aria-label={fullscreen ? '退出全屏' : '全屏显示列表'} icon={fullscreen ? <FullscreenExitOutlined aria-hidden="true" /> : <FullscreenOutlined aria-hidden="true" />} onClick={() => {
+    <Tooltip key="fullscreen" title={fullscreen ? '退出全屏' : '全屏显示列表'}><HeaderActionButton aria-label={fullscreen ? '退出全屏' : '全屏显示列表'} icon={fullscreen ? <FullscreenExitOutlined aria-hidden="true" /> : <FullscreenOutlined aria-hidden="true" />} onClick={() => {
       const element = rootRef.current;
       if (!element) return;
       const fullscreenRequest = !document.fullscreenElement
