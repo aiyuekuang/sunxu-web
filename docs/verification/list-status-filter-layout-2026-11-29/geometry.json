@@ -1,0 +1,164 @@
+{
+  "url": "http://127.0.0.1:5177",
+  "httpStatus": 200,
+  "title": "榫序 Web 组件目录",
+  "desktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "document": {
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyScrollWidth": 1440
+    },
+    "rows": {
+      "toolbar": {
+        "top": 388,
+        "left": 285,
+        "width": 1094,
+        "height": 206,
+        "bottom": 594,
+        "display": "grid",
+        "gap": "8px"
+      },
+      "scope": {
+        "top": 388,
+        "left": 285,
+        "width": 1094,
+        "height": 32,
+        "bottom": 420,
+        "display": "flex",
+        "gap": "8px 16px"
+      },
+      "views": null,
+      "filter": {
+        "top": 428,
+        "left": 285,
+        "width": 1094,
+        "height": 66,
+        "bottom": 494,
+        "display": "block",
+        "gap": "normal"
+      },
+      "status": {
+        "top": 502,
+        "left": 285,
+        "width": 1094,
+        "height": 32,
+        "bottom": 534,
+        "display": "flex",
+        "gap": "8px 16px"
+      },
+      "applied": null,
+      "resultToolbar": {
+        "top": 542,
+        "left": 285,
+        "width": 1094,
+        "height": 52,
+        "bottom": 594,
+        "display": "flex",
+        "gap": "8px"
+      },
+      "table": {
+        "top": 602,
+        "left": 285,
+        "width": 1094,
+        "height": 285,
+        "bottom": 887,
+        "display": "block",
+        "gap": "normal"
+      }
+    },
+    "toolbarOrder": [
+      "sxw-list-schema-workbench__scope-row",
+      "sxw-list-schema-workbench__filter-row",
+      "sxw-list-schema-workbench__status-row",
+      "sxw-list-schema-workbench__result-toolbar"
+    ],
+    "statusAfterFilter": true,
+    "filterToStatusGap": 8,
+    "spacerCount": 0,
+    "page": "desktop"
+  },
+  "narrow": {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "document": {
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390
+    },
+    "rows": {
+      "toolbar": {
+        "top": 508,
+        "left": 41,
+        "width": 308,
+        "height": 374,
+        "bottom": 882,
+        "display": "grid",
+        "gap": "8px"
+      },
+      "scope": {
+        "top": 508,
+        "left": 41,
+        "width": 308,
+        "height": 32,
+        "bottom": 540,
+        "display": "flex",
+        "gap": "8px 16px"
+      },
+      "views": null,
+      "filter": {
+        "top": 548,
+        "left": 41,
+        "width": 308,
+        "height": 154,
+        "bottom": 702,
+        "display": "block",
+        "gap": "normal"
+      },
+      "status": {
+        "top": 710,
+        "left": 41,
+        "width": 308,
+        "height": 32,
+        "bottom": 742,
+        "display": "flex",
+        "gap": "8px 16px"
+      },
+      "applied": null,
+      "resultToolbar": {
+        "top": 750,
+        "left": 41,
+        "width": 308,
+        "height": 132,
+        "bottom": 882,
+        "display": "flex",
+        "gap": "8px"
+      },
+      "table": {
+        "top": 890,
+        "left": 41,
+        "width": 308,
+        "height": 285,
+        "bottom": 1175,
+        "display": "block",
+        "gap": "normal"
+      }
+    },
+    "toolbarOrder": [
+      "sxw-list-schema-workbench__scope-row",
+      "sxw-list-schema-workbench__filter-row",
+      "sxw-list-schema-workbench__status-row",
+      "sxw-list-schema-workbench__result-toolbar"
+    ],
+    "statusAfterFilter": true,
+    "filterToStatusGap": 8,
+    "spacerCount": 0,
+    "page": "narrow"
+  },
+  "pageErrors": []
+}

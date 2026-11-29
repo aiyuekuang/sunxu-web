@@ -606,6 +606,7 @@ export function ProTableSunPage() {
           persistence: 'view',
           items: baseTypeOptions,
         },
+        // The workbench places status tabs immediately after the query/filter row.
         statusFilters: {
           key: 'status',
           ariaLabel: '按产品状态筛选',

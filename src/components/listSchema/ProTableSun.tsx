@@ -2775,7 +2775,7 @@ export function ProTableSun<
 
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
-      {primaryScope || statusScope || (facet && (facetCompact || facet.placement === 'drawer')) ? (
+      {primaryScope || (facet && (facetCompact || facet.placement === 'drawer')) ? (
         <div className="sxw-list-schema-workbench__scope-row">
           {primaryScope ? (
             <StatusTabs
@@ -2783,16 +2783,6 @@ export function ProTableSun<
               items={scopeTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
               value={optionKey(scopeTabItems, scopeValue(primaryScope.key, primaryScope.defaultValue ?? scopeTabItems[0]?.value))}
               onChange={(index) => onScopeChange(primaryScope.key, scopeTabItems[Number(index)]?.value)}
-              size="small"
-            />
-          ) : null}
-          <div className="sxw-list-schema-workbench__scope-spacer" />
-          {statusScope ? (
-            <StatusTabs
-              ariaLabel={statusScope.ariaLabel}
-              items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
-              value={optionKey(statusTabItems, scopeValue(statusScope.key, statusScope.defaultValue ?? statusTabItems[0]?.value))}
-              onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
               size="small"
             />
           ) : null}
@@ -2854,6 +2844,17 @@ export function ProTableSun<
               <Button aria-label="重置" disabled={!queryInteractionsEnabled} onClick={() => void resetQuery(schema.query?.resetScope ?? 'allQuery')}>重置</Button>
             </Space>
           </FilterBar>
+        </div>
+      ) : null}
+      {statusScope ? (
+        <div className="sxw-list-schema-workbench__status-row">
+          <StatusTabs
+            ariaLabel={statusScope.ariaLabel}
+            items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
+            value={optionKey(statusTabItems, scopeValue(statusScope.key, statusScope.defaultValue ?? statusTabItems[0]?.value))}
+            onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
+            size="small"
+          />
         </div>
       ) : null}
       {activeFilters.length || query.applied.keyword ? (
