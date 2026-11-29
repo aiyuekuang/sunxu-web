@@ -166,6 +166,24 @@ const FILL_BOTTOM_GAP = 2;
 const ROW_INDEX_KEY = '__sxw_row_index__';
 const ROW_ACTIONS_KEY = '__sxw_row_actions__';
 const ROW_ACTION_COLUMN_WIDTH = 48;
+const DEFAULT_COLUMN_MIN_WIDTH = 48;
+
+type ColumnWidthConstraints = {
+  minConstraints?: unknown;
+  maxConstraints?: unknown;
+};
+
+function clampColumnWidth(width: number, column: ColumnWidthConstraints): number {
+  const configuredMin = column.minConstraints;
+  const minWidth = typeof configuredMin === 'number' && Number.isFinite(configuredMin)
+    ? Math.max(DEFAULT_COLUMN_MIN_WIDTH, configuredMin)
+    : DEFAULT_COLUMN_MIN_WIDTH;
+  const configuredMax = column.maxConstraints;
+  const maxWidth = typeof configuredMax === 'number' && Number.isFinite(configuredMax)
+    ? Math.max(minWidth, configuredMax)
+    : Number.POSITIVE_INFINITY;
+  return Math.max(minWidth, Math.min(maxWidth, width));
+}
 
 function getColumnWidthIdentity(column: { key?: unknown; dataIndex?: unknown }): string | undefined {
   const identity = column.key ?? column.dataIndex;
@@ -211,9 +229,10 @@ function applyPersistedColumnWidths(
   return columns.map((column: any) => {
     const key = getColumnWidthIdentity(column);
     const width = key ? widths[key] : undefined;
+    const boundedWidth = typeof width === 'number' ? clampColumnWidth(width, column) : undefined;
     return {
       ...column,
-      ...(width !== undefined ? { width } : {}),
+      ...(boundedWidth !== undefined ? { width: boundedWidth } : {}),
       ...(Array.isArray(column.children)
         ? { children: applyPersistedColumnWidths(column.children, widths) }
         : {}),
@@ -2444,10 +2463,10 @@ export function ProTableSun<
   }), [allFields, fieldColumnMap]);
   const remoteSortPriorities = useMemo(() => resolveRemoteSortPriorities(allFields, query.applied.sort), [allFields, query.applied.sort]);
 
-  const persistColumnWidth = useCallback((column: { key?: unknown; dataIndex?: unknown }, width: number) => {
+  const persistColumnWidth = useCallback((column: { key?: unknown; dataIndex?: unknown } & ColumnWidthConstraints, width: number) => {
     const key = getColumnWidthIdentity(column);
     if (!columnWidthPersistenceKey || !key) return;
-    const next = { ...persistedColumnWidthsRef.current, [key]: width };
+    const next = { ...persistedColumnWidthsRef.current, [key]: clampColumnWidth(width, column) };
     persistedColumnWidthsRef.current = next;
     setPersistedColumnWidths(next);
     try {
@@ -2458,11 +2477,16 @@ export function ProTableSun<
   }, [columnWidthPersistenceKey]);
 
   const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; dataIndex?: unknown; width?: number }) => {
-    if (typeof column.width === 'number') persistColumnWidth(column, column.width);
+    const constraints: ColumnWidthConstraints = {
+      minConstraints: column.minConstraints,
+      maxConstraints: column.maxConstraints,
+    };
+    const width = typeof column.width === 'number' ? clampColumnWidth(column.width, constraints) : undefined;
+    if (width !== undefined) persistColumnWidth(column, width);
     const fieldKey = String(column.key ?? '');
-    if (!fieldKey || fieldKey === ROW_INDEX_KEY || fieldKey === ROW_ACTIONS_KEY || typeof column.width !== 'number') return;
+    if (!fieldKey || fieldKey === ROW_INDEX_KEY || fieldKey === ROW_ACTIONS_KEY || width === undefined) return;
     if (allFields.some((field) => field.key === fieldKey && isRowActionColumn(field))) return;
-    handleColumnsChange(effectiveColumnStates.map((item) => item.fieldKey === fieldKey ? { ...item, width: column.width } : item));
+    handleColumnsChange(effectiveColumnStates.map((item) => item.fieldKey === fieldKey ? { ...item, width } : item));
   }, [allFields, effectiveColumnStates, handleColumnsChange, persistColumnWidth]);
 
   const tableColumns = useMemo<TableColumnsType<Row>>(() => {

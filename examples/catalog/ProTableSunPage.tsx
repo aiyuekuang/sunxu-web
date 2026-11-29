@@ -129,7 +129,7 @@ const tableFields = [
     key: 'name',
     title: '产品名称',
     dataIndex: 'name',
-    table: { width: 170, fixed: 'start', ellipsis: true, sortable: 'remote' },
+    table: { width: 170, minWidth: 140, maxWidth: 320, fixed: 'start', ellipsis: true, sortable: 'remote' },
   },
   {
     key: 'code',

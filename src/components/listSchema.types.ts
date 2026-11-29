@@ -121,8 +121,11 @@ export type ListFieldUnion<
 export type ListFieldTableSchema<Row> = {
   visible?: boolean;
   exportable?: boolean;
+  /** Default column width in pixels; omit only when the column should adapt to remaining table space. */
   width?: number;
+  /** Lower resize and persisted-width bound in pixels. */
   minWidth?: number;
+  /** Upper resize and persisted-width bound in pixels. */
   maxWidth?: number;
   fixed?: 'start' | 'end';
   align?: 'left' | 'center' | 'right';
