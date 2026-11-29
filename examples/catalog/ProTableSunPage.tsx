@@ -601,7 +601,6 @@ export function ProTableSunPage() {
       keyword: {
         ariaLabel: '搜索产品名称、编码或规格',
         placeholder: '产品名称、编码或规格',
-        placement: 'toolbar',
         mode: 'collapsible',
         placement: isComplex ? 'toolbar' : 'query',
       },
@@ -658,6 +657,9 @@ export function ProTableSunPage() {
       tableLayout: 'fixed',
       scroll: { x: 1040 },
       resizableColumns: isComplex,
+      columnWidthPersistenceKey: isComplex
+        ? 'sunxu-web:table-width:catalog-products-complex'
+        : undefined,
       columnSettings: isComplex || layoutMode === 'light',
       columnState: { orderable: true, lockedKeys: ['name'] },
       ...(isComplex ? {

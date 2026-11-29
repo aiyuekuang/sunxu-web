@@ -65,6 +65,7 @@ export function DocumentViewBar<TView extends DocumentViewBarView>({
       <div className="document-view-tabs">
         <SavedViewBar
           views={views}
+          overflow="scroll"
           activeViewId={controller.activeViewId}
           dirty={controller.dirty}
           loading={controller.loading}

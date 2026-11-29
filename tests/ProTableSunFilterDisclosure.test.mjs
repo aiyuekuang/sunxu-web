@@ -12,31 +12,24 @@ function sourceBlock(start, end) {
   return component.slice(startIndex, endIndex + end.length);
 }
 
-test('quick filter expansion is labeled separately and only expands inline quick fields', () => {
+test('quick filters use the responsive field set without expansion controls', () => {
   const filterBar = sourceBlock('<FilterBar ariaLabel={schema.query.ariaLabel}', '</FilterBar>');
-  const quickButton = sourceBlock(
-    '<Button ref={quickExpandButtonRef}',
-    '</Button>',
-  );
 
-  assert.match(filterBar, /quickExpandButtonRef/);
-  assert.match(filterBar, /FilterOutlined/);
-  assert.match(quickButton, /展开快捷筛选/);
-  assert.match(quickButton, /setQuickExpanded\(true\)/);
-  assert.match(component, /collapsedQuickFields\.map\(\(field\) => getFilterElement\(field, 'quick'\)\)/);
+  assert.match(filterBar, /quickFields\.map\(\(field\) => getFilterElement\(field, 'quick'\)\)/);
+  assert.match(filterBar, /filterButton/);
+  assert.doesNotMatch(component, /quickExpandButtonRef|collapsedQuickFields/);
 });
 
-test('the drawer entry names its scope and opens the filter drawer', () => {
-  const drawerButton = sourceBlock(
-    '<Button\n                  icon={<FilterOutlined',
-    '</Button>',
-  );
-  const drawer = sourceBlock('<Drawer\n          title={<Space>', '</Drawer>');
+test('the drawer entry is accessible and follows the saved-view or query toolbar', () => {
+  const filterButton = sourceBlock('const filterButton = shouldShowDrawer ?', 'const filteredDrawerFields =');
+  const drawer = sourceBlock('<Drawer
+          title={<Space>', '</Drawer>');
 
   assert.match(component, /const filterDrawerActionLabel = useFilterSearch \? '全部筛选' : '高级筛选';/);
-  assert.match(drawerButton, /\{filterDrawerActionLabel\}/);
-  assert.match(drawerButton, /aria-label=\{`\$\{filterDrawerActionLabel\}/);
-  assert.match(drawerButton, /setFilterOpen\(true\)/);
+  assert.match(filterButton, /title=\{filterDrawerActionLabel\}/);
+  assert.match(filterButton, /aria-label=\{`\$\{filterDrawerActionLabel\}/);
+  assert.match(filterButton, /setFilterOpen\(true\)/);
+  assert.match(component, /trailingActions=\{filterButton\}/);
   assert.match(drawer, /<span>\{filterDrawerActionLabel\}<\/span>/);
   assert.match(drawer, /advancedGroupedFields\.map/);
 });

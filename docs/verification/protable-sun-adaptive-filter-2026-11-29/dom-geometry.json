@@ -1,0 +1,298 @@
+{
+  "categoryDesktop": {
+    "scenario": "分类与状态 / 无保存视图 / 3 个快捷字段",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "document": {
+      "clientWidth": 1280,
+      "scrollWidth": 1280,
+      "hasHorizontalOverflow": false
+    },
+    "root": {
+      "x": 310,
+      "y": 127.42,
+      "width": 884,
+      "height": 584.75
+    },
+    "filterRow": {
+      "x": 310,
+      "y": 167.42,
+      "width": 884,
+      "height": 110
+    },
+    "filterGrid": {
+      "x": 310,
+      "y": 167.42,
+      "width": 884,
+      "height": 66,
+      "columns": "286.664px 286.664px 286.664px",
+      "directFieldCount": 3
+    },
+    "inlineStructuredFieldCount": 3,
+    "viewBar": null,
+    "viewActions": null,
+    "filterButton": null,
+    "keyword": {
+      "x": 390,
+      "y": 333.42,
+      "width": 320,
+      "height": 36
+    },
+    "drawerVisible": false,
+    "drawerFieldCount": 0
+  },
+  "categoryMobile": {
+    "scenario": "分类与状态 / 移动端栅格",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "document": {
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "hasHorizontalOverflow": false
+    },
+    "root": {
+      "x": 58,
+      "y": 63.92,
+      "width": 274,
+      "height": 864.5
+    },
+    "filterRow": {
+      "x": 58,
+      "y": 103.92,
+      "width": 274,
+      "height": 258
+    },
+    "filterGrid": {
+      "x": 58,
+      "y": 103.92,
+      "width": 274,
+      "height": 214,
+      "columns": "274px",
+      "directFieldCount": 3
+    },
+    "inlineStructuredFieldCount": 3,
+    "viewBar": null,
+    "viewActions": null,
+    "filterButton": null,
+    "keyword": {
+      "x": 58,
+      "y": 449.92,
+      "width": 274,
+      "height": 36
+    },
+    "drawerVisible": false,
+    "drawerFieldCount": 0
+  },
+  "savedViewDesktop": {
+    "scenario": "复杂视图 / 有保存视图 / 结构化字段收进抽屉",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "document": {
+      "clientWidth": 1280,
+      "scrollWidth": 1280,
+      "hasHorizontalOverflow": false
+    },
+    "root": {
+      "x": 310,
+      "y": 34.92,
+      "width": 884,
+      "height": 685.25
+    },
+    "filterRow": null,
+    "filterGrid": null,
+    "inlineStructuredFieldCount": 0,
+    "viewBar": {
+      "x": 310,
+      "y": 78.92,
+      "width": 884,
+      "height": 41
+    },
+    "viewActions": {
+      "x": 1022,
+      "y": 82.92,
+      "width": 172,
+      "height": 36
+    },
+    "filterButton": {
+      "x": 1094,
+      "y": 82.92,
+      "width": 36,
+      "height": 36,
+      "ariaLabel": "筛选条件",
+      "visibleText": ""
+    },
+    "keyword": {
+      "x": 310,
+      "y": 207.92,
+      "width": 286,
+      "height": 36
+    },
+    "drawerVisible": false,
+    "drawerFieldCount": 3
+  },
+  "savedViewDrawerDesktop": {
+    "scenario": "复杂视图 / 桌面筛选抽屉",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "document": {
+      "clientWidth": 1280,
+      "scrollWidth": 1280,
+      "hasHorizontalOverflow": false
+    },
+    "root": {
+      "x": 310,
+      "y": 34.92,
+      "width": 884,
+      "height": 685.25
+    },
+    "filterRow": null,
+    "filterGrid": null,
+    "inlineStructuredFieldCount": 0,
+    "viewBar": {
+      "x": 310,
+      "y": 78.92,
+      "width": 884,
+      "height": 41
+    },
+    "viewActions": {
+      "x": 1022,
+      "y": 82.92,
+      "width": 172,
+      "height": 36
+    },
+    "filterButton": {
+      "x": 1094,
+      "y": 82.92,
+      "width": 36,
+      "height": 36,
+      "ariaLabel": "筛选条件",
+      "visibleText": ""
+    },
+    "keyword": {
+      "x": 310,
+      "y": 207.92,
+      "width": 286,
+      "height": 36
+    },
+    "drawerVisible": true,
+    "drawerFieldCount": 3
+  },
+  "savedViewDrawerMobile": {
+    "scenario": "复杂视图 / 移动端筛选抽屉",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "document": {
+      "clientWidth": 390,
+      "scrollWidth": 390,
+      "hasHorizontalOverflow": false
+    },
+    "root": {
+      "x": 58,
+      "y": 525.42,
+      "width": 274,
+      "height": 993
+    },
+    "filterRow": null,
+    "filterGrid": null,
+    "inlineStructuredFieldCount": 0,
+    "viewBar": {
+      "x": 58,
+      "y": 609.42,
+      "width": 274,
+      "height": 85
+    },
+    "viewActions": {
+      "x": 58,
+      "y": 657.42,
+      "width": 274,
+      "height": 36
+    },
+    "filterButton": {
+      "x": 232,
+      "y": 657.42,
+      "width": 36,
+      "height": 36,
+      "ariaLabel": "筛选条件",
+      "visibleText": ""
+    },
+    "keyword": {
+      "x": 58,
+      "y": 782.42,
+      "width": 274,
+      "height": 36
+    },
+    "drawerVisible": true,
+    "drawerFieldCount": 3
+  },
+  "coarsePointerMobile": {
+    "scenario": "复杂视图 / touch coarse pointer emulation",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "coarsePointer": true,
+    "filterButton": {
+      "x": 1094,
+      "y": 67,
+      "width": 36,
+      "height": 44,
+      "ariaLabel": "筛选条件",
+      "visibleText": "",
+      "computed": {
+        "width": "36px",
+        "minWidth": "36px",
+        "minInlineSize": "36px",
+        "height": "44px",
+        "minHeight": "44px",
+        "minBlockSize": "44px",
+        "boxSizing": "border-box"
+      }
+    },
+    "document": {
+      "clientWidth": 1280,
+      "scrollWidth": 1280,
+      "hasHorizontalOverflow": false
+    }
+  },
+  "coarsePointerTouch": {
+    "scenario": "复杂视图 / touch coarse pointer emulation",
+    "viewport": {
+      "width": 1280,
+      "height": 720
+    },
+    "coarsePointer": true,
+    "filterButton": {
+      "x": 1086,
+      "y": 67,
+      "width": 44,
+      "height": 44,
+      "ariaLabel": "筛选条件",
+      "visibleText": "",
+      "className": "ant-btn css-dev-only-do-not-override-i19pbt css-var-_r_0_ ant-btn-circle ant-btn-default ant-btn-color-default ant-btn-variant-outlined ant-btn-icon-only sxw-list-schema-workbench__filter-trigger",
+      "computed": {
+        "width": "44px",
+        "minWidth": "44px",
+        "minInlineSize": "44px",
+        "height": "44px",
+        "minHeight": "44px",
+        "minBlockSize": "44px",
+        "boxSizing": "border-box"
+      }
+    },
+    "document": {
+      "clientWidth": 1280,
+      "scrollWidth": 1280,
+      "hasHorizontalOverflow": false
+    }
+  }
+}

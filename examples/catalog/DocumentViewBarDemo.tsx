@@ -20,6 +20,11 @@ export function DocumentViewBarDemo() {
     () => [
       { id: 'view-all', name: '全部订单', isDefault: true, configVersion: 1 },
       { id: 'view-pending', name: '待处理', configVersion: 2 },
+      { id: 'view-approved', name: '已审批', configVersion: 1 },
+      { id: 'view-sent', name: '已发送', configVersion: 2 },
+      { id: 'view-converted', name: '已转单', configVersion: 1 },
+      { id: 'view-receiving', name: '待收货', configVersion: 2 },
+      { id: 'view-completed', name: '已完成', configVersion: 1 },
       { id: 'view-history', name: '历史采购订单', configVersion: 1 },
     ],
     [],

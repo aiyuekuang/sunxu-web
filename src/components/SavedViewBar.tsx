@@ -24,7 +24,8 @@ import {
   Typography,
 } from 'antd';
 import type { MenuProps } from 'antd';
-import { useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type SavedViewScope = 'system' | 'personal';
 
@@ -48,7 +49,7 @@ export type SavedViewBarProps = {
   error?: string;
   onRetry?: () => void;
   maxVisible?: number;
-  overflow?: 'menu' | 'select';
+  overflow?: 'menu' | 'select' | 'scroll';
   onChange: SavedViewChangeAction;
   onSave?: SavedViewAction;
   onSaveAs?: (name: string) => void | boolean | Promise<void | boolean>;
@@ -61,6 +62,7 @@ export type SavedViewBarProps = {
   onReorder?: (
     orderedViewIds: string[],
   ) => void | boolean | Promise<void | boolean>;
+  trailingActions?: ReactNode;
   onActionError?: (error: unknown) => void;
 };
 
@@ -68,6 +70,24 @@ type NameDialog =
   | { mode: 'save-as' }
   | { mode: 'rename'; view: SavedViewItem }
   | null;
+
+function scrollSavedViewIntoViewport(
+  container: HTMLDivElement,
+  target: HTMLElement,
+) {
+  const containerRect = container.getBoundingClientRect();
+  const visibleLeft = containerRect.left + container.clientLeft;
+  const visibleRight = visibleLeft + container.clientWidth;
+  const targetRect = target.getBoundingClientRect();
+
+  if (targetRect.width >= container.clientWidth) {
+    container.scrollBy({ left: targetRect.left - visibleLeft });
+  } else if (targetRect.left < visibleLeft) {
+    container.scrollBy({ left: targetRect.left - visibleLeft });
+  } else if (targetRect.right > visibleRight) {
+    container.scrollBy({ left: targetRect.right - visibleRight });
+  }
+}
 
 /**
  * @sunxu-layer composite
@@ -91,6 +111,7 @@ export function SavedViewBar({
   onDelete,
   onSetDefault,
   onReorder,
+  trailingActions,
   onActionError,
 }: SavedViewBarProps) {
   const [pendingViewId, setPendingViewId] = useState<string>();
@@ -102,13 +123,17 @@ export function SavedViewBar({
   const [deleteTarget, setDeleteTarget] = useState<SavedViewItem>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [scrollPosition, setScrollPosition] = useState<'only' | 'start' | 'middle' | 'end'>('only');
   const tabsRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
   const sortBaseViewIdsRef = useRef<string[]>([]);
+  const scrollTabsRef = useRef<HTMLDivElement>(null);
 
   const activeView = views.find((view) => view.id === activeViewId);
   const visibleLimit = Math.max(1, Math.floor(maxVisible));
-  const visibleViews = views.length <= visibleLimit
+  const visibleViews = overflow === 'scroll'
+    ? [...views]
+    : views.length <= visibleLimit
     ? [...views]
     : (() => {
         const activeIndex = views.findIndex((view) => view.id === activeViewId);
@@ -116,11 +141,51 @@ export function SavedViewBar({
         return [...views.slice(0, visibleLimit - 1), views[activeIndex]];
       })();
   const visibleViewIds = new Set(visibleViews.map((view) => view.id));
-  const overflowViews = views.filter((view) => !visibleViewIds.has(view.id));
+  const overflowViews = overflow === 'scroll'
+    ? []
+    : views.filter((view) => !visibleViewIds.has(view.id));
   const displayedError = externalError ?? error;
   const viewLayoutKey = JSON.stringify(views.map(({ id, name }) => [id, name]));
+
+  const updateScrollPosition = useCallback(() => {
+    const container = scrollTabsRef.current;
+    if (!container) return;
+
+    if (container.scrollWidth <= container.clientWidth + 1) {
+      setScrollPosition((current) => current === 'only' ? current : 'only');
+      return;
+    }
+
+    const firstView = container.firstElementChild?.getBoundingClientRect();
+    const lastView = container.lastElementChild?.getBoundingClientRect();
+    if (!firstView || !lastView) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const visibleLeft = containerRect.left + container.clientLeft;
+    const visibleRight = visibleLeft + container.clientWidth;
+    const isRtl = window.getComputedStyle(container).direction === 'rtl';
+    const atStart = isRtl
+      ? firstView.right <= visibleRight + 1
+      : firstView.left >= visibleLeft - 1;
+    const atEnd = isRtl
+      ? lastView.left >= visibleLeft - 1
+      : lastView.right <= visibleRight + 1;
+    const nextPosition = atStart ? 'start' : atEnd ? 'end' : 'middle';
+    setScrollPosition((current) => current === nextPosition ? current : nextPosition);
+  }, []);
+
   useEffect(() => {
     const scrollToActiveTab = () => {
+      if (overflow === 'scroll') {
+        const container = scrollTabsRef.current;
+        const activeTab = container?.querySelector<HTMLElement>(
+          '[aria-pressed="true"]',
+        );
+        if (container && activeTab) scrollSavedViewIntoViewport(container, activeTab);
+        updateScrollPosition();
+        return;
+      }
+
       const activeTab = tabsRef.current?.querySelector<HTMLElement>(
         '[role="tab"][aria-selected="true"]',
       );
@@ -133,8 +198,55 @@ export function SavedViewBar({
     };
     scrollToActiveTab();
     window.addEventListener('resize', scrollToActiveTab);
-    return () => window.removeEventListener('resize', scrollToActiveTab);
-  }, [activeViewId, viewLayoutKey]);
+    const resizeObserver =
+      overflow === 'scroll' && scrollTabsRef.current && typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            scrollToActiveTab();
+            updateScrollPosition();
+          })
+        : undefined;
+    if (scrollTabsRef.current) resizeObserver?.observe(scrollTabsRef.current);
+    return () => {
+      window.removeEventListener('resize', scrollToActiveTab);
+      resizeObserver?.disconnect();
+    };
+  }, [activeViewId, overflow, viewLayoutKey, updateScrollPosition]);
+
+  const handleScrollTabsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement) || !target.hasAttribute('aria-pressed')) {
+      return;
+    }
+
+    const buttons = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>('button[aria-pressed]'),
+    );
+    const currentIndex = buttons.indexOf(target);
+    if (currentIndex < 0 || buttons.length < 2) return;
+
+    let nextIndex: number;
+    if (event.key === 'Home') {
+      nextIndex = 0;
+    } else if (event.key === 'End') {
+      nextIndex = buttons.length - 1;
+    } else if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      const visualStep = event.key === 'ArrowRight' ? 1 : -1;
+      const step =
+        window.getComputedStyle(event.currentTarget).direction === 'rtl'
+          ? -visualStep
+          : visualStep;
+      nextIndex = Math.max(0, Math.min(buttons.length - 1, currentIndex + step));
+    } else {
+      return;
+    }
+
+    event.preventDefault();
+    const nextButton = buttons[nextIndex];
+    nextButton?.focus();
+    if (nextButton && scrollTabsRef.current) {
+      scrollSavedViewIntoViewport(scrollTabsRef.current, nextButton);
+    }
+  };
 
   const runAction = async (
     action: () => void | boolean | Promise<void | boolean>,
@@ -251,8 +363,7 @@ export function SavedViewBar({
     if (succeeded) setSortDialogOpen(false);
   };
 
-  const tabItems = visibleViews.map((view) => {
-    const menuItems: MenuProps['items'] = [
+  const getViewMenuItems = (view: SavedViewItem): MenuProps['items'] => [
       ...(onSetDefault && !view.isDefault
         ? [{ key: 'default', icon: <StarOutlined />, label: '设为默认' }]
         : []),
@@ -262,7 +373,11 @@ export function SavedViewBar({
       ...(view.scope === 'personal' && onDelete
         ? [{ key: 'delete', icon: <DeleteOutlined />, label: '删除', danger: true }]
         : []),
-    ];
+  ];
+
+  const renderViewMenuAction = (view: SavedViewItem) => {
+    const menuItems = getViewMenuItems(view) ?? [];
+    if (!menuItems.length) return null;
 
     const handleMenuClick: MenuProps['onClick'] = ({ key }) => {
       if (key === 'default' && onSetDefault) {
@@ -274,49 +389,59 @@ export function SavedViewBar({
       }
     };
 
-    return {
-      key: view.id,
-      label: (
-        <span className="sxw-saved-view-bar__tab-label">
-          <span className="sxw-saved-view-bar__tab-text">{view.name}</span>
-          {view.isDefault ? (
-            <Tag className="sxw-saved-view-bar__default-tag" color="blue">
-              默认
-            </Tag>
-          ) : null}
-          {menuItems.length > 0 ? (
-            <Dropdown
-              trigger={['click']}
-              menu={{ items: menuItems, onClick: handleMenuClick }}
-              // React 的 portal 事件沿 React 树冒泡：弹层菜单项的点击会冒回
-              // tab label，进而触发外层 tab 的 onClick 造成误切换
-              //（antd v6 起外层 tab 节点也绑定 onClick）。在弹层容器上截断冒泡。
-              popupRender={(menuNode) => (
-                <div
-                  onClick={(event) => event.stopPropagation()}
-                  onMouseDown={(event) => event.stopPropagation()}
-                >
-                  {menuNode}
-                </div>
-              )}
-            >
-              <Button
-                aria-label={`管理视图：${view.name}`}
-                className="sxw-saved-view-bar__tab-menu"
-                disabled={loading || busy}
-                icon={<MoreOutlined aria-hidden="true" />}
-                onClick={(event) => event.stopPropagation()}
-                onMouseDown={(event) => event.stopPropagation()}
-                size="small"
-                type="text"
-              />
-            </Dropdown>
-          ) : null}
-        </span>
-      ),
-      children: null,
-    };
-  });
+    return (
+      <Dropdown
+        trigger={['click']}
+        menu={{ items: menuItems, onClick: handleMenuClick }}
+        popupRender={(menuNode) => (
+          <div
+            onClick={(event) => event.stopPropagation()}
+            onMouseDown={(event) => event.stopPropagation()}
+          >
+            {menuNode}
+          </div>
+        )}
+      >
+        <Button
+          aria-label={`管理视图：${view.name}`}
+          className="sxw-saved-view-bar__tab-menu"
+          disabled={loading || busy}
+          icon={<MoreOutlined aria-hidden="true" />}
+          onClick={(event) => event.stopPropagation()}
+          onMouseDown={(event) => event.stopPropagation()}
+          size="small"
+          type="text"
+        />
+      </Dropdown>
+    );
+  };
+
+  const renderViewLabel = (view: SavedViewItem, scrollable = false) => (
+    <span
+      className={`sxw-saved-view-bar__tab-label${scrollable ? ' sxw-saved-view-bar__tab-label--scroll' : ''}`}
+    >
+      <span className="sxw-saved-view-bar__tab-text">{view.name}</span>
+      {view.isDefault ? (
+        <Tag className="sxw-saved-view-bar__default-tag" color="blue">
+          默认
+        </Tag>
+      ) : null}
+    </span>
+  );
+
+  const tabItems =
+    overflow === 'scroll'
+      ? []
+      : visibleViews.map((view) => ({
+          key: view.id,
+          label: (
+            <span className="sxw-saved-view-bar__tab-content">
+              {renderViewLabel(view)}
+              {renderViewMenuAction(view)}
+            </span>
+          ),
+          children: null,
+        }));
   const sortAction = onReorder ? (
     <Tooltip title="调整视图栏顺序">
       <Button
@@ -334,20 +459,52 @@ export function SavedViewBar({
   return (
     <div className="sxw-saved-view-bar" role="group" aria-label="列表视图">
       <div className="sxw-saved-view-bar__row">
-        <div className="sxw-saved-view-bar__views">
-          <div
-            className="sxw-saved-view-bar__tabs"
-            aria-busy={loading}
-            ref={tabsRef}
+        <div
+          className={`sxw-saved-view-bar__tabs${overflow === 'scroll' ? ' sxw-saved-view-bar__tabs--scroll' : ''}`}
+          aria-busy={loading}
+          ref={tabsRef}
+        >
+          <Spin
+            classNames={{
+              root: 'sxw-saved-view-bar__tabs-spin',
+              container: 'sxw-saved-view-bar__tabs-spin-container',
+            }}
+            spinning={loading}
+            size="small"
           >
-            <Spin
-              classNames={{
-                root: 'sxw-saved-view-bar__tabs-spin',
-                container: 'sxw-saved-view-bar__tabs-spin-container',
-              }}
-              spinning={loading}
-              size="small"
-            >
+            {overflow === 'scroll' ? (
+              <div
+                aria-label="视图选择"
+                className="sxw-saved-view-bar__scroll-tabs"
+                data-scroll-position={scrollPosition}
+                ref={scrollTabsRef}
+                role="group"
+                onKeyDown={handleScrollTabsKeyDown}
+                onScroll={updateScrollPosition}
+                onFocusCapture={(event) => {
+                  const target = event.target;
+                  if (target instanceof HTMLButtonElement && target.hasAttribute('aria-pressed')) {
+                    scrollSavedViewIntoViewport(event.currentTarget, target);
+                  }
+                }}
+              >
+                {views.map((view) => (
+                  <div className="sxw-saved-view-bar__scroll-view" key={view.id}>
+                    <Button
+                      aria-pressed={view.id === activeViewId}
+                      className="sxw-saved-view-bar__scroll-tab"
+                      disabled={loading || busy}
+                      onClick={() => requestChange(view.id)}
+                      size="small"
+                      type="text"
+                    >
+                      {renderViewLabel(view, true)}
+                    </Button>
+                    {renderViewMenuAction(view)}
+                  </div>
+                ))}
+              </div>
+            ) : (
               <Tabs
                 activeKey={activeViewId}
                 animated={false}
@@ -363,37 +520,38 @@ export function SavedViewBar({
                 size="small"
                 tabBarGutter={12}
               />
-            </Spin>
-          </div>
-          {overflowViews.length ? (
-            overflow === 'select' ? (
-              <Select
-                aria-label="其他列表视图"
-                className="sxw-saved-view-bar__overflow-select"
-                placeholder="更多视图"
-                options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
-                onChange={requestChange}
-                disabled={loading || busy}
-                showSearch
-                optionFilterProp="label"
-              />
-            ) : (
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
-                  onClick: ({ key }) => requestChange(String(key)),
-                }}
-              >
-                <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
-                  更多视图 <DownOutlined aria-hidden="true" />
-                </Button>
-              </Dropdown>
-            )
-          ) : null}
+            )}
+          </Spin>
         </div>
+        {overflowViews.length ? (
+          overflow === 'select' ? (
+            <Select
+              aria-label="其他列表视图"
+              className="sxw-saved-view-bar__overflow-select"
+              placeholder="更多视图"
+              options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
+              onChange={requestChange}
+              disabled={loading || busy}
+              showSearch
+              optionFilterProp="label"
+            />
+          ) : (
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
+                onClick: ({ key }) => requestChange(String(key)),
+              }}
+            >
+              <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
+                更多视图 <DownOutlined aria-hidden="true" />
+              </Button>
+            </Dropdown>
+          )
+        ) : null}
         <Space size={6} className="sxw-saved-view-bar__actions">
           {sortAction}
+          {trailingActions}
           {dirty ? <Tag color="orange">未保存</Tag> : null}
           {activeView?.scope === 'personal' && onSave ? (
             <Tooltip title="更新当前视图">

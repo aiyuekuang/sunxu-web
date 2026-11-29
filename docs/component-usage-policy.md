@@ -19,7 +19,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 默认当前业务日期 | `todayBusinessDate`（`sunxu-web/business`） | 按 `Asia/Shanghai` 生成 `YYYY-MM-DD`；不得从 UTC ISO 字符串截取日期 |
 | 标准 CRUD 列表 | `ProTableSun` + `ListSchema`；查询、服务、权限和业务副作用由宿主提供 | 列、筛选、范围、视图、分页、选择和动作以一个 schema 配置；组件用 AntD `Form` / `Table` 等基础控件固化布局与交互。ProComponents 的 schema 设计可作参考，但不复制实现、不保留 `tableProps` / `renderTable` 等旧工作台 API 或 Pro schema 转换层。编辑流程使用领域表单/Modal/Drawer，按需直接使用 ProForm |
 | 特殊表格或明细表格 | `ResizableProTable` / `ResizableTable`（`sunxu-web/business/shared/table`）或领域表格组件 | 用于标准 ListSchema 不负责的可编辑明细、特殊导出/汇总或专属列交互；列宽、密度、空态等按该组件契约配置。标准 CRUD 列表迁移到 `ProTableSun`，不把特殊表格包装为它的可替换表格插槽 |
-| 列表单关键词搜索 | `ProTableSun` 的 `ListSchema.query.keyword` | 关键词属于列表查询配置，由工作台管理输入、草稿和提交；是否纳入保存视图由 `views.snapshot` 决定 |
+| 列表单关键词搜索 | `ProTableSun` 的 `ListSchema.query.keyword` | 关键词属于列表查询配置，由工作台管理输入、草稿和提交；`placement` 可选筛选行或结果工具栏；是否纳入保存视图由 `views.snapshot` 决定 |
 | 有单据领域草稿语义的关键词搜索 | `DocumentKeywordSearch`（`sunxu-web/business/documents`） | 这是 `ListKeywordSearch` 的薄领域适配，不另维护输入样式；只保留单据默认提示和既有草稿/提交语义。可搜索范围写在 placeholder 中，标题属于宿主页头职责 |
 | 其他组件中包含单关键词 | `ListKeywordSearch`（`sunxu-web`） | 仅用于不由 `ProTableSun` 管理的搜索组合；标准 CRUD 列表在 `ListSchema.query.keyword` 配置关键词。其他列表不得自绘或另封同义搜索框 |
 | 采购申请列表展开行的只读物料明细 | `PurchaseRequisitionItemsTable`（`sunxu-web/business`） | 固定优先显示物料身份、单位和数量，再显示供应商/采购日期等上下文，最后显示行号、备注和审计时间；宿主传入行数据和格式函数，不在展开表中复制列渲染或数量回退逻辑 |
@@ -59,7 +59,9 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 标准 CRUD 列表统一使用 `ProTableSun` 与 `ListSchema`。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
 
-字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。布局顺序固定为主范围/分类、视图栏、关键词与快捷筛选行、状态 Tab、已应用条件、结果区；没有主范围时不显示占位。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
+字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；其 `placement` 默认是 `query`，需要占据结果工具栏左侧时设为 `toolbar`，此时可省略 `schema.title`；分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。布局顺序固定为主范围/分类、视图栏、关键词与快捷筛选行、状态 Tab、已应用条件、结果区；没有主范围时不显示占位。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
+
+筛选行按工作区宽度以栅格自动换行。`hybrid` 模式在没有保存视图时，1–3 个结构化字段全部显示为快捷筛选；超过 3 个时按 `frequency` 优先级保留最多 3 个快捷字段，其余放入筛选抽屉。保存视图启用且注入 `viewController` 时，所有结构化字段都只在抽屉中呈现；筛选入口放到视图栏操作区并只显示图标，关键词放到结果工具栏。`inline` 和 `advanced` 模式不受此自适应规则影响。
 
 ```tsx
 const productListSchema: ListSchema<Product, ProductQuery> = {
@@ -82,7 +84,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
     mode: 'hybrid',
     ariaLabel: '产品筛选',
     fields: ['code'],
-    keyword: { ariaLabel: '搜索产品', placeholder: '名称或编码' },
+    keyword: { ariaLabel: '搜索产品', placeholder: '名称或编码', placement: 'toolbar' },
   },
   table: { ariaLabel: '产品列表', rowIndex: true, resizableColumns: true },
   pagination: { mode: 'offset', defaultPageSize: 20 },
@@ -97,7 +99,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 请求模式由 `request(params, { signal, reason })` 管理异步数据；本地受控模式使用 `dataSource` 和 `queryController`。两种模式都使用标准化的 applied query：筛选值、关键词、固定上下文、范围、排序与分页。只读一次性明细、可编辑行项目或有专属布局/交互的表格应继续使用对应领域组件；不为它们添加工作台结果插槽。
 
-视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。
+视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。列宽默认跟随当前视图或宿主偏好；只有需要跨刷新、跨视图保留本地拖动宽度时，才在 `table.columnWidthPersistenceKey` 提供稳定的 `sunxu-web:table-width:*` key。启用后，本地宽度覆盖当前视图和 schema 宽度。
 
 `schema.height="fill"` 只用于父级提供确定高度的单列表视口页；内嵌列表使用 `schema.layout="embedded"`。列表操作与筛选必须紧邻所属结果区。所有字段数都可以使用同一套筛选模式；字段少时使用 inline 或 hybrid，大量字段在达到 `query.searchable.threshold`（默认 21）后提供字段检索和分组定位，实际是否开启可配置，不仅按字段数机械切换。
 

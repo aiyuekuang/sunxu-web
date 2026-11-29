@@ -11,9 +11,9 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 有条件渲染的页面标题、说明、面包屑和操作插槽 |
 | `ListScreenContainer` | 标题 → 紧邻列表工具栏 → 结果区 |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；行操作固定在最右侧 48px 三点菜单列；主范围在查询行前、状态 Tab 紧接查询行后，缺少主范围时不留弹性占位；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；行操作固定在最右侧 48px 三点菜单列；主范围在查询行前、状态 Tab 紧接查询行后，缺少主范围时不留弹性占位；可选 `table.columnWidthPersistenceKey` 将拖动宽度写入本地并覆盖视图宽度；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
-| `SavedViewBar` | 受控系统/个人视图切换和管理操作；视图标签与“更多视图”入口组成选择区，选择区和操作共用全宽底部分隔线并对齐底边；宽屏同一行，窄容器下操作移至选择区下方 |
+| `SavedViewBar` | 受控系统/个人视图切换和管理操作；按 overflow 模式呈现菜单、选择框或单行横向滚动区，选择区和操作共用全宽底部分隔线并对齐底边；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
 | `BatchFieldSettingsButton` | 选择批量覆盖字段并在确认后生成宿主 patch |
 | `RemoteSelect` | 搜索候选时由宿主请求并由组件防抖的 Select |
@@ -88,7 +88,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DocumentViewLegacyRedirect`（`sunxu-web/business`） | 保留历史深链命中判断、明细视图偏好写入、search 条件保留和宿主 replace 跳转 |
 | `DocumentFilterDrawer` / `DocumentFilterButton`（`sunxu-web/business`） | 保留已应用筛选计数、440px/全宽抽屉、QueryFilter 与 ProForm 不同内容 gutter、滚动主体、固定底栏 submitter Portal、关闭后不销毁表单 |
 | `DetailLedgerFilterDrawer`（`sunxu-web/business`） | 保留字段驱动表单、业务日期快捷范围、远程下拉默认、成功后关闭、加载禁用、重置回调以及 dateRange 与 start/end 字段双向转换 |
-| `DocumentViewBar`（`sunxu-web/business`） | 保留 SavedViewBar 与业务视图控制器的参数适配、未保存修改切换时序、视图管理功能以及旁边的筛选入口；带入桌面/移动弹性布局 |
+| `DocumentViewBar`（`sunxu-web/business`） | 以单行横向滚动区呈现全部单据视图，并保留 SavedViewBar 与业务视图控制器的参数适配、未保存修改切换时序、视图管理功能以及旁边的筛选入口；带入桌面/移动弹性布局 |
 | `PriceControlPrecheckButton`（`sunxu-web/business`） | 保留后端价格规则预检、warn/block/approval 三态展示、原始权限回退、操作前校验、一次性自动运行、例外审批申请和确认失败错误弹窗 |
 | `MaterialPriceSection`（`sunxu-web/business`） | 保留参考进价/售价编辑、价格边界只读展示、移动加权平均成本、币别缺失提示和价格管理跳转；更新服务、权限结果与路由由宿主注入 |
 | `ProductionBomSelect`（`sunxu-web/business`） | 保留 BOM 远程候选、物料/销售订单依赖、唯一候选自动选中、搜索竞态隔离、字段帮助和配置页回访刷新；BOM 服务、字段帮助与配置权限/路由由宿主注入 |
@@ -203,9 +203,11 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer` | 按需直通 Ant Design / Pro Components 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 
-`ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，顺序为主操作、插入控件、次要动作。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效列顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
+`ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`query.keyword.placement` 默认放在筛选行，也可将同一受控关键词输入放在结果工具栏，省略 `title` 时它占据结果标题位置；`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，顺序为主操作、插入控件、次要动作。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效列顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
 
 `query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩；筛选表单列数由 `query.columns` 控制。数字输入控件默认填满所在网格列。
+
+筛选呈现按数量自适应：没有保存视图时，`hybrid` 模式的 1–3 个字段全部在快捷区，超过 3 个按频率保留最多 3 个，其他字段进入抽屉；启用保存视图和 controller 时字段全部留在抽屉，图标筛选入口进入 `SavedViewBar.trailingActions`，关键词放在结果工具栏。快捷区用响应式栅格排列，不显示“展开/收起”。
 
 主范围切换可通过 `scopes.primaryTabs.clearFilterKeys` 原子清除指定查询筛选，并与分页重置合并为一次查询提交；重复点击当前主范围不提交，筛选表单值在请求成功后清空。`onQueryChange` 只通知宿主查询快照，不应重复请求。
 

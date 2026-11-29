@@ -44,7 +44,7 @@ test('toolbar placement shows the same single keyword control at the result-head
 });
 
 test('toolbar-only keyword hides the empty query row, while structured filters keep their row', () => {
-  assert.match(placementSource, /schema\.query && \(keywordPlacement !== 'toolbar' \|\| schema\.query\.fields\.length > 0\)/);
+  assert.match(placementSource, /schema\.query && !hasSavedViews && \(\s*\(keywordSchema && keywordPlacement === 'query'\) \|\| quickFields\.length > 0 \|\| shouldShowDrawer\s*\)/);
   assert.match(toolbarSource, /schema\.query && shouldRenderFilterBar/);
   assert.match(filterBarSource, /landmark=\{keywordPlacement === 'toolbar' \|\| !schema\.query\.keyword\}/);
 });

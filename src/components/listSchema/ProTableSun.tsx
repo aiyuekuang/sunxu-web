@@ -1,5 +1,4 @@
 import {
-  CloseOutlined,
   ColumnHeightOutlined,
   DownloadOutlined,
   FilterOutlined,
@@ -12,6 +11,7 @@ import {
 } from '@ant-design/icons';
 import {
   Alert,
+  Badge,
   Button,
   Drawer,
   Dropdown,
@@ -166,6 +166,60 @@ const FILL_BOTTOM_GAP = 2;
 const ROW_INDEX_KEY = '__sxw_row_index__';
 const ROW_ACTIONS_KEY = '__sxw_row_actions__';
 const ROW_ACTION_COLUMN_WIDTH = 48;
+
+function getColumnWidthIdentity(column: { key?: unknown; dataIndex?: unknown }): string | undefined {
+  const identity = column.key ?? column.dataIndex;
+  if (Array.isArray(identity)) return identity.map((part) => String(part)).join('.');
+  return typeof identity === 'string' || typeof identity === 'number' ? String(identity) : undefined;
+}
+
+function readPersistedColumnWidths(storageKey?: string): Record<string, number> {
+  if (!storageKey || typeof window === 'undefined') return {};
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(storageKey) || '{}') as {
+      widths?: Record<string, unknown>;
+      resizableColumns?: unknown;
+    };
+    const widths: Record<string, number> = {};
+    if (saved.widths && typeof saved.widths === 'object' && !Array.isArray(saved.widths)) {
+      for (const [key, width] of Object.entries(saved.widths)) {
+        if (typeof width === 'number' && Number.isFinite(width)) widths[key] = width;
+      }
+      return widths;
+    }
+    const collect = (columns: unknown) => {
+      if (!Array.isArray(columns)) return;
+      for (const candidate of columns) {
+        if (!candidate || typeof candidate !== 'object') continue;
+        const column = candidate as { key?: unknown; dataIndex?: unknown; width?: unknown; children?: unknown };
+        const key = getColumnWidthIdentity(column);
+        if (key && typeof column.width === 'number' && Number.isFinite(column.width)) widths[key] = column.width;
+        collect(column.children);
+      }
+    };
+    collect(saved.resizableColumns);
+    return widths;
+  } catch {
+    return {};
+  }
+}
+
+function applyPersistedColumnWidths(
+  columns: TableColumnsType<any>,
+  widths: Readonly<Record<string, number>>,
+): TableColumnsType<any> {
+  return columns.map((column: any) => {
+    const key = getColumnWidthIdentity(column);
+    const width = key ? widths[key] : undefined;
+    return {
+      ...column,
+      ...(width !== undefined ? { width } : {}),
+      ...(Array.isArray(column.children)
+        ? { children: applyPersistedColumnWidths(column.children, widths) }
+        : {}),
+    };
+  });
+}
 
 function isRowActionColumn(field: { key: unknown; table?: { rendererKey?: string } }) {
   const normalizedKeys = [field.key, field.table?.rendererKey]
@@ -800,6 +854,19 @@ export function ProTableSun<
   props: ProTableSunProps<Row, FilterValues, Summary, SchemaKey, ValuePaths>,
 ) {
   const { schema } = props;
+  const columnWidthPersistenceKey = schema.table.resizableColumns
+    ? schema.table.columnWidthPersistenceKey
+    : undefined;
+  const [persistedColumnWidths, setPersistedColumnWidths] = useState<Readonly<Record<string, number>>>(
+    () => readPersistedColumnWidths(columnWidthPersistenceKey),
+  );
+  const persistedColumnWidthsRef = useRef(persistedColumnWidths);
+  persistedColumnWidthsRef.current = persistedColumnWidths;
+  useEffect(() => {
+    const next = readPersistedColumnWidths(columnWidthPersistenceKey);
+    persistedColumnWidthsRef.current = next;
+    setPersistedColumnWidths(next);
+  }, [columnWidthPersistenceKey]);
   const [form] = Form.useForm<FilterValues>();
   const requestMode = isRequestMode(props);
   const queryController = !requestMode && 'queryController' in props ? props.queryController : undefined;
@@ -854,7 +921,6 @@ export function ProTableSun<
   const [facetSearch, setFacetSearch] = useState('');
   const [filterSearch, setFilterSearch] = useState('');
   const [pendingFilterFocus, setPendingFilterFocus] = useState<{ fieldKey: string; placement: 'quick' | 'advanced' }>();
-  const quickExpandButtonRef = useRef<HTMLButtonElement>(null);
   const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 1280 : window.innerWidth);
   const [notice, setNotice] = useState<ActionNotice>();
   const [viewError, setViewError] = useState<string>();
@@ -976,6 +1042,7 @@ export function ProTableSun<
   const initialQuerySort = props.initialQuery?.sort;
   const controlledQuerySort = queryController?.value.applied.sort;
   const hasViewController = Boolean(props.viewController);
+  const hasSavedViews = Boolean(schema.views?.enabled && props.viewController);
   const configuredSort = requestMode
     ? initializationRef.current ? query.applied.sort : initialQuerySort ?? schema.table.defaultSort ?? []
     : controlledQuerySort ?? query.applied.sort;
@@ -1659,16 +1726,25 @@ export function ProTableSun<
       const errorField = allFields.find((field) => field.key === fieldKey || stableSerialize(getFilterPath(field)) === stableSerialize(firstName));
       const surface = errorField?.filter?.surface ?? 'advanced';
       const mode = schema.query?.mode;
-      const isQuickField = mode === 'inline' || (mode === 'hybrid' && (surface === 'quick' || surface === 'both'));
-      const isAdvancedField = mode === 'advanced' || (mode === 'hybrid' && (surface === 'advanced' || surface === 'both'));
-      const quickFields = queryFields.filter((field) => mode === 'inline' || (mode === 'hybrid' && ['quick', 'both'].includes(field.filter?.surface ?? 'advanced')));
-      const quickLimit = viewportWidth < 768 ? 1 : viewportWidth < 1280 ? 2 : 3;
-      const quickIndex = errorField ? quickFields.findIndex((candidate) => candidate.key === errorField.key) : -1;
+      const inlineHybrid = mode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
+      const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
+      const frequencyRank = { high: 0, medium: 1, low: 2 };
+      const selectedQuickKeys = mode === 'inline'
+        ? queryFields.map((field) => field.key)
+        : inlineHybrid
+          ? queryFields.map((field) => field.key)
+          : mode === 'hybrid' && !hasSavedViews
+            ? quickCandidates.slice().sort((left, right) => frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] || quickCandidates.indexOf(left) - quickCandidates.indexOf(right)).slice(0, 3).map((field) => field.key)
+            : [];
+      const isQuickField = Boolean(errorField && selectedQuickKeys.includes(errorField.key));
+      const isAdvancedField = mode === 'advanced' || hasSavedViews || (mode === 'hybrid' && !inlineHybrid && (
+        surface === 'advanced' || surface === 'both' || (surface === 'quick' && !isQuickField)
+      ));
+      const quickIndex = errorField ? selectedQuickKeys.indexOf(errorField.key) : -1;
       const placement = isQuickField && isAdvancedField
-        ? submitSurface ?? (quickIndex >= 0 && quickIndex < quickLimit ? 'quick' : 'advanced')
+        ? submitSurface ?? (quickIndex >= 0 ? 'quick' : 'advanced')
         : isQuickField ? 'quick' : 'advanced';
       if (placement === 'advanced' && isAdvancedField) setFilterOpen(true);
-      if (placement === 'quick' && quickIndex >= quickLimit) setQuickExpanded(true);
       if (errorField) {
         const id = `${queryFieldId}-${placement}-${domIdPart(errorField.key)}`;
         window.setTimeout(() => (document.getElementById(id) ?? document.getElementById(`${id}-start`))?.focus(), 0);
@@ -1682,7 +1758,7 @@ export function ProTableSun<
     };
     const committed = await commitQuery(next, 'filter');
     if (schema.query?.applyMode !== 'change' && (current.pagination.mode !== 'cursor' || committed)) setFilterOpen(false);
-  }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, commitQuery, form, queryFieldId, queryFields, schema, viewportWidth]);
+  }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, commitQuery, form, hasSavedViews, queryFieldId, queryFields, schema]);
   submitFilterValuesRef.current = submitFilterValues;
   useEffect(() => () => {
     if (filterChangeTimerRef.current !== undefined) window.clearTimeout(filterChangeTimerRef.current);
@@ -2368,12 +2444,26 @@ export function ProTableSun<
   }), [allFields, fieldColumnMap]);
   const remoteSortPriorities = useMemo(() => resolveRemoteSortPriorities(allFields, query.applied.sort), [allFields, query.applied.sort]);
 
-  const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; width?: number }) => {
+  const persistColumnWidth = useCallback((column: { key?: unknown; dataIndex?: unknown }, width: number) => {
+    const key = getColumnWidthIdentity(column);
+    if (!columnWidthPersistenceKey || !key) return;
+    const next = { ...persistedColumnWidthsRef.current, [key]: width };
+    persistedColumnWidthsRef.current = next;
+    setPersistedColumnWidths(next);
+    try {
+      window.localStorage.setItem(columnWidthPersistenceKey, JSON.stringify({ version: 1, widths: next }));
+    } catch {
+      // Keep the current session usable when browser storage is unavailable.
+    }
+  }, [columnWidthPersistenceKey]);
+
+  const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; dataIndex?: unknown; width?: number }) => {
+    if (typeof column.width === 'number') persistColumnWidth(column, column.width);
     const fieldKey = String(column.key ?? '');
     if (!fieldKey || fieldKey === ROW_INDEX_KEY || fieldKey === ROW_ACTIONS_KEY || typeof column.width !== 'number') return;
     if (allFields.some((field) => field.key === fieldKey && isRowActionColumn(field))) return;
     handleColumnsChange(effectiveColumnStates.map((item) => item.fieldKey === fieldKey ? { ...item, width: column.width } : item));
-  }, [allFields, effectiveColumnStates, handleColumnsChange]);
+  }, [allFields, effectiveColumnStates, handleColumnsChange, persistColumnWidth]);
 
   const tableColumns = useMemo<TableColumnsType<Row>>(() => {
     const columns: any[] = [];
@@ -2489,8 +2579,12 @@ export function ProTableSun<
     return columns;
   }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, runRowAction, schema]);
 
+  const persistedTableColumns = useMemo(
+    () => applyPersistedColumnWidths(tableColumns, persistedColumnWidths),
+    [persistedColumnWidths, tableColumns],
+  );
   const resizable = useAntdResizableHeader({
-    columns: schema.table.resizableColumns ? tableColumns as any : EMPTY_RESIZABLE_COLUMNS,
+    columns: schema.table.resizableColumns ? persistedTableColumns as any : EMPTY_RESIZABLE_COLUMNS,
     defaultWidth: 120,
     minConstraints: 48,
     onResizeEnd: onResizeEnd as any,
@@ -2535,22 +2629,30 @@ export function ProTableSun<
     if (value === undefined || value === null || value === '') return [];
     return [{ field, value }];
   }), [query.applied.values, queryFields]);
-  const advancedFields = queryFields.filter((field) => {
-    const surface = field.filter?.surface ?? 'advanced';
-    return schema.query?.mode === 'advanced' || (schema.query?.mode === 'hybrid' && (surface === 'advanced' || surface === 'both'));
-  });
-  const quickFields = queryFields.filter((field) => {
-    const surface = field.filter?.surface ?? 'advanced';
-    return schema.query?.mode === 'inline' || (schema.query?.mode === 'hybrid' && (surface === 'quick' || surface === 'both'));
-  });
-  const quickLimit = viewportWidth < 768 ? 1 : viewportWidth < 1280 ? 2 : 3;
-  const prioritizedQuickFields = quickFields.slice().sort((left, right) => {
-    const rank = { high: 0, medium: 1, low: 2 };
-    return rank[left.filter?.frequency ?? 'medium'] - rank[right.filter?.frequency ?? 'medium'] || quickFields.indexOf(left) - quickFields.indexOf(right);
-  });
-  const visibleQuickFields = prioritizedQuickFields.slice(0, quickLimit);
-  const collapsedQuickFields = prioritizedQuickFields.slice(quickLimit);
-  const [quickExpanded, setQuickExpanded] = useState(false);
+  const queryMode = schema.query?.mode;
+  const hybridAllInline = queryMode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
+  const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
+  const frequencyRank = { high: 0, medium: 1, low: 2 };
+  const prioritizedQuickCandidates = quickCandidates.slice().sort((left, right) =>
+    frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] ||
+    quickCandidates.indexOf(left) - quickCandidates.indexOf(right),
+  );
+  const quickFields = queryMode === 'inline'
+    ? queryFields
+    : hybridAllInline
+      ? queryFields
+      : queryMode === 'hybrid' && !hasSavedViews
+        ? prioritizedQuickCandidates.slice(0, 3).sort((left, right) => queryFields.indexOf(left) - queryFields.indexOf(right))
+        : [];
+  const selectedQuickKeys = new Set(quickFields.map((field) => field.key));
+  const advancedFields = queryMode === 'advanced' || hasSavedViews
+    ? queryFields
+    : queryMode === 'hybrid' && !hybridAllInline
+      ? queryFields.filter((field) => {
+          const surface = field.filter?.surface ?? 'advanced';
+          return surface === 'advanced' || surface === 'both' || (surface === 'quick' && !selectedQuickKeys.has(field.key));
+        })
+      : [];
   const searchConfig = schema.query?.searchable;
   const searchThreshold = typeof searchConfig === 'object' ? searchConfig.threshold ?? 21 : 21;
   const useFilterSearch = searchConfig === true || (
@@ -2560,9 +2662,25 @@ export function ProTableSun<
         : queryFields.length >= searchThreshold
     )
   );
-  const drawerFields = useFilterSearch ? queryFields : advancedFields;
-  const shouldShowDrawer = schema.query?.mode === 'advanced' || advancedFields.length > 0 || Boolean(useFilterSearch && drawerFields.length);
+  const drawerFields = hasSavedViews ? queryFields : useFilterSearch && advancedFields.length > 0 ? queryFields : advancedFields;
+  const shouldShowDrawer = drawerFields.length > 0;
+  const drawerFieldKeys = new Set(drawerFields.map((field) => field.key));
   const filterDrawerActionLabel = useFilterSearch ? '全部筛选' : '高级筛选';
+  const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length;
+  const filterButton = shouldShowDrawer ? (
+    <Tooltip title={filterDrawerActionLabel}>
+      <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99}>
+        <Button
+          aria-label={`${filterDrawerActionLabel}${activeDrawerFilterCount ? `，已应用 ${activeDrawerFilterCount} 项` : ''}`}
+          className="sxw-list-schema-workbench__filter-trigger"
+          disabled={!queryInteractionsEnabled}
+          icon={<FilterOutlined aria-hidden="true" />}
+          onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
+          shape="circle"
+        />
+      </Badge>
+    </Tooltip>
+  ) : null;
   const filteredDrawerFields = drawerFields.filter((field) => {
     if (!filterSearch.trim()) return true;
     return `${field.filter?.label ?? field.title} ${field.key} ${field.filter?.groupKey ?? ''}`.toLocaleLowerCase().includes(filterSearch.trim().toLocaleLowerCase());
@@ -2659,7 +2777,7 @@ export function ProTableSun<
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [filterOpen, filterSearch, pendingFilterFocus, queryFieldId, quickExpanded, visibleQuickFields]);
+  }, [filterOpen, filterSearch, pendingFilterFocus, queryFieldId]);
 
   const focusFilterGroup = (groupKey: string) => {
     const group = document.getElementById(groupId(groupKey));
@@ -2685,6 +2803,7 @@ export function ProTableSun<
       onRetry={props.viewController.onRetry ? () => { setViewError(undefined); props.viewController?.onRetry?.(); } : undefined}
       maxVisible={schema.views.maxVisible ?? 5}
       overflow={schema.views.overflow ?? 'menu'}
+      trailingActions={filterButton}
       onChange={handleViewChange}
       onSave={activeViewRecord?.scope === 'personal' ? () => handleViewMutation('save') : undefined}
       onSaveAs={(name) => handleViewMutation('save-as', { name })}
@@ -2769,6 +2888,34 @@ export function ProTableSun<
           : undefined;
       void fullscreenRequest?.catch(() => setNotice({ type: 'error', message: '无法切换列表全屏状态。' }));
     }} /></Tooltip>,
+  );
+
+  const keywordSchema = schema.query?.keyword;
+  const keywordPlacement = hasSavedViews ? 'toolbar' : keywordSchema?.placement ?? 'query';
+  const keywordSearch = keywordSchema ? (
+    <div className={[
+      'sxw-list-schema-workbench__keyword',
+      keywordPlacement === 'toolbar' ? 'sxw-list-schema-workbench__keyword--toolbar' : '',
+    ].filter(Boolean).join(' ')}>
+      <ListKeywordSearch
+        ariaLabel={keywordSchema.ariaLabel}
+        placeholder={keywordSchema.placeholder}
+        value={keywordDraft}
+        mode={keywordPlacement === 'toolbar' ? 'expanded' : keywordSchema.mode ?? 'expanded'}
+        hasCommittedQuery={Boolean(query.applied.keyword)}
+        disabled={!queryInteractionsEnabled}
+        onChange={(event) => setKeywordDraft(event.target.value)}
+        onSearch={(value, event) => {
+          if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
+          submitKeyword(value);
+        }}
+      />
+    </div>
+  ) : null;
+  const shouldRenderFilterBar = Boolean(
+    schema.query && !hasSavedViews && (
+      (keywordSchema && keywordPlacement === 'query') || quickFields.length > 0 || shouldShowDrawer
+    ),
   );
 
   const toolbarActions = (
@@ -2860,32 +3007,6 @@ export function ProTableSun<
     </div>
   ) : null;
 
-  const keywordSchema = schema.query?.keyword;
-  const keywordPlacement = keywordSchema?.placement ?? 'query';
-  const keywordSearch = keywordSchema ? (
-    <div className={[
-      'sxw-list-schema-workbench__keyword',
-      keywordPlacement === 'toolbar' ? 'sxw-list-schema-workbench__keyword--toolbar' : '',
-    ].filter(Boolean).join(' ')}>
-      <ListKeywordSearch
-        ariaLabel={keywordSchema.ariaLabel}
-        placeholder={keywordSchema.placeholder}
-        value={keywordDraft}
-        mode={keywordPlacement === 'toolbar' ? 'expanded' : keywordSchema.mode ?? 'expanded'}
-        hasCommittedQuery={Boolean(query.applied.keyword)}
-        disabled={!queryInteractionsEnabled}
-        onChange={(event) => setKeywordDraft(event.target.value)}
-        onSearch={(value, event) => {
-          if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
-          submitKeyword(value);
-        }}
-      />
-    </div>
-  ) : null;
-  const shouldRenderFilterBar = Boolean(
-    schema.query && (keywordPlacement !== 'toolbar' || schema.query.fields.length > 0),
-  );
-
   const appliedFiltersSummary = activeFilters.length || query.applied.keyword ? (
     <div className="sxw-list-schema-workbench__applied">
       {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
@@ -2924,37 +3045,16 @@ export function ProTableSun<
           <FilterBar ariaLabel={schema.query.ariaLabel} landmark={keywordPlacement === 'toolbar' || !schema.query.keyword} className="sxw-list-schema-workbench__filter-bar">
             <div className="sxw-list-schema-workbench__filter-fields">
               {keywordPlacement === 'query' ? keywordSearch : null}
-              {visibleQuickFields.map((field) => getFilterElement(field, 'quick'))}
-              {collapsedQuickFields.length ? (
-                <>
-                  {!quickExpanded ? <Button ref={quickExpandButtonRef} key="show-quick" type="text" onClick={() => setQuickExpanded(true)}>展开快捷筛选</Button> : null}
-                  <div
-                    className="sxw-list-schema-workbench__quick-expanded"
-                    style={{ display: quickExpanded ? undefined : 'none' }}
-                    aria-hidden={!quickExpanded}
-                  >
-                    {collapsedQuickFields.map((field) => getFilterElement(field, 'quick'))}
-                    <Button type="text" icon={<CloseOutlined aria-hidden="true" />} onClick={() => {
-                      setQuickExpanded(false);
-                      window.requestAnimationFrame(() => quickExpandButtonRef.current?.focus());
-                    }}>收起</Button>
-                  </div>
-                </>
-              ) : null}
+              {quickFields.map((field) => getFilterElement(field, 'quick'))}
             </div>
             <Space size={4} wrap className="sxw-list-schema-workbench__filter-actions">
-              {shouldShowDrawer ? (
-                <Button
-                  icon={<FilterOutlined aria-hidden="true" />}
-                  aria-label={`${filterDrawerActionLabel}（${schema.query.ariaLabel}）${activeFilters.length ? `，已应用 ${activeFilters.length} 项` : ''}`}
-                  disabled={!queryInteractionsEnabled}
-                  onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
-                >
-                  {filterDrawerActionLabel}{activeFilters.length ? ` ${activeFilters.length}` : ''}
-                </Button>
+              {filterButton}
+              {quickFields.length > 0 || !shouldShowDrawer ? (
+                <>
+                  {schema.query.applyMode !== 'change' ? <Button type="primary" aria-label={schema.query.applyMode === 'submit' ? '查询' : '应用'} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'quick')}>{schema.query.applyMode === 'submit' ? '查询' : '应用'}</Button> : null}
+                  <Button aria-label="重置" disabled={!queryInteractionsEnabled} onClick={() => void resetQuery(schema.query?.resetScope ?? 'allQuery')}>重置</Button>
+                </>
               ) : null}
-              {schema.query.applyMode !== 'change' ? <Button type="primary" aria-label={schema.query.applyMode === 'submit' ? '查询' : '应用'} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'quick')}>{schema.query.applyMode === 'submit' ? '查询' : '应用'}</Button> : null}
-              <Button aria-label="重置" disabled={!queryInteractionsEnabled} onClick={() => void resetQuery(schema.query?.resetScope ?? 'allQuery')}>重置</Button>
             </Space>
           </FilterBar>
         </div>
@@ -3457,9 +3557,7 @@ export function ProTableSun<
     focusFilter: (fieldKey) => {
       const field = queryFields.find((item) => item.key === fieldKey);
       if (!field || field.filter?.visibleWhen?.(form.getFieldsValue(true) as Readonly<FilterValues>) === false) return;
-      const quickIndex = quickFields.findIndex((item) => item.key === fieldKey);
-      if (quickIndex >= 0) {
-        if (!visibleQuickFields.some((item) => item.key === fieldKey)) setQuickExpanded(true);
+      if (quickFields.some((item) => item.key === fieldKey)) {
         setPendingFilterFocus({ fieldKey, placement: 'quick' });
         return;
       }
@@ -3468,7 +3566,7 @@ export function ProTableSun<
       setFilterOpen(true);
       setPendingFilterFocus({ fieldKey, placement: 'advanced' });
     },
-  }), [advancedFields, drawerFields, form, handleRefresh, quickFields, queryFieldId, queryFields, resetQuery, submitFilterValues, visibleQuickFields]);
+  }), [advancedFields, drawerFields, form, handleRefresh, quickFields, queryFieldId, queryFields, resetQuery, submitFilterValues]);
 
   return (
     <Form form={form} initialValues={query.applied.values as FilterValues} component={false} layout="vertical" onValuesChange={onFilterValuesChange} onFinish={(values) => void submitFilterValues(values as FilterValues)}>
