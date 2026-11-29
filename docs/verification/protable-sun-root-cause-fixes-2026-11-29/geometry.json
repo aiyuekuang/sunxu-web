@@ -1,0 +1,36 @@
+{
+  "date": "2026-11-29",
+  "environment": {
+    "url": "http://127.0.0.1:4173/",
+    "page": "CRUD 列表工作台",
+    "browser": "Chromium via Playwright",
+    "pageErrors": []
+  },
+  "customActionColumn": {
+    "viewport": { "width": 1440, "height": 900 },
+    "header": {
+      "text": "操作",
+      "width": 48,
+      "position": "sticky",
+      "right": "0px",
+      "rectX": 1331,
+      "className": "ant-table-cell ant-table-cell-fix ant-table-cell-fix-end ant-table-cell-fix-end-shadow ant-table-cell-fix-end-shadow-show ant-table-cell-ellipsis ant-table-cell-fix-sticky"
+    },
+    "settingsDrawerOpen": true,
+    "operationEntryInSettingsDrawer": false,
+    "schemaDeclaredWidth": 180
+  },
+  "emptyResultThenQueryError": {
+    "initialRequest": "success, 0 rows",
+    "changedQuery": "failure",
+    "errorShowsPreviousSuccessLabel": true,
+    "hostRetryActionConfiguredInvisible": true,
+    "retryButtonsInErrorAlert": 0
+  },
+  "mobile": {
+    "viewport": { "width": 390, "height": 844 },
+    "documentWidth": 390,
+    "clientWidth": 390,
+    "horizontalDocumentOverflow": false
+  }
+}

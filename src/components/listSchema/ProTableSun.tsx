@@ -650,25 +650,35 @@ function resolveColumnPreferences<Row, Values extends object, Summary>(
   preferenceColumns?: readonly ColumnPreference[],
   snapshotColumns?: readonly ColumnPreference[],
 ): ColumnPreference[] {
-  const fields = [...schema.fields, ...(schema.dynamicFieldSets ?? []).flatMap((set) => set.fields)].filter((field) => field.table);
+  const tableFields = [...schema.fields, ...(schema.dynamicFieldSets ?? []).flatMap((set) => set.fields)].filter((field) => field.table);
+  const fields = [
+    ...tableFields.filter((field) => !isRowActionColumn(field)),
+    ...tableFields.filter(isRowActionColumn),
+  ];
   const source = snapshotColumns ?? preferenceColumns ?? [];
   const byKey = new Map(source.map((item) => [item.fieldKey, item]));
   const resolved = fields.map((field, index) => {
     const saved = byKey.get(field.key);
-    const locked = schema.table.columnState?.lockedKeys?.includes(field.key) ?? false;
-    const rawWidth = saved?.width ?? field.table?.width;
+    const isActionColumn = isRowActionColumn(field);
+    const locked = isActionColumn || (schema.table.columnState?.lockedKeys?.includes(field.key) ?? false);
+    const rawWidth = isActionColumn ? ROW_ACTION_COLUMN_WIDTH : saved?.width ?? field.table?.width;
     const width = rawWidth === undefined || !Number.isFinite(rawWidth)
       ? undefined
-      : Math.max(field.table?.minWidth ?? 48, Math.min(field.table?.maxWidth ?? Number.POSITIVE_INFINITY, rawWidth));
+      : isActionColumn
+        ? ROW_ACTION_COLUMN_WIDTH
+        : Math.max(field.table?.minWidth ?? 48, Math.min(field.table?.maxWidth ?? Number.POSITIVE_INFINITY, rawWidth));
     return {
       fieldKey: field.key,
       visible: locked || (saved?.visible ?? field.table?.visible ?? true),
       order: locked ? index : Number.isFinite(saved?.order) ? saved!.order! : index,
       width,
-      fixed: locked ? field.table?.fixed : saved?.fixed ?? field.table?.fixed,
+      fixed: isActionColumn ? 'end' : locked ? field.table?.fixed : saved?.fixed ?? field.table?.fixed,
     };
   }).sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
-  const lockedKeys = new Set(schema.table.columnState?.lockedKeys ?? []);
+  const lockedKeys = new Set([
+    ...(schema.table.columnState?.lockedKeys ?? []),
+    ...fields.filter(isRowActionColumn).map((field) => field.key),
+  ]);
   fields.forEach((field, targetIndex) => {
     if (!lockedKeys.has(field.key)) return;
     const currentIndex = resolved.findIndex((item) => item.fieldKey === field.key);
@@ -2275,7 +2285,9 @@ export function ProTableSun<
     }
   }, [activeViewId, makeViewSnapshot, viewItems]);
 
-  const fieldsForColumnSettings = useMemo(() => allFields.filter((field) => field.table && field.table.settingsVisible !== false).map((field) => {
+  const fieldsForColumnSettings = useMemo(() => allFields.filter((field) =>
+    field.table && field.table.settingsVisible !== false && !isRowActionColumn(field),
+  ).map((field) => {
     const current = effectiveColumnStates.find((item) => item.fieldKey === field.key);
     const locked = schema.table.columnState?.lockedKeys?.includes(field.key) ?? false;
     return {
@@ -3276,7 +3288,7 @@ export function ProTableSun<
   }, [diagnosticsKey, props.onSchemaDiagnostic, visibleDiagnostics]);
   const schemaErrors = visibleDiagnostics.filter((issue) => issue.severity === 'error');
   const schemaWarnings = visibleDiagnostics.filter((issue) => issue.severity === 'warning');
-  const refreshActionKey = resultData.length ? schema.states?.staleResult?.refreshActionKey : undefined;
+  const refreshActionKey = resultQueryIsStale ? schema.states?.staleResult?.refreshActionKey : undefined;
   const retryActionKey = refreshActionKey ?? schema.states?.requestError?.retryActionKey;
   const pendingCursorRetry = Boolean(pendingCursorPageRequestRef.current);
   const retryActionAvailability = retryActionKey ? props.actionAvailability?.[retryActionKey] : undefined;

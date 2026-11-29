@@ -34,7 +34,7 @@ type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
 type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
-type DemoStateScenario = 'normal' | 'tree-expanded' | 'single-sort' | 'empty' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race';
+type DemoStateScenario = 'normal' | 'tree-expanded' | 'single-sort' | 'empty' | 'empty-stale-error' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race';
 
 type DemoProduct = {
   id: string;
@@ -70,7 +70,7 @@ type ProductListSummary = {
   priceCount: number;
 };
 
-type ProductSchemaKey = Extract<keyof DemoProduct | keyof ProductFilters, string>;
+type ProductSchemaKey = Extract<keyof DemoProduct | keyof ProductFilters | 'actions', string>;
 type ProductFilterPaths = {
   nestedCategory: readonly ['criteria', 'category'];
   nestedUnit: readonly ['criteria', 'unit'];
@@ -483,6 +483,7 @@ export function ProTableSunPage() {
   const [stateScenario, setStateScenario] = useState<DemoStateScenario>('normal');
   const [abortedRequestCount, setAbortedRequestCount] = useState(0);
   const [failNextRequest, setFailNextRequest] = useState(false);
+  const emptyStaleInitialQueryKeyRef = useRef<string | undefined>(undefined);
   const [failNextCursorRequest, setFailNextCursorRequest] = useState(false);
   const [abortedOptionRequestCount, setAbortedOptionRequestCount] = useState(0);
   const [cursorShowSizeChanger, setCursorShowSizeChanger] = useState(true);
@@ -507,6 +508,8 @@ export function ProTableSunPage() {
   const workbenchRef = useRef<ListWorkbenchHandle<ProductFilters> | null>(null);
 
   const isComplex = layoutMode === 'complex';
+  const isCustomActionColumn = stateScenario === 'custom-action-column';
+  const isEmptyStaleError = stateScenario === 'empty-stale-error';
   const isCrossPageSelection = stateScenario === 'cross-page-selection';
   const isPermissionBlocked = stateScenario === 'permission-blocked';
   const isRetryDisabled = stateScenario === 'error-retry-disabled';
@@ -521,19 +524,30 @@ export function ProTableSunPage() {
     }
     return ['unit', 'code', 'missingSpecification'];
   }, [layoutMode, stateScenario]);
-  const schemaFields = useMemo<ProductSummarySchema['fields']>(() => tableFields.map((field) => {
-    const withRenderer = isComplex && field.key === 'name'
-      ? { ...field, table: { ...field.table, rendererKey: 'product-name-cell' } }
-      : field;
-    if (!['validation', 'change-validation'].includes(stateScenario) || field.key !== 'code') return withRenderer;
-    return {
-      ...withRenderer,
-      filter: {
-        ...withRenderer.filter,
-        rules: [{ required: true, message: '请输入产品编码后再查询' }],
+  const schemaFields = useMemo<ProductSummarySchema['fields']>(() => {
+    const fields = tableFields.map((field) => {
+      const withRenderer = isComplex && field.key === 'name'
+        ? { ...field, table: { ...field.table, rendererKey: 'product-name-cell' } }
+        : field;
+      if (!['validation', 'change-validation'].includes(stateScenario) || field.key !== 'code') return withRenderer;
+      return {
+        ...withRenderer,
+        filter: {
+          ...withRenderer.filter,
+          rules: [{ required: true, message: '请输入产品编码后再查询' }],
+        },
+      };
+    });
+    return (isCustomActionColumn ? [
+      ...fields,
+      {
+        key: 'actions',
+        title: '操作',
+        getValue: () => undefined,
+        table: { width: 180, exportable: false, rendererKey: 'product-actions' },
       },
-    };
-  }) as ProductSummarySchema['fields'], [isComplex, stateScenario]);
+    ] : fields) as ProductSummarySchema['fields'];
+  }, [isComplex, isCustomActionColumn, stateScenario]);
 
   const optionSources = useMemo<Readonly<Record<string, ListOptionSource<ProductFilters>>>>(() => ({
     'product-units': async ({ search, cursor, signal }) => {
@@ -692,14 +706,14 @@ export function ProTableSunPage() {
           ],
         } : {}),
       },
-      rowActions: {
+      ...(!isCustomActionColumn ? { rowActions: {
         overflowLabel: '更多操作',
         getActions: (product) => [
           { key: 'edit', actionKey: 'products.edit', label: '编辑' },
           { key: 'copy-code', actionKey: 'products.copy-code', label: '查看编码' },
           { key: 'delete', actionKey: 'products.delete', label: '删除', tone: 'danger' },
         ],
-      },
+      } } : {}),
     } : {}),
     toolbar: {
       controls: ['refresh', 'density', ...(isComplex || layoutMode === 'light' ? ['columnSettings'] as const : []), ...(isComplex ? ['fullscreen'] as const : [])],
@@ -747,6 +761,22 @@ export function ProTableSunPage() {
     params: ListRequestParams<ProductFilters>,
     { signal }: { signal: AbortSignal },
   ): Promise<ListRequestResult<DemoProduct, ProductListSummary>> => {
+    if (isEmptyStaleError) {
+      const queryKey = JSON.stringify({
+        values: params.applied.values,
+        keyword: params.applied.keyword,
+        scopes: params.applied.scopes,
+        sort: params.applied.sort,
+        pagination: params.pagination,
+      });
+      const initialQueryKey = emptyStaleInitialQueryKeyRef.current;
+      if (initialQueryKey === undefined) {
+        emptyStaleInitialQueryKeyRef.current = queryKey;
+        return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, success: true };
+      }
+      if (queryKey !== initialQueryKey) throw new Error('目录示例模拟关键词查询失败。');
+      return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, success: true };
+    }
     if ((stateScenario === 'error' || isRetryDisabled) && failNextRequest) {
       setFailNextRequest(false);
       throw new Error('目录示例模拟请求失败；点击重试可重新发起。');
@@ -910,7 +940,7 @@ export function ProTableSunPage() {
       ...(isPermissionBlocked ? { disabledReason: '当前账号没有导出权限。' } : {}),
     },
     'products.retry': {
-      visible: true,
+      visible: !isEmptyStaleError,
       disabled: isRetryDisabled,
       ...(isRetryDisabled ? { disabledReason: '当前账号暂时不能重试列表请求。' } : {}),
     },
@@ -1047,6 +1077,8 @@ export function ProTableSunPage() {
     { value: 'tree-expanded', label: '树形行默认全展开' },
     { value: 'single-sort', label: '单列排序与视图规范化' },
     { value: 'empty', label: '无记录' },
+    { value: 'empty-stale-error', label: '空结果后查询失败' },
+    { value: 'custom-action-column', label: '自定义操作列' },
     { value: 'not-configured', label: '尚未配置' },
     { value: 'error', label: '请求失败' },
     { value: 'error-retry-disabled', label: '无权限重试' },
@@ -1067,6 +1099,8 @@ export function ProTableSunPage() {
     'tree-expanded': '展示按产品大类分组的树形行；异步请求返回后全部展开，之后仍可逐级收起。',
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
+    'empty-stale-error': '先成功返回 0 行，再输入不同关键词并查询；错误面板保留过期提示，当前场景隐藏刷新动作以检查权限不会回退。',
+    'custom-action-column': '自定义 renderer 的“操作”字段声明 180px；实际显示为最右侧 48px 操作列，列设置中不提供该字段。',
     'not-configured': '请求明确标记上游配置缺失；空态动作由宿主 action handler 执行。',
     error: '首个请求模拟失败；错误动作由宿主 onAction 再调用列表刷新。',
     'error-retry-disabled': '首个请求模拟失败；宿主禁用重试并提供原因，组件不会改走内部刷新。',
@@ -1083,10 +1117,11 @@ export function ProTableSunPage() {
     'view-race': '选择“停用复核”后，在宿主视图回调延迟的 2.5 秒内切换状态并翻到第 2 页；新筛选完成后，旧回调迟到返回也不得恢复旧查询或错误状态。',
   };
   const changeStateScenario = (next: DemoStateScenario) => {
-    const needsComplexLayout = ['slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort'].includes(next);
+    const needsComplexLayout = ['slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'custom-action-column', 'empty-stale-error'].includes(next);
     const targetLayout: LayoutMode = next === 'filter-contract' ? 'advanced' : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
     const remountsWorkbench = targetLayout !== layoutMode || (next === 'tree-expanded') !== isTreeExpanded || (next === 'single-sort') !== isSingleSortMode;
     if (remountsWorkbench) setLayoutMode(targetLayout);
+    if (next === 'empty-stale-error' || stateScenario === 'empty-stale-error') emptyStaleInitialQueryKeyRef.current = undefined;
     if (next === 'error' || next === 'error-retry-disabled') setFailNextRequest(true);
     if (next === 'filter-contract') setFixedContextParent('parent-a');
     if (next === 'no-pagination-export') {
@@ -1205,7 +1240,7 @@ export function ProTableSunPage() {
 
       <div className="sxw-crud-workbench-example__surface-host">
         <ProTableSun<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths>
-          key={`${layoutMode}-${isNoPaginationExport ? 'no-pagination' : 'paginated'}-${isTreeExpanded ? 'tree' : 'flat'}-${isSingleSortMode ? 'single-sort' : 'multi-sort'}`}
+          key={`${layoutMode}-${isNoPaginationExport ? 'no-pagination' : 'paginated'}-${isTreeExpanded ? 'tree' : 'flat'}-${isSingleSortMode ? 'single-sort' : 'multi-sort'}-${isCustomActionColumn ? 'custom-actions' : 'schema-actions'}`}
           ref={workbenchRef}
           schema={schema}
           toolbarLeadingContent={(
@@ -1223,6 +1258,16 @@ export function ProTableSunPage() {
                 <span data-protable-renderer="product-name" data-renderer-row={row.id} data-renderer-index={index}>
                   {String(value ?? '—')}
                 </span>
+              ),
+              'product-actions': ({ row }) => (
+                <Button
+                  type="link"
+                  size="small"
+                  aria-label={`查看产品 ${row.code}`}
+                  onClick={() => message.info(`查看产品 ${row.code}`)}
+                >
+                  查看
+                </Button>
               ),
             },
           }}
