@@ -53,6 +53,7 @@ import { HeaderActionButton } from '../HeaderActionButton';
 import { ListKeywordSearch } from '../ListKeywordSearch';
 import { ListScreenContainer } from '../PageContainers';
 import { RowActions } from '../RowActions';
+import { ensureVisibleFlexHookColumn } from '../resizableTableColumns';
 import type { RowActionItem as DisplayRowActionItem } from '../RowActions';
 import TableActions from '../TableActions';
 import { isInteractiveActionNode, toActionNodes } from '../tableActionNodes';
@@ -326,7 +327,7 @@ function collectDependencyCycles(fields: readonly ListFieldSchema<any, any, any>
   return cycles;
 }
 
-const EMPTY_RESIZABLE_COLUMNS: TableColumnsType<any> = [];
+const EMPTY_RESIZABLE_COLUMNS: Record<string, unknown>[] = [];
 const FILL_TABLE_CLASSES = {
   root: 'sxw-crud-list-workbench__fill-table-root',
   section: 'sxw-crud-list-workbench__fill-table-section',
@@ -2574,8 +2575,16 @@ export function ProTableSun<
     () => applyPersistedColumnWidths(tableColumns, persistedColumnWidths),
     [persistedColumnWidths, tableColumns],
   );
+  const hookColumns = useMemo(
+    () => schema.table.resizableColumns
+      ? ensureVisibleFlexHookColumn(
+          persistedTableColumns as unknown as Record<string, unknown>[],
+        )
+      : EMPTY_RESIZABLE_COLUMNS,
+    [persistedTableColumns, schema.table.resizableColumns],
+  );
   const resizable = useAntdResizableHeader({
-    columns: schema.table.resizableColumns ? persistedTableColumns as any : EMPTY_RESIZABLE_COLUMNS,
+    columns: hookColumns,
     defaultWidth: 120,
     minConstraints: 48,
     onResizeEnd: onResizeEnd as any,

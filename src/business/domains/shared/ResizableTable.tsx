@@ -20,6 +20,10 @@ import {
   TableSummary,
   withResolvedTableSummary,
 } from '../../../components/TableSummary';
+import {
+  ensureVisibleFlexHookColumn,
+  RESIZABLE_TABLE_SPACER_COLUMN_KEY,
+} from '../../../components/resizableTableColumns';
 import React, {
   useCallback,
   useEffect,
@@ -342,7 +346,6 @@ const FIT_BOUNDARY_SELECTOR =
   '.sxw-fit-table-boundary, .ant-modal-body, .ant-drawer-body, .ant-splitter-panel, .ant-pro-page-container, .ant-pro-layout-content, .runtime-keep-alive-layout, .runtime-keep-alive-layout-no';
 const COLUMN_SETTING_RESET_BUTTON_CLASS =
   'ant-pro-table-column-setting-action-rest-button';
-const TABLE_SPACER_COLUMN_KEY = '__sxw_table_spacer__';
 const EDITABLE_ROW_CLASS_NAME = 'sxw-table-row-editable';
 const WRAP_TEXT_CELL_CLASS_NAME = 'sxw-table-wrap-cell';
 const HEADER_ELLIPSIS_CLASS_NAME = 'sxw-table-header-ellipsis';
@@ -1799,8 +1802,8 @@ function applyCompactActionColumns<T extends object>(
 
 function isSpacerColumn(column: { dataIndex?: unknown; key?: React.Key }) {
   return (
-    column.dataIndex === TABLE_SPACER_COLUMN_KEY ||
-    column.key === TABLE_SPACER_COLUMN_KEY
+    column.dataIndex === RESIZABLE_TABLE_SPACER_COLUMN_KEY ||
+    column.key === RESIZABLE_TABLE_SPACER_COLUMN_KEY
   );
 }
 
@@ -2099,8 +2102,8 @@ function normalizeResizableProColumns<T extends object>(
   if (leaves.length > 0) {
     const spacerColumn = {
       title: '',
-      key: TABLE_SPACER_COLUMN_KEY,
-      dataIndex: TABLE_SPACER_COLUMN_KEY,
+      key: RESIZABLE_TABLE_SPACER_COLUMN_KEY,
+      dataIndex: RESIZABLE_TABLE_SPACER_COLUMN_KEY,
       search: false,
       hideInSetting: true,
       hideInTable: true,
@@ -2163,8 +2166,8 @@ function normalizeResizableAntdColumns<T extends object>(
   if (leaves.length > 0) {
     const spacerColumn = {
       title: '',
-      key: TABLE_SPACER_COLUMN_KEY,
-      dataIndex: TABLE_SPACER_COLUMN_KEY,
+      key: RESIZABLE_TABLE_SPACER_COLUMN_KEY,
+      dataIndex: RESIZABLE_TABLE_SPACER_COLUMN_KEY,
       hidden: true,
       resizable: false,
       [RESIZABLE_ADAPTIVE_COLUMN_FLAG]: true,
@@ -2849,60 +2852,6 @@ function applyColumnStateVisibilityToHookColumns(
   };
 
   return visit(columns);
-}
-
-function hasVisibleFlexHookColumn(
-  columns: Record<string, unknown>[] | undefined,
-) {
-  let found = false;
-  const visit = (items: Record<string, unknown>[] | undefined) => {
-    if (found) return;
-    items?.forEach((column) => {
-      if (found) return;
-      const children = column.children;
-      if (Array.isArray(children)) {
-        visit(children.filter(isRecord));
-        return;
-      }
-      if (!isHiddenColumn(column) && !hasWidth(column)) {
-        found = true;
-      }
-    });
-  };
-  visit(columns);
-  return found;
-}
-
-function createSpacerHookColumn() {
-  return {
-    title: '',
-    key: TABLE_SPACER_COLUMN_KEY,
-    dataIndex: TABLE_SPACER_COLUMN_KEY,
-    search: false,
-    hideInSetting: true,
-    resizable: false,
-    render: () => null,
-  } satisfies Record<string, unknown>;
-}
-
-function ensureVisibleFlexHookColumn(
-  columns: Record<string, unknown>[] | undefined,
-) {
-  if (!columns || hasVisibleFlexHookColumn(columns)) return columns;
-  if (columns.some(isSpacerColumn)) return columns;
-
-  const spacerColumn = createSpacerHookColumn();
-  const firstTrailingFixedRightIndex = columns.findIndex(
-    (column) => column.fixed === 'right',
-  );
-  if (firstTrailingFixedRightIndex < 0) {
-    return [...columns, spacerColumn];
-  }
-  return [
-    ...columns.slice(0, firstTrailingFixedRightIndex),
-    spacerColumn,
-    ...columns.slice(firstTrailingFixedRightIndex),
-  ];
 }
 
 function dedupeLeafDataIndex(
