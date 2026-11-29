@@ -139,7 +139,13 @@ export function CreateInquiryDrawer({
               name="inquiryNo"
               label="询价单号"
               placeholder="选填，留空自动生成"
-              fieldProps={{ maxLength: 64, autoComplete: 'off' }}
+              fieldProps={{
+                maxLength: 64,
+                autoComplete: 'off',
+                autoCorrect: 'off',
+                autoCapitalize: 'none',
+                spellCheck: false,
+              }}
             />
             <ProFormDatePicker
               name="quoteDeadline"

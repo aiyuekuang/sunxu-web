@@ -1051,7 +1051,13 @@ export function QuotationFormDrawer(props: QuotationFormDrawerProps) {
                   label="报价单号"
                   extra="选填，留空由系统自动生成"
                   width="sm"
-                  fieldProps={{ maxLength: 64, autoComplete: 'off' }}
+                  fieldProps={{
+                    maxLength: 64,
+                    autoComplete: 'off',
+                    autoCorrect: 'off',
+                    autoCapitalize: 'none',
+                    spellCheck: false,
+                  }}
                 />
               ) : null}
               <MasterDataQuickCreateSelect

@@ -402,7 +402,13 @@ export function BomExpansionCreateModal<TResult>({
               name="prNo"
               label="采购申请号"
               placeholder="选填，留空由系统自动生成"
-              fieldProps={{ maxLength: 64, autoComplete: 'off' }}
+              fieldProps={{
+                maxLength: 64,
+                autoComplete: 'off',
+                autoCorrect: 'off',
+                autoCapitalize: 'none',
+                spellCheck: false,
+              }}
             />
           </section>
 
