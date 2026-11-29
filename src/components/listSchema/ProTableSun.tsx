@@ -935,6 +935,7 @@ export function ProTableSun<
   const hasClearedControllerActiveIdRef = useRef(false);
   const mountedRef = useRef(true);
   const initializationRef = useRef(false);
+  const initialViewApplyClaimedRef = useRef(false);
   const [keywordDraft, setKeywordDraft] = useState(query.applied.keyword ?? '');
   const [filterOpen, setFilterOpen] = useState(false);
   const [facetOpen, setFacetOpen] = useState(false);
@@ -1468,6 +1469,9 @@ export function ProTableSun<
     const timer = window.setTimeout(() => {
       if (initializationRef.current) return;
       initializationRef.current = true;
+      // A saved-view application owns the first query when it starts before
+      // this timer. Avoid a duplicate request that aborts the view request.
+      if (initialViewApplyClaimedRef.current) return;
       const initial = resolveInitialQuery(propsRef.current);
       queryRef.current = initial;
       setQuery(initial);
@@ -2180,6 +2184,7 @@ export function ProTableSun<
       setViewError('此视图使用了不同版本的列表配置，请刷新视图或重新保存。');
       return false;
     }
+    if (!initializationRef.current) initialViewApplyClaimedRef.current = true;
     viewApplyControllerRef.current?.abort();
     const applyController = new AbortController();
     const applySequence = viewApplySequenceRef.current.begin();
@@ -2220,10 +2225,13 @@ export function ProTableSun<
       const isCurrentApply = () =>
         viewApplySequenceRef.current.isCurrent(applySequence, applyController.signal);
       if (!isCurrentApply()) return false;
-      if (requestOutcome && requestOutcome.status !== 'success') {
-        setViewError(requestOutcome.status === 'failed'
-          ? `视图应用失败：${getRequestErrorMessage(requestOutcome.error)}`
-          : '视图应用请求已取消，当前视图保持不变。');
+      if (requestOutcome?.status === 'failed') {
+        setViewError(`视图应用失败：${getRequestErrorMessage(requestOutcome.error)}`);
+        return false;
+      }
+      // Cancellation means a newer list request or view now owns the result.
+      // It is an expected concurrency outcome, not a user-facing view failure.
+      if (requestOutcome?.status === 'cancelled') {
         return false;
       }
       requestWasStaged = requestOutcome?.status === 'success';
