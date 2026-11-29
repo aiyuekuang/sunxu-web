@@ -749,7 +749,7 @@ export function ProTableSunPage() {
           ? ['scope', 'filters', 'keyword', 'sort', 'columns', 'density'] as const
           : ['scope', 'filters', 'keyword', 'sort', 'columns', 'density', 'pageSize'] as const,
         maxVisible: 4,
-        overflow: 'menu' as const,
+        overflow: 'scroll' as const,
       },
     } : {}),
     states: {
