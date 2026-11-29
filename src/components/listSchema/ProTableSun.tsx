@@ -2799,6 +2799,22 @@ export function ProTableSun<
     schema.query && (keywordPlacement !== 'toolbar' || schema.query.fields.length > 0),
   );
 
+  const appliedFiltersSummary = activeFilters.length || query.applied.keyword ? (
+    <div className="sxw-list-schema-workbench__applied">
+      {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
+      {activeFilters.map(({ field, value }) => (
+        <Tag key={field.key} closable={{ 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` }} onClose={(event) => {
+          event.preventDefault();
+          const nextValues = withoutFilterValue(queryRef.current.applied.values, getFilterPath(field)) as FilterValues;
+          const next: ListRequestParams<FilterValues> = { ...queryRef.current, applied: { ...queryRef.current.applied, values: nextValues }, pagination: resetPagination(queryRef.current.pagination) };
+          form.setFieldValue(getFilterPath(field) as any, undefined);
+          void commitQuery(next, 'filter');
+        }}>{field.filter?.label ?? field.title}：{valueLabel(value, field)}</Tag>
+      ))}
+      <Button type="link" size="small" onClick={() => void resetQuery('allQuery')}>清空全部</Button>
+    </div>
+  ) : null;
+
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
       {primaryScope || statusScope || (facet && (facetCompact || facet.placement === 'drawer')) ? (
@@ -2866,21 +2882,7 @@ export function ProTableSun<
           </FilterBar>
         </div>
       ) : null}
-      {activeFilters.length || query.applied.keyword ? (
-        <div className="sxw-list-schema-workbench__applied">
-          {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
-          {activeFilters.map(({ field, value }) => (
-            <Tag key={field.key} closable={{ 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` }} onClose={(event) => {
-              event.preventDefault();
-              const nextValues = withoutFilterValue(queryRef.current.applied.values, getFilterPath(field)) as FilterValues;
-              const next: ListRequestParams<FilterValues> = { ...queryRef.current, applied: { ...queryRef.current.applied, values: nextValues }, pagination: resetPagination(queryRef.current.pagination) };
-              form.setFieldValue(getFilterPath(field) as any, undefined);
-              void commitQuery(next, 'filter');
-            }}>{field.filter?.label ?? field.title}：{valueLabel(value, field)}</Tag>
-          ))}
-          <Button type="link" size="small" onClick={() => void resetQuery('allQuery')}>清空全部</Button>
-        </div>
-      ) : null}
+      {keywordPlacement === 'query' ? appliedFiltersSummary : null}
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
           {keywordPlacement === 'toolbar' ? keywordSearch : null}
@@ -2920,6 +2922,7 @@ export function ProTableSun<
         </div>
         {toolbarActions}
       </div>
+      {keywordPlacement === 'toolbar' ? appliedFiltersSummary : null}
     </div>
   );
 

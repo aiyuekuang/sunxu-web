@@ -16,6 +16,7 @@ function sourceBlock(source, start, end) {
 }
 
 const placementSource = sourceBlock(componentSource, 'const keywordSchema =', 'const listToolbar = (');
+const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
 const toolbarSource = sourceBlock(componentSource, 'const listToolbar = (', 'const resultSummary =');
 const filterBarSource = sourceBlock(toolbarSource, '{schema.query && shouldRenderFilterBar ?', '</FilterBar>');
 const resultHeadingSource = sourceBlock(toolbarSource, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
@@ -26,6 +27,12 @@ test('keyword placement defaults to the existing query row and retains its confi
   assert.match(placementSource, /keywordPlacement === 'toolbar' \? 'expanded' : keywordSchema\.mode \?\? 'expanded'/);
   assert.match(filterBarSource, /\{keywordPlacement === 'query' \? keywordSearch : null\}/);
   assert.doesNotMatch(filterBarSource, /keywordPlacement === 'toolbar' \? keywordSearch/);
+});
+
+test('default query placement keeps its keyword row and applied summary before the result toolbar', () => {
+  assert.match(placementSource, /keywordSchema\?\.placement \?\? 'query'/);
+  assert.match(filterBarSource, /\{keywordPlacement === 'query' \? keywordSearch : null\}/);
+  assert.match(toolbarSource, /\{keywordPlacement === 'query' \? appliedFiltersSummary : null\}\s*<div className="sxw-list-schema-workbench__result-toolbar">/);
 });
 
 test('toolbar placement shows the same single keyword control at the result-heading start', () => {
@@ -58,4 +65,15 @@ test('the toolbar keyword reuses the existing narrow-container full-width rule',
 
   assert.match(narrowRule, /\.sxw-list-schema-workbench__keyword\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*0;[^}]*flex:\s*1 1 100%;/s);
   assert.match(narrowRule, /\.sxw-list-schema-workbench__result-toolbar\s*\{[^}]*align-items:\s*flex-start;/s);
+});
+
+test('toolbar placement renders one naturally sized applied summary after the result toolbar', () => {
+  assert.equal((componentSource.match(/className="sxw-list-schema-workbench__applied"/g) ?? []).length, 1);
+  assert.match(appliedSummarySource, /activeFilters\.length \|\| query\.applied\.keyword/);
+  assert.match(appliedSummarySource, /移除关键词：[\s\S]*?submitKeyword\(''\)/);
+  assert.match(appliedSummarySource, /清空全部/);
+  assert.match(toolbarSource, /<div className="sxw-list-schema-workbench__result-toolbar">[\s\S]*?\{toolbarActions\}\s*<\/div>\s*\{keywordPlacement === 'toolbar' \? appliedFiltersSummary : null\}/);
+
+  const appliedStyle = sourceBlock(styleSource, '.sxw-list-schema-workbench__applied {', '}');
+  assert.doesNotMatch(appliedStyle, /^\s*(?:height|min-height|max-height|position)\s*:/m);
 });
