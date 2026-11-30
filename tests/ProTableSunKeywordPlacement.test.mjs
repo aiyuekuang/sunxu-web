@@ -37,10 +37,10 @@ test('advanced filters keep the applied summary at the top of the drawer instead
   assert.match(drawerContentSource, /drawer-content">\s*\{appliedFiltersSummary\}\s*\{useFilterSearch/);
 });
 
-test('toolbar placement shows the same single keyword control at the result-heading start', () => {
+test('toolbar placement shows the single keyword control without a list title', () => {
   assert.equal((componentSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
   assert.match(resultHeadingSource, /\{keywordPlacement === 'toolbar' \? keywordSearch : null\}/);
-  assert.ok(resultHeadingSource.indexOf('keywordSearch') < resultHeadingSource.indexOf('schema.title'));
+  assert.doesNotMatch(resultHeadingSource, /schema\.title|Typography\.Title/);
   assert.match(placementSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
   assert.match(placementSource, /className=\{\[[\s\S]*?sxw-list-schema-workbench__keyword--toolbar/);
 });

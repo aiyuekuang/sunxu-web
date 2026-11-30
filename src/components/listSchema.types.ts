@@ -253,7 +253,7 @@ export type ListSchema<
 > = {
   id: string;
   schemaVersion: string | number;
-  /** Optional heading shown in the result toolbar, next to list-level actions. */
+  /** @deprecated Retained for compatibility; ProTableSun does not render list headings. Use the host page container for page titles. */
   title?: string;
   layout?: 'page' | 'embedded';
   height?: 'content' | 'fill';

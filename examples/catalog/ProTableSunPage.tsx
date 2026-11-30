@@ -596,7 +596,7 @@ export function ProTableSunPage() {
   const schema = useMemo<ProductSummarySchema>(() => ({
     id: `product-catalog-${layoutMode}`,
     schemaVersion: 'product-list-v1',
-    title: '产品目录',
+    title: '产品目录', // 旧 schema 兼容验证：ProTableSun 不再渲染列表标题。
     layout: 'embedded',
     height: 'content',
     rowKey: 'id',

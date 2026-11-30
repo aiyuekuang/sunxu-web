@@ -3130,8 +3130,7 @@ export function ProTableSun<
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
           {keywordPlacement === 'toolbar' ? keywordSearch : null}
-          {schema.title ? <Typography.Title level={5} className="sxw-list-schema-workbench__title">{schema.title}</Typography.Title> : null}
-        {hasSelectionActions ? (
+          {hasSelectionActions ? (
           <Space size={8} wrap>
             <Typography.Text role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
             {visibleBatchActions.map((action) => (
