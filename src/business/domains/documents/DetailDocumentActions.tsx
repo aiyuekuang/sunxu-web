@@ -8,6 +8,7 @@ import {
   type DocumentActionState,
   getAvailableDocumentActions,
 } from './DocumentActionsDropdown';
+import { resolveDocumentActionIcon } from './document-action-icons';
 
 export type DetailDocumentActionsProps<T extends DocumentActionState> = {
   /** 已由详情接口返回的权威单据；详情页不应为展开动作再发一次请求。 */
@@ -61,6 +62,7 @@ export function DetailDocumentActions<T extends DocumentActionState>({
           typeof action.label === 'function'
             ? action.label(document)
             : action.label,
+        icon: resolveDocumentActionIcon(action.key, action.icon),
         danger: action.danger,
       })),
     [document, overflowActions],
@@ -73,6 +75,7 @@ export function DetailDocumentActions<T extends DocumentActionState>({
           key={action.key}
           type={primaryActionKeySet.has(action.key) ? 'primary' : 'default'}
           danger={action.danger}
+          icon={resolveDocumentActionIcon(action.key, action.icon)}
           onClick={() => void onAction(action.key, document)}
         >
           {typeof action.label === 'function'

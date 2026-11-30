@@ -1,11 +1,14 @@
 import {
   CheckCircleOutlined,
   CloseCircleOutlined,
+  EditOutlined,
   FileSearchOutlined,
   HistoryOutlined,
+  LoadingOutlined,
   MoreOutlined,
   PrinterOutlined,
   RollbackOutlined,
+  SendOutlined,
   UndoOutlined,
 } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
@@ -182,6 +185,7 @@ export function SaleDeliveryDocumentActionsDropdown({
         {
           key: 'loading',
           label: '正在加载可用操作…',
+          icon: <LoadingOutlined aria-hidden="true" spin />,
           disabled: true,
         },
       ];
@@ -190,28 +194,60 @@ export function SaleDeliveryDocumentActionsDropdown({
     return [
       hideDetailAction
         ? null
-        : { key: 'detail', label: '单据详情', icon: <FileSearchOutlined /> },
+        : {
+            key: 'detail',
+            label: '单据详情',
+            icon: <FileSearchOutlined aria-hidden="true" />,
+          },
       canUpdate && capabilities.permissions.edit
-        ? { key: 'edit', label: '编辑' }
+        ? {
+            key: 'edit',
+            label: '编辑',
+            icon: <EditOutlined aria-hidden="true" />,
+          }
         : null,
       canConfirm && capabilities.permissions.confirm
-        ? { key: 'confirm', label: '确认出库', icon: <CheckCircleOutlined /> }
+        ? {
+            key: 'confirm',
+            label: '确认出库',
+            icon: <CheckCircleOutlined aria-hidden="true" />,
+          }
         : null,
-      canSubmitApproval ? { key: 'submitApproval', label: '提交审批' } : null,
-      canRecallApproval ? { key: 'recallApproval', label: '撤回审批' } : null,
+      canSubmitApproval
+        ? {
+            key: 'submitApproval',
+            label: '提交审批',
+            icon: <SendOutlined aria-hidden="true" />,
+          }
+        : null,
+      canRecallApproval
+        ? {
+            key: 'recallApproval',
+            label: '撤回审批',
+            icon: <UndoOutlined aria-hidden="true" />,
+          }
+        : null,
       capabilities.permissions.print ? { type: 'divider' } : null,
       capabilities.permissions.print
-        ? { key: 'print', label: '打印', icon: <PrinterOutlined /> }
+        ? {
+            key: 'print',
+            label: '打印',
+            icon: <PrinterOutlined aria-hidden="true" />,
+          }
         : null,
       capabilities.permissions.print
         ? {
             key: 'printContinuous',
             label: '连续纸打印',
-            icon: <PrinterOutlined />,
+            icon: <PrinterOutlined aria-hidden="true" />,
           }
         : null,
       capabilities.permissions.printRecords
-        ? { key: 'printRecords', label: '打印记录', icon: <HistoryOutlined /> }
+        ? {
+            key: 'printRecords',
+            label: '打印记录',
+            icon: <HistoryOutlined aria-hidden="true" />,
+          }
         : null,
       canCancel && capabilities.permissions.cancel
         ? { type: 'divider' }
@@ -220,7 +256,7 @@ export function SaleDeliveryDocumentActionsDropdown({
         ? {
             key: 'cancel',
             label: '取消',
-            icon: <CloseCircleOutlined />,
+            icon: <CloseCircleOutlined aria-hidden="true" />,
             danger: true,
           }
         : null,
@@ -228,12 +264,16 @@ export function SaleDeliveryDocumentActionsDropdown({
         ? {
             key: 'reverse',
             label: '冲正',
-            icon: <RollbackOutlined />,
+            icon: <RollbackOutlined aria-hidden="true" />,
             danger: true,
           }
         : null,
       canCreateSaleReturn
-        ? { key: 'return', label: '发起销售退货', icon: <UndoOutlined /> }
+        ? {
+            key: 'return',
+            label: '发起销售退货',
+            icon: <UndoOutlined aria-hidden="true" />,
+          }
         : null,
     ].filter(Boolean) as MenuProps['items'];
   }, [

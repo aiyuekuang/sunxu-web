@@ -64,7 +64,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ReverseLandedCostModal`（`sunxu-web/business`） | 保留采购附加费用冲销说明、必填原因、业务日期与成功回调；冲销服务和日期转换由宿主注入 |
 | `LandedCostFormDrawer`、`LandedCostDetailDrawer`、`LandedCostReceiptContextCard`（`sunxu-web/business`） | 保留采购附加费用创建/编辑、分摊与冲销明细、采购入库上下文及会计来源处理；服务、权限、状态和金额格式由宿主注入 |
 | `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
-| `SaleOrderShipActionModal`、`SaleDeliveryDocumentActionsDropdown`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、出库单动作与审批/信用额度流程、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
+| `SaleOrderShipActionModal`、`SaleDeliveryDocumentActionsDropdown`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、带语义图标的出库单动作与审批/信用额度流程、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
 | `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入 |
 | `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情及执行操作，数据和权限由宿主注入 |
 | `PackageSpecManager`、`PackageUnitCreateDrawer`（`sunxu-web/business`） | 保留包装规格维护、可包装来源筛选、箱规建议、创建校验和权限门控；数据请求、字典、配置入口和消息由宿主注入 |
@@ -85,7 +85,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `WarehouseRemoteSelect`（`sunxu-web/business`） | 保留仓库远程搜索、范围/类型族筛选、历史值回显、稳定排序以及选中后 ID/名称双值回传；仓库服务由宿主注入 |
 | `BatchSuggestInput`（`sunxu-web/business`） | 保留批次搜索/回显、出入库可见性规则、定位/有效期/库存摘要、250 ms 搜索防抖、扫码精确匹配与竞态请求隔离；批次服务和状态词条由宿主注入 |
 | `ReasonActionModal`（`sunxu-web/business`） | 保留高风险业务动作原因必填、trim、最大字数、异步确认 loading、错误期间保持弹窗、关闭再打开清空原因；宿主提交具体操作 |
-| `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调 |
+| `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留带语义图标的详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调 |
 | `WorkOrderScanSelect`（`sunxu-web/business`） | 保留远程工单搜索、候选排序、过期搜索快照阻止选择、键盘楔子扫码解析、页面自定义校验、ID/工单号取值模式及异步解析回调；请求由宿主注入 |
 | `DocumentViewLegacyRedirect`（`sunxu-web/business`） | 保留历史深链命中判断、明细视图偏好写入、search 条件保留和宿主 replace 跳转 |
 | `DocumentFilterDrawer` / `DocumentFilterButton`（`sunxu-web/business`） | 保留已应用筛选计数、440px/全宽抽屉、QueryFilter 与 ProForm 不同内容 gutter、滚动主体、固定底栏 submitter Portal、关闭后不销毁表单 |

@@ -1,4 +1,10 @@
-import { MoreOutlined } from '@ant-design/icons';
+import {
+  ExclamationCircleOutlined,
+  FileSearchOutlined,
+  LoadingOutlined,
+  MoreOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons';
 import type { MenuProps } from 'antd';
 import { Button, Dropdown } from 'antd';
 import React, {
@@ -10,6 +16,7 @@ import React, {
 } from 'react';
 import { markCompleteRowActionMenu } from '../../../components/rowActionMenuMarker';
 import { useHostPermissionChecker } from '../../providers/BusinessUiProvider';
+import { resolveDocumentActionIcon } from './document-action-icons';
 
 export interface DocumentActionState {
   id: string;
@@ -19,6 +26,8 @@ export interface DocumentActionState {
 export interface DocumentActionDefinition<T extends DocumentActionState> {
   key: string;
   label: string | ((document: T) => string);
+  /** Explicit icon override; otherwise the shared action-key registry is used. */
+  icon?: React.ReactNode;
   permission?: string;
   /** Additional required permissions for combined actions such as preview plus submit. */
   requiredPermissions?: readonly string[];
@@ -110,13 +119,33 @@ export function DocumentActionsDropdown<T extends DocumentActionState>({
 
   const menuItems = useMemo<MenuProps['items']>(() => {
     if (loading) {
-      return [{ key: 'loading', label: '正在加载可用操作…', disabled: true }];
+      return [
+        {
+          key: 'loading',
+          label: '正在加载可用操作…',
+          icon: <LoadingOutlined aria-hidden="true" spin />,
+          disabled: true,
+        },
+      ];
     }
     if (loadError) {
-      return [{ key: 'retry', label: '加载失败，点击重试' }];
+      return [
+        {
+          key: 'retry',
+          label: '加载失败，点击重试',
+          icon: <ReloadOutlined aria-hidden="true" />,
+        },
+      ];
     }
     if (!document) {
-      return [{ key: 'not-found', label: '未找到单据', disabled: true }];
+      return [
+        {
+          key: 'not-found',
+          label: '未找到单据',
+          icon: <ExclamationCircleOutlined aria-hidden="true" />,
+          disabled: true,
+        },
+      ];
     }
 
     return getAvailableDocumentActions(actions, document, hasPermission).map(
@@ -126,6 +155,7 @@ export function DocumentActionsDropdown<T extends DocumentActionState>({
           typeof action.label === 'function'
             ? action.label(document)
             : action.label,
+        icon: resolveDocumentActionIcon(action.key, action.icon),
         danger: action.danger,
       }),
     );
