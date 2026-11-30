@@ -28,10 +28,8 @@ export const HeaderActionButton = forwardRef<
 	const tokenStyle = {
 		"--sxw-header-action-color": token.colorTextSecondary,
 		"--sxw-header-action-hover-color": token.colorText,
-		"--sxw-header-action-hover-background": token.colorFillTertiary,
-		"--sxw-header-action-focus-color": token.colorPrimaryBorder,
+		"--sxw-header-action-focus-color": token.colorPrimary,
 		"--sxw-header-action-active-color": token.colorPrimary,
-		"--sxw-header-action-active-background": token.colorFillSecondary,
 	} as CSSProperties;
 
 	return (
@@ -47,7 +45,6 @@ export const HeaderActionButton = forwardRef<
 				alignItems: "center",
 				justifyContent: "center",
 				width: token.controlHeight,
-				minWidth: token.controlHeight,
 				height: token.controlHeight,
 				padding: 0,
 				fontSize: token.controlHeight / 2,

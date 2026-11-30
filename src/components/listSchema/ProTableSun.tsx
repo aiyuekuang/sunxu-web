@@ -2869,25 +2869,38 @@ export function ProTableSun<
   ) => {
     if (!action || !availableAction(action.actionKey) || !props.onToolbarAction) return null;
     const disabledReason = actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined;
+    const actionIcon = iconNode(action.iconKey);
+    const iconOnly = !primary && !action.danger && action.labelMode === 'icon-only' && Boolean(actionIcon);
+    const button = iconOnly ? (
+      <HeaderActionButton
+        aria-label={action.label}
+        aria-hidden={disabledReason ? true : undefined}
+        icon={<span aria-hidden="true">{actionIcon}</span>}
+        disabled={actionDisabled(action.actionKey) || (actionBusy && busyActionKey !== action.actionKey)}
+        loading={busyActionKey === action.actionKey}
+        onClick={() => void runToolbarAction(action.actionKey)}
+      />
+    ) : (
+      <Button
+        type={primary && !action.danger ? 'primary' : 'default'}
+        aria-hidden={disabledReason ? true : undefined}
+        danger={action.danger}
+        disabled={actionDisabled(action.actionKey) || (actionBusy && busyActionKey !== action.actionKey)}
+        loading={busyActionKey === action.actionKey}
+        onClick={() => void runToolbarAction(action.actionKey)}
+      >
+        {action.label}
+      </Button>
+    );
     return (
-      <Tooltip key={action.key} title={disabledReason}>
+      <Tooltip key={action.key} title={disabledReason ?? (iconOnly ? action.label : undefined)}>
         <span
           role={disabledReason ? 'button' : undefined}
           aria-disabled={disabledReason ? true : undefined}
           aria-label={disabledReason ? `${action.label}，暂不可用：${disabledReason}` : undefined}
           tabIndex={disabledReason ? 0 : undefined}
         >
-          <Button
-            type={primary && !action.danger ? 'primary' : 'default'}
-            aria-hidden={disabledReason ? true : undefined}
-            danger={action.danger}
-            disabled={actionDisabled(action.actionKey) || (actionBusy && busyActionKey !== action.actionKey)}
-            icon={iconNode(action.iconKey)}
-            loading={busyActionKey === action.actionKey}
-            onClick={() => void runToolbarAction(action.actionKey)}
-          >
-            {action.label}
-          </Button>
+          {button}
         </span>
       </Tooltip>
     );

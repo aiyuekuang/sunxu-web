@@ -995,6 +995,7 @@ type ToolbarActionSchema = {
   actionKey: string;
   label: string;
   iconKey?: string;
+  labelMode?: 'visible' | 'icon-only'; // 次要、低风险且语义清楚的动作可只显示图标；名称作为 Tooltip 和 aria-label
   danger?: boolean;
 };
 type ToolbarSchema = {

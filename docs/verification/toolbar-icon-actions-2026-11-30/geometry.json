@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "surface_frame_gate": {
+    "status": "NOT APPLICABLE",
+    "reason": "This change affects a toolbar action button only; it does not change the workspace or content frame.",
+    "rows": []
+  },
+  "seams": [
+    {
+      "route": "http://127.0.0.1:4173/ (CRUD 列表工作台 → 复杂视图)",
+      "state": "Desktop, price visible, keyboard focus on icon action, tooltip shown",
+      "previous": "分类与单位字典",
+      "next": "隐藏售价 icon action",
+      "executed_command": "Chrome CUA: selected CRUD 列表工作台 → 复杂视图; measured DOM getBoundingClientRect and computed style at 1470×745",
+      "screenshot": "Inline CUA desktop screenshot captured in the Codex task conversation; icon-only button, tooltip, and focus-visible ring shown",
+      "status": "PASS",
+      "viewport": { "width": 1470, "height": 745 },
+      "axis": "horizontal",
+      "previous_rect": { "left": 956, "top": 546.421875, "right": 1086, "bottom": 582.421875, "width": 130, "height": 36 },
+      "next_rect": { "left": 1092, "top": 546.421875, "right": 1128, "bottom": 582.421875, "width": 36, "height": 36 },
+      "gap_px": 6,
+      "expected": {
+        "kind": "contract",
+        "value": "The parent toolbar owns a consistent 6px gap between actions.",
+        "source": "design-system/sunxu-web/MASTER.md: parent layout owns component gap; rendered ProTableSun toolbar DOM measurement"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Inspected the inline Chrome CUA screenshot and DOM bounds; the transparent icon button has a visible clear band from the neighboring text action.",
+        "observed_clear_band_px": 6
+      }
+    },
+    {
+      "route": "http://127.0.0.1:4173/ (CRUD 列表工作台 → 复杂视图)",
+      "state": "Desktop, price visible, keyboard focus on icon action, tooltip shown",
+      "previous": "隐藏售价 icon action",
+      "next": "导出",
+      "executed_command": "Chrome CUA: selected CRUD 列表工作台 → 复杂视图; measured DOM getBoundingClientRect and computed style at 1470×745",
+      "screenshot": "Inline CUA desktop screenshot captured in the Codex task conversation; icon-only button, tooltip, and focus-visible ring shown",
+      "status": "PASS",
+      "viewport": { "width": 1470, "height": 745 },
+      "axis": "horizontal",
+      "previous_rect": { "left": 1092, "top": 546.421875, "right": 1128, "bottom": 582.421875, "width": 36, "height": 36 },
+      "next_rect": { "left": 1134, "top": 546.421875, "right": 1216, "bottom": 582.421875, "width": 82, "height": 36 },
+      "gap_px": 6,
+      "expected": {
+        "kind": "contract",
+        "value": "The parent toolbar owns a consistent 6px gap between actions.",
+        "source": "design-system/sunxu-web/MASTER.md: parent layout owns component gap; rendered ProTableSun toolbar DOM measurement"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Inspected the inline Chrome CUA screenshot and DOM bounds; the transparent icon button has a visible clear band from the neighboring text action.",
+        "observed_clear_band_px": 6
+      }
+    },
+    {
+      "route": "http://127.0.0.1:4173/ (CRUD 列表工作台 → 复杂视图)",
+      "state": "Narrow touch viewport, price visible, icon action keyboard-focused",
+      "previous": "分类与单位字典",
+      "next": "隐藏售价 icon action",
+      "executed_command": "Chrome CUA with 390×844 device metrics and touch emulation; measured DOM getBoundingClientRect and document scrollWidth/clientWidth",
+      "screenshot": "Inline CUA touch screenshot captured in the Codex task conversation; the action wraps to a second toolbar row",
+      "status": "PASS",
+      "viewport": { "width": 390, "height": 844 },
+      "axis": "horizontal",
+      "previous_rect": { "left": 64, "top": 686.421875, "right": 194, "bottom": 722.421875, "width": 130, "height": 36 },
+      "next_rect": { "left": 200, "top": 682.421875, "right": 244, "bottom": 726.421875, "width": 44, "height": 44 },
+      "gap_px": 6,
+      "expected": {
+        "kind": "contract",
+        "value": "The parent toolbar owns a consistent 6px gap between actions.",
+        "source": "design-system/sunxu-web/MASTER.md: parent layout owns component gap; rendered ProTableSun toolbar DOM measurement"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Inspected the inline Chrome CUA touch screenshot and DOM bounds; the icon remains visually separate and aligned with neighboring actions.",
+        "observed_clear_band_px": 6
+      }
+    },
+    {
+      "route": "http://127.0.0.1:4173/ (CRUD 列表工作台 → 复杂视图)",
+      "state": "Narrow touch viewport, price visible, icon action keyboard-focused",
+      "previous": "隐藏售价 icon action",
+      "next": "导出",
+      "executed_command": "Chrome CUA with 390×844 device metrics and touch emulation; measured DOM getBoundingClientRect and document scrollWidth/clientWidth",
+      "screenshot": "Inline CUA touch screenshot captured in the Codex task conversation; the action wraps to a second toolbar row",
+      "status": "PASS",
+      "viewport": { "width": 390, "height": 844 },
+      "axis": "horizontal",
+      "previous_rect": { "left": 200, "top": 682.421875, "right": 244, "bottom": 726.421875, "width": 44, "height": 44 },
+      "next_rect": { "left": 250, "top": 686.421875, "right": 332, "bottom": 722.421875, "width": 82, "height": 36 },
+      "gap_px": 6,
+      "expected": {
+        "kind": "contract",
+        "value": "The parent toolbar owns a consistent 6px gap between actions.",
+        "source": "design-system/sunxu-web/MASTER.md: parent layout owns component gap; rendered ProTableSun toolbar DOM measurement"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Inspected the inline Chrome CUA touch screenshot and DOM bounds; the icon remains visually separate and aligned with neighboring actions.",
+        "observed_clear_band_px": 6
+      }
+    }
+  ]
+}

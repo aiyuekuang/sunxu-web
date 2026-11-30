@@ -36,25 +36,51 @@
 
 .ant-btn.ant-btn-variant-text.sxw-header-action-button {
   color: var(--sxw-header-action-color);
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .ant-btn.ant-btn-variant-text.sxw-header-action-button:not(:disabled):not(
     .ant-btn-disabled
   ):hover {
   color: var(--sxw-header-action-hover-color);
-  background-color: var(--sxw-header-action-hover-background);
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .ant-btn.ant-btn-variant-text.sxw-header-action-button:not(:disabled):not(
     .ant-btn-disabled
   ):active {
   color: var(--sxw-header-action-active-color);
-  background-color: var(--sxw-header-action-active-background);
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.ant-btn.ant-btn-variant-text.sxw-header-action-button[aria-pressed="true"] {
+  color: var(--sxw-header-action-active-color);
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
 }
 
 .ant-btn.ant-btn-variant-text.sxw-header-action-button:focus-visible {
   outline: 2px solid var(--sxw-header-action-focus-color);
   outline-offset: 2px;
+}
+
+.ant-btn.ant-btn-variant-text.sxw-header-action-button {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+@media (pointer: coarse) {
+  .ant-btn.ant-btn-variant-text.sxw-header-action-button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+  }
 }
 
 .sxw-document-modal-root,

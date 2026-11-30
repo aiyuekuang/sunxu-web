@@ -63,6 +63,9 @@
 - 标准控件 36px 高；紧凑 32px；舒适 40px。
 - `SunxuWebProvider.componentSize` 是应用级默认尺寸的唯一入口，缺省 `middle` 以兼容既有宿主；高频、数据密集的管理端可以在应用根 Provider 显式设为 `small`。页面只对有明确可读性或任务需要的控件使用具名尺寸覆盖，不重复设置整页尺寸。
 - 最低 Web pointer target 24×24 CSS px；图标大小与按钮命中尺寸分离。
+- 能由常用图标清楚表达的低风险工具栏动作只显示图标，动作名称放在 Tooltip 与 `aria-label`；含义不清或风险较高的动作只显示文字。
+- 图标动作不显示按钮边框、底色或阴影；hover/pressed 只改变图标颜色，键盘 `focus-visible` 保留清晰焦点环。父布局负责动作间距。
+- 触屏图标按钮命中区域至少 44×44 CSS px；桌面至少 24×24 CSS px。
 - 圆角 `4 / 6 / 10 / 14px`；边线 1px；交互动效 `150 / 220 / 300ms`。
 - 父布局拥有组件间 gap，组件只拥有内部 padding。
 - 一个页面只能有一个工作区外框所有者：`SunxuWebProvider.workspaceFrame="container"` 时由 Sunxu 页面容器应用 `--sxw-workspace-gutter`（桌面 24 px / 窄屏 16 px）；`"host"` 时由宿主 shell 提供外框，页面容器不得重复添加工作区外框。独立绘制内容面的页面级复合组件仍按自身契约保留内部 padding；外框与内容面内边距是两层不同职责。
@@ -101,6 +104,7 @@ Responsive 由有效可用宽度决定；不可隐藏核心信息，也不允许
 
 - 交互模式遵循 AntD 的焦点、键盘、disabled、loading 和 overlay 契约。
 - 图标按钮提供 `aria-label`；装饰图标从无障碍树隐藏。
+- 纯图标按钮的 Tooltip 和 `aria-label` 使用当前动作名称；状态切换后名称、图标和动作保持同步。
 - 重要规则和风险不只放在 Tooltip 中；必要提示贴近对象，并支持键盘和辅助技术访问。
 - 状态同时用文字、图标、结构或位置传达。
 - 深色模式独立验收文本、边界、输入态、弹层和状态色对比度。

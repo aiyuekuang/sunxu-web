@@ -778,6 +778,8 @@ export type ToolbarActionSchema = {
   actionKey: string;
   label: string;
   iconKey?: string;
+  /** Secondary, low-risk actions may show only a familiar icon; label remains the tooltip and accessible name. */
+  labelMode?: 'visible' | 'icon-only';
   danger?: boolean;
 };
 

@@ -1,3 +1,4 @@
+import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
 import { useMemo, useRef, useState } from 'react';
 import type { Key } from 'react';
 import {
@@ -496,6 +497,7 @@ export function ProTableSunPage() {
   const [abortedOptionRequestCount, setAbortedOptionRequestCount] = useState(0);
   const [cursorShowSizeChanger, setCursorShowSizeChanger] = useState(true);
   const [products, setProducts] = useState(seedProducts);
+  const [priceVisible, setPriceVisible] = useState(true);
   const [views, setViews] = useState(initialViews);
   const [activeViewId, setActiveViewId] = useState<string | undefined>('enabled-products');
   const [preferences, setPreferences] = useState<ListPreferenceState>({
@@ -536,7 +538,9 @@ export function ProTableSunPage() {
     const fields = tableFields.map((field) => {
       const withRenderer = isComplex && field.key === 'name'
         ? { ...field, table: { ...field.table, rendererKey: 'product-name-cell' } }
-        : field;
+        : isComplex && field.key === 'price'
+          ? { ...field, table: { ...field.table, rendererKey: 'product-price-cell' } }
+          : field;
       if (!['validation', 'change-validation'].includes(stateScenario) || field.key !== 'code') return withRenderer;
       return {
         ...withRenderer,
@@ -675,7 +679,7 @@ export function ProTableSunPage() {
           { key: 'attributes', title: '产品属性', fieldKeys: ['unit', 'baseType', 'status', 'source'] },
           { key: 'pricing', title: '参考售价', fieldKeys: ['price'] },
         ],
-        summary: {
+        summary: priceVisible ? {
           currentPage: {
             label: '当前页',
             fields: [
@@ -691,7 +695,7 @@ export function ProTableSunPage() {
               { key: 'price-count', label: '有售价产品', valueKey: 'priceCount', format: 'number' },
             ],
           },
-        },
+        } : undefined,
       } : {}),
       defaultSort: [{ fieldKey: 'code', direction: 'ascend', priority: 1 }],
       ...(isSingleSortMode ? { sortMode: 'single' as const } : {}),
@@ -730,7 +734,16 @@ export function ProTableSunPage() {
       controls: ['refresh', 'density', ...(isComplex || layoutMode === 'light' ? ['columnSettings'] as const : []), ...(isComplex ? ['fullscreen'] as const : [])],
       primary: { key: 'create', actionKey: 'products.create', label: '新增产品' },
       ...(layoutMode === 'category' || isComplex ? {
-        secondary: [{ key: 'dictionary', actionKey: 'products.dictionary', label: '分类与单位字典' }],
+        secondary: [
+          { key: 'dictionary', actionKey: 'products.dictionary', label: '分类与单位字典' },
+          ...(isComplex ? [{
+            key: 'price-visibility',
+            actionKey: 'products.toggle-price-visibility',
+            label: priceVisible ? '隐藏售价' : '显示售价',
+            iconKey: priceVisible ? 'eye' : 'eye-invisible',
+            labelMode: 'icon-only' as const,
+          }] : []),
+        ],
       } : {}),
       ...(isComplex ? {
         export: {
@@ -766,7 +779,7 @@ export function ProTableSunPage() {
         'not-configured': { kind: 'not-configured', title: '产品目录尚未配置', description: '先维护分类与单位字典，再导入产品。', actionKey: 'products.dictionary', actionLabel: '维护产品字典' },
       },
     },
-  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, queryFields, schemaFields, showCategoryScopes, stateScenario]);
+  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, stateScenario]);
 
   const requestProducts = async (
     params: ListRequestParams<ProductFilters>,
@@ -945,6 +958,7 @@ export function ProTableSunPage() {
       disabled: isPermissionBlocked,
       ...(isPermissionBlocked ? { disabledReason: '当前账号没有维护字典的权限。' } : {}),
     },
+    'products.toggle-price-visibility': { visible: true },
     'products.export': {
       visible: true,
       disabled: isPermissionBlocked,
@@ -1268,12 +1282,28 @@ export function ProTableSunPage() {
             )}
             request={requestProducts}
             renderers={{
+              icons: {
+                eye: <EyeOutlined aria-hidden="true" />,
+                'eye-invisible': <EyeInvisibleOutlined aria-hidden="true" />,
+              },
               cells: {
                 'product-name-cell': ({ value, row, index }) => (
                   <span data-protable-renderer="product-name" data-renderer-row={row.id} data-renderer-index={index}>
                     {String(value ?? '—')}
                   </span>
                 ),
+                'product-price-cell': ({ value }) => {
+                  const price = value === null || value === undefined || value === '' ? undefined : Number(value);
+                  return (
+                    <span>
+                      {priceVisible
+                        ? price !== undefined && Number.isFinite(price)
+                          ? `¥${price.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                          : '—'
+                        : <span aria-label="售价已隐藏">••••</span>}
+                    </span>
+                  );
+                },
                 'product-actions': ({ row }) => (
                   <Button
                     type="link"
@@ -1310,6 +1340,7 @@ export function ProTableSunPage() {
             onToolbarAction={(actionKey) => {
               if (actionKey === 'products.create') openEditor();
               else if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
+              else if (actionKey === 'products.toggle-price-visibility') setPriceVisible((visible) => !visible);
             }}
             onRowAction={handleRowAction}
             onBatchAction={handleBatchAction}

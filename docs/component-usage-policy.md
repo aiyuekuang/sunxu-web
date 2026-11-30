@@ -42,7 +42,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 核心指标摘要 | `MetricCard`（需要 Sunxu 统一的指标容器契约时） | 普通 Statistic 可直接用上游，不额外包一层同义卡片 |
 | 设置项行 | `SettingsRow`（当行需要统一链接/按钮/静态语义时） | 不自绘同义的图标、标题、说明和箭头组合 |
 | 身份摘要 | `ProfileIdentity`（头像、姓名与宿主摘要组合） | 头像上传、资料权限和导航由宿主实现 |
-| 顶栏/工具栏纯图标动作 | `HeaderActionButton`（`sunxu-web`） | 必填 `aria-label`；Tooltip、Badge、Popover、权限和动作由宿主组合，不在页面复制按钮几何与交互态 |
+| 顶栏/工具栏中图标能清楚表达的低风险动作 | `HeaderActionButton`；`ProTableSun` 次要动作设置 `labelMode: 'icon-only'` | 无可见文字、边框、底色或阴影；Tooltip 与 `aria-label` 使用动作名称。含义不清或风险较高时使用纯文字按钮 |
 | 业务公告条、菜单搜索或业务侧栏 | `AnnouncementBanner` / `MenuSearchInput` / `BusinessSideNavView`（`sunxu-web/business`） | 公告/菜单数据、权限过滤、键盘快捷键、路径判断、导航和轮询由宿主提供 |
 | 业务通知下拉面板 | `NotificationPanel`（`sunxu-web/business`） | 受控弹层接收通知快照、未读数和状态；读取、标记已读、权限、时间与导航由宿主提供 |
 | 业务主题选择、App 下载或支持二维码 | `ThemeOptionsPanel` / `AppDownloadPanel` / `SupportQRCode`（`sunxu-web/business`） | 主题持久化、发布/服务器信息、联系数据和二维码 renderer 均由宿主提供 |
