@@ -64,6 +64,11 @@ import { StatusTabs } from '../StatusTabs';
 import { ListFilterControl } from './FilterControl';
 import { ColumnSettingsDrawer } from './ColumnSettingsDrawer';
 import { ViewApplySequence } from './viewApplySequence';
+import {
+  capabilityProjectedColumnsEqual,
+  projectCapabilitySnapshot,
+  resolveCapabilitySort,
+} from './capabilityProjection';
 import { buildScopeTransition } from './queryTransitions';
 import {
   getSourceRow,
@@ -723,6 +728,7 @@ function resolveInitialQuery<
   const sort = activeView && viewIncludes('sort')
     ? snapshot?.sort ?? schema.table.defaultSort ?? []
     : props.initialQuery?.sort ?? schema.table.defaultSort ?? [];
+  const projectedSort = resolveCapabilitySort(schema, sort, false).sort;
   const pageSize = (activeView && viewIncludes('pageSize') ? snapshot?.pageSize : undefined) ??
     props.preferences?.value.pageSize ?? schema.pagination?.defaultPageSize ?? DEFAULT_PAGE_SIZE;
   const pagination: ListPaginationParams = schema.pagination?.mode === 'none'
@@ -732,7 +738,7 @@ function resolveInitialQuery<
       : { mode: 'offset', current: 1, pageSize };
   const fixedContext = isRequestMode(props) ? props.fixedContext ?? {} : {};
   return {
-    applied: { values, keyword, fixedContext, scopes, sort: normalizeListSort(sort, schema.table.sortMode) },
+    applied: { values, keyword, fixedContext, scopes, sort: projectedSort },
     pagination,
   };
 }
@@ -1015,6 +1021,11 @@ function ProTableSunInstance<
   const [cursorPage, setCursorPage] = useState(1);
   const [cursorHistory, setCursorHistory] = useState<Array<string | undefined>>([]);
   const pendingCursorPageRequestRef = useRef<PendingCursorPageRequest<FilterValues> | undefined>(undefined);
+  const pendingCapabilitySortRestoreRef = useRef<{
+    viewId: string;
+    queryKey: string;
+    requestedSort: readonly ListSort[];
+  } | undefined>(undefined);
   const [columnSettingsOpen, setColumnSettingsOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
@@ -1585,6 +1596,21 @@ function ProTableSunInstance<
       form.setFieldsValue(initial.applied.values as FilterValues);
       const view = getDefaultView(schema, props.viewController?.items, props.viewController?.activeId);
       if (view) setActiveViewId(view.id);
+      pendingCapabilitySortRestoreRef.current = undefined;
+      if (view && schema.views?.snapshot.includes('sort')) {
+        const requestedSort = normalizeListSort(
+          view.snapshot.sort ?? schema.table.defaultSort ?? [],
+          schema.table.sortMode,
+        );
+        const sortResolution = resolveCapabilitySort(schema, requestedSort, false);
+        if (sortResolution.pendingSort) {
+          pendingCapabilitySortRestoreRef.current = {
+            viewId: view.id,
+            queryKey: stableSerialize(initial),
+            requestedSort: sortResolution.pendingSort,
+          };
+        }
+      }
       const useViewColumns = Boolean(view && schema.views?.snapshot.includes('columns'));
       setColumnStates(resolveColumnPreferences(schema, props.preferences?.value.columns, useViewColumns ? view?.snapshot.columns : undefined));
       void requestList(initial, 'initial');
@@ -1663,6 +1689,7 @@ function ProTableSunInstance<
     viewSignal?: AbortSignal,
     transitionEffects?: { clearFilterPaths?: readonly (readonly (string | number)[])[] },
   ): Promise<boolean> {
+    if (source !== 'view') pendingCapabilitySortRestoreRef.current = undefined;
     const normalizedSort = normalizeListSort(next.applied.sort, schema.table.sortMode);
     if (stableSerialize(normalizedSort) !== stableSerialize(next.applied.sort)) {
       next = { ...next, applied: { ...next.applied, sort: normalizedSort } };
@@ -1761,6 +1788,31 @@ function ProTableSunInstance<
     }
     return true;
   }, [allFields, clearSelectionForPageChange, clearSelectionForScopeChange, fieldsByKey, form, handlePreferenceChange, invalidatePendingViewApply, queryFieldsConfigured, requestList, requestMode, schema, viewSnapshotsPageSize]);
+
+  useEffect(() => {
+    const pending = pendingCapabilitySortRestoreRef.current;
+    if (!requestMode || !pending || runtime.capabilities === undefined || !runtime.loadedQueryKey) return;
+    if (pending.viewId !== activeViewId) {
+      pendingCapabilitySortRestoreRef.current = undefined;
+      return;
+    }
+    if (stableSerialize(queryRef.current) !== pending.queryKey) {
+      pendingCapabilitySortRestoreRef.current = undefined;
+      return;
+    }
+
+    const sort = resolveCapabilitySort(schema, pending.requestedSort, true, runtime.capabilities).sort;
+    pendingCapabilitySortRestoreRef.current = undefined;
+    if (stableSerialize(sort) === stableSerialize(queryRef.current.applied.sort)) return;
+
+    const current = queryRef.current;
+    const next = { ...current, applied: { ...current.applied, sort } };
+    void (async () => {
+      const outcome = await requestList(next, 'sort', { deferCommit: true });
+      if (outcome.status !== 'success' || stableSerialize(queryRef.current) !== pending.queryKey) return;
+      await commitQuery(next, 'sort', outcome.result);
+    })();
+  }, [activeViewId, commitQuery, requestList, requestMode, runtime.capabilities, runtime.loadedQueryKey, schema]);
 
   useEffect(() => {
     const nextPreferences = props.preferences?.value;
@@ -2240,6 +2292,12 @@ function ProTableSunInstance<
     });
   }, [getActionContext, getSelectionState, lastBatchResult, prepareOrExecuteBatchAction, schema]);
 
+  const projectViewSnapshot = useCallback(
+    (snapshot: SavedViewSnapshot<FilterValues>) =>
+      projectCapabilitySnapshot(schema, snapshot, runtime.capabilities),
+    [runtime.capabilities, schema],
+  );
+
   const makeViewSnapshot = useCallback((): SavedViewSnapshot<FilterValues> => {
     const include = (key: 'scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize') => schema.views?.snapshot.includes(key) ?? false;
     const snapshot: SavedViewSnapshot<FilterValues> = { schemaVersion: schema.schemaVersion };
@@ -2251,12 +2309,12 @@ function ProTableSunInstance<
     if (include('columns')) snapshot.columns = effectiveColumnStates;
     if (include('density')) snapshot.density = effectiveDensity;
     if (include('pageSize') && queryRef.current.pagination.mode !== 'none') snapshot.pageSize = queryRef.current.pagination.pageSize;
-    return snapshot;
-  }, [effectiveColumnStates, effectiveDensity, schema]);
+    return projectViewSnapshot(snapshot);
+  }, [effectiveColumnStates, effectiveDensity, projectViewSnapshot, schema]);
 
   const currentViewSnapshot = makeViewSnapshot();
   const activeViewDirty = Boolean(activeViewRecord && (() => {
-    const saved = activeViewRecord.snapshot;
+    const saved = projectViewSnapshot(activeViewRecord.snapshot);
     const includes = (key: 'scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize') =>
       schema.views?.snapshot.includes(key) ?? false;
     if (includes('filters') && stableSerialize(currentViewSnapshot.filters) !== stableSerialize(pickFilterValues(schema, {
@@ -2273,9 +2331,19 @@ function ProTableSunInstance<
     if (includes('sort') && stableSerialize(currentViewSnapshot.sort) !== stableSerialize(
       normalizeListSort(saved.sort ?? schema.table.defaultSort ?? [], schema.table.sortMode),
     )) return true;
-    if (includes('columns') && stableSerialize(currentViewSnapshot.columns) !== stableSerialize(
-      resolveColumnPreferences(schema, preferences.columns, saved.columns),
-    )) return true;
+    if (includes('columns')) {
+      const resolvedSavedColumns = resolveColumnPreferences(
+        schema,
+        preferences.columns,
+        saved.columns,
+      );
+      if (!capabilityProjectedColumnsEqual(
+        schema,
+        currentViewSnapshot.columns ?? [],
+        resolvedSavedColumns,
+        runtime.capabilities,
+      )) return true;
+    }
     if (includes('density') && currentViewSnapshot.density !== (saved.density ?? preferences.density ?? schema.table.density ?? 'middle')) return true;
     if (includes('pageSize') && queryRef.current.pagination.mode !== 'none' &&
       currentViewSnapshot.pageSize !== (saved.pageSize ?? preferences.pageSize ?? schema.pagination?.defaultPageSize ?? DEFAULT_PAGE_SIZE)) return true;
@@ -2289,6 +2357,7 @@ function ProTableSunInstance<
     const view = viewItems.find((item) => item.id === viewId);
     const controller = propsRef.current.viewController;
     if (!view || !controller) return false;
+    pendingCapabilitySortRestoreRef.current = undefined;
     const notifyHost = options?.notifyHost ?? true;
     setViewError(undefined);
     if (!isViewSnapshotCompatible(schema, view.snapshot)) {
@@ -2310,6 +2379,20 @@ function ProTableSunInstance<
       const snapshot = view.snapshot;
       const include = (key: string) => schema.views?.snapshot.includes(key as never) ?? false;
       const current = queryRef.current;
+      const requestedSort = normalizeListSort(
+        snapshot.sort ?? schema.table.defaultSort ?? [],
+        schema.table.sortMode,
+      );
+      const sortResolution = include('sort')
+        ? requestMode || runtime.capabilities !== undefined
+          ? resolveCapabilitySort(
+              schema,
+              requestedSort,
+              runtime.capabilities !== undefined,
+              runtime.capabilities,
+            )
+          : { sort: requestedSort }
+        : undefined;
       const fallbackPageSize = preferences.pageSize ?? schema.pagination?.defaultPageSize ?? DEFAULT_PAGE_SIZE;
       const pageSize = include('pageSize') ? snapshot.pageSize ?? fallbackPageSize : current.pagination.mode === 'none' ? undefined : current.pagination.pageSize;
       const next: ListRequestParams<FilterValues> = {
@@ -2318,9 +2401,7 @@ function ProTableSunInstance<
           values: include('filters') ? pickFilterValues(schema, { ...(schema.query?.initialValues ?? {}), ...(snapshot.filters ?? {}) } as FilterValues) : current.applied.values,
           keyword: include('keyword') ? snapshot.keyword : current.applied.keyword,
           scopes: include('scope') ? mergeViewScopeValues(schema, current.applied.scopes, snapshot.scopes) : current.applied.scopes,
-          sort: include('sort')
-            ? normalizeListSort(snapshot.sort ?? schema.table.defaultSort ?? [], schema.table.sortMode)
-            : current.applied.sort,
+          sort: sortResolution?.sort ?? current.applied.sort,
         },
         pagination: current.pagination.mode === 'none'
           ? current.pagination
@@ -2329,6 +2410,18 @@ function ProTableSunInstance<
               pageSize ?? current.pagination.pageSize,
             ),
       };
+
+      if (
+        requestMode &&
+        runtime.capabilities === undefined &&
+        sortResolution?.pendingSort
+      ) {
+        pendingCapabilitySortRestoreRef.current = {
+          viewId,
+          queryKey: stableSerialize(next),
+          requestedSort: sortResolution.pendingSort,
+        };
+      }
 
       const requestOutcome = requestMode
         ? await requestList(next, 'view', { deferCommit: true })
@@ -2394,7 +2487,7 @@ function ProTableSunInstance<
       if (pendingViewApplyRef.current?.sequence === applySequence) pendingViewApplyRef.current = undefined;
       if (viewApplyControllerRef.current === applyController) viewApplyControllerRef.current = undefined;
     }
-  }, [clearSelectionForScopeChange, commitQuery, preferences.columns, preferences.pageSize, requestList, requestMode, schema, viewItems]);
+  }, [clearSelectionForScopeChange, commitQuery, preferences.columns, preferences.pageSize, requestList, requestMode, runtime.capabilities, schema, viewItems]);
 
   useEffect(() => {
     if (props.viewController?.loading) return;

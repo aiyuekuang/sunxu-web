@@ -178,7 +178,9 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
   const [activeViewByMode, setActiveViewByMode] = useState<Partial<Record<BusinessInvoiceMode, string>>>({});
   const viewResources = viewsByMode[mode];
   const activeViewId = activeViewByMode[mode];
-  const savedViewCodec = useMemo(
+  const savedViewCodec = useMemo<
+    BusinessInvoiceDetailLedgerSavedViewCodec<BusinessInvoiceDetailLedgerSavedViewConfig>
+  >(
     () => createBusinessInvoiceDetailLedgerSavedViewCodec({ mode, serverSortFields: SERVER_SORT_FIELDS }),
     [mode],
   );

@@ -129,7 +129,7 @@ export type ListFieldTableSchema<
   Capabilities extends object = object,
 > = {
   visible?: boolean;
-  /** Additional capability gate; saved column preferences can never override this predicate. */
+  /** Capability gate; hidden fields stay out of the table and export, and saved-view application/save omit their column state and sort. */
   visibleWhen?: (context: ListCapabilityContext<Capabilities>) => boolean;
   /** Marks a business-owned action cell explicitly; renderer names and field keys carry no behavior. */
   kind?: 'data' | 'actions';

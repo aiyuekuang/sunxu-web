@@ -1,7 +1,10 @@
 import type {
   BusinessInvoiceDetailLedgerFilters,
-  BusinessInvoiceDetailLedgerSavedColumn,
   BusinessInvoiceDetailLedgerSavedViewCodec,
+  BusinessInvoiceDetailLedgerSavedViewConfig,
+} from './business-invoice-detail-ledger-protable-types';
+import {
+  BUSINESS_INVOICE_DETAIL_LEDGER_SAVED_VIEW_SCHEMA_VERSION,
 } from './business-invoice-detail-ledger-protable-types';
 import type { BusinessInvoiceMatchStatus } from './business-invoice-detail-ledger-types';
 import type {
@@ -9,13 +12,12 @@ import type {
   BusinessInvoiceMode,
   BusinessInvoiceStatus,
 } from './business-invoice-types';
-import type { SavedViewSnapshot } from '../../../components/listSchema.types';
+import type { ListSort, SavedViewSnapshot } from '../../../components/listSchema.types';
 import {
   BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT,
   createBusinessInvoiceDetailLedgerSortPolicy,
 } from './business-invoice-detail-ledger-sort-policy';
 
-const SAVED_VIEW_SCHEMA_VERSION = 'business-invoice-detail-ledger-v1';
 const STATUS_VALUES = new Set<BusinessInvoiceStatus>(['draft', 'confirmed', 'cancelled']);
 const CATEGORY_VALUES = new Set<BusinessInvoiceCategory>(['blue', 'red']);
 const MATCH_STATUS_VALUES = new Set<BusinessInvoiceMatchStatus>([
@@ -24,8 +26,10 @@ const MATCH_STATUS_VALUES = new Set<BusinessInvoiceMatchStatus>([
   'partial_matched',
   'matched',
 ]);
+const NATIVE_FIXED_VALUES = new Set(['start', 'end', false]);
 
-type ConfigSort = { field: string; order: 'ascend' | 'descend' };
+type InvoiceSnapshot = SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>;
+type NativeColumn = NonNullable<InvoiceSnapshot['columns']>[number];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
@@ -47,102 +51,14 @@ function readEnum<Value extends string>(
     : undefined;
 }
 
-function readConfigStatus(
-  filters: Record<string, unknown>,
-): BusinessInvoiceDetailLedgerFilters['status'] {
-  const statuses = readText(filters.statuses);
-  if (statuses !== undefined) {
-    const values = [...new Set(statuses.split(',')
-      .map((value) => readEnum(value, STATUS_VALUES))
-      .filter((value): value is BusinessInvoiceStatus => value !== undefined))];
+function readStatus(value: unknown): BusinessInvoiceDetailLedgerFilters['status'] {
+  if (Array.isArray(value)) {
+    const values = [...new Set(value
+      .map((item) => readEnum(item, STATUS_VALUES))
+      .filter((item): item is BusinessInvoiceStatus => item !== undefined))];
     return values.length > 0 ? values : undefined;
   }
-  return readEnum(filters.status, STATUS_VALUES);
-}
-
-function readConfigSort(
-  value: unknown,
-  allowedSortFields: ReadonlySet<string>,
-): ConfigSort {
-  const fallback = {
-    field: BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT.sortKey,
-    order: BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT.direction,
-  };
-  if (!isRecord(value)) return fallback;
-  const field = readText(value.field);
-  const order = value.order;
-  if (
-    !field ||
-    !allowedSortFields.has(field) ||
-    (order !== 'ascend' && order !== 'descend')
-  ) {
-    return fallback;
-  }
-  return { field, order };
-}
-
-function readConfigColumns(
-  value: unknown,
-): SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>['columns'] {
-  if (!isRecord(value)) return [];
-  const columns: NonNullable<
-    SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>['columns']
-  >[number][] = [];
-  for (const [fieldKey, rawState] of Object.entries(value)) {
-    if (!fieldKey.trim() || !isRecord(rawState)) continue;
-    const column: {
-      fieldKey: string;
-      visible?: boolean;
-      order?: number;
-      fixed?: 'start' | 'end' | false;
-    } = { fieldKey };
-    if (typeof rawState.show === 'boolean') column.visible = rawState.show;
-    if (
-      typeof rawState.order === 'number' &&
-      Number.isInteger(rawState.order) &&
-      rawState.order >= 0
-    ) {
-      column.order = rawState.order;
-    }
-    if (rawState.fixed === 'left') column.fixed = 'start';
-    else if (rawState.fixed === 'right') column.fixed = 'end';
-    if (Object.keys(column).length > 1) columns.push(column);
-  }
-  return columns;
-}
-
-function readSnapshotColumns(
-  columns: SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>['columns'],
-): Record<string, BusinessInvoiceDetailLedgerSavedColumn> {
-  const result: Record<string, BusinessInvoiceDetailLedgerSavedColumn> = {};
-  for (const column of columns ?? []) {
-    if (!column.fieldKey.trim()) continue;
-    const state: BusinessInvoiceDetailLedgerSavedColumn = {};
-    if (typeof column.visible === 'boolean') state.show = column.visible;
-    if (
-      typeof column.order === 'number' &&
-      Number.isInteger(column.order) &&
-      column.order >= 0
-    ) {
-      state.order = column.order;
-    }
-    if (column.fixed === 'start') state.fixed = 'left';
-    else if (column.fixed === 'end') state.fixed = 'right';
-    if (Object.keys(state).length > 0) result[column.fieldKey] = state;
-  }
-  return result;
-}
-
-function readStringFilter(value: unknown): string | undefined {
-  return readText(value);
-}
-
-function readCategory(value: unknown): BusinessInvoiceCategory | undefined {
-  return readEnum(value, CATEGORY_VALUES);
-}
-
-function readMatchStatus(value: unknown): BusinessInvoiceMatchStatus | undefined {
-  return readEnum(value, MATCH_STATUS_VALUES);
+  return readEnum(value, STATUS_VALUES);
 }
 
 function readDate(value: unknown): string | undefined {
@@ -154,101 +70,203 @@ function readDate(value: unknown): string | undefined {
     : undefined;
 }
 
-/** Converts the established mode-specific view payload to and from ProTableSun snapshots. */
-export function createBusinessInvoiceDetailLedgerSavedViewCodec(input: {
-  mode: BusinessInvoiceMode;
-  serverSortFields: readonly string[];
-}): BusinessInvoiceDetailLedgerSavedViewCodec {
+function readDateRange(value: unknown): readonly [string, string] | undefined {
+  if (!Array.isArray(value) || value.length !== 2) return undefined;
+  const start = readDate(value[0]);
+  const end = readDate(value[1]);
+  return start !== undefined && end !== undefined ? [start, end] : undefined;
+}
+
+function readFilters(
+  value: unknown,
+  mode: BusinessInvoiceMode,
+): BusinessInvoiceDetailLedgerFilters | undefined {
+  if (!isRecord(value)) return undefined;
+  const filters: BusinessInvoiceDetailLedgerFilters = {};
+  const status = readStatus(value.status ?? value.statuses);
+  if (status !== undefined) filters.status = status;
+
+  const partnerKey = mode === 'purchase' ? 'supplierId' : 'customerId';
+  const partnerId = readText(value[partnerKey]);
+  if (partnerId !== undefined) filters[partnerKey] = partnerId;
+
+  const category = readEnum(value.category, CATEGORY_VALUES);
+  if (category !== undefined) filters.category = category;
+  const matchStatus = readEnum(value.matchStatus, MATCH_STATUS_VALUES);
+  if (matchStatus !== undefined) filters.matchStatus = matchStatus;
+  for (const key of ['materialId', 'itemCode'] as const) {
+    const filterValue = readText(value[key]);
+    if (filterValue !== undefined) filters[key] = filterValue;
+  }
+
+  const dateRange = readDateRange(value.dateRange);
+  if (dateRange !== undefined) filters.dateRange = dateRange;
+  return Object.keys(filters).length > 0 ? filters : undefined;
+}
+
+function fallbackSort(): ListSort[] {
+  return [{ ...BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT }];
+}
+
+function readSort(
+  field: unknown,
+  direction: unknown,
+  allowedFields: ReadonlySet<string>,
+): ListSort[] {
+  const fieldKey = readText(field);
+  if (
+    !fieldKey ||
+    !allowedFields.has(fieldKey) ||
+    (direction !== 'ascend' && direction !== 'descend')
+  ) {
+    return fallbackSort();
+  }
+  return [{ fieldKey, sortKey: fieldKey, direction }];
+}
+
+function readNativeSort(value: unknown, allowedFields: ReadonlySet<string>): ListSort[] {
+  if (!Array.isArray(value) || value.length === 0 || !isRecord(value[0])) {
+    return fallbackSort();
+  }
+  const sort = value[0];
+  const fieldKey = readText(sort.fieldKey);
+  if (sort.sortKey !== undefined && sort.sortKey !== fieldKey) return fallbackSort();
+  const normalized = readSort(fieldKey, sort.direction, allowedFields);
+  if (
+    typeof sort.priority === 'number' &&
+    Number.isInteger(sort.priority) &&
+    sort.priority >= 1 &&
+    sort.priority <= 100
+  ) {
+    normalized[0].priority = sort.priority;
+  }
+  return normalized;
+}
+
+function readColumnState(
+  fieldKey: unknown,
+  rawState: Record<string, unknown>,
+): NativeColumn | undefined {
+  const normalizedFieldKey = readText(fieldKey);
+  if (!normalizedFieldKey) return undefined;
+  const column: {
+    fieldKey: string;
+    visible?: boolean;
+    order?: number;
+    width?: number;
+    fixed?: 'start' | 'end' | false;
+  } = { fieldKey: normalizedFieldKey };
+
+  if (typeof rawState.visible === 'boolean') column.visible = rawState.visible;
+  if (typeof rawState.order === 'number' && Number.isInteger(rawState.order) && rawState.order >= 0) {
+    column.order = rawState.order;
+  }
+  if (
+    typeof rawState.width === 'number' &&
+    Number.isInteger(rawState.width) &&
+    rawState.width >= 48 &&
+    rawState.width <= 800
+  ) {
+    column.width = rawState.width;
+  }
+  if (NATIVE_FIXED_VALUES.has(rawState.fixed as string | boolean)) {
+    column.fixed = rawState.fixed as NativeColumn['fixed'];
+  }
+  return column;
+}
+
+function readNativeColumns(value: unknown): NativeColumn[] {
+  if (!Array.isArray(value)) return [];
+  const columns: NativeColumn[] = [];
+  const seen = new Set<string>();
+  for (const rawColumn of value) {
+    if (!isRecord(rawColumn)) continue;
+    const column = readColumnState(rawColumn.fieldKey, rawColumn);
+    if (!column || seen.has(column.fieldKey)) continue;
+    seen.add(column.fieldKey);
+    columns.push(column);
+  }
+  return columns;
+}
+
+function readSnapshotColumns(columns: InvoiceSnapshot['columns']): NativeColumn[] {
+  const result: NativeColumn[] = [];
+  const seen = new Set<string>();
+  for (const rawColumn of columns ?? []) {
+    const column = readColumnState(rawColumn.fieldKey, {
+      visible: rawColumn.visible,
+      order: rawColumn.order,
+      width: rawColumn.width,
+      fixed: rawColumn.fixed,
+    });
+    if (!column || seen.has(column.fieldKey)) continue;
+    seen.add(column.fieldKey);
+    result.push(column);
+  }
+  return result;
+}
+
+function emptySnapshot(): InvoiceSnapshot {
+  return {
+    schemaVersion: BUSINESS_INVOICE_DETAIL_LEDGER_SAVED_VIEW_SCHEMA_VERSION,
+    filters: {},
+    sort: fallbackSort(),
+    columns: [],
+  };
+}
+
+/** Reads and writes the existing resource as a native v2 ProTableSun snapshot. */
+export function createBusinessInvoiceDetailLedgerSavedViewCodec(
+  input: { mode: BusinessInvoiceMode; serverSortFields: readonly string[] },
+): BusinessInvoiceDetailLedgerSavedViewCodec<BusinessInvoiceDetailLedgerSavedViewConfig> {
   const sortPolicy = createBusinessInvoiceDetailLedgerSortPolicy(input.serverSortFields);
-  const { allowedFields } = sortPolicy;
+  const allowedFields = sortPolicy.allowedFields;
 
   return {
     mode: input.mode,
-    schemaVersion: SAVED_VIEW_SCHEMA_VERSION,
+    schemaVersion: BUSINESS_INVOICE_DETAIL_LEDGER_SAVED_VIEW_SCHEMA_VERSION,
     serverSortFields: [...allowedFields],
     fromConfig(config) {
-      const record = isRecord(config) ? config : {};
-      const configFilters = isRecord(record.filters) ? record.filters : {};
+      if (
+        !isRecord(config) ||
+        config.schemaVersion !== BUSINESS_INVOICE_DETAIL_LEDGER_SAVED_VIEW_SCHEMA_VERSION
+      ) {
+        return emptySnapshot();
+      }
+
+      const snapshot = emptySnapshot();
+      const filters = readFilters(config.filters, input.mode);
+      if (filters) snapshot.filters = filters;
+      snapshot.sort = readNativeSort(config.sort, allowedFields);
+      snapshot.columns = readNativeColumns(config.columns);
+      return snapshot;
+    },
+    toConfig(snapshot) {
+      const values = snapshot.filters ?? {};
       const filters: BusinessInvoiceDetailLedgerFilters = {};
-      const status = readConfigStatus(configFilters);
+      const status = readStatus(values.status);
       if (status !== undefined) filters.status = status;
 
       const partnerKey = input.mode === 'purchase' ? 'supplierId' : 'customerId';
-      const partnerId = readStringFilter(configFilters[partnerKey]);
+      const partnerId = readText(values[partnerKey]);
       if (partnerId !== undefined) filters[partnerKey] = partnerId;
-
-      const category = readCategory(configFilters.category);
+      const category = readEnum(values.category, CATEGORY_VALUES);
       if (category !== undefined) filters.category = category;
-      const matchStatus = readMatchStatus(configFilters.matchStatus);
-      if (matchStatus !== undefined) filters.matchStatus = matchStatus;
-      const materialId = readStringFilter(configFilters.materialId);
-      if (materialId !== undefined) filters.materialId = materialId;
-      const itemCode = readStringFilter(configFilters.itemCode);
-      if (itemCode !== undefined) filters.itemCode = itemCode;
-
-      const startDate = readDate(configFilters.startDate);
-      const endDate = readDate(configFilters.endDate);
-      if (startDate !== undefined && endDate !== undefined) {
-        filters.dateRange = [startDate, endDate];
-      }
-
-      const sort = readConfigSort(record.sort, allowedFields);
-      return {
-        schemaVersion: SAVED_VIEW_SCHEMA_VERSION,
-        ...(Object.keys(filters).length > 0 ? { filters } : {}),
-        sort: [{ fieldKey: sort.field, sortKey: sort.field, direction: sort.order }],
-        columns: readConfigColumns(record.columns),
-      };
-    },
-    toConfig(snapshot) {
-      const filters: Record<string, string> = {};
-      const values = snapshot.filters ?? {};
-      const status = values.status;
-      if (Array.isArray(status)) {
-        const statuses = [...new Set(
-          status.filter((value): value is BusinessInvoiceStatus =>
-            STATUS_VALUES.has(value as BusinessInvoiceStatus),
-          ),
-        )];
-        if (statuses.length === 1) filters.status = statuses[0];
-        else if (statuses.length > 1) filters.statuses = statuses.join(',');
-      } else {
-        const singleStatus = readEnum(status, STATUS_VALUES);
-        if (singleStatus !== undefined) filters.status = singleStatus;
-      }
-
-      const partnerKey = input.mode === 'purchase' ? 'supplierId' : 'customerId';
-      const partnerId = readStringFilter(values[partnerKey]);
-      if (partnerId !== undefined) filters[partnerKey] = partnerId;
-      const category = readCategory(values.category);
-      if (category !== undefined) filters.category = category;
-      const matchStatus = readMatchStatus(values.matchStatus);
+      const matchStatus = readEnum(values.matchStatus, MATCH_STATUS_VALUES);
       if (matchStatus !== undefined) filters.matchStatus = matchStatus;
       for (const key of ['materialId', 'itemCode'] as const) {
-        const value = readStringFilter(values[key]);
-        if (value !== undefined) filters[key] = value;
+        const filterValue = readText(values[key]);
+        if (filterValue !== undefined) filters[key] = filterValue;
       }
-      const range = values.dateRange;
-      if (range && range.length === 2) {
-        const start = readDate(range[0]);
-        const end = readDate(range[1]);
-        if (start !== undefined && end !== undefined) {
-          filters.startDate = start;
-          filters.endDate = end;
-        }
-      }
+      const dateRange = readDateRange(values.dateRange);
+      if (dateRange !== undefined) filters.dateRange = dateRange;
 
-      const requestedSort = snapshot.sort?.[0];
-      const sortField = requestedSort?.sortKey ?? requestedSort?.fieldKey;
-      const sort = readConfigSort(
-        { field: sortField, order: requestedSort?.direction },
-        allowedFields,
-      );
       return {
+        schemaVersion: BUSINESS_INVOICE_DETAIL_LEDGER_SAVED_VIEW_SCHEMA_VERSION,
         filters,
-        sort,
+        sort: readNativeSort(snapshot.sort, allowedFields),
         columns: readSnapshotColumns(snapshot.columns),
-      };
+      } satisfies BusinessInvoiceDetailLedgerSavedViewConfig;
     },
   };
 }

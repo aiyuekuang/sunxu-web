@@ -18,6 +18,7 @@ import type {
   BusinessInvoiceDetailLedgerCapabilities,
   BusinessInvoiceDetailLedgerProTableConfig,
   BusinessInvoiceDetailLedgerProTableOptions,
+  BusinessInvoiceDetailLedgerSavedViewConfig,
   BusinessInvoiceDetailLedgerSchema,
 } from './business-invoice-detail-ledger-protable-types';
 import type { BusinessInvoiceDetailRow } from './business-invoice-detail-ledger-types';
@@ -56,9 +57,11 @@ function getCustomValue(
  * @sunxu-reason Exposes the invoice detail ledger as one ProTableSun schema while the host keeps its existing mode-specific services, capability results, saved-view resources, formatting, and navigation callbacks.
  * Builds the official invoice detail-ledger ProTableSun props. The host controller uses the supplied codec to map snapshots to its selected purchase/sales resource.
  */
-export function createBusinessInvoiceDetailLedgerProTable(
-  options: BusinessInvoiceDetailLedgerProTableOptions,
-): BusinessInvoiceDetailLedgerProTableConfig {
+export function createBusinessInvoiceDetailLedgerProTable<
+  Config extends BusinessInvoiceDetailLedgerSavedViewConfig = BusinessInvoiceDetailLedgerSavedViewConfig,
+>(
+  options: BusinessInvoiceDetailLedgerProTableOptions<Config>,
+): BusinessInvoiceDetailLedgerProTableConfig<Config> {
   const {
     mode,
     canViewInvoice,
