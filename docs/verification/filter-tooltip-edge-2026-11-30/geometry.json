@@ -851,5 +851,30 @@
   "scope_limit": {
     "mes_admin_host_route": "UNVERIFIED",
     "reason": "The shared component Catalog route rendered successfully; MES Admin host rendering is outside this runtime and is reported separately."
+  },
+  "host_route_attempt": {
+    "route": "/sales/orders",
+    "url": "http://127.0.0.1:8000/sales/orders",
+    "title": "MES 管理系统",
+    "http_status": 200,
+    "state": "UNVERIFIED",
+    "reason": "Umi/MFSU failed to load mf-va_remoteEntry.js (404) while loading strip-ansi/index.js; document body remained empty and zero filter triggers rendered.",
+    "viewport": {
+      "width": 1440,
+      "height": 960
+    },
+    "document": {
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    "body_text": "",
+    "filter_trigger_count": 0,
+    "browser_errors": [
+      "Failed to load resource: the server responded with a status of 404 (Not Found)",
+      "Loading script failed: http://127.0.0.1:8000/mf-va_remoteEntry.js while loading @umijs/utils/compiled/strip-ansi/index.js and react-error-overlay/lib/index.js"
+    ],
+    "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && TARGET_URL=http://127.0.0.1:8000/sales/orders node run.js /tmp/playwright-mes-admin-filter-host.js",
+    "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/mes-admin-host-unverified.png",
+    "screenshot_sha256": "11c65be8621548249d7515ef8dbba61003a8ca9520bd221f6208ccacd9772aa2"
   }
 }

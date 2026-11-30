@@ -41,4 +41,4 @@ The 900px and 390px states both retained `aria-label="全部筛选，已应用 1
 
 ## Scope limit
 
-The shared component Catalog route is verified. The MES Admin host route remains **UNVERIFIED** until it can be rendered with its configured application environment; this Catalog result does not claim a host-route pass.
+The shared component Catalog route is verified. The MES Admin host route `/sales/orders` remains **UNVERIFIED**. Its dev server returned HTTP 200, but the page stayed blank with zero filter triggers because Umi/MFSU failed to load `/mf-va_remoteEntry.js` (404) while loading `strip-ansi/index.js`. The captured host result is [here](./mes-admin-host-unverified.png). The Catalog result does not claim a host-route pass.
