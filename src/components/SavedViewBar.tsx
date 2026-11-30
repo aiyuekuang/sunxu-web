@@ -558,6 +558,7 @@ export function SavedViewBar({
           {activeView?.scope === 'personal' && onSave ? (
             <Tooltip title="更新当前视图">
               <Button
+                className="sxw-saved-view-bar__save-action"
                 disabled={loading || !dirty}
                 icon={<SaveOutlined aria-hidden="true" />}
                 loading={busy}
@@ -570,6 +571,7 @@ export function SavedViewBar({
           ) : null}
           {onSaveAs ? (
             <Button
+              className="sxw-saved-view-bar__save-action"
               size="small"
               loading={busy}
               disabled={loading}

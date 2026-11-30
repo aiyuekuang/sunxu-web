@@ -2711,7 +2711,7 @@ export function ProTableSun<
   const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length;
   const filterButton = shouldShowDrawer ? (
     <Tooltip title={filterDrawerActionLabel}>
-      <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99}>
+      <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
         <Button
           aria-label={`${filterDrawerActionLabel}${activeDrawerFilterCount ? `，已应用 ${activeDrawerFilterCount} 项` : ''}`}
           className="sxw-list-schema-workbench__filter-trigger"
@@ -2719,6 +2719,7 @@ export function ProTableSun<
           icon={<FilterOutlined aria-hidden="true" />}
           onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
           shape="circle"
+          type="text"
         />
       </Badge>
     </Tooltip>

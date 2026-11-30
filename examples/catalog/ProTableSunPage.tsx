@@ -1223,7 +1223,9 @@ export function ProTableSunPage() {
           />
         </Space>
         <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0' }} aria-live="polite">
-          {stateScenarioHint[stateScenario]}
+          {layoutMode === 'complex' && stateScenario === 'normal'
+            ? '选择“待补规格”视图可查看有筛选角标的无边框入口。'
+            : stateScenarioHint[stateScenario]}
         </Typography.Paragraph>
       </SectionCard>
 

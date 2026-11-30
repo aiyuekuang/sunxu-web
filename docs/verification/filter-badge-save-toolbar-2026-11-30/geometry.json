@@ -1,0 +1,34 @@
+{
+  "date": "2026-11-30",
+  "route": "Catalog > CRUD 列表工作台",
+  "state": "复杂视图；筛选角标状态选中“待补规格”；保存按钮状态选中个人视图“成品核对”",
+  "desktop": {
+    "viewport": { "width": 1440, "height": 900, "deviceScaleFactor": 1 },
+    "savedViewRow": { "x": 310, "y": 453.42, "width": 1044, "height": 37, "bottom": 490.42 },
+    "filterButton": { "x": 1252, "y": 453.42, "width": 36, "height": 36, "border": "1px solid transparent", "boxShadow": "none" },
+    "badge": { "x": 1281, "y": 456.42, "width": 14, "height": 14, "topInsetFromRow": 3, "boxShadow": "white 0 0 0 1px", "scrollHeight": 20, "clientHeight": 14 },
+    "save": { "x": 1220, "y": 457.42, "width": 68, "height": 28, "disabled": true },
+    "saveAs": { "x": 1294, "y": 457.42, "width": 60, "height": 28, "disabled": false },
+    "keyboardFocus": { "focusVisible": true, "outline": "3px solid rgb(78, 163, 105)", "outlineOffset": "1px" },
+    "document": { "scrollWidth": 1440, "clientWidth": 1440 }
+  },
+  "responsive": [
+    {
+      "viewport": { "width": 900, "height": 900, "deviceScaleFactor": 1 },
+      "savedViewRow": { "x": 282, "y": 511.42, "width": 544, "height": 77, "bottom": 588.42 },
+      "actions": { "x": 282, "y": 551.42, "width": 544, "height": 36, "bottom": 587.42 },
+      "filterButton": { "x": 724, "y": 551.42, "width": 36, "height": 36 },
+      "badge": { "x": 753, "y": 554.42, "width": 14, "height": 14, "topInsetFromActionRow": 3 },
+      "document": { "scrollWidth": 900, "clientWidth": 900 }
+    },
+    {
+      "viewport": { "width": 390, "height": 844, "deviceScaleFactor": 1 },
+      "savedViewRow": { "x": 58, "y": 609.42, "width": 274, "height": 77, "bottom": 686.42 },
+      "actions": { "x": 58, "y": 649.42, "width": 274, "height": 36, "bottom": 685.42 },
+      "filterButton": { "x": 230, "y": 649.42, "width": 36, "height": 36 },
+      "badge": { "x": 259, "y": 652.42, "width": 14, "height": 14, "topInsetFromActionRow": 3 },
+      "document": { "scrollWidth": 390, "clientWidth": 390 }
+    }
+  ],
+  "consoleErrors": []
+}
