@@ -343,6 +343,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
     formatDateTime: (value) => value || '-',
     formatUnit: (unit) => unit === 'piece' ? '件' : unit === 'hour' ? '小时' : unit ?? '',
     listApi: async (query, { signal }) => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 700));
       if (signal.aborted) return { list: [], total: 0, page: 1, pageSize: 20, summary: createSummary([]), priceVisible: serverPriceVisible };
       let result = rows.filter((row) => includesKeyword(row, query.keyword));
       const partnerId = mode === 'purchase' ? query.supplierId : query.customerId;

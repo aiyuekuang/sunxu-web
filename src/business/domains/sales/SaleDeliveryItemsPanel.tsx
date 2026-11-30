@@ -19,7 +19,7 @@ import {
   Tooltip,
   Typography,
 } from 'antd';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { CustomerMaterialCell } from './CustomerMaterialCell';
 import { ResizableProTable as ProTable } from '../shared/ResizableTable';
@@ -198,12 +198,32 @@ function buildExecutionItems(items: readonly SaleDeliveryItemRecord[], patches: 
  * 的“三点菜单”入口处理。草稿行只允许维护本次出库的实际执行数据，不在行上确认
  * 出库或直接扣库存。
  */
-export function SaleDeliveryItemsPanel({
+export function SaleDeliveryItemsPanel(props: SaleDeliveryItemsPanelProps) {
+  if (!props.deliveryId) {
+    return (
+      <Empty
+        image={Empty.PRESENTED_IMAGE_SIMPLE}
+        description="请选择销售出库单"
+        style={{ marginTop: 96 }}
+      />
+    );
+  }
+
+  return (
+    <SaleDeliveryItemsForOrder
+      {...props}
+      key={props.deliveryId}
+      deliveryId={props.deliveryId}
+    />
+  );
+}
+
+function SaleDeliveryItemsForOrder({
   deliveryId,
   onActionSuccess,
   onOpenFullEditor,
   capabilities,
-}: SaleDeliveryItemsPanelProps) {
+}: SaleDeliveryItemsPanelProps & { deliveryId: string }) {
   const canViewSaleDeliveryPrices = capabilities.canViewPrices;
   const mask = capabilities.maskAmount ?? ((value: string | number | null | undefined) => String(value ?? ''));
   const { unitLabelMap, materialCustomFields, lineCustomFieldSchema } = capabilities;
@@ -212,11 +232,13 @@ export function SaleDeliveryItemsPanel({
     [lineCustomFieldSchema],
   );
   const [order, setOrder] = useState<SaleDeliveryDetailRecord | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editingItem, setEditingItem] = useState<SaleDeliveryItemRecord>();
   const [selectedItemIds, setSelectedItemIds] = useState<string[]>([]);
   const [batchEditingItemIds, setBatchEditingItemIds] = useState<string[]>([]);
   const detailRequestSequence = useRef(0);
+  const mountedRef = useRef(false);
   const lineEditFormRef = useRef<
     ProFormRef<DeliveryLineFormValues> | undefined
   >(undefined);
@@ -225,19 +247,17 @@ export function SaleDeliveryItemsPanel({
   >(undefined);
 
   const loadDetail = useCallback(async () => {
-    const requestId = detailRequestSequence.current + 1;
-    detailRequestSequence.current = requestId;
-    if (!deliveryId) {
-      setOrder(null);
-      setLoading(false);
-      return;
-    }
-
+    const requestId = ++detailRequestSequence.current;
     setLoading(true);
+    setLoadFailed(false);
     try {
       const detail = await capabilities.loadDetail(deliveryId);
       if (detailRequestSequence.current !== requestId) return;
       setOrder(detail ?? null);
+    } catch {
+      if (detailRequestSequence.current !== requestId) return;
+      setOrder(null);
+      setLoadFailed(true);
     } finally {
       if (detailRequestSequence.current === requestId) {
         setLoading(false);
@@ -245,22 +265,24 @@ export function SaleDeliveryItemsPanel({
     }
   }, [capabilities.loadDetail, deliveryId]);
 
-  useEffect(() => {
-    detailRequestSequence.current += 1;
-    setOrder(null);
-    setLoading(Boolean(deliveryId));
-    setEditingItem(undefined);
-    setSelectedItemIds([]);
-    setBatchEditingItemIds([]);
-  }, [deliveryId]);
+  useLayoutEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      detailRequestSequence.current += 1;
+    };
+  }, []);
 
   useEffect(() => {
     void loadDetail();
   }, [loadDetail]);
 
-  const canUpdateExecution = Boolean(order?.availableActions.includes('update') && capabilities.canUpdateExecution);
+  const canUpdateExecution =
+    !loading &&
+    Boolean(order?.availableActions.includes('update')) &&
+    capabilities.canUpdateExecution;
   const priceVisible =
-    canViewSaleDeliveryPrices && order?.priceVisible !== false;
+    Boolean(order && canViewSaleDeliveryPrices && order.priceVisible !== false);
   const itemSummary = useMemo(
     () => summarizeItems(order?.items),
     [order?.items],
@@ -268,7 +290,7 @@ export function SaleDeliveryItemsPanel({
 
   const saveLineExecution = useCallback(
     async (values: DeliveryLineFormValues) => {
-      if (!order || !editingItem) return false;
+      if (!canUpdateExecution || !order || !editingItem) return false;
 
       const customFieldValues =
         values.customValues !== undefined && lineCustomFieldSchema
@@ -287,12 +309,14 @@ export function SaleDeliveryItemsPanel({
         }]),
       });
       capabilities.notify.success('本次出库明细已保存');
-      setEditingItem(undefined);
-      await loadDetail();
+      if (mountedRef.current) {
+        setEditingItem(undefined);
+        await loadDetail();
+      }
       onActionSuccess?.();
       return true;
     },
-    [capabilities, editingItem, lineCustomFieldSchema, loadDetail, onActionSuccess, order],
+    [canUpdateExecution, capabilities, editingItem, lineCustomFieldSchema, loadDetail, onActionSuccess, order],
   );
 
   const batchEditingItems = useMemo(() => {
@@ -304,7 +328,7 @@ export function SaleDeliveryItemsPanel({
 
   const saveBatchLineExecution = useCallback(
     async (values: DeliveryBatchExecutionFormValues) => {
-      if (!order || values.items.length === 0) return false;
+      if (!canUpdateExecution || !order || values.items.length === 0) return false;
 
       const items = values.items.map((item) => ({
         ...item,
@@ -320,20 +344,37 @@ export function SaleDeliveryItemsPanel({
         items: buildExecutionItems(order.items ?? [], items),
       });
       capabilities.notify.success(`已保存 ${values.items.length} 条出库明细`);
-      setSelectedItemIds([]);
-      setBatchEditingItemIds([]);
-      await loadDetail();
+      if (mountedRef.current) {
+        setSelectedItemIds([]);
+        setBatchEditingItemIds([]);
+        await loadDetail();
+      }
       onActionSuccess?.();
       return true;
     },
-    [capabilities, lineCustomFieldSchema, loadDetail, onActionSuccess, order],
+    [canUpdateExecution, capabilities, lineCustomFieldSchema, loadDetail, onActionSuccess, order],
   );
 
   if (loading && !order) {
     return (
-      <div style={{ textAlign: 'center', padding: 80 }}>
+      <div role="status" aria-label="正在加载销售出库明细" style={{ textAlign: 'center', padding: 80 }}>
         <Spin size="large" />
       </div>
+    );
+  }
+
+  if (loadFailed) {
+    return (
+      <Alert
+        type="error"
+        showIcon
+        message="销售出库明细加载失败"
+        action={(
+          <Button size="small" onClick={loadDetail}>
+            重试
+          </Button>
+        )}
+      />
     );
   }
 
@@ -341,7 +382,7 @@ export function SaleDeliveryItemsPanel({
     return (
       <Empty
         image={Empty.PRESENTED_IMAGE_SIMPLE}
-        description={deliveryId ? '未找到销售出库单' : '请选择销售出库单'}
+        description="未找到销售出库单"
         style={{ marginTop: 96 }}
       />
     );

@@ -756,7 +756,12 @@ export type TableSchema<
 };
 
 export type ListStateSchema<ActionKey extends string = string> = {
-  loading?: { label?: string; delayMs?: number };
+  loading?: {
+    label?: string;
+    delayMs?: number;
+    /** Wait for the first successful response before showing capability-dependent table headers. */
+    deferHeaderUntilFirstResult?: boolean;
+  };
   requestError?: { title?: string; retryLabel?: string; retryActionKey?: ActionKey };
   staleResult?: { label: string; refreshActionKey?: ActionKey };
   empty?: Partial<Record<'no-data' | 'no-match' | 'not-configured' | 'filtered-or-empty', EmptyStateSchema<ActionKey>>>;
@@ -805,6 +810,8 @@ export type PaginationSchema = {
 export type ListActionAvailability<Capabilities extends object = object> = {
   visible: boolean;
   visibleWhen?: (context: ListCapabilityContext<Capabilities>) => boolean;
+  /** Overrides the toolbar or export label using the same committed result as visibleWhen. */
+  label?: (context: ListCapabilityContext<Capabilities>) => string;
   disabled?: boolean;
   disabledWhen?: (context: ListCapabilityContext<Capabilities>) => boolean;
   disabledReason?: string;

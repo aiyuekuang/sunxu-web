@@ -12,12 +12,13 @@ import {
   Modal,
   Popconfirm,
   Space,
+  Spin,
   Switch,
   Tag,
   Tooltip,
   Typography,
 } from 'antd';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ResizableProTable } from '../shared/ResizableTable';
 import type {
   DashboardShortcutConfigModalProps,
@@ -30,6 +31,15 @@ import type {
 
 const MAX_CUSTOM_SHORTCUTS = 20;
 let nextDraftId = 0;
+
+type PreferencesLoadState =
+  | { status: 'loading' }
+  | { status: 'error' }
+  | {
+      status: 'ready';
+      preferences: DashboardShortcutPreferences;
+      revision: number;
+    };
 
 function buildDashboardShortcutRows(
   preferences: DashboardShortcutPreferences,
@@ -125,13 +135,20 @@ export function DashboardShortcutConfigModal({
   const onPreferencesChangeRef = useRef(onPreferencesChange);
   capabilitiesRef.current = capabilities;
   onPreferencesChangeRef.current = onPreferencesChange;
-  const [preferences, setPreferences] = useState<DashboardShortcutPreferences>();
-  const [loading, setLoading] = useState(false);
-  const [loadError, setLoadError] = useState(false);
+  const preferencesRevision = useRef(0);
+  const pendingSave = useRef<Promise<DashboardShortcutPreferences> | undefined>(
+    undefined,
+  );
+  const [loadState, setLoadState] = useState<PreferencesLoadState>({
+    status: 'loading',
+  });
   const [saving, setSaving] = useState(false);
   const [editingRow, setEditingRow] = useState<DashboardShortcutRow>();
   const [mode, setMode] = useState<'list' | 'form'>('list');
 
+  const preferences =
+    loadState.status === 'ready' ? loadState.preferences : undefined;
+  const canModify = open && loadState.status === 'ready' && !saving;
   const rows = useMemo(
     () =>
       preferences
@@ -142,52 +159,78 @@ export function DashboardShortcutConfigModal({
   const customCount = preferences?.customItems.length ?? 0;
 
   const loadPreferences = useCallback(async () => {
-    setLoading(true);
+    const revision = ++preferencesRevision.current;
+    setLoadState({ status: 'loading' });
+
+    // A reopened modal needs to read the result of any write still in flight.
+    if (pendingSave.current) {
+      await pendingSave.current.catch(() => undefined);
+      if (revision !== preferencesRevision.current) return;
+    }
+
     try {
       const result = await capabilitiesRef.current.loadPreferences();
-      setPreferences(result);
+      if (revision !== preferencesRevision.current) return;
+      setLoadState({ status: 'ready', preferences: result, revision });
       onPreferencesChangeRef.current(result);
-      setLoadError(false);
     } catch {
-      setLoadError(true);
-    } finally {
-      setLoading(false);
+      if (revision === preferencesRevision.current) {
+        setLoadState({ status: 'error' });
+      }
     }
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) {
+      setSaving(false);
       setMode('list');
       setEditingRow(undefined);
       return;
     }
     void loadPreferences();
+    return () => {
+      preferencesRevision.current += 1;
+    };
   }, [loadPreferences, open]);
 
-  const persistRows = useCallback(
-    async (
-      nextRows: DashboardShortcutRow[],
-      successMessage = '保存成功',
-    ): Promise<boolean> => {
-      setSaving(true);
-      const currentCapabilities = capabilitiesRef.current;
-      try {
-        const result = await currentCapabilities.savePreferences(
-          toDashboardShortcutPreferences(nextRows),
-        );
-        setPreferences(result);
+  const persistRows = async (
+    nextRows: DashboardShortcutRow[],
+    successMessage = '保存成功',
+  ): Promise<boolean> => {
+    if (!canModify || loadState.status !== 'ready' || pendingSave.current) {
+      return false;
+    }
+    let { revision } = loadState;
+    if (revision !== preferencesRevision.current) return false;
+
+    const currentCapabilities = capabilitiesRef.current;
+    const save = Promise.resolve().then(() =>
+      currentCapabilities.savePreferences(
+        toDashboardShortcutPreferences(nextRows),
+      ),
+    );
+    pendingSave.current = save;
+    setSaving(true);
+    try {
+      const result = await save;
+      if (revision === preferencesRevision.current) {
+        revision = ++preferencesRevision.current;
+        setLoadState({ status: 'ready', preferences: result, revision });
         onPreferencesChangeRef.current(result);
         currentCapabilities.notify('success', successMessage);
         return true;
-      } catch {
-        currentCapabilities.notify('error', '操作失败，请稍后重试');
-        return false;
-      } finally {
-        setSaving(false);
       }
-    },
-    [],
-  );
+      return false;
+    } catch {
+      if (revision === preferencesRevision.current) {
+        currentCapabilities.notify('error', '操作失败，请稍后重试');
+      }
+      return false;
+    } finally {
+      pendingSave.current = undefined;
+      if (revision === preferencesRevision.current) setSaving(false);
+    }
+  };
 
   const handleMove = (rowKey: string, offset: -1 | 1) => {
     const currentIndex = rows.findIndex((row) => row.rowKey === rowKey);
@@ -216,12 +259,13 @@ export function DashboardShortcutConfigModal({
   };
 
   const handleCreate = () => {
-    if (customCount >= MAX_CUSTOM_SHORTCUTS) return;
+    if (!canModify || customCount >= MAX_CUSTOM_SHORTCUTS) return;
     setEditingRow(undefined);
     setMode('form');
   };
 
   const handleEdit = (row: DashboardShortcutRow) => {
+    if (!canModify) return;
     setEditingRow(row);
     setMode('form');
   };
@@ -232,6 +276,7 @@ export function DashboardShortcutConfigModal({
   };
 
   const handleCancel = () => {
+    if (pendingSave.current) return;
     if (mode === 'form') {
       setMode('list');
       setEditingRow(undefined);
@@ -241,6 +286,7 @@ export function DashboardShortcutConfigModal({
   };
 
   const handleFormFinish = async (values: DashboardShortcutFormValues) => {
+    if (!canModify) return false;
     const nextRows = editingRow
       ? rows.map((row) =>
           row.rowKey === editingRow.rowKey
@@ -342,7 +388,7 @@ export function DashboardShortcutConfigModal({
         const toggle = (
           <Switch
             checked={row.visible}
-            disabled={saving}
+            disabled={!canModify}
             aria-label={`${row.visible ? '隐藏' : '显示'}${row.name}`}
             onChange={(visible) =>
               handleVisibilityChange(row.rowKey, visible)
@@ -379,7 +425,7 @@ export function DashboardShortcutConfigModal({
               icon={<ArrowUpOutlined />}
               aria-label={`上移${row.name}`}
               title={`上移${row.name}`}
-              disabled={saving || moduleIndex === 0}
+              disabled={!canModify || moduleIndex === 0}
               onClick={() => handleMove(row.rowKey, -1)}
             />
             <Button
@@ -388,7 +434,7 @@ export function DashboardShortcutConfigModal({
               icon={<ArrowDownOutlined />}
               aria-label={`下移${row.name}`}
               title={`下移${row.name}`}
-              disabled={saving || moduleIndex === sameModuleRows.length - 1}
+              disabled={!canModify || moduleIndex === sameModuleRows.length - 1}
               onClick={() => handleMove(row.rowKey, 1)}
             />
             {row.kind === 'custom' ? (
@@ -397,7 +443,7 @@ export function DashboardShortcutConfigModal({
                   type="link"
                   size="small"
                   icon={<EditOutlined />}
-                  disabled={saving}
+                  disabled={!canModify}
                   onClick={() => handleEdit(row)}
                 >
                   编辑
@@ -407,9 +453,10 @@ export function DashboardShortcutConfigModal({
                   description={`确定要删除「${row.name}」吗？此操作不可撤销。`}
                   okText="删除"
                   cancelText="取消"
+                  okButtonProps={{ disabled: !canModify }}
                   onConfirm={() => handleDelete(row)}
                 >
-                  <Button type="link" danger size="small" disabled={saving}>
+                  <Button type="link" danger size="small" disabled={!canModify}>
                     删除
                   </Button>
                 </Popconfirm>
@@ -434,9 +481,9 @@ export function DashboardShortcutConfigModal({
       centered
       width="min(1040px, calc(100vw - 32px))"
       destroyOnHidden
-      closable={mode === 'list'}
-      keyboard={mode === 'list'}
-      mask={{ closable: mode === 'list' }}
+      closable={mode === 'list' ? { disabled: saving } : false}
+      keyboard={mode === 'list' && !saving}
+      mask={{ closable: mode === 'list' && !saving }}
       onCancel={handleCancel}
       styles={{
         body: {
@@ -446,13 +493,14 @@ export function DashboardShortcutConfigModal({
       }}
       footer={
         mode === 'list' ? (
-          <Button onClick={onClose}>完成</Button>
+          <Button disabled={saving} onClick={handleCancel}>完成</Button>
         ) : (
           <Space>
-            <Button onClick={handleCancel}>取消</Button>
+            <Button disabled={saving} onClick={handleCancel}>取消</Button>
             <Button
               type="primary"
               loading={saving}
+              disabled={!canModify}
               onClick={() => formRef.current?.submit()}
             >
               保存
@@ -462,7 +510,9 @@ export function DashboardShortcutConfigModal({
       }
     >
       {mode === 'list' &&
-        (loadError ? (
+        (loadState.status === 'loading' ? (
+          <Spin aria-label="加载快捷入口配置" style={{ display: 'block' }} />
+        ) : loadState.status === 'error' ? (
           <Alert
             type="error"
             showIcon
@@ -478,7 +528,6 @@ export function DashboardShortcutConfigModal({
             rowKey="rowKey"
             columns={columns}
             dataSource={rows}
-            loading={loading}
             search={false}
             options={false}
             pagination={false}
@@ -491,7 +540,7 @@ export function DashboardShortcutConfigModal({
                 <Button
                   type="primary"
                   icon={<PlusOutlined />}
-                  disabled={saving || customCount >= MAX_CUSTOM_SHORTCUTS}
+                  disabled={!canModify || customCount >= MAX_CUSTOM_SHORTCUTS}
                   onClick={handleCreate}
                 >
                   新增自定义入口
@@ -507,6 +556,7 @@ export function DashboardShortcutConfigModal({
           formRef={formRef}
           layout="vertical"
           submitter={false}
+          disabled={!canModify}
           initialValues={
             editingRow
               ? {

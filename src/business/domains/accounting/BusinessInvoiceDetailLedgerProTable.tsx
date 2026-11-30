@@ -453,6 +453,7 @@ export function createBusinessInvoiceDetailLedgerProTable<
       overflow: 'menu',
     },
     states: {
+      loading: { deferHeaderUntilFirstResult: true },
       requestError: { title: `${invoiceName}明细加载失败`, retryLabel: '重试' },
       empty: {
         'no-data': { kind: 'no-data', title: `暂无${invoiceName}明细` },
@@ -603,9 +604,11 @@ export function createBusinessInvoiceDetailLedgerProTable<
     actionAvailability: {
       [CREATE_ACTION]: {
         visible: Boolean(canCreate && onCreate),
-        visibleWhen: priceCapabilityVisible,
       },
-      [EXPORT_ACTION]: { visible: canExport },
+      [EXPORT_ACTION]: {
+        visible: canExport,
+        visibleWhen: ({ capabilities }) => capabilities !== undefined,
+      },
     },
     onToolbarAction,
     onExport,

@@ -27,6 +27,7 @@ export function CustomerOrderPortalQrModalDemo() {
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const tokenSequence = useRef(1);
+  const inventoryVisible = useRef(true);
 
   const capabilities = useMemo<CustomerOrderPortalQrModalCapabilities>(
     () => ({
@@ -62,29 +63,36 @@ export function CustomerOrderPortalQrModalDemo() {
           </Typography.Text>
         </div>
       ),
-      generateQr: async (customerId) => ({
-        url: `/customer-orders/portal?token=demo-${customerId}-${tokenSequence.current}`,
-        inventoryVisible: false,
-      }),
+      generateQr: async (customerId) => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 500));
+        return {
+          url: `/customer-orders/portal?token=demo-${customerId}-${tokenSequence.current}`,
+          inventoryVisible: inventoryVisible.current,
+        };
+      },
       regenerateQr: async (customerId) => {
         tokenSequence.current += 1;
         return {
           url: `/customer-orders/portal?token=demo-${customerId}-${tokenSequence.current}`,
-          inventoryVisible: false,
+          inventoryVisible: inventoryVisible.current,
         };
       },
-      loadConfig: async () => ({
-        shippedVisibleDays: 3,
-        maxVisibleOrders: 100,
-        visibleFields: demoFieldOptions.map((option) => option.value),
-      }),
+      loadConfig: async () => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 1000));
+        return {
+          shippedVisibleDays: 3,
+          maxVisibleOrders: 100,
+          visibleFields: demoFieldOptions.map((option) => option.value),
+        };
+      },
       updateConfig: async (values) => {
         setFeedback(`已保存扫码页配置：最多显示 ${values.maxVisibleOrders} 个订单。`);
         return values;
       },
-      updateInventoryVisibility: async (_customerId, inventoryVisible) => {
-        setFeedback(`库存查询授权已${inventoryVisible ? '开启' : '关闭'}。`);
-        return { inventoryVisible };
+      updateInventoryVisibility: async (_customerId, visible) => {
+        inventoryVisible.current = visible;
+        setFeedback(`库存查询授权已${visible ? '开启' : '关闭'}。`);
+        return { inventoryVisible: visible };
       },
       defaultConfigValues: {
         shippedVisibleDays: 3,

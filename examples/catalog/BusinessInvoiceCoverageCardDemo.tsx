@@ -9,7 +9,7 @@ import {
   type BusinessInvoiceCoverageCapabilities,
 } from '../../src/business';
 
-type DemoScenario = 'ready' | 'draft' | 'unpriced' | 'price-hidden' | 'pending-red' | 'no-permission';
+type DemoScenario = 'ready' | 'draft' | 'unpriced' | 'price-hidden' | 'pending-red' | 'no-permission' | 'load-error';
 
 function createCoverage(
   mode: BusinessInvoiceMode,
@@ -105,6 +105,12 @@ function createCoverage(
   };
 }
 
+async function loadCoverage(mode: BusinessInvoiceMode, scenario: DemoScenario) {
+  await new Promise((resolve) => window.setTimeout(resolve, 450));
+  if (scenario === 'load-error') throw new Error('模拟加载失败');
+  return createCoverage(mode, scenario);
+}
+
 export function BusinessInvoiceCoverageCardDemo() {
   const [mode, setMode] = useState<BusinessInvoiceMode>('purchase');
   const [scenario, setScenario] = useState<DemoScenario>('ready');
@@ -114,14 +120,8 @@ export function BusinessInvoiceCoverageCardDemo() {
     () => ({
       canView: () => scenario !== 'no-permission',
       canCreate: () => true,
-      async requestPurchaseCoverage() {
-        await new Promise((resolve) => window.setTimeout(resolve, 120));
-        return createCoverage('purchase', scenario);
-      },
-      async requestSalesCoverage() {
-        await new Promise((resolve) => window.setTimeout(resolve, 120));
-        return createCoverage('sales', scenario);
-      },
+      requestPurchaseCoverage: () => loadCoverage('purchase', scenario),
+      requestSalesCoverage: () => loadCoverage('sales', scenario),
       async createPurchaseFromSource() {
         setHostAction('宿主已创建采购发票草稿');
         return { id: 'invoice-created-purchase' };
@@ -199,6 +199,7 @@ export function BusinessInvoiceCoverageCardDemo() {
                 { label: '待定价', value: 'unpriced' },
                 { label: '金额隐藏', value: 'price-hidden' },
                 { label: '待红冲', value: 'pending-red' },
+                { label: '加载失败', value: 'load-error' },
                 { label: '无权限', value: 'no-permission' },
               ]}
               onChange={(value) => setScenario(value as DemoScenario)}

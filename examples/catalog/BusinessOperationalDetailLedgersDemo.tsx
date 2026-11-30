@@ -57,8 +57,8 @@ export function BusinessOperationalDetailLedgersDemo() {
   const [showAmounts, setShowAmounts] = useState(true);
   const [receiptActiveViewId, setReceiptActiveViewId] = useState('receipt-all');
   const [receiptViews, setReceiptViews] = useState<SavedViewRecord<PurchaseReceiptDetailLedgerFilterValues>[]>([
-    { id: 'receipt-all', name: '全部入库流水', scope: 'system', isDefault: true, version: 1, snapshot: { schemaVersion: 1 } },
-    { id: 'receipt-completed', name: '已完成入库', scope: 'personal', version: 1, snapshot: { schemaVersion: 1, filters: { statuses: ['completed'] } } },
+    { id: 'receipt-all', name: '全部入库流水', scope: 'system', isDefault: true, version: 1, snapshot: { schemaVersion: 1, dynamicFieldVersions: { line: 1, material: 1 } } },
+    { id: 'receipt-completed', name: '已完成入库', scope: 'personal', version: 1, snapshot: { schemaVersion: 1, dynamicFieldVersions: { line: 1, material: 1 }, filters: { statuses: ['completed'] } } },
   ]);
   const receiptViewController = useMemo<SavedViewController<PurchaseReceiptDetailLedgerFilterValues>>(() => ({
     items: receiptViews,
@@ -106,6 +106,7 @@ export function BusinessOperationalDetailLedgersDemo() {
     () => ({
       format: formats,
       requestList: async (q: PurchaseReceiptDetailLedgerQuery, { signal }): Promise<PurchaseReceiptDetailLedgerResponse> => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 700));
         if (signal.aborted) throw new DOMException('Request aborted', 'AbortError');
         const list = receiptRows.filter((r) => matches(r, q));
         return { list, total: list.length, summary: { receiptCount: 1, itemCount: list.length, originalQty: 48, returnedQty: 6, reversedQty: 0, effectiveQty: 42, pricedItemCount: 1, unpricedItemCount: 0, amount: 696, discountAmount: 0, discountedAmount: 696, taxAmount: 90.48, totalAmount: 786.48, originalAmount: 696, effectiveAmount: 609 }, priceVisible: true };

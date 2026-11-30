@@ -1,13 +1,14 @@
 import { FileAddOutlined } from '@ant-design/icons';
 import { App, Alert, Button, Card, Space, Tag } from 'antd';
 import type { ProColumns } from '@ant-design/pro-components';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ResizableProTable as ProTable,
   ResizableTable as Table,
 } from '../shared/ResizableTable';
 import { useBusinessInvoiceCoverageCapabilities } from '../../providers/BusinessUiProvider';
 import type {
+  BusinessInvoiceCoverageCapabilities,
   BusinessInvoiceMode,
   BusinessInvoiceStatus,
   InvoiceCoverageLine,
@@ -57,15 +58,27 @@ const INVOICE_CATEGORY_TEXT = {
 export function BusinessInvoiceCoverageCard(
   props: BusinessInvoiceCoverageCardProps,
 ) {
-  const { message, modal } = App.useApp();
   const capabilities = useBusinessInvoiceCoverageCapabilities();
-  const [coverage, setCoverage] = useState<InvoiceCoverageResponse>();
-  const [loading, setLoading] = useState(false);
+  if (!capabilities || !capabilities.canView(props.mode)) return null;
+
+  return (
+    <BusinessInvoiceCoverageForSource
+      key={`${props.mode}:${props.sourceType}:${props.sourceId}`}
+      {...props}
+      capabilities={capabilities}
+    />
+  );
+}
+
+function BusinessInvoiceCoverageForSource(
+  props: BusinessInvoiceCoverageCardProps & {
+    capabilities: BusinessInvoiceCoverageCapabilities;
+  },
+) {
+  const { message, modal } = App.useApp();
+  const { capabilities, mode, sourceId, sourceType } = props;
   const [creating, setCreating] = useState(false);
-  const isPurchase = props.mode === 'purchase';
-  const mode: BusinessInvoiceMode = props.mode;
-  const sourceType = props.sourceType;
-  const sourceId = props.sourceId;
+  const isPurchase = mode === 'purchase';
   const onResolvePricing =
     props.mode === 'purchase' ? props.onResolvePricing : undefined;
   const resolvePricingText =
@@ -74,6 +87,7 @@ export function BusinessInvoiceCoverageCard(
       : undefined;
   const actionText = isPurchase ? '收票' : '开票';
   const invoiceLabel = isPurchase ? '采购' : '销售';
+  const cardTitle = `${invoiceLabel}${actionText}情况`;
   const sourceDocumentLabel = isPurchase
     ? sourceType === 'purchase_receipt'
       ? '采购入库'
@@ -81,41 +95,91 @@ export function BusinessInvoiceCoverageCard(
     : sourceType === 'sale_delivery'
       ? '销售出库'
       : '销售订单';
-  const canView = capabilities?.canView(mode) ?? false;
-  const hasCreatePermission = capabilities?.canCreate(mode) ?? false;
-  // 金额可见性以服务端摘要为准；根权限和金额权限都由宿主处理。
-  const canViewPrices = coverage?.priceVisible === true;
-  const canCreate = hasCreatePermission && canViewPrices;
-  const requestPurchaseCoverage = capabilities?.requestPurchaseCoverage;
-  const requestSalesCoverage = capabilities?.requestSalesCoverage;
-
-  const openInvoice = (invoiceId: string) => {
-    capabilities?.openInvoice({ mode, invoiceId });
-  };
-
-  const loadCoverage = useCallback(async () => {
-    if (!canView || !capabilities) return;
-    setLoading(true);
-    try {
-      const data =
-        mode === 'purchase'
-          ? await capabilities.requestPurchaseCoverage({
-              sourceType: sourceType as PurchaseInvoiceSourceType,
-              sourceId,
-            })
-          : await capabilities.requestSalesCoverage({
-              sourceType: sourceType as SalesInvoiceSourceType,
-              sourceId,
-            });
-      setCoverage(data);
-    } finally {
-      setLoading(false);
-    }
-  }, [canView, capabilities, mode, sourceId, sourceType]);
+  const requestCoverage = useCallback(
+    () =>
+      mode === 'purchase'
+        ? capabilities.requestPurchaseCoverage({ sourceType, sourceId })
+        : capabilities.requestSalesCoverage({ sourceType, sourceId }),
+    [capabilities, mode, sourceId, sourceType],
+  );
+  const [attempt, setAttempt] = useState(0);
+  const requestIdRef = useRef(0);
+  const [result, setResult] = useState<{
+    request: typeof requestCoverage;
+    attempt: number;
+    coverage?: InvoiceCoverageResponse;
+  }>();
+  const currentResult =
+    result?.request === requestCoverage && result.attempt === attempt
+      ? result
+      : undefined;
 
   useEffect(() => {
-    if (canView) void loadCoverage();
-  }, [canView, loadCoverage]);
+    const requestId = ++requestIdRef.current;
+    void (async () => {
+      try {
+        const coverage = await requestCoverage();
+        if (requestIdRef.current === requestId) {
+          setResult({ request: requestCoverage, attempt, coverage });
+        }
+      } catch {
+        if (requestIdRef.current === requestId) {
+          setResult({ request: requestCoverage, attempt });
+        }
+      }
+    })();
+    return () => {
+      requestIdRef.current += 1;
+    };
+  }, [attempt, requestCoverage]);
+
+  if (!currentResult) {
+    return (
+      <div
+        className="sxw-business-invoice-coverage"
+        role="status"
+        aria-label={`正在加载${cardTitle}`}
+      >
+        <Card
+          className="sxw-business-invoice-coverage__card"
+          title={cardTitle}
+          style={{ marginBottom: 16 }}
+          loading
+        />
+      </div>
+    );
+  }
+
+  const { coverage } = currentResult;
+  if (!coverage) {
+    return (
+      <div className="sxw-business-invoice-coverage">
+        <Card
+          className="sxw-business-invoice-coverage__card"
+          title={cardTitle}
+          style={{ marginBottom: 16 }}
+        >
+          <Alert
+            showIcon
+            type="error"
+            message={`${cardTitle}加载失败`}
+            action={
+              <Button size="small" onClick={() => setAttempt((current) => current + 1)}>
+                重试
+              </Button>
+            }
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  const openInvoice = (invoiceId: string) => {
+    capabilities.openInvoice({ mode, invoiceId });
+  };
+  // 金额可见性以服务端摘要为准；根权限和金额权限都由宿主处理。
+  const canViewPrices = coverage.priceVisible === true;
+  const canCreate = capabilities.canCreate(mode) && canViewPrices;
 
   const pricingIssues =
     coverage?.blockingReasons?.filter((issue) => issue.code === 'missing_price') ??
@@ -155,35 +219,30 @@ export function BusinessInvoiceCoverageCard(
   };
 
   const createInvoice = async () => {
+    if (!canCreate || creating) return;
     if (draftInvoice) {
       openInvoice(draftInvoice.invoiceId);
       return;
     }
-    if (coverage?.canCreateDraft === false) {
+    if (coverage.canCreateDraft === false) {
       showPricingGuidance();
       return;
     }
-    if (!capabilities) return;
+    const requestId = requestIdRef.current;
     setCreating(true);
     try {
       const invoice =
         mode === 'purchase'
-          ? await capabilities.createPurchaseFromSource({
-              sourceType: sourceType as PurchaseInvoiceSourceType,
-              sourceId,
-            })
-          : await capabilities.createSalesFromSource({
-              sourceType: sourceType as SalesInvoiceSourceType,
-              sourceId,
-            });
-      message.success('生成成功');
-      openInvoice(invoice.id);
+          ? await capabilities.createPurchaseFromSource({ sourceType, sourceId })
+          : await capabilities.createSalesFromSource({ sourceType, sourceId });
+      if (requestIdRef.current === requestId) {
+        message.success('生成成功');
+        openInvoice(invoice.id);
+      }
     } finally {
       setCreating(false);
     }
   };
-
-  if (!canView) return null;
 
   const invoiceColumns: ProColumns<InvoiceCoverageReference>[] = [
     {
@@ -353,9 +412,8 @@ export function BusinessInvoiceCoverageCard(
     <div className="sxw-business-invoice-coverage">
     <Card
       className="sxw-business-invoice-coverage__card"
-      title={`${isPurchase ? '采购收票' : '销售开票'}情况`}
+      title={cardTitle}
       style={{ marginBottom: 16 }}
-      loading={loading}
       extra={
         <Space>
           <Tag

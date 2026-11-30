@@ -1,5 +1,5 @@
 import { ProDescriptions } from '@ant-design/pro-components';
-import { Alert, Card, Spin } from 'antd';
+import { Alert, Button, Card, Spin } from 'antd';
 import { useEffect, useRef, useState } from 'react';
 import { formatUnitLabel, type UnitLabelMap } from '../../utils/qty-unit';
 import { StatusDisplay, type StatusMap } from '../../../components/StatusDisplay';
@@ -61,50 +61,10 @@ export function OqcSourceDeliveryCard({
   inspection,
   capabilities,
 }: QualityInspectionOqcSourceDeliveryCardProps) {
-  const requestIdRef = useRef(0);
-  const loadDetailRef = useRef(capabilities.loadDeliveryDetail);
-  loadDetailRef.current = capabilities.loadDeliveryDetail;
-  const [delivery, setDelivery] =
-    useState<QualityOqcSourceDeliveryRecord | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const isAutomaticOqc = inspection.type === 'oqc' && inspection.isAutoCreated;
-  const deliveryOrderId = isAutomaticOqc
-    ? inspection.saleDeliveryOrderId
-    : undefined;
+  if (inspection.type !== 'oqc' || !inspection.isAutoCreated) return null;
 
-  useEffect(() => {
-    const requestId = ++requestIdRef.current;
-    setDelivery(null);
-    setLoadFailed(false);
-
-    if (!deliveryOrderId) {
-      setLoading(false);
-      return () => {
-        requestIdRef.current += 1;
-      };
-    }
-
-    setLoading(true);
-    void (async () => {
-      try {
-        const detail = await loadDetailRef.current(deliveryOrderId);
-        if (requestIdRef.current === requestId) setDelivery(detail);
-      } catch {
-        if (requestIdRef.current === requestId) setLoadFailed(true);
-      } finally {
-        if (requestIdRef.current === requestId) setLoading(false);
-      }
-    })();
-
-    return () => {
-      requestIdRef.current += 1;
-    };
-  }, [deliveryOrderId]);
-
-  if (!isAutomaticOqc) return null;
-
-  if (!deliveryOrderId || !inspection.saleDeliveryItemId) {
+  const { saleDeliveryOrderId, saleDeliveryItemId } = inspection;
+  if (!saleDeliveryOrderId || !saleDeliveryItemId) {
     return (
       <Card title="出货放行来源">
         <Alert
@@ -117,27 +77,85 @@ export function OqcSourceDeliveryCard({
     );
   }
 
-  if (loading) {
+  return (
+    <OqcSourceDeliveryForOrder
+      key={saleDeliveryOrderId}
+      deliveryOrderId={saleDeliveryOrderId}
+      deliveryItemId={saleDeliveryItemId}
+      capabilities={capabilities}
+    />
+  );
+}
+
+type SourceDeliveryLoad =
+  | { status: 'loading' }
+  | { status: 'ready'; delivery: QualityOqcSourceDeliveryRecord | null }
+  | { status: 'error' };
+
+function OqcSourceDeliveryForOrder({
+  deliveryOrderId,
+  deliveryItemId,
+  capabilities,
+}: {
+  deliveryOrderId: string;
+  deliveryItemId: string;
+  capabilities: QualityInspectionOqcSourceDeliveryCardProps['capabilities'];
+}) {
+  const loadDetailRef = useRef(capabilities.loadDeliveryDetail);
+  loadDetailRef.current = capabilities.loadDeliveryDetail;
+  const [attempt, setAttempt] = useState(0);
+  const [load, setLoad] = useState<SourceDeliveryLoad>({ status: 'loading' });
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const delivery = await loadDetailRef.current(deliveryOrderId);
+        if (active) setLoad({ status: 'ready', delivery });
+      } catch {
+        if (active) setLoad({ status: 'error' });
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [attempt, deliveryOrderId]);
+
+  if (load.status === 'loading') {
     return (
       <Card title="出货放行来源">
-        <Spin />
+        <div role="status" aria-label="正在加载来源销售出库单">
+          <Spin />
+        </div>
       </Card>
     );
   }
 
-  if (loadFailed) {
+  if (load.status === 'error') {
     return (
       <Card title="出货放行来源">
         <Alert
           showIcon
           type="error"
           message="来源销售出库单加载失败"
-          description="请刷新后重试；若持续失败，请检查销售出库单权限和来源数据。"
+          description="若重试后仍失败，请检查销售出库单权限和来源数据。"
+          action={
+            <Button
+              size="small"
+              onClick={() => {
+                setLoad({ status: 'loading' });
+                setAttempt((current) => current + 1);
+              }}
+            >
+              重试
+            </Button>
+          }
         />
       </Card>
     );
   }
 
+  const { delivery } = load;
   if (!delivery) {
     return (
       <Card title="出货放行来源">
@@ -152,7 +170,7 @@ export function OqcSourceDeliveryCard({
   }
 
   const deliveryItem = delivery.items?.find(
-    (item) => item.id === inspection.saleDeliveryItemId,
+    (item) => item.id === deliveryItemId,
   );
   if (!deliveryItem) {
     return (

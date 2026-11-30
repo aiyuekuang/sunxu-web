@@ -291,17 +291,6 @@ export function usePurchaseReceiptDetailLedgerProTable(
         },
       },
       {
-        key: 'batchNo',
-        title: '批号',
-        filter: {
-          control: 'text' as const,
-          surface: 'advanced' as const,
-          groupKey: '物料信息',
-          label: '批号',
-          placeholder: '输入批号',
-        },
-      },
-      {
         key: 'receiptDateRange',
         title: '入库日期',
         filter: {
@@ -489,6 +478,13 @@ export function usePurchaseReceiptDetailLedgerProTable(
         key: 'batchNo',
         title: '批号',
         dataIndex: 'batchNo',
+        filter: {
+          control: 'text' as const,
+          surface: 'advanced' as const,
+          groupKey: '物料信息',
+          label: '批号',
+          placeholder: '输入批号',
+        },
         table: { width: 140, sortable: 'remote', sortKey: 'batchNo', copyable: true },
       },
       {
@@ -625,6 +621,7 @@ export function usePurchaseReceiptDetailLedgerProTable(
         snapshot: ['filters', 'keyword', 'sort', 'columns', 'density', 'pageSize'],
         overflow: 'menu',
       },
+      states: { loading: { deferHeaderUntilFirstResult: true } },
     };
   }, [c, initialDateRange, statusOptions]);
 
@@ -751,7 +748,12 @@ export function usePurchaseReceiptDetailLedgerProTable(
     return {
       ...host,
       create: visible('create', c.canCreate && Boolean(onCreate)),
-      export: visible('export', c.canExport),
+      export: {
+        ...visible('export', c.canExport),
+        visibleWhen: (context: ListCapabilityContext<PurchaseReceiptDetailLedgerCapabilities>) =>
+          context.capabilities !== undefined &&
+          (host.export?.visibleWhen === undefined || host.export.visibleWhen(context) === true),
+      },
       print: visible('print', c.canPrint),
       'clear-source-filter': visible(
         'clear-source-filter',

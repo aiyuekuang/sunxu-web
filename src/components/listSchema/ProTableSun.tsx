@@ -67,6 +67,7 @@ import { ColumnSettingsDrawer } from './ColumnSettingsDrawer';
 import { ViewApplySequence } from './viewApplySequence';
 import {
   capabilityProjectedColumnsEqual,
+  isCapabilityVisible,
   projectCapabilitySnapshot,
   resolveCapabilitySort,
 } from './capabilityProjection';
@@ -262,7 +263,7 @@ function resolveActionAvailability<Capabilities extends object>(
 ) {
   const context = { capabilities };
   return {
-    visible: availability?.visible === true && (availability.visibleWhen?.(context) ?? true),
+    visible: availability?.visible === true && isCapabilityVisible(availability.visibleWhen, capabilities),
     disabled: Boolean(availability?.disabled || availability?.disabledWhen?.(context)),
     disabledReason: availability?.disabledReason,
   };
@@ -2048,7 +2049,7 @@ function ProTableSunInstance<
     const stateByKey = new Map(effectiveColumnStates.map((item) => [item.fieldKey, item]));
     return allFields.filter((field) => field.table).map((field, index) => {
       const state = stateByKey.get(field.key);
-      const capabilityVisible = field.table?.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true;
+      const capabilityVisible = isCapabilityVisible(field.table?.visibleWhen, runtime.capabilities);
       return {
         fieldKey: field.key,
         title: field.title,
@@ -2600,7 +2601,7 @@ function ProTableSunInstance<
 
   const fieldsForColumnSettings = useMemo(() => allFields.filter((field) =>
     field.table && field.table.settingsVisible !== false && !isActionField(field) &&
-      (field.table.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true),
+      isCapabilityVisible(field.table.visibleWhen, runtime.capabilities),
   ).map((field) => {
     const current = effectiveColumnStates.find((item) => item.fieldKey === field.key);
     const locked = schema.table.columnState?.lockedKeys?.includes(field.key) ?? false;
@@ -2730,7 +2731,7 @@ function ProTableSunInstance<
       const tableConfig = field.table!;
       const isActionColumn = isActionField(field);
       const state = fieldColumnMap.get(field.key);
-      const capabilityVisible = tableConfig.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true;
+      const capabilityVisible = isCapabilityVisible(tableConfig.visibleWhen, runtime.capabilities);
       if (!capabilityVisible || (!isActionColumn && !(state?.visible ?? tableConfig.visible ?? true))) continue;
       const sort = queryRef.current.applied.sort.find((item) => item.fieldKey === field.key);
       const options = tableConfig.valueMap;
@@ -2773,7 +2774,7 @@ function ProTableSunInstance<
     const groups = schema.table.columnGroups ?? [];
     const emittedGroups = new Set<string>();
     for (const field of orderedTableFields) {
-      if (!field.table || !(field.table.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true) ||
+      if (!field.table || !isCapabilityVisible(field.table.visibleWhen, runtime.capabilities) ||
         !(fieldColumnMap.get(field.key)?.visible ?? field.table.visible ?? true)) continue;
       const group = groups.find((candidate) => candidate.fieldKeys.includes(field.key));
       if (!group) {
@@ -2785,7 +2786,7 @@ function ProTableSunInstance<
       const groupFieldKeys = new Set(group.fieldKeys);
       const children = orderedTableFields
         .filter((candidate) => groupFieldKeys.has(candidate.key) &&
-          (candidate.table?.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true) &&
+          isCapabilityVisible(candidate.table?.visibleWhen, runtime.capabilities) &&
           (fieldColumnMap.get(candidate.key)?.visible ?? candidate.table?.visible ?? true))
         .map((candidate) => fieldColumns.get(candidate.key))
         .filter(Boolean);
@@ -3081,6 +3082,8 @@ function ProTableSunInstance<
   const availableAction = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).visible;
   const actionDisabled = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).disabled;
   const actionReason = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).disabledReason;
+  const actionLabel = (actionKey: ActionKey, fallback: string) =>
+    props.actionAvailability?.[actionKey]?.label?.({ capabilities: runtime.capabilities }) ?? fallback;
   const iconNode = (iconKey?: string) => iconKey
     ? props.renderers?.icons?.[iconKey] ?? (iconKey === 'plus' ? <PlusOutlined aria-hidden="true" /> : undefined)
     : undefined;
@@ -3090,12 +3093,13 @@ function ProTableSunInstance<
     primary = false,
   ) => {
     if (!action || !availableAction(action.actionKey) || !props.onToolbarAction) return null;
+    const label = actionLabel(action.actionKey, action.label);
     const disabledReason = actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined;
     const actionIcon = iconNode(action.iconKey);
     const iconOnly = !primary && !action.danger && action.labelMode === 'icon-only' && Boolean(actionIcon);
     const button = iconOnly ? (
       <HeaderActionButton
-        aria-label={action.label}
+        aria-label={label}
         aria-hidden={disabledReason ? true : undefined}
         icon={<span aria-hidden="true">{actionIcon}</span>}
         disabled={actionDisabled(action.actionKey) || (actionBusy && busyActionKey !== action.actionKey)}
@@ -3112,15 +3116,15 @@ function ProTableSunInstance<
         loading={busyActionKey === action.actionKey}
         onClick={() => void runToolbarAction(action.actionKey)}
       >
-        {action.label}
+        {label}
       </Button>
     );
     return (
-      <Tooltip key={action.key} title={disabledReason ?? (iconOnly ? action.label : undefined)}>
+      <Tooltip key={action.key} title={disabledReason ?? (iconOnly ? label : undefined)}>
         <span
           role={disabledReason ? 'button' : undefined}
           aria-disabled={disabledReason ? true : undefined}
-          aria-label={disabledReason ? `${action.label}，暂不可用：${disabledReason}` : undefined}
+          aria-label={disabledReason ? `${label}，暂不可用：${disabledReason}` : undefined}
           tabIndex={disabledReason ? 0 : undefined}
         >
           {button}
@@ -3135,6 +3139,9 @@ function ProTableSunInstance<
   const visibleOverflowActions = (schema.toolbar?.overflow ?? []).filter((action) => availableAction(action.actionKey) && Boolean(props.onToolbarAction));
   const hasSelectionActions = Boolean(schema.selection && props.selectionController && selectionState.selectedRowKeys.length);
 
+  const awaitingFirstResult = requestMode &&
+    schema.states?.loading?.deferHeaderUntilFirstResult === true &&
+    runtime.loadedQueryKey === undefined;
   const toolbarControls: ReactNode[] = [];
   if (schema.toolbar?.controls?.includes('refresh') && canRefresh) toolbarControls.push(
     <Tooltip key="refresh" title="刷新列表"><HeaderActionButton aria-label="刷新列表" icon={<ReloadOutlined aria-hidden="true" />} disabled={actionBusy} loading={runtime.loading} onClick={() => void handleRefresh()} /></Tooltip>,
@@ -3154,7 +3161,7 @@ function ProTableSunInstance<
     </Dropdown>,
   );
   if (schema.toolbar?.controls?.includes('columnSettings') || schema.table.columnSettings) toolbarControls.push(
-    <Tooltip key="columns" title="列设置"><HeaderActionButton aria-label="列设置" icon={<SettingOutlined aria-hidden="true" />} onClick={() => setColumnSettingsOpen(true)} /></Tooltip>,
+    <Tooltip key="columns" title="列设置"><HeaderActionButton aria-label="列设置" icon={<SettingOutlined aria-hidden="true" />} disabled={awaitingFirstResult} onClick={() => setColumnSettingsOpen(true)} /></Tooltip>,
   );
   if (schema.toolbar?.controls?.includes('fullscreen')) toolbarControls.push(
     <Tooltip key="fullscreen" title={fullscreen ? '退出全屏' : '全屏显示列表'}><HeaderActionButton aria-label={fullscreen ? '退出全屏' : '全屏显示列表'} icon={fullscreen ? <FullscreenExitOutlined aria-hidden="true" /> : <FullscreenOutlined aria-hidden="true" />} onClick={() => {
@@ -3208,7 +3215,7 @@ function ProTableSunInstance<
           menu={{
             items: visibleOverflowActions.map((action) => ({
               key: action.actionKey,
-              label: action.label,
+              label: actionLabel(action.actionKey, action.label),
               icon: iconNode(action.iconKey),
               danger: action.danger,
               disabled: actionDisabled(action.actionKey) || actionBusy,
@@ -3226,7 +3233,7 @@ function ProTableSunInstance<
             role={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey) ? 'button' : undefined}
             aria-disabled={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey) ? true : undefined}
             aria-label={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey)
-              ? `${schema.toolbar.export.label ?? '导出'}，暂不可用：${actionReason(schema.toolbar.export.actionKey)}`
+              ? `${actionLabel(schema.toolbar.export.actionKey, schema.toolbar.export.label ?? '导出')}，暂不可用：${actionReason(schema.toolbar.export.actionKey)}`
               : undefined}
             tabIndex={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey) ? 0 : undefined}
           >
@@ -3238,7 +3245,7 @@ function ProTableSunInstance<
               loading={busyActionKey === schema.toolbar.export.actionKey}
               onClick={() => void runExport()}
             >
-              {schema.toolbar.export.label ?? '导出'}
+              {actionLabel(schema.toolbar.export.actionKey, schema.toolbar.export.label ?? '导出')}
             </Button>
           </span>
         </Tooltip>
@@ -3393,8 +3400,10 @@ function ProTableSunInstance<
   );
 
   const resultSummary = runtime.summary ?? (!requestMode && 'summary' in props ? props.summary : undefined);
-  const resultLoading = requestMode ? runtime.loading : ('loading' in props ? Boolean(props.loading) : false);
   const resultError = requestMode ? runtime.error : ('error' in props ? props.error : undefined);
+  const resultLoading = requestMode
+    ? runtime.loading || (awaitingFirstResult && !resultError)
+    : ('loading' in props ? Boolean(props.loading) : false);
   const resultTotal = requestMode ? runtime.total : ('total' in props ? props.total ?? resultData.length : resultData.length);
   const resultQueryIsStale = requestMode && runtime.loadedQueryKey !== undefined && runtime.loadedQueryKey !== stableSerialize(query);
   const currentQueryWasLoaded = !requestMode || runtime.loadedQueryKey === stableSerialize(query);
@@ -3453,7 +3462,7 @@ function ProTableSunInstance<
 
   const currentPageRows = resultData;
   const summaryFields = (schema.table.summary?.currentPage?.fields ?? []).filter(
-    (field) => field.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true,
+    (field) => isCapabilityVisible(field.visibleWhen, runtime.capabilities),
   );
   const summaryValues = summaryFields.map((field) => {
     const values = currentPageRows.map((row) => getPathValue(row, field.valueKey));
@@ -3469,7 +3478,7 @@ function ProTableSunInstance<
     return { ...field, value };
   });
   const resultSummaryFields = (schema.table.summary?.result?.fields ?? []).filter(
-    (field) => field.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true,
+    (field) => isCapabilityVisible(field.visibleWhen, runtime.capabilities),
   );
   const renderedSummary = schema.table.summary?.rendererKey ? props.renderers?.summaries?.[schema.table.summary.rendererKey]?.({ rows: currentPageRows, result: resultSummary as Summary | undefined, capabilities: runtime.capabilities }) : null;
 
@@ -3785,7 +3794,7 @@ function ProTableSunInstance<
           sticky={schema.table.stickyHeader}
           virtual={schema.table.virtual}
           bordered={schema.table.bordered}
-          showHeader={schema.table.showHeader}
+          showHeader={awaitingFirstResult ? false : schema.table.showHeader}
           tableLayout={schema.table.tableLayout}
           childrenColumnName={effectiveChildrenColumnName}
           expandable={tableExpandable}
@@ -3825,7 +3834,7 @@ function ProTableSunInstance<
           {renderedSummary}
         </div>
       ) : null}
-      {tableDiagnostics.length || waitsForWidth || waitsForHeight ? null : renderPagination('bottom')}
+      {awaitingFirstResult || tableDiagnostics.length || waitsForWidth || waitsForHeight ? null : renderPagination('bottom')}
     </>
   );
 
@@ -3896,7 +3905,7 @@ function ProTableSunInstance<
                 </ul>
               </details>
             ) : null}
-            {tableDiagnostics.length || waitsForWidth || waitsForHeight ? null : renderPagination('top')}
+            {awaitingFirstResult || tableDiagnostics.length || waitsForWidth || waitsForHeight ? null : renderPagination('top')}
             <div className="sxw-list-schema-workbench__table-region">{tableNode}</div>
           </div>
         </div>

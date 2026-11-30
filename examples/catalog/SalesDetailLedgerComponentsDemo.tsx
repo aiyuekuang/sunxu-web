@@ -149,7 +149,10 @@ export function SalesDetailLedgerComponentsDemo() {
   }), []);
 
   const deliveryItemsCapabilities = useMemo<SaleDeliveryItemsPanelCapabilities>(() => ({
-    loadDetail: async () => deliveryDetail,
+    loadDetail: async () => {
+      await new Promise<void>((resolve) => setTimeout(resolve, 700));
+      return deliveryDetail;
+    },
     updateExecution: async () => undefined,
     canViewPrices: true,
     canUpdateExecution: true,
@@ -216,7 +219,10 @@ export function SalesDetailLedgerComponentsDemo() {
         onActionSuccess={() => message.success('演示出库单已刷新')}
         onOpenFullEditor={() => message.info('完整编辑器由宿主打开')}
         capabilities={{
-          loadDetail: async () => deliveryDetail,
+          loadDetail: async () => {
+            await new Promise<void>((resolve) => setTimeout(resolve, 450));
+            return deliveryDetail;
+          },
           statusEnum: deliveryStatusEnum,
           canEditCustomFields: true,
           actions: deliveryActions,

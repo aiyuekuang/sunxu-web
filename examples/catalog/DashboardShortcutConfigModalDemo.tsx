@@ -64,6 +64,7 @@ export function DashboardShortcutConfigModalDemo() {
     () => ({
       systemShortcuts,
       async loadPreferences() {
+        await new Promise<void>((resolve) => setTimeout(resolve, 700));
         return preferencesRef.current;
       },
       async savePreferences(payload) {

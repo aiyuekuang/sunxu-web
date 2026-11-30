@@ -40,6 +40,13 @@ type CapabilitySnapshot = {
   columns?: readonly CapabilityColumnState[];
 };
 
+export function isCapabilityVisible<Capabilities extends object>(
+  visibleWhen: NonNullable<CapabilityField<Capabilities>['table']>['visibleWhen'],
+  capabilities?: Readonly<Capabilities>,
+): boolean {
+  return visibleWhen === undefined || visibleWhen({ capabilities }) === true;
+}
+
 function normalizeSingleSort(
   sort: readonly CapabilitySort[],
   mode?: 'single' | 'multiple',
@@ -93,7 +100,7 @@ export function projectCapabilitySort<Capabilities extends object>(
     return Boolean(
       field?.table &&
       (field.table.sortable === 'local' || field.table.sortable === 'remote') &&
-      (field.table.visibleWhen?.({ capabilities }) ?? true),
+      isCapabilityVisible(field.table.visibleWhen, capabilities),
     );
   };
   const allowed = sort.filter(isAllowed);
@@ -137,7 +144,7 @@ function visibleFieldKeys<Capabilities extends object>(
     allFields(schema)
       .filter((field) =>
         field.table &&
-        (field.table.visibleWhen?.({ capabilities }) ?? true),
+        isCapabilityVisible(field.table.visibleWhen, capabilities),
       )
       .map((field) => field.key),
   );
