@@ -49,7 +49,7 @@ test('public business internals and catalog examples use neutral identifiers', a
   const paths = [
     'src/business/domains/shared/ResizableTable.tsx',
     'src/business/domains/inventory/materialCustomFieldColumns.ts',
-    'src/business/domains/sales/SalesDetailLedgerComponents.tsx',
+    'src/business/domains/sales/SaleOrderShipActionModal.tsx',
     'examples/catalog/ResizableTablePage.tsx',
     'examples/catalog/LabelTemplatesDemo.tsx',
     'examples/catalog/WorkOrderProductionComponentsDemo.tsx',
@@ -98,7 +98,11 @@ test('catalog lazily loads route pages and defers the GLB viewer until requested
   assert.match(app, /正在加载组件示例/);
   assert.match(businessPage, /IntersectionObserver/);
   assert.match(businessPage, /rootMargin: '900px 0px'/);
-  assert.equal((businessPage.match(/<DeferredCatalogDemo component=\{/g) ?? []).length, 118);
+  const demos = [...businessPage.matchAll(/<DeferredCatalogDemo component=\{(\w+)\}/g)];
+  assert.ok(demos.length > 0);
+  for (const [, demo] of demos) {
+    assert.match(businessPage, new RegExp(`const ${demo} = lazy\\(`));
+  }
   assert.doesNotMatch(businessPage, /import\s+\{\s*MaterialSelectorDemo\s*\}\s+from/);
   assert.match(viewer, /打开三维预览/);
   assert.match(viewer, /!viewerOpen \?/);

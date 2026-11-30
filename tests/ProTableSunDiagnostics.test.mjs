@@ -12,6 +12,14 @@ test('an explicitly hidden primary action is not reported as missing visibility'
   );
 });
 
-test('ProTableSun exposes scroll overflow for saved views', () => {
-  assert.match(types, /overflow\?: 'menu' \| 'select' \| 'scroll'/);
+test('saved views always use the shared scroll bar', () => {
+  const schema = types.match(/export type SavedViewsSchema = \{([\s\S]*?)\n\};/);
+  assert.ok(schema);
+  assert.doesNotMatch(schema[1], /overflow|maxVisible/);
+  assert.match(component, /<SavedViewBar/);
+
+  const bar = readFileSync('src/components/SavedViewBar.tsx', 'utf8');
+  assert.match(bar, /className="sxw-saved-view-bar__scroll-tabs"/);
+  assert.match(bar, /onKeyDown=\{handleScrollTabsKeyDown\}/);
+  assert.match(bar, /views\.map\(\(view\) =>/);
 });

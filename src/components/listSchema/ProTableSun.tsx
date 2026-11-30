@@ -3192,7 +3192,13 @@ function ProTableSunInstance<
             onClick: ({ key }) => void runToolbarAction(key as ActionKey),
           }}
         >
-          <Button icon={<MoreOutlined aria-hidden="true" />} disabled={actionBusy}>更多操作</Button>
+          <Tooltip title="更多操作">
+            <HeaderActionButton
+              aria-label="更多操作"
+              icon={<MoreOutlined aria-hidden="true" />}
+              disabled={actionBusy}
+            />
+          </Tooltip>
         </Dropdown>
       ) : null}
       {schema.toolbar?.export && availableAction(schema.toolbar.export.actionKey) && props.onExport ? (

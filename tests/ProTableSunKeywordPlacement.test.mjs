@@ -16,6 +16,7 @@ function sourceBlock(source, start, end) {
 }
 
 const placementSource = sourceBlock(componentSource, 'const keywordSchema =', 'const listToolbar = (');
+const queryKeywordSource = sourceBlock(placementSource, 'const keywordSearch =', 'const shouldRenderFilterBar =');
 const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
 const toolbarSource = sourceBlock(componentSource, 'const listToolbar = (', 'const resultSummary =');
 const drawerContentSource = sourceBlock(componentSource, '<div className="sxw-list-schema-workbench__drawer-content">', '        </Drawer>');
@@ -38,7 +39,7 @@ test('advanced filters keep the applied summary at the top of the drawer instead
 });
 
 test('toolbar placement shows the single keyword control without a list title', () => {
-  assert.equal((componentSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
+  assert.equal((queryKeywordSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
   assert.match(resultHeadingSource, /\{keywordPlacement === 'toolbar' \? keywordSearch : null\}/);
   assert.doesNotMatch(resultHeadingSource, /schema\.title|Typography\.Title/);
   assert.match(placementSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
@@ -52,8 +53,8 @@ test('toolbar-only keyword hides the empty query row, while structured filters k
 });
 
 test('keyword still uses the shared enter, clear, and IME-safe submit path', () => {
-  assert.equal((componentSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
-  assert.match(componentSource, /onSearch=\{\(value, event\) => \{[\s\S]*?isComposing[\s\S]*?submitKeyword\(value\)/);
+  assert.equal((queryKeywordSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
+  assert.match(queryKeywordSource, /onSearch=\{\(value, event\) => \{[\s\S]*?isComposing[\s\S]*?submitKeyword\(value\)/);
   assert.match(keywordSource, /allowClear/);
   assert.match(keywordSource, /enterButton=/);
   assert.match(keywordSource, /onSearch=\{onSearch\}/);

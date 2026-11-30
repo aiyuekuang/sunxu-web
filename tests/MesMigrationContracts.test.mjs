@@ -190,68 +190,16 @@ test('quotation drawer keeps host success callback and shared custom-field secti
   assert.doesNotMatch(source, /document-form-section-title">自定义字段/);
 });
 
-test('sales order detail ledger keeps filters, material-first columns, actions, and totals', () => {
-  const sales = read('src/business/domains/sales/SalesDetailLedgerComponents.tsx');
-  const ledger = section(
-    sales,
-    'export function SaleOrderDetailLedger',
-    'function SaleOrderLedgerFooter',
-  );
-  const footer = section(
-    sales,
-    'function SaleOrderLedgerFooter',
-    'function saleReturnDocumentActions',
-  );
-  const filterFields = section(
-    ledger,
-    'const filterColumns:',
-    'const priceColumns:',
-  );
-  const materialColumns = section(
-    ledger,
-    "title: '物料名称'",
-    "title: '订单号'",
-  );
+test('sales order and return ledgers leave list rendering to the schema workbench', () => {
+  const sales = read('src/business/domains/sales/index.ts');
+  const workbench = read('src/components/listSchema/ProTableSun.tsx');
 
-  assertOrdered(filterFields, [
-    "dataIndex: 'customerId'",
-    "dataIndex: 'materialId'",
-    "dataIndex: 'keyword'",
-    "dataIndex: 'createdAtRange'",
-  ]);
-  assertOrdered(materialColumns, [
-    "title: '物料名称'",
-    "title: '物料编码'",
-    "title: '规格'",
-    "title: '单位'",
-    "title: '订购数量'",
-    "title: '已发数量'",
-    "title: '未发数量'",
-    "title: '已退数量'",
-  ]);
-  for (const key of ['view-deliveries', 'procurement-demand', 'view-production-plans']) {
-    assert.ok(ledger.includes(`'${key}': (document) =>`), `missing ${key} handler`);
-  }
-  for (const label of ['订单数', '明细行', '订购数量', '已发数量', '金额', '折扣金额', '折后金额', '税额', '总金额']) {
-    assert.ok(footer.includes(`<span>${label}`), `missing ${label} summary`);
-  }
-  assert.match(ledger, /<SaleOrderShipActionModal/);
-  assert.match(ledger, /footer=\{summary \?/);
-});
-
-test('sales return detail ledger keeps host-driven actions and saved-view filtering', () => {
-  const sales = read('src/business/domains/sales/SalesDetailLedgerComponents.tsx');
-  const ledger = section(
-    sales,
-    'export function SaleReturnDetailLedger',
-    'function SaleReturnLedgerFooter',
+  assert.doesNotMatch(sales, /SalesDetailLedgerComponents|SaleOrderDetailLedger|SaleReturnDetailLedger/);
+  assert.throws(
+    () => read('src/business/domains/sales/SalesDetailLedgerComponents.tsx'),
+    { code: 'ENOENT' },
   );
-
-  assert.match(ledger, /SaleReturnEditDrawer/);
-  assert.match(ledger, /SaleReturnReceiveModal/);
-  assert.match(ledger, /SaleReturnStockConversionDrawer/);
-  assert.match(ledger, /savedViewController \? \{ controller: savedViewController \}/);
-  assert.match(ledger, /lightFilter=\{lightFilter\}/);
+  assert.doesNotMatch(workbench, /saleOrder|saleReturn|销售订单|销售退货/);
 });
 
 test('sales-order shipping delegates the gated action to the host editor', () => {

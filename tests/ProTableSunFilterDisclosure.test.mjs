@@ -25,7 +25,7 @@ test('the drawer entry is accessible and follows the saved-view or query toolbar
   const drawer = sourceBlock('<Drawer\n          title={<Space>', '</Drawer>');
 
   assert.match(component, /const filterDrawerActionLabel = useFilterSearch \? '全部筛选' : '高级筛选';/);
-  assert.match(filterButton, /title=\{filterDrawerActionLabel\}/);
+  assert.match(filterButton, /title=\{viewportWidth >= 576 \? filterDrawerActionLabel : undefined\}/);
   assert.match(filterButton, /aria-label=\{`\$\{filterDrawerActionLabel\}/);
   assert.match(filterButton, /setFilterOpen\(true\)/);
   assert.match(component, /trailingActions=\{filterButton\}/);

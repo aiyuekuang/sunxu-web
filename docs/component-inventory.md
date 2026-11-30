@@ -206,13 +206,13 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 标准工具栏动作在 `ListSchema.toolbar` 声明，由宿主通过 `onToolbarAction` 执行；行操作由 `ListSchema.rowActions` 声明并通过 `onRowAction` 执行。操作可见性和禁用状态由宿主提供，业务标签、权限、确认与副作用留在宿主。
 
-## 直接映射到 Ant Design / Pro Components
 ### 依赖服务端结果的显示和操作
 
 - `OqcSourceDeliveryCard`、`BusinessInvoiceCoverageCard`、`SaleDeliveryDocumentActionDrawer` 和 `SaleDeliveryItemsPanel` 在当前单据结果返回前呈现加载状态，分别处理确认无数据和请求失败。
 - `DashboardShortcutConfigModal` 只在当次偏好读取成功后开放修改，`CustomerOrderPortalQrModal` 在各自结果到达后开放库存可见性和门户配置。
 - 采购入库和采购/销售发票明细使用 `ProTableSun` 首次表头门禁，让金额权限和结果结构一起出现。发票新增直接读取宿主创建许可，导出等待列表能力。
 
+## 直接映射到 Ant Design / Pro Components
 
 | Sunxu 组件/任务 | Web 权威实现 |
 |---|---|

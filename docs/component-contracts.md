@@ -213,9 +213,10 @@
 
 ### `ProTableSun`
 
-- **工具栏溢出菜单入口**：当 `toolbar.overflow` 存在可见动作时，以无边框三点图标按钮打开菜单；按钮的 Tooltip 与 `aria-label` 均为“更多操作”，菜单项继续显示宿主提供的动作名称，并沿用 `onToolbarAction`、可见性、禁用态和加载反馈。
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。
 - **首次表头**：启用 `states.loading.deferHeaderUntilFirstResult` 后，请求模式的表头与列设置等待首次成功响应。适合按响应决定金额列等结构的台账。首次失败仍显示错误和重试，后续刷新保留已加载表头。
+
+- **工具栏溢出菜单入口**：当 `toolbar.overflow` 存在可见动作时，以无边框三点图标按钮打开菜单；按钮的 Tooltip 与 `aria-label` 均为“更多操作”，菜单项继续显示宿主提供的动作名称，并沿用 `onToolbarAction`、可见性、禁用态和加载反馈。
 
 - **职责**：标准业务列表的 schema 驱动复合组件。它固定工作区结构和交互，用 Ant Design `Form`、`Table`、`Input`、`Select`、`DatePicker`、`Drawer` 等基础控件渲染；不请求宿主服务、不判定权限、不承载业务增删改副作用。ProTable、ProForm 的 schema 和交互设计用于参考，不复制其源码或封装其运行时。
 - **公开 props 与配置入口**：props 类型为 `ProTableSunProps<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>`；`schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>` 是唯一的列表 UI 描述入口。顶层包括 `id/schemaVersion/layout/height/rowKey/fields/dynamicFieldSets/query/scopes/table/pagination/selection/rowActions/toolbar/views/states`。`id` 与 `schemaVersion` 标识当前列表定义；任一变化都会结束旧实例、取消未完成请求并重置内部查询、选择、临时列与视图状态，单纯刷新数据调用 `ref.refresh()`。模式化列表由宿主传入当前 schema 和对应视图 controller。`query.keyword.placement` 默认是 `query`，也可设为 `toolbar`，关键词仍由工作台管理草稿、已应用值和提交，并直接显示在结果工具栏。`layout="embedded"` 可省略页面级边界以继承宿主画布。字段目录用稳定 `key/title`，字段可独立声明 `table`、`filter`、`display/displayFormat`、`dataIndex` 或 `getValue`；`ValuePaths` 为字段 key 标注 `FilterValues` 的嵌套路径类型，字段的 `filter.valuePath` 声明运行时路径，两者配合让 `valueCodec` 按路径值类型检查并让运行时读写同一路径。`Capabilities` 显式描述宿主/领域已合成的响应能力；未声明时使用 `object`，要读取具体能力必须传入结构化类型。`ActionKey` 为行点击、行操作、工具栏、批量、重试和导出的动作键提供统一类型。默认不接受 `tableProps`、其他 JSX 结果插槽或 Pro schema 转换入口；唯一 JSX 组合缝为可选 `toolbarLeadingContent`：宿主通过它提供结果呈现控件，组件把它置于结果工具栏主操作之后、次要动作之前，控件值、权限和回调由宿主管理，列表结构和命令仍使用 schema。
