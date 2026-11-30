@@ -1256,15 +1256,6 @@
   color: var(--ant-color-primary, #1677ff);
 }
 
-.sxw-saved-view-bar__scroll-tab[aria-pressed='true']::after {
-  position: absolute;
-  inset-inline: 8px;
-  inset-block-end: 0;
-  border-block-end: 2px solid var(--ant-color-primary, #1677ff);
-  content: '';
-  pointer-events: none;
-}
-
 .sxw-saved-view-bar__tab-label--scroll {
   max-width: none;
   flex: 0 0 auto;
@@ -1305,10 +1296,7 @@
 }
 
 .sxw-saved-view-bar__tabs-item[aria-selected='true'] .sxw-saved-view-bar__tab-text {
-  text-decoration-color: var(--ant-color-primary, #007d35);
-  text-decoration-line: underline;
-  text-decoration-thickness: 2px;
-  text-underline-offset: 4px;
+  color: var(--ant-color-primary, #007d35);
 }
 
 .sxw-saved-view-bar__actions {

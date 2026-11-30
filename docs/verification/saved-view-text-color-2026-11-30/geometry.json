@@ -1,0 +1,22 @@
+{
+  "date": "2026-11-30",
+  "route": "Catalog > CRUD 列表工作台 > 复杂视图",
+  "viewport": { "width": 1440, "height": 900, "deviceScaleFactor": 1 },
+  "selectedTab": {
+    "text": "启用产品",
+    "ariaPressed": true,
+    "color": "rgb(0, 125, 53)",
+    "textDecorationLine": "none",
+    "afterPseudoContent": "none",
+    "afterPseudoBorderBottom": "none 0px"
+  },
+  "inactiveTab": {
+    "text": "全部产品",
+    "ariaPressed": false,
+    "color": "rgb(26, 26, 26)",
+    "textDecorationLine": "none"
+  },
+  "savedViewRow": { "x": 310, "y": 453.42, "width": 1044, "height": 37, "bottom": 490.42 },
+  "document": { "scrollWidth": 1440, "clientWidth": 1440 },
+  "consoleErrors": []
+}
