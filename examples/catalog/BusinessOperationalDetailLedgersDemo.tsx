@@ -6,6 +6,7 @@ import { BusinessUiProvider, type DocumentDetailLedgerCapabilities } from '../..
 import type { ColumnsState } from '@ant-design/pro-components';
 import type { DocumentDetailLedgerSavedViewController } from '../../src/business/domains/documents/DocumentDetailLedgerTable';
 import type { DocumentViewBarView } from '../../src/business/domains/documents/DocumentViewBar';
+import type { DynamicFieldSet, SavedViewController, SavedViewRecord } from '../../src/components/listSchema.types';
 import { PurchaseReturnDetailLedger } from '../../src/business/domains/procurement/PurchaseReturnDetailLedger';
 import { QuotationDetailLedger } from '../../src/business/domains/sales/QuotationDetailLedger';
 import { MaterialIssueDetailLedger } from '../../src/business/domains/inventory/MaterialIssueDetailLedger';
@@ -13,7 +14,7 @@ import { PurchaseReceiptDetailLedger } from '../../src/business/domains/procurem
 import type { PurchaseReturnDetailLedgerRow, PurchaseReturnDetailLedgerQuery, PurchaseReturnDetailLedgerResponse } from '../../src/business/domains/procurement/purchase-return-detail-ledger-types';
 import type { QuotationDetailLedgerRow, QuotationDetailLedgerQuery, QuotationDetailLedgerResponse } from '../../src/business/domains/sales/quotation-detail-ledger-types';
 import type { MaterialIssueDetailLedgerRow, MaterialIssueDetailLedgerQuery, MaterialIssueDetailLedgerResponse } from '../../src/business/domains/inventory/material-issue-detail-ledger-types';
-import type { PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerQuery, PurchaseReceiptDetailLedgerResponse } from '../../src/business/domains/procurement/purchase-receipt-detail-ledger-types';
+import type { PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerQuery, PurchaseReceiptDetailLedgerResponse, PurchaseReceiptDetailLedgerFilterValues } from '../../src/business/domains/procurement/purchase-receipt-detail-ledger-types';
 
 type BusinessOperationalCapabilities = {
   purchaseReturn: ComponentProps<typeof PurchaseReturnDetailLedger>['capabilities'];
@@ -59,6 +60,11 @@ export function BusinessOperationalDetailLedgersDemo() {
   const [lastAction, setLastAction] = useState('');
   const [showAmounts, setShowAmounts] = useState(true);
   const [activeViewId, setActiveViewId] = useState('all');
+  const [receiptActiveViewId, setReceiptActiveViewId] = useState('receipt-all');
+  const [receiptViews, setReceiptViews] = useState<SavedViewRecord<PurchaseReceiptDetailLedgerFilterValues>[]>([
+    { id: 'receipt-all', name: '全部入库流水', scope: 'system', isDefault: true, version: 1, snapshot: { schemaVersion: 1 } },
+    { id: 'receipt-completed', name: '已完成入库', scope: 'personal', version: 1, snapshot: { schemaVersion: 1, filters: { statuses: ['completed'] } } },
+  ]);
   const [views, setViews] = useState<DocumentViewBarView[]>([
     { id: 'all', name: '全部明细', isDefault: true },
     { id: 'recent', name: '近期明细' },
@@ -81,6 +87,47 @@ export function BusinessOperationalDetailLedgersDemo() {
     reorder: (ids) => { setViews((current) => ids.map((id) => current.find((view) => view.id === id)).filter((view): view is DocumentViewBarView => Boolean(view))); return true; },
     discardAndSwitch: () => true, saveAndSwitch: () => true,
   }), [activeViewId, columnState, sort, views]);
+  const receiptViewController = useMemo<SavedViewController<PurchaseReceiptDetailLedgerFilterValues>>(() => ({
+    items: receiptViews,
+    activeId: receiptActiveViewId,
+    onApply: (id, { signal }) => {
+      if (!signal.aborted && receiptViews.some((view) => view.id === id)) setReceiptActiveViewId(id);
+    },
+    onSave: (input) => {
+      const record: SavedViewRecord<PurchaseReceiptDetailLedgerFilterValues> = {
+        id: input.id ?? `receipt-view-${receiptViews.length + 1}`,
+        name: input.name,
+        scope: 'personal',
+        version: 1,
+        snapshot: input.snapshot,
+      };
+      setReceiptViews((current) => input.id
+        ? current.map((view) => view.id === record.id ? record : view)
+        : [...current, record]);
+      setReceiptActiveViewId(record.id);
+      return { status: 'success', record };
+    },
+    onRename: ({ id, expectedVersion, name }) => {
+      const current = receiptViews.find((view) => view.id === id);
+      if (!current) return { status: 'rejected', message: '个人视图已不存在' };
+      const record = { ...current, name, version: expectedVersion + 1 };
+      setReceiptViews((items) => items.map((view) => view.id === id ? record : view));
+      return { status: 'success', record };
+    },
+    onDelete: ({ id }) => {
+      if (id === receiptActiveViewId) return { status: 'rejected', message: '请先切换到其他视图' };
+      setReceiptViews((items) => items.filter((view) => view.id !== id));
+      return { status: 'success' };
+    },
+    onSetDefault: ({ id, expectedVersion }) => {
+      const record = receiptViews.find((view) => view.id === id);
+      if (!record) return { status: 'rejected', message: '个人视图已不存在' };
+      const updated = { ...record, isDefault: true, version: expectedVersion + 1 };
+      setReceiptViews((items) => items.map((view) => ({ ...view, isDefault: view.id === id })));
+      return { status: 'success', record: updated };
+    },
+    onReorder: (ids) => setReceiptViews((items) => ids.map((id) => items.find((view) => view.id === id)).filter((view): view is SavedViewRecord<PurchaseReceiptDetailLedgerFilterValues> => Boolean(view))),
+  }), [receiptActiveViewId, receiptViews]);
 const formats = { formatNumber, formatCurrency, formatDate, formatDateTime, formatUnit, formatSignedNumber: (value: unknown) => { const n = Number(value); return value == null ? '-' : `${n > 0 ? '+' : ''}${formatNumber(value)}`; } };
   const supplierFilterColumn = { valueType: 'select' as const, valueEnum: { supplier1: { text: '华东铝业有限公司' } }, fieldProps: { placeholder: '搜索供应商' } };
   const materialFilterColumn = { valueType: 'select' as const, valueEnum: { material1: { text: '6061 铝型材' }, material2: { text: '精密支架' } } };
@@ -118,15 +165,70 @@ const formats = { formatNumber, formatCurrency, formatDate, formatDateTime, form
       renderLifecycle: () => <Typography.Text type="secondary">服务端导出、视图保存及行级动作由宿主注入。</Typography.Text>,
     },
     purchaseReceipt: {
-      ...common, supplierFilterColumn, materialFilterColumn, purchaseOrderFilterColumn, warehouseFilterColumn, statusEnum, returnStatusEnum, ledgerTypeEnum, qualityGateEnum,
-      requestList: async (q: PurchaseReceiptDetailLedgerQuery): Promise<PurchaseReceiptDetailLedgerResponse> => { const list = receiptRows.filter((r) => matches(r, q)); return { list, total: list.length, summary: { receiptCount: 1, itemCount: 1, originalQty: 48, returnedQty: 6, reversedQty: 0, effectiveQty: 42, pricedItemCount: 1, unpricedItemCount: 0, amount: 696, discountAmount: 0, discountedAmount: 696, taxAmount: 90.48, totalAmount: 786.48, originalAmount: 696, effectiveAmount: 609 }, priceVisible: true }; },
-      exportExcel: async (q: PurchaseReceiptDetailLedgerQuery) => new Blob([JSON.stringify(q)]), exportPermission: 'demo:receipt:export', createPermission: 'demo:receipt:create', canViewReceipt: true, canViewOrder: true, canViewReturn: true, canViewInspection: true, canExport: true, canCreate: true, canCreateLandedCost: true,
-      initialPurchaseOrderId: undefined, initialPurchaseOrderItemId: undefined, unitLabelMap: { pcs: '件' }, maskAmount: (v: string | number) => showAmounts ? String(v) : '••••', amountDisplayToggle: <Button size="small" onClick={() => setShowAmounts(v => !v)}>{showAmounts ? '隐藏金额' : '显示金额'}</Button>,
-      renderQualityGate: (r: PurchaseReceiptDetailLedgerRow) => <span>{qualityGateEnum[r.qualityGateStatus as keyof typeof qualityGateEnum]?.text ?? '-'}</span>,
-      print: { canPrint: true, openPrintBatch: (requests) => setLastAction(`提交入库/退库批量打印 ${requests.length} 张单据`) },
-      batchPrintActionNode: <Typography.Text type="secondary">打印参数按入库 / 退库单据类型区分</Typography.Text>, printParams: (r: PurchaseReceiptDetailLedgerRow) => r.ledgerType === 'purchase_return' ? { businessType: 'purchase_return', businessId: r.returnLedgerRow?.returnOrderId ?? '' } : { businessType: 'purchase_receipt', businessId: r.receiptOrderId ?? '' },
-      navigateToReceipt: (id: string) => setLastAction(`打开入库单 ${id}`), navigateToPurchaseOrder: (id: string) => setLastAction(`打开采购订单 ${id}`), navigateToReturn: (id: string) => setLastAction(`打开退货单 ${id}`), onKeywordSearch: (v: string) => setLastAction(`关键词：${v}`), onClearSourceItemFilter: () => setLastAction('清除来源采购明细筛选'),
-      renderDocumentActions: (_r: PurchaseReceiptDetailLedgerRow, reload: () => void, context: { onEditReceipt: (id: string) => void; canCreateLandedCost: boolean; canViewInspection: boolean; getPrintParams: (row: PurchaseReceiptDetailLedgerRow) => { businessType: string; businessId: string } | null }) => <Button size="small" onClick={() => { setLastAction(context.canCreateLandedCost ? '入库编辑 / 创建采购退料 / 落地成本' : '入库编辑 / 创建采购退料'); context.onEditReceipt('receipt1'); reload(); }}>更多操作</Button>,
+      format: formats,
+      requestList: async (q: PurchaseReceiptDetailLedgerQuery, { signal }): Promise<PurchaseReceiptDetailLedgerResponse> => {
+        if (signal.aborted) throw new DOMException('Request aborted', 'AbortError');
+        const list = receiptRows.filter((r) => matches(r, q));
+        return { list, total: list.length, summary: { receiptCount: 1, itemCount: list.length, originalQty: 48, returnedQty: 6, reversedQty: 0, effectiveQty: 42, pricedItemCount: 1, unpricedItemCount: 0, amount: 696, discountAmount: 0, discountedAmount: 696, taxAmount: 90.48, totalAmount: 786.48, originalAmount: 696, effectiveAmount: 609 }, priceVisible: true };
+      },
+      exportExcel: async (q: PurchaseReceiptDetailLedgerQuery, { columns }) => new Blob([JSON.stringify({ query: q, columns })]),
+      downloadExport: (_blob, fileName) => setLastAction(`模拟导出完成：${fileName}`),
+      optionSources: {
+        supplier: async ({ signal }) => ({ items: signal.aborted ? [] : [{ label: '华东铝业有限公司', value: 'supplier1' }] }),
+        material: async ({ signal }) => ({ items: signal.aborted ? [] : [{ label: '6061 铝型材', value: 'material1' }, { label: '精密支架', value: 'material2' }] }),
+        purchaseOrder: async ({ signal }) => ({ items: signal.aborted ? [] : [{ label: 'CG-2026-090 (华东铝业有限公司)', value: 'po1' }] }),
+        warehouse: async ({ signal }) => ({ items: signal.aborted ? [] : [{ label: '原料仓', value: 'warehouse1' }, { label: '五金仓', value: 'warehouse2' }] }),
+      },
+      statusEnum, returnStatusEnum, ledgerTypeEnum, qualityGateEnum,
+      dateRangePresets: [],
+      dynamicFieldSets: [
+        {
+          key: 'line',
+          schemaVersion: 1,
+          fields: [{ key: 'dynamic:line:inspectionLot', title: '来料检验批', dataIndex: ['customValues', 'inspectionLot'], table: { width: 140 } }],
+        },
+        {
+          key: 'material',
+          schemaVersion: 1,
+          fields: [{ key: 'dynamic:material:materialGroup', title: '物料分组', dataIndex: ['customValues', 'materialGroup'], table: { width: 140 } }],
+        },
+      ] as unknown as readonly DynamicFieldSet<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerFilterValues>[],
+      viewController: receiptViewController,
+      actionAvailability: { edit: { visible: true }, 'receipt-actions': { visible: true } },
+      exportFileName: '采购入库明细示例.xlsx',
+      defaultPageSize: 10,
+      pageSizeOptions: [10, 20, 50],
+      exportPermission: 'demo:receipt:export',
+      createPermission: 'demo:receipt:create',
+      canViewReceipt: true,
+      canViewOrder: true,
+      canViewReturn: true,
+      canViewInspection: true,
+      canExport: true,
+      canCreate: true,
+      canCreateLandedCost: true,
+      getRowActions: (row) => row.receiptOrderId ? [
+        { key: 'edit', actionKey: 'edit', label: '编辑' },
+        { key: 'receipt-actions', actionKey: 'receipt-actions', label: '更多操作' },
+      ] : [],
+      onRowAction: (actionKey, _row, _context, reload) => {
+        setLastAction(actionKey === 'receipt-actions' ? '采购入库生命周期操作' : actionKey);
+        void reload();
+      },
+      navigateToReceipt: (id: string) => setLastAction(`打开入库单 ${id}`),
+      navigateToPurchaseOrder: (id: string) => setLastAction(`打开采购订单 ${id}`),
+      navigateToReturn: (id: string) => setLastAction(`打开退货单 ${id}`),
+      onKeywordSearch: (value) => setLastAction(value ? `关键词：${value}` : ''),
+      onClearSourceItemFilter: () => setLastAction('清除来源采购明细筛选'),
+      maskAmount: (value) => showAmounts ? String(value) : '••••',
+      amountDisplayToggle: <Button size="small" onClick={() => setShowAmounts(v => !v)}>{showAmounts ? '隐藏金额' : '显示金额'}</Button>,
+      renderQualityGate: (row: PurchaseReceiptDetailLedgerRow) => <span>{qualityGateEnum[row.qualityGateStatus as keyof typeof qualityGateEnum]?.text ?? '-'}</span>,
+      canPrint: true,
+      openPrintBatch: (requests) => setLastAction(`提交入库/退库批量打印 ${requests.length} 张单据`),
+      batchPrintActionNode: <Typography.Text type="secondary">入库和退库明细按所属单据去重打印</Typography.Text>,
+      printParams: (row) => row.ledgerType === 'purchase_return' ? { businessType: 'purchase_return', businessId: row.returnLedgerRow?.returnOrderId ?? '' } : row.receiptOrderId ? { businessType: 'purchase_receipt', businessId: row.receiptOrderId } : null,
+      initialPurchaseOrderId: undefined,
+      initialPurchaseOrderItemId: undefined,
       renderLifecycle: () => <Typography.Text type="secondary">宿主注入：退料编辑/出库、质检详情、落地成本和打印作业。</Typography.Text>,
     },
   }), [savedViewController, showAmounts]);

@@ -16,6 +16,7 @@ export * from './ReasonActionModal';
 export * from './DetailDocumentActions';
 export * from './DetailLedgerDocumentActions';
 export * from './DocumentDetailLedgerTable';
+export * from './document-detail-ledger-list';
 export * from './InfoCard';
 export * from './DetailHeader';
 export * from './DetailPageContainer';

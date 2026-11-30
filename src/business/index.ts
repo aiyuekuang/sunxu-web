@@ -93,6 +93,7 @@ export * from './domains/documents/ReasonActionModal';
 export * from './domains/documents/DetailDocumentActions';
 export * from './domains/documents/DetailLedgerDocumentActions';
 export * from './domains/documents/DocumentDetailLedgerTable';
+export * from './domains/documents/document-detail-ledger-list';
 export * from './domains/accounting/AccountingCrudPage';
 export * from './domains/accounting/AccountingImportComponents';
 export * from './domains/accounting/accounting-import-components-types';
