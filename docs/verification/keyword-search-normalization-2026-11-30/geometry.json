@@ -1,0 +1,34 @@
+{
+  "route": "http://127.0.0.1:4173/",
+  "page": "CRUD 列表工作台 / 分类与状态场景",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "document": {
+    "scrollWidth": 1280,
+    "horizontalOverflow": false
+  },
+  "search": {
+    "component": "ListKeywordSearch",
+    "mode": "collapsible, expanded for inspection",
+    "bounds": {
+      "x": 310,
+      "y": 341.92,
+      "width": 286.66,
+      "height": 36
+    },
+    "button": {
+      "width": 36,
+      "height": 36,
+      "background": "rgb(255, 255, 255)",
+      "border": "rgb(217, 217, 217)",
+      "icon": "SearchOutlined"
+    }
+  },
+  "visualEvidence": "CUA screenshot captured in the task conversation; expanded input shows the integrated white search button with a neutral gray border.",
+  "notes": [
+    "The search field was expanded in the catalog before capture; its optional collapse control is specific to the collapsible demo mode.",
+    "The host Admin routes were not rendered in this verification session."
+  ]
+}

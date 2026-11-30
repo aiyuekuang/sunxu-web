@@ -7,7 +7,6 @@ import {
   MoreOutlined,
   PlusOutlined,
   ReloadOutlined,
-  SearchOutlined,
   SettingOutlined,
 } from '@ant-design/icons';
 import {
@@ -3270,7 +3269,16 @@ function ProTableSunInstance<
 
   const renderFacet = facet ? (
     <div className="sxw-list-schema-workbench__facet-content">
-      {facet.searchable ? <Input.Search aria-label={`搜索${facet.ariaLabel}`} placeholder={`搜索${facet.label}`} allowClear value={facetSearch} onChange={(event) => setFacetSearch(event.target.value)} /> : null}
+      {facet.searchable ? (
+        <ListKeywordSearch
+          ariaLabel={`搜索${facet.ariaLabel}`}
+          placeholder={`搜索${facet.label}`}
+          size="small"
+          value={facetSearch}
+          onChange={(event) => setFacetSearch(event.target.value)}
+          onSearch={(value) => setFacetSearch(value)}
+        />
+      ) : null}
       <Tree
         aria-label={facet.ariaLabel}
         checkable={facet.selection === 'multiple'}
@@ -3924,7 +3932,25 @@ function ProTableSunInstance<
         >
           <div className="sxw-list-schema-workbench__drawer-content">
             {appliedFiltersSummary}
-            {useFilterSearch ? <div className="sxw-list-schema-workbench__filter-search"><Input allowClear prefix={<SearchOutlined aria-hidden="true" />} aria-label={typeof schema.query?.searchable === 'object' ? schema.query.searchable.ariaLabel ?? '搜索筛选字段' : '搜索筛选字段'} placeholder={typeof schema.query?.searchable === 'object' ? schema.query.searchable.placeholder ?? '搜索字段名称' : '搜索字段名称'} value={filterSearch} onChange={(event) => setFilterSearch(event.target.value)} /></div> : null}
+            {useFilterSearch ? (
+              <div className="sxw-list-schema-workbench__filter-search">
+                <ListKeywordSearch
+                  ariaLabel={
+                    typeof schema.query?.searchable === 'object'
+                      ? schema.query.searchable.ariaLabel ?? '搜索筛选字段'
+                      : '搜索筛选字段'
+                  }
+                  placeholder={
+                    typeof schema.query?.searchable === 'object'
+                      ? schema.query.searchable.placeholder ?? '搜索字段名称'
+                      : '搜索字段名称'
+                  }
+                  value={filterSearch}
+                  onChange={(event) => setFilterSearch(event.target.value)}
+                  onSearch={(value) => setFilterSearch(value)}
+                />
+              </div>
+            ) : null}
             {filterGroups.length > 0 ? <Segmented aria-label="跳转到筛选分组" options={advancedGroupedFields.flatMap((group) => group.label ? [{ label: group.label, value: group.key }] : [])} onChange={(value) => focusFilterGroup(String(value))} /> : null}
             {advancedGroupedFields.length ? advancedGroupedFields.map((group) => (
               <section key={group.key} id={group.label ? groupId(group.key) : undefined} tabIndex={-1} className="sxw-list-schema-workbench__filter-group" aria-label={group.label}>

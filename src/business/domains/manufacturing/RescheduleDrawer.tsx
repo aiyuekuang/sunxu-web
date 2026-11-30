@@ -3,7 +3,6 @@ import {
   ExclamationCircleFilled,
   HistoryOutlined,
   PushpinOutlined,
-  SearchOutlined,
   ThunderboltOutlined,
 } from '@ant-design/icons';
 import {
@@ -23,7 +22,6 @@ import {
   Descriptions,
   Divider,
   Drawer,
-  Input,
   Modal,
   Select,
   Space,
@@ -38,6 +36,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { ListKeywordSearch } from '../../../components/ListKeywordSearch';
 import { ResizableProTable as ProTable } from '../shared/ResizableTable';
 import type {
   RescheduleCapabilities,
@@ -1334,20 +1333,25 @@ export function RescheduleDrawer({
                 >
                   只看待重确认
                 </Checkbox>
-                <Input
-                  allowClear
-                  aria-label="搜索工单、工序、工作中心、设备或原因"
-                  prefix={<SearchOutlined aria-hidden="true" />}
-                  style={{ width: 320 }}
-                  placeholder="搜索工单、工序、工作中心、设备或原因"
-                  value={impactFilter.keyword}
-                  onChange={(event) =>
-                    setImpactFilter((previous) => ({
-                      ...previous,
-                      keyword: event.target.value,
-                    }))
-                  }
-                />
+                <div style={{ width: 320, maxWidth: '100%' }}>
+                  <ListKeywordSearch
+                    ariaLabel="搜索工单、工序、工作中心、设备或原因"
+                    placeholder="搜索工单、工序、工作中心、设备或原因"
+                    value={impactFilter.keyword}
+                    onChange={(event) =>
+                      setImpactFilter((previous) => ({
+                        ...previous,
+                        keyword: event.target.value,
+                      }))
+                    }
+                    onSearch={(value) =>
+                      setImpactFilter((previous) => ({
+                        ...previous,
+                        keyword: value,
+                      }))
+                    }
+                  />
+                </div>
               </Space>
               <ProTable<RescheduleImpactEntry>
                 rowKey={(record) =>

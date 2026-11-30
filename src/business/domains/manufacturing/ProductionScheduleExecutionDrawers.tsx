@@ -2,7 +2,6 @@ import {
   ArrowLeftOutlined,
   CalendarOutlined,
   ExclamationCircleFilled,
-  SearchOutlined,
   ThunderboltOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
@@ -11,7 +10,6 @@ import {
   Button,
   Descriptions,
   Drawer,
-  Input,
   Modal,
   Progress,
   Radio,
@@ -383,7 +381,63 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
         { title: '排产方向', description: <Space orientation="vertical" style={{ padding: '8px 0 16px' }}><Radio.Group value={direction} onChange={(event) => setDirection(event.target.value)}><Space orientation="vertical">{directionOptions.map((option) => <Radio key={option.value} value={option.value}>{option.label}</Radio>)}</Space></Radio.Group><Typography.Text type="secondary">{directionOptions.find((option) => option.value === direction)?.tip}</Typography.Text></Space> },
         { title: '分派规则', description: <Space orientation="vertical" style={{ padding: '8px 0 16px' }}><Radio.Group value={dispatchRule} onChange={(event) => setDispatchRule(event.target.value)}><Space orientation="vertical">{ruleOptions.map((option) => <Radio key={option.value} value={option.value}>{option.label}</Radio>)}</Space></Radio.Group><Typography.Text type="secondary">{ruleOptions.find((option) => option.value === dispatchRule)?.tip}</Typography.Text></Space> },
         { title: '缓冲时间', description: <div style={{ padding: '8px 0 16px' }}><BufferPolicyControls policy={policy} loading={policyLoading} useOverride={useOverride} value={bufferRatio} options={bufferOptions} onUseOverride={setUseOverride} onChange={setBufferRatio} /></div> },
-        { title: '选择生产计划', description: <Space orientation="vertical" style={{ width: '100%', paddingTop: 8 }}><Input placeholder="搜索计划号/产品名称" allowClear size="small" prefix={<SearchOutlined />} value={keyword} onChange={(event) => { setKeyword(event.target.value); setQueryKeyword(event.target.value.trim()); page.setPage(1); }} /><Typography.Text type="secondary">仅显示已确认状态的计划。排产后将自动创建工单；若启用审批，工单会先进入审批流程。</Typography.Text>{Boolean(page.error) && <Alert type="error" showIcon message="生产计划加载失败" action={<Button size="small" onClick={() => void page.reload()}>重试</Button>} />}<Table rowKey="id" size="small" scroll={{ x: 1040 }} columns={planColumns} dataSource={page.rows} loading={page.loading} onChange={page.onTableChange} rowSelection={{ selectedRowKeys: selected, preserveSelectedRowKeys: true, onChange: (keys) => setSelected(keys.map(String)), getCheckboxProps: (row) => ({ disabled: (row.activeWorkOrderCount ?? 0) > 0 }) }} pagination={{ current: page.page, pageSize: page.pageSize, total: page.total, showSizeChanger: false }} /></Space> },
+        {
+          title: '选择生产计划',
+          description: (
+            <Space orientation="vertical" style={{ width: '100%', paddingTop: 8 }}>
+              <ListKeywordSearch
+                ariaLabel="搜索计划号或产品名称"
+                placeholder="搜索计划号/产品名称"
+                size="small"
+                value={keyword}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setKeyword(value);
+                  setQueryKeyword(value.trim());
+                  page.setPage(1);
+                }}
+                onSearch={(value) => {
+                  setQueryKeyword(value.trim());
+                  page.setPage(1);
+                }}
+              />
+              <Typography.Text type="secondary">
+                仅显示已确认状态的计划。排产后将自动创建工单；若启用审批，工单会先进入审批流程。
+              </Typography.Text>
+              {Boolean(page.error) && (
+                <Alert
+                  type="error"
+                  showIcon
+                  message="生产计划加载失败"
+                  action={<Button size="small" onClick={() => void page.reload()}>重试</Button>}
+                />
+              )}
+              <Table
+                rowKey="id"
+                size="small"
+                scroll={{ x: 1040 }}
+                columns={planColumns}
+                dataSource={page.rows}
+                loading={page.loading}
+                onChange={page.onTableChange}
+                rowSelection={{
+                  selectedRowKeys: selected,
+                  preserveSelectedRowKeys: true,
+                  onChange: (keys) => setSelected(keys.map(String)),
+                  getCheckboxProps: (row) => ({
+                    disabled: (row.activeWorkOrderCount ?? 0) > 0,
+                  }),
+                }}
+                pagination={{
+                  current: page.page,
+                  pageSize: page.pageSize,
+                  total: page.total,
+                  showSizeChanger: false,
+                }}
+              />
+            </Space>
+          ),
+        },
       ]} />}
       {step === 'preview' && preview && <Space orientation="vertical" size="middle" style={{ width: '100%' }}><Descriptions size="small" bordered column={{ xs: 1, sm: 2, md: 3, lg: 5 }}><Descriptions.Item label="方向">{direction === 'forward' ? '正排' : '倒排'}</Descriptions.Item><Descriptions.Item label="规则">{ruleOptions.find((option) => option.value === dispatchRule)?.label.split('（')[0] ?? dispatchRule}</Descriptions.Item><Descriptions.Item label="粒度">{preview.entries.some((entry) => entry.isOutsourced) ? '设备级 / 委外时间段' : preview.entries.some((entry) => !entry.workCenterId && !entry.isOutsourced) ? '设备级 / 整单粗排' : '设备级'}</Descriptions.Item><Descriptions.Item label="缓冲策略">{appliedPolicyLabel(preview.appliedPolicy, capabilities.formatAppliedPolicy)}</Descriptions.Item><Descriptions.Item label="条目数">{preview.total}</Descriptions.Item></Descriptions>{preview.warnings.length > 0 && <Alert type="warning" showIcon message="注意事项" description={<ul>{preview.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>} />}<PreviewEntriesTable entries={preview.entries} />{preview.bomOutsourcing?.length ? <Space orientation="vertical" style={{ width: '100%' }}><Typography.Text strong>BOM 委外件供料摘要</Typography.Text><Typography.Text type="secondary">按工单 BOM 和当前可用库存测算委外缺口；测算不会预留库存，正式排产时会按当时可用库存重新计算。</Typography.Text><BomOutsourcingTable rows={preview.bomOutsourcing} phase="preview" /></Space> : null}</Space>}
       {step === 'done' && result && <Space orientation="vertical" size="middle" style={{ width: '100%' }}><Alert type="success" showIcon message="排产完成" description={`已排产 ${result.planCount} 个计划，自动创建 ${result.workOrderCount} 个工单、${result.entryCount} 条排产记录。若启用工单审批，工单先进入审批流程。缓冲策略：${appliedPolicyLabel(result.appliedPolicy, capabilities.formatAppliedPolicy)}`} action={<Button type="primary" onClick={() => { const earliest = (preview?.entries ?? []).map((entry) => entry.plannedStart).filter(Boolean).sort()[0]; onViewResult?.(earliest ? dayjs(earliest).format('YYYY-MM-DD') : undefined); close(); }}>查看结果</Button>} />{result.warnings.length > 0 && <Alert type="warning" showIcon message="注意事项" description={<ul>{result.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>} />}{result.bomOutsourcing?.length ? <><Typography.Text strong>本次 BOM 委外件</Typography.Text><Typography.Text type="secondary">库存抵扣是排产时的测算记录，不代表库存已预留；备料时仍以实际库存为准。</Typography.Text><BomOutsourcingTable rows={result.bomOutsourcing} phase="result" /></> : null}</Space>}

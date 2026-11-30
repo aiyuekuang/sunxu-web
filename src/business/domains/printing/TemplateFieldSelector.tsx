@@ -2,7 +2,6 @@ import {
   CloseOutlined,
   HolderOutlined,
   LockOutlined,
-  SearchOutlined,
 } from '@ant-design/icons';
 import { closestCenter, DndContext, type DragEndEvent } from '@dnd-kit/core';
 import {
@@ -17,7 +16,6 @@ import {
   Button,
   Checkbox,
   Empty,
-  Input,
   Space,
   Spin,
   Tag,
@@ -31,6 +29,7 @@ import type {
   TemplateFieldSelectorCapabilities,
   TemplatePrintField,
 } from './template-print-types';
+import { ListKeywordSearch } from '../../../components/ListKeywordSearch';
 
 export interface TemplateFieldSelectorProps {
   value?: string[];
@@ -501,14 +500,13 @@ export function TemplateFieldSelector({
                 {selectableFields.length}
               </Typography.Text>
             </div>
-            <Input
-              allowClear
-              prefix={<SearchOutlined />}
+            <ListKeywordSearch
+              ariaLabel="搜索字段名称、路径或分组"
               placeholder="搜索字段名称、路径或分组"
-              aria-label="搜索字段名称、路径或分组"
               value={keyword}
               disabled={disabled}
               onChange={(event) => setKeyword(event.target.value)}
+              onSearch={(value) => setKeyword(value)}
             />
             <div style={fieldListStyle}>
               {filteredGroups.length > 0 ? (

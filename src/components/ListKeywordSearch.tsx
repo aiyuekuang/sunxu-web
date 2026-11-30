@@ -151,7 +151,7 @@ export function ListKeywordSearch({
             aria-label={ariaLabel}
             allowClear
             enterButton={
-              <Button aria-label="搜索" htmlType="button" icon={<SearchOutlined aria-hidden="true" />} type="primary" />
+              <Button aria-label="搜索" htmlType="button" icon={<SearchOutlined aria-hidden="true" />} type="default" />
             }
             style={{
               boxSizing: 'border-box',

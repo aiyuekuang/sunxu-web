@@ -9,7 +9,6 @@ import {
   LeftOutlined,
   ReloadOutlined,
   RightOutlined,
-  SearchOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons';
 import {
@@ -20,7 +19,6 @@ import {
   Descriptions,
   Divider,
   Empty,
-  Input,
   Popover,
   Segmented,
   Select,
@@ -1081,19 +1079,21 @@ export function GanttToolbar({
             className="sxw-gantt-filter-select is-customer"
             variant="filled"
           />
-          <Input
-            size="small"
-            aria-label={labels.keywordPlaceholder}
-            placeholder={labels.keywordPlaceholder}
-            allowClear
-            prefix={<SearchOutlined style={{ color: token.colorTextQuaternary }} />}
-            value={state.keyword}
-            onChange={(event) =>
-              onStateChange({ keyword: event.target.value || undefined })
-            }
-            className="sxw-gantt-keyword"
-            variant="filled"
-          />
+          <div className="sxw-gantt-keyword">
+            <ListKeywordSearch
+              ariaLabel={labels.keywordPlaceholder}
+              placeholder={labels.keywordPlaceholder}
+              size="small"
+              variant="filled"
+              value={state.keyword ?? ''}
+              onChange={(event) =>
+                onStateChange({ keyword: event.target.value || undefined })
+              }
+              onSearch={(value) =>
+                onStateChange({ keyword: value || undefined })
+              }
+            />
+          </div>
           {filtersActive ? (
             <Button size="small" type="link" onClick={clearFilters}>
               {labels.clearFilters}
