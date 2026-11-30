@@ -1,0 +1,290 @@
+{
+  "schema_version": 1,
+  "surface_frame_gate": {
+    "status": "PASS",
+    "rows": [
+      {
+        "route": "/ (catalog → CRUD 列表工作台)",
+        "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+        "viewport": {
+          "width": 1440,
+          "height": 960
+        },
+        "workspace": ".sxw-crud-workbench-example__surface-host",
+        "workspace_rect": {
+          "left": 273,
+          "top": 376.421875,
+          "right": 1391,
+          "bottom": 1035.171875,
+          "width": 1118,
+          "height": 658.75
+        },
+        "content": ".sxw-crud-workbench-example__surface",
+        "content_rect": {
+          "left": 285,
+          "top": 388.421875,
+          "right": 1379,
+          "bottom": 1023.171875,
+          "width": 1094,
+          "height": 634.75
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "left",
+          "right"
+        ],
+        "insets_px": {
+          "top": 12,
+          "left": 12,
+          "right": 12
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "CRUD catalog host padding 12px; card content padding 24px",
+          "source": "/Users/suconnect/Desktop/code/sunxu-web/examples/catalog/catalog.css:249-260,525-530"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Inspected captured viewport screenshot; the background band and white surface border remain visible along the required sides.",
+          "painted_frame_sides": [
+            "top",
+            "left",
+            "right"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-embedded-inset-2026-11-30/desktop.png",
+        "screenshot_sha256": "9800d57ba9503ef64097a256a5a7d5d39346d1976e89d584dcca5f522f328923",
+        "status": "PASS"
+      },
+      {
+        "route": "/ (catalog → CRUD 列表工作台)",
+        "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "workspace": ".sxw-crud-workbench-example__surface-host",
+        "workspace_rect": {
+          "left": 33,
+          "top": 500.421875,
+          "right": 357,
+          "bottom": 1382.921875,
+          "width": 324,
+          "height": 882.5
+        },
+        "content": ".sxw-crud-workbench-example__surface",
+        "content_rect": {
+          "left": 41,
+          "top": 508.421875,
+          "right": 349,
+          "bottom": 1374.921875,
+          "width": 308,
+          "height": 866.5
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "left",
+          "right"
+        ],
+        "insets_px": {
+          "top": 8,
+          "left": 8,
+          "right": 8
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "CRUD catalog host padding 8px; card content padding 16px",
+          "source": "/Users/suconnect/Desktop/code/sunxu-web/examples/catalog/catalog.css:249-260,525-530"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Inspected captured viewport screenshot; the background band and white surface border remain visible along the required sides.",
+          "painted_frame_sides": [
+            "top",
+            "left",
+            "right"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-embedded-inset-2026-11-30/narrow.png",
+        "screenshot_sha256": "678515e523789351cc72bd28d701ba96385847add6f40ee3169813045a396605",
+        "status": "PASS"
+      }
+    ]
+  },
+  "seams": [
+    {
+      "route": "/ (catalog → CRUD 列表工作台)",
+      "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "executed_command": "node /Users/suconnect/.codex/skills/playwright-skill/run.js /tmp/protable-sun-inset-evidence.js",
+      "expected": {
+        "kind": "contract",
+        "value": "schema.layout=\"embedded\" sets ListScreenContainer.inlineInset=false; the parent content box owns the only horizontal inset",
+        "source": "/Users/suconnect/Desktop/code/sunxu-web/src/components/listSchema/ProTableSun.tsx:3854; /Users/suconnect/Desktop/code/sunxu-web/docs/component-contracts.md:215"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Compared DOM-derived parent content-box edges with the embedded list layout in the captured screenshot; computed left and right insets are both 0px.",
+        "exception": "The embedded list fills the parent card content box so the parent owns the sole 24px desktop / 16px narrow inset. The white card surface and 1px border remain visible, with the catalog background band outside it."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-embedded-inset-2026-11-30/desktop.png",
+      "screenshot_sha256": "9800d57ba9503ef64097a256a5a7d5d39346d1976e89d584dcca5f522f328923",
+      "status": "PASS",
+      "previous": "parent card content left edge (computed from DOMRect, border and padding)",
+      "next": ".sxw-crud-list-workbench__layout",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 310,
+        "top": 671.421875,
+        "right": 310,
+        "bottom": 998.171875,
+        "width": 0,
+        "height": 326.75
+      },
+      "next_rect": {
+        "left": 310,
+        "top": 671.421875,
+        "right": 1354,
+        "bottom": 998.171875,
+        "width": 1044,
+        "height": 326.75
+      },
+      "gap_px": 0
+    },
+    {
+      "route": "/ (catalog → CRUD 列表工作台)",
+      "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "executed_command": "node /Users/suconnect/.codex/skills/playwright-skill/run.js /tmp/protable-sun-inset-evidence.js",
+      "expected": {
+        "kind": "contract",
+        "value": "schema.layout=\"embedded\" sets ListScreenContainer.inlineInset=false; the parent content box owns the only horizontal inset",
+        "source": "/Users/suconnect/Desktop/code/sunxu-web/src/components/listSchema/ProTableSun.tsx:3854; /Users/suconnect/Desktop/code/sunxu-web/docs/component-contracts.md:215"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Compared DOM-derived parent content-box edges with the embedded list layout in the captured screenshot; computed left and right insets are both 0px.",
+        "exception": "The embedded list fills the parent card content box so the parent owns the sole 24px desktop / 16px narrow inset. The white card surface and 1px border remain visible, with the catalog background band outside it."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-embedded-inset-2026-11-30/desktop.png",
+      "screenshot_sha256": "9800d57ba9503ef64097a256a5a7d5d39346d1976e89d584dcca5f522f328923",
+      "status": "PASS",
+      "previous": ".sxw-crud-list-workbench__layout",
+      "next": "parent card content right edge (computed from DOMRect, border and padding)",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 310,
+        "top": 671.421875,
+        "right": 1354,
+        "bottom": 998.171875,
+        "width": 1044,
+        "height": 326.75
+      },
+      "next_rect": {
+        "left": 1354,
+        "top": 671.421875,
+        "right": 1354,
+        "bottom": 998.171875,
+        "width": 0,
+        "height": 326.75
+      },
+      "gap_px": 0
+    },
+    {
+      "route": "/ (catalog → CRUD 列表工作台)",
+      "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "executed_command": "node /Users/suconnect/.codex/skills/playwright-skill/run.js /tmp/protable-sun-inset-evidence.js",
+      "expected": {
+        "kind": "contract",
+        "value": "schema.layout=\"embedded\" sets ListScreenContainer.inlineInset=false; the parent content box owns the only horizontal inset",
+        "source": "/Users/suconnect/Desktop/code/sunxu-web/src/components/listSchema/ProTableSun.tsx:3854; /Users/suconnect/Desktop/code/sunxu-web/docs/component-contracts.md:215"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Compared DOM-derived parent content-box edges with the embedded list layout in the captured screenshot; computed left and right insets are both 0px.",
+        "exception": "The embedded list fills the parent card content box so the parent owns the sole 24px desktop / 16px narrow inset. The white card surface and 1px border remain visible, with the catalog background band outside it."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-embedded-inset-2026-11-30/narrow.png",
+      "screenshot_sha256": "678515e523789351cc72bd28d701ba96385847add6f40ee3169813045a396605",
+      "status": "PASS",
+      "previous": "parent card content left edge (computed from DOMRect, border and padding)",
+      "next": ".sxw-crud-list-workbench__layout",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 58,
+        "top": 1031.421875,
+        "right": 58,
+        "bottom": 1357.921875,
+        "width": 0,
+        "height": 326.5
+      },
+      "next_rect": {
+        "left": 58,
+        "top": 1031.421875,
+        "right": 332,
+        "bottom": 1357.921875,
+        "width": 274,
+        "height": 326.5
+      },
+      "gap_px": 0
+    },
+    {
+      "route": "/ (catalog → CRUD 列表工作台)",
+      "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "executed_command": "node /Users/suconnect/.codex/skills/playwright-skill/run.js /tmp/protable-sun-inset-evidence.js",
+      "expected": {
+        "kind": "contract",
+        "value": "schema.layout=\"embedded\" sets ListScreenContainer.inlineInset=false; the parent content box owns the only horizontal inset",
+        "source": "/Users/suconnect/Desktop/code/sunxu-web/src/components/listSchema/ProTableSun.tsx:3854; /Users/suconnect/Desktop/code/sunxu-web/docs/component-contracts.md:215"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Compared DOM-derived parent content-box edges with the embedded list layout in the captured screenshot; computed left and right insets are both 0px.",
+        "exception": "The embedded list fills the parent card content box so the parent owns the sole 24px desktop / 16px narrow inset. The white card surface and 1px border remain visible, with the catalog background band outside it."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/protable-embedded-inset-2026-11-30/narrow.png",
+      "screenshot_sha256": "678515e523789351cc72bd28d701ba96385847add6f40ee3169813045a396605",
+      "status": "PASS",
+      "previous": ".sxw-crud-list-workbench__layout",
+      "next": "parent card content right edge (computed from DOMRect, border and padding)",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 58,
+        "top": 1031.421875,
+        "right": 332,
+        "bottom": 1357.921875,
+        "width": 274,
+        "height": 326.5
+      },
+      "next_rect": {
+        "left": 332,
+        "top": 1031.421875,
+        "right": 332,
+        "bottom": 1357.921875,
+        "width": 0,
+        "height": 326.5
+      },
+      "gap_px": 0
+    }
+  ]
+}

@@ -3846,6 +3846,7 @@ function ProTableSunInstance<
       <ListScreenContainer
         as={props.as ?? 'section'}
         frame={schema.layout === 'embedded' ? 'none' : 'inherit'}
+        inlineInset={schema.layout !== 'embedded'}
         fill={schema.height === 'fill'}
         toolbar={listToolbar}
         style={schema.layout === 'embedded' ? { backgroundColor: 'transparent' } : undefined}

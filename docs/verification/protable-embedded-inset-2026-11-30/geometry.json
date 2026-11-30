@@ -1,0 +1,230 @@
+{
+  "status": "CAPTURED",
+  "gate": {
+    "passwordField": false,
+    "pathname": "/",
+    "title": "榫序 Web 组件目录"
+  },
+  "desktop": {
+    "route": "/",
+    "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+    "viewport": {
+      "width": 1440,
+      "height": 960,
+      "dpr": 1
+    },
+    "page": {
+      "title": "榫序 Web 组件目录",
+      "scrollWidth": 1440,
+      "clientWidth": 1440,
+      "horizontalOverflow": false
+    },
+    "host": {
+      "selector": ".sxw-crud-workbench-example__surface-host",
+      "rect": {
+        "left": 273,
+        "top": 376.421875,
+        "right": 1391,
+        "bottom": 1035.171875,
+        "width": 1118,
+        "height": 658.75
+      },
+      "style": {
+        "paddingLeft": "12px",
+        "paddingRight": "12px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "0px",
+        "borderRightWidth": "0px",
+        "backgroundColor": "rgb(245, 246, 248)"
+      }
+    },
+    "parentSurface": {
+      "selector": ".sxw-crud-workbench-example__surface",
+      "rect": {
+        "left": 285,
+        "top": 388.421875,
+        "right": 1379,
+        "bottom": 1023.171875,
+        "width": 1094,
+        "height": 634.75
+      },
+      "style": {
+        "paddingLeft": "24px",
+        "paddingRight": "24px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "1px",
+        "borderRightWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
+      },
+      "contentBox": {
+        "left": 310,
+        "top": 388.421875,
+        "right": 1354,
+        "bottom": 1023.171875,
+        "width": 1044,
+        "height": 634.75
+      }
+    },
+    "embeddedRoot": {
+      "selector": ".sxw-crud-list-workbench",
+      "rect": {
+        "left": 310,
+        "top": 413.421875,
+        "right": 1354,
+        "bottom": 998.171875,
+        "width": 1044,
+        "height": 584.75
+      },
+      "style": {
+        "paddingLeft": "0px",
+        "paddingRight": "0px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "0px",
+        "borderRightWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "classes": "sxw-screen sxw-screen--frame-none sxw-list-screen sxw-crud-list-workbench sxw-list-schema-workbench sxw-crud-list-workbench--embedded sxw-crud-workbench-example__list"
+    },
+    "embeddedLayout": {
+      "selector": ".sxw-crud-list-workbench__layout",
+      "rect": {
+        "left": 310,
+        "top": 671.421875,
+        "right": 1354,
+        "bottom": 998.171875,
+        "width": 1044,
+        "height": 326.75
+      },
+      "style": {
+        "paddingLeft": "0px",
+        "paddingRight": "0px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "0px",
+        "borderRightWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    },
+    "insetFromParentContentBox": {
+      "left": 0,
+      "right": 0,
+      "expected": "0px on both sides"
+    },
+    "screenshot": "./desktop.png",
+    "screenshotSha256": "9800d57ba9503ef64097a256a5a7d5d39346d1976e89d584dcca5f522f328923"
+  },
+  "narrow": {
+    "route": "/",
+    "state": "catalog menu: CRUD 列表工作台; populated embedded list",
+    "viewport": {
+      "width": 390,
+      "height": 844,
+      "dpr": 1
+    },
+    "page": {
+      "title": "榫序 Web 组件目录",
+      "scrollWidth": 390,
+      "clientWidth": 390,
+      "horizontalOverflow": false
+    },
+    "host": {
+      "selector": ".sxw-crud-workbench-example__surface-host",
+      "rect": {
+        "left": 33,
+        "top": 500.421875,
+        "right": 357,
+        "bottom": 1382.921875,
+        "width": 324,
+        "height": 882.5
+      },
+      "style": {
+        "paddingLeft": "8px",
+        "paddingRight": "8px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "0px",
+        "borderRightWidth": "0px",
+        "backgroundColor": "rgb(245, 246, 248)"
+      }
+    },
+    "parentSurface": {
+      "selector": ".sxw-crud-workbench-example__surface",
+      "rect": {
+        "left": 41,
+        "top": 508.421875,
+        "right": 349,
+        "bottom": 1374.921875,
+        "width": 308,
+        "height": 866.5
+      },
+      "style": {
+        "paddingLeft": "16px",
+        "paddingRight": "16px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "1px",
+        "borderRightWidth": "1px",
+        "backgroundColor": "rgb(255, 255, 255)"
+      },
+      "contentBox": {
+        "left": 58,
+        "top": 508.421875,
+        "right": 332,
+        "bottom": 1374.921875,
+        "width": 274,
+        "height": 866.5
+      }
+    },
+    "embeddedRoot": {
+      "selector": ".sxw-crud-list-workbench",
+      "rect": {
+        "left": 58,
+        "top": 525.421875,
+        "right": 332,
+        "bottom": 1357.921875,
+        "width": 274,
+        "height": 832.5
+      },
+      "style": {
+        "paddingLeft": "0px",
+        "paddingRight": "0px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "0px",
+        "borderRightWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      },
+      "classes": "sxw-screen sxw-screen--frame-none sxw-list-screen sxw-crud-list-workbench sxw-list-schema-workbench sxw-crud-list-workbench--embedded sxw-crud-workbench-example__list"
+    },
+    "embeddedLayout": {
+      "selector": ".sxw-crud-list-workbench__layout",
+      "rect": {
+        "left": 58,
+        "top": 1031.421875,
+        "right": 332,
+        "bottom": 1357.921875,
+        "width": 274,
+        "height": 326.5
+      },
+      "style": {
+        "paddingLeft": "0px",
+        "paddingRight": "0px",
+        "marginLeft": "0px",
+        "marginRight": "0px",
+        "borderLeftWidth": "0px",
+        "borderRightWidth": "0px",
+        "backgroundColor": "rgba(0, 0, 0, 0)"
+      }
+    },
+    "insetFromParentContentBox": {
+      "left": 0,
+      "right": 0,
+      "expected": "0px on both sides"
+    },
+    "screenshot": "./narrow.png",
+    "screenshotSha256": "678515e523789351cc72bd28d701ba96385847add6f40ee3169813045a396605"
+  }
+}
