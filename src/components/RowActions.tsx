@@ -1,21 +1,34 @@
-import { MoreOutlined } from '@ant-design/icons';
-import { Button, Dropdown, Space, Typography, type MenuProps } from 'antd';
-import type { ReactNode } from 'react';
-import { markCompleteRowActionMenu } from './rowActionMenuMarker';
+import {
+  ExclamationCircleOutlined,
+  LoadingOutlined,
+  MoreOutlined,
+  ReloadOutlined,
+} from '@ant-design/icons';
+import { Alert, Button, Dropdown, Modal, Typography, type MenuProps } from 'antd';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 type StandardRowActionKind = 'view' | 'edit' | 'delete';
 
+export type RowActionConfirmation = {
+  title: ReactNode;
+  description?: ReactNode;
+  okText?: string;
+  cancelText?: string;
+  danger?: boolean;
+};
+
 export type RowActionItem = {
   key: string;
-  onClick?: () => void;
+  onClick?: () => unknown | Promise<unknown>;
+  confirm?: RowActionConfirmation;
   danger?: boolean;
+  dividerBefore?: boolean;
   disabled?: boolean;
   disabledReason?: string;
   icon?: ReactNode;
   /** Groups overflow actions under a named menu heading. */
   group?: string;
-  /** Child items render as a menu group. */
-  children?: RowActionItem[];
+  children?: readonly RowActionItem[];
 } & (
   | { kind: StandardRowActionKind; label?: never }
   | { kind?: never; label: ReactNode }
@@ -29,32 +42,107 @@ const standardLabels: Record<StandardRowActionKind, string> = {
 
 const isDanger = (action: RowActionItem) => action.danger ?? action.kind === 'delete';
 
-export type RowActionsProps = {
-  actions: readonly RowActionItem[];
-  /** Accessible name for the overflow trigger; defaults to “更多操作”. */
+type RowActionSource =
+  | { actions: readonly RowActionItem[]; loadActions?: never; loadKey?: never; missingLabel?: never }
+  | {
+      actions?: never;
+      loadActions: (signal: AbortSignal) => Promise<readonly RowActionItem[] | null>;
+      /** Identity of the record whose actions are loaded. */
+      loadKey: string;
+      missingLabel?: string;
+    };
+
+export type RowActionsProps = RowActionSource & {
   ariaLabel?: string;
   className?: string;
   overflowLabel?: string;
+  onActionError?: (error: unknown) => void;
 };
+
+type LoadResult =
+  | { status: 'loading' | 'error' | 'missing' }
+  | { status: 'ready'; actions: readonly RowActionItem[] };
 
 function actionLabel(action: RowActionItem): ReactNode {
   return action.kind ? standardLabels[action.kind] : action.label;
 }
 
+const actionErrorText = (error: unknown) =>
+  error instanceof Error && error.message ? error.message : '操作未完成，请重试。';
+
 /**
  * @sunxu-layer composite
  * @sunxu-page list
- * @sunxu-reason Presents all row actions in one overflow menu while action meaning and authorization remain host-owned.
- *
+ * @sunxu-reason Renders one row-action menu for supplied or on-demand action definitions.
  */
 export function RowActions({
   actions,
+  loadActions,
+  loadKey,
+  missingLabel = '未找到记录',
   ariaLabel = '更多操作',
   className,
   overflowLabel = '更多操作',
+  onActionError,
 }: RowActionsProps) {
-  const validActions = actions.filter(Boolean);
-  if (validActions.length === 0) return null;
+  const [open, setOpen] = useState(false);
+  const [result, setResult] = useState<LoadResult>({ status: 'loading' });
+  const [confirmedAction, setConfirmedAction] = useState<RowActionItem>();
+  const [confirming, setConfirming] = useState(false);
+  const [actionError, setActionError] = useState<string>();
+  const requestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    setOpen(false);
+    setResult({ status: 'loading' });
+    setConfirmedAction(undefined);
+    setActionError(undefined);
+    return () => requestRef.current?.abort();
+  }, [loadKey]);
+
+  const fetchActions = async () => {
+    if (!loadActions) return;
+    requestRef.current?.abort();
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setResult({ status: 'loading' });
+    try {
+      const next = await loadActions(controller.signal);
+      if (!controller.signal.aborted) {
+        setResult(next === null ? { status: 'missing' } : { status: 'ready', actions: next });
+      }
+    } catch {
+      if (!controller.signal.aborted) setResult({ status: 'error' });
+    }
+  };
+
+  const closeMenu = () => {
+    setOpen(false);
+    requestRef.current?.abort();
+  };
+
+  const reportActionError = (error: unknown) => {
+    if (onActionError) onActionError(error);
+    else setActionError(actionErrorText(error));
+  };
+
+  const selectAction = (action: RowActionItem) => {
+    closeMenu();
+    setActionError(undefined);
+    if (action.confirm) {
+      setConfirmedAction(action);
+    } else {
+      try {
+        void Promise.resolve(action.onClick?.()).catch(reportActionError);
+      } catch (error) {
+        reportActionError(error);
+      }
+    }
+  };
+
+  const activeActions = actions ?? (result.status === 'ready' ? result.actions : []);
+  if (!loadActions && activeActions.length === 0) return null;
+
   const toMenuItem = (action: RowActionItem): NonNullable<MenuProps['items']>[number] => ({
     key: action.key,
     label: action.disabled && action.disabledReason ? (
@@ -67,28 +155,80 @@ export function RowActions({
     danger: isDanger(action),
     disabled: action.disabled,
     title: action.disabledReason,
-    onClick: action.children?.length ? undefined : action.onClick,
-    children: action.children?.filter(Boolean).map(toMenuItem),
+    onClick: action.children?.length ? undefined : () => selectAction(action),
+    children: action.children?.map(toMenuItem),
   });
-  const groupedOverflow = new Map<string, RowActionItem[]>();
-  for (const action of validActions) {
-    const groupKey = action.group ?? '';
-    groupedOverflow.set(groupKey, [...(groupedOverflow.get(groupKey) ?? []), action]);
+
+  const actionGroups = new Map<string, RowActionItem[]>();
+  for (const action of activeActions) {
+    const group = action.group ?? '';
+    const groupActions = actionGroups.get(group);
+    if (groupActions) groupActions.push(action);
+    else actionGroups.set(group, [action]);
   }
-  const menuItems: MenuProps['items'] = [];
-  for (const [group, groupedActions] of groupedOverflow) {
-    const items = groupedActions.flatMap((action, index) => {
-      const item = toMenuItem(action);
-      return isDanger(action) && index > 0 ? [{ type: 'divider' as const }, item] : [item];
+  const menuItems: NonNullable<MenuProps['items']> = [];
+  if (actionError && !confirmedAction) {
+    menuItems.push({ key: '__action-error', label: actionError, danger: true, disabled: true });
+  }
+  if (loadActions && result.status === 'loading') {
+    menuItems.push({
+      key: '__loading',
+      label: '正在加载可用操作…',
+      icon: <LoadingOutlined aria-hidden="true" spin />,
+      disabled: true,
     });
-    menuItems.push(...(group
-      ? [{ type: 'group' as const, key: `group:${group}`, label: group, children: items }]
-      : items));
+  } else if (loadActions && result.status === 'error') {
+    menuItems.push({
+      key: '__retry',
+      label: '加载失败，点击重试',
+      icon: <ReloadOutlined aria-hidden="true" />,
+      onClick: () => void fetchActions(),
+    });
+  } else if (loadActions && result.status === 'missing') {
+    menuItems.push({
+      key: '__missing',
+      label: missingLabel,
+      icon: <ExclamationCircleOutlined aria-hidden="true" />,
+      disabled: true,
+    });
+  } else if (activeActions.length === 0) {
+    menuItems.push({ key: '__empty', label: '暂无可用操作', disabled: true });
+  } else {
+    for (const [group, groupedActions] of actionGroups) {
+      const items = groupedActions.flatMap((action, index) => {
+        const item = toMenuItem(action);
+        return index > 0 && (action.dividerBefore || (isDanger(action) && !isDanger(groupedActions[index - 1])))
+          ? [{ type: 'divider' as const }, item]
+          : [item];
+      });
+      menuItems.push(...(group
+        ? [{ type: 'group' as const, key: `group:${group}`, label: group, children: items }]
+        : items));
+    }
   }
+  const confirmation = confirmedAction?.confirm;
 
   return (
-    <Space className={['sxw-row-actions', className].filter(Boolean).join(' ')} size={4} wrap>
-      <Dropdown menu={{ items: menuItems }} trigger={['click']} placement="bottomRight">
+    <span
+      className={['sxw-row-actions', className].filter(Boolean).join(' ')}
+      onClick={(event) => event.stopPropagation()}
+      onDoubleClick={(event) => event.stopPropagation()}
+    >
+      <Dropdown
+        menu={{ items: menuItems, onClick: ({ domEvent }) => domEvent.stopPropagation() }}
+        trigger={['click']}
+        placement="bottomRight"
+        open={open}
+        onOpenChange={(nextOpen, { source }) => {
+          if (source === 'menu') return;
+          if (nextOpen) {
+            setOpen(true);
+            void fetchActions();
+          } else {
+            closeMenu();
+          }
+        }}
+      >
         <Button
           aria-label={ariaLabel}
           title={overflowLabel}
@@ -97,8 +237,36 @@ export function RowActions({
           type="text"
         />
       </Dropdown>
-    </Space>
+      {confirmation ? (
+        <Modal
+          open
+          title={confirmation.title}
+          okText={confirmation.okText ?? '确认'}
+          cancelText={confirmation.cancelText ?? '取消'}
+          okButtonProps={{ danger: confirmation.danger ?? (confirmedAction && isDanger(confirmedAction)) }}
+          confirmLoading={confirming}
+          onCancel={() => {
+            if (!confirming) setConfirmedAction(undefined);
+          }}
+          onOk={async () => {
+            if (confirming) return;
+            setConfirming(true);
+            setActionError(undefined);
+            try {
+              await confirmedAction?.onClick?.();
+              setConfirmedAction(undefined);
+            } catch (error) {
+              onActionError?.(error);
+              setActionError(actionErrorText(error));
+            } finally {
+              setConfirming(false);
+            }
+          }}
+        >
+          {actionError ? <Alert type="error" title={actionError} showIcon /> : null}
+          {confirmation.description}
+        </Modal>
+      ) : null}
+    </span>
   );
 }
-
-markCompleteRowActionMenu(RowActions);

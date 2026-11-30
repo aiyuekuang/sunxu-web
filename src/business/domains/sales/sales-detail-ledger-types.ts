@@ -5,15 +5,10 @@ import type {
   ProTableProps,
 } from '@ant-design/pro-components';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
-import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { DocumentViewMode } from '../documents/DocumentViewSwitch';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 import type { CustomFieldDefinition } from '../documents/custom-field-form-types';
 import type { StatusMap } from '../../../components/StatusDisplay';
-import type {
-  SaleDeliveryDocumentActionsCapabilities,
-} from './sale-delivery-document-actions-dropdown-types';
 import type {
   SaleDeliveryItemsPanelCapabilities,
   SaleDeliveryDetailRecord,
@@ -293,7 +288,7 @@ export interface SalesDetailLedgerBaseProps {
   showHeaderTitle?: boolean;
   tableActionRef?: RefObject<ActionType | null>;
   filterFormRef?: RefObject<ProFormInstance | undefined>;
-  savedViewController?: DocumentViewBarTableState<DocumentViewBarView>;
+
 }
 
 export interface SalesDetailLedgerBaseCapabilities<
@@ -329,7 +324,6 @@ export interface SaleDeliveryDetailLedgerCapabilities
   navigateToDelivery: (deliveryId: string) => void;
   navigateToDeliveryEditor: (deliveryId: string) => void;
   navigateToSaleOrder: (saleOrderId: string) => void;
-  documentActions: SaleDeliveryDocumentActionsCapabilities;
 }
 
 export interface SaleOrderDetailLedgerCapabilities
@@ -462,13 +456,13 @@ export interface SaleDeliveryDocumentActionDrawerProps {
   onActionSuccess?: () => void;
   onOpenFullEditor?: (deliveryId: string) => void;
   capabilities: SaleDeliveryDocumentActionDrawerCapabilities;
+  renderActions: (order: SaleDeliveryActionDrawerModel, refresh: () => void) => ReactNode;
 }
 
 export interface SaleDeliveryDocumentActionDrawerCapabilities {
   loadDetail: (deliveryId: string) => Promise<SaleDeliveryActionDrawerModel | null>;
   statusEnum: StatusMap;
   canEditCustomFields: boolean;
-  actions: SaleDeliveryDocumentActionsCapabilities;
   items: SaleDeliveryItemsPanelCapabilities;
 }
 

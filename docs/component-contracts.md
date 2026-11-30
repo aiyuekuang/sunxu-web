@@ -28,7 +28,7 @@
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件与响应式栅格 | AntD `Form` / `Form.Item` 与基础输入控件；表单容器与提交流程由宿主提供 |
 | `ListKeywordSearch` | 统一单一关键词列表查询的输入、清空、提交和可选折叠呈现；查询字段、草稿与请求由宿主提供 | AntD 6.7 `Input.Search` + `Button` |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的筛选结果摘要 | AntD `Pagination.showTotal`；统计口径由宿主提供 |
-| `SavedViewBar` | 选择和管理受控的系统/个人列表视图；可选下拉、选择框或横向滚动，滚动模式保留全部视图并维持单行 | AntD Tabs / Button / Dropdown / Modal；滚动容器和视图数据/持久化分别由组件与宿主提供 |
+| `SavedViewBar` | 选择和管理受控的系统/个人列表视图；保留全部视图，单行横向滚动 | AntD Tabs / Button / Dropdown / Modal；滚动容器和视图数据/持久化分别由组件与宿主提供 |
 | `DocumentKeywordSearch` | 提供单据搜索文案和临时草稿语义；复用通用列表关键词呈现 | `ListKeywordSearch`；单据字段和查询由宿主提供 |
 | `FormScreenContainer` | 分离可滚动表单内容和固定 footer | `ScreenContainer` + `StickyActionBar`；ProForm 归宿主 |
 | `DetailScreenContainer` | 组织详情内容和固定操作区 | `ScreenContainer` + `PageHeader` |
@@ -79,10 +79,9 @@
 | `BomExpansionCreateModal` | 从选定物料预览 BOM 展开结果与来源/警告，并生成请购单；可选填申请号，留空自动生成 | host `OrderItemEditor` / `BatchMaterialAddButton` / `ResizableTable` / `DocumentModalForm`；预览/创建、物料候选、权限、字典与反馈由宿主注入 |
 | `BomImportWorkbenchDrawer` | 选择 BOM 导入映射方案，预览源/映射行，确认或忽略待建物料候选并执行导入 | AntD Drawer / `ModalForm` / host `ResizableTable`；映射/预览/执行/候选服务、字典、字段帮助和消息由宿主注入 |
 | `PurchaseInquiryActionModals` | 登记报价、比价定标、绑定物料并从询价转换订单 | ProForm / AntD Modal + host `MaterialFilteredSelect`；详情/比价/报价/绑定/转换服务、权限、配置入口和提示由宿主注入 |
-| `PurchaseOrderFilterDrawer` / `PurchaseOrderDetailFilterDrawer` | 编辑采购订单列表和详情台账的筛选条件 | AntD Drawer / ProForm；远程候选、状态选项、条件值与查询/重置回调由宿主注入 |
 | `SendActionModal` / `SendAttachmentRow` | 发送业务单据并管理附件预览与下载 | AntD Modal / Upload；收件人、邮件服务、附件授权和下载能力由宿主注入 |
 | `SaleReturnReceiveModal` / `SaleReturnReverseModal` / `SaleReturnStockConversionDrawer` / `SaleReturnEditDrawer` | 处理销售退货收货、冲正、库存转换和退货编辑 | AntD / ProForm + 业务字段适配；服务、选项/字典、价格权限、自定义字段和反馈由宿主注入 |
-| `SaleOrderShipActionModal` / `SaleDeliveryDocumentActionsDropdown` / `ConvertToProductionDrawer` | 提供销售订单出库入口、出库单动作菜单和转生产抽屉；销售出库菜单的所有业务动作项均带语义图标 | AntD / host `DocumentModalForm`；编辑器、单据/审批/转换 API、权限、字典、打印和导航由宿主注入 |
+| `SaleOrderShipActionModal` / `ConvertToProductionDrawer` | 提供销售订单出库入口和转生产抽屉 | AntD / host `DocumentModalForm`；编辑器、单据/审批/转换 API、权限、字典、打印和导航由宿主注入 |
 | `SaleDeliveryItemsPanel` / `SaleDeliveryEditorModal` / `ProductSerialPicker` / `PackageUnitPickerModal` / `SaleOrderLineEditableTable` | 编辑销售出库明细和订单行，选择可用成品序列号及包装单元 | ProForm / AntD / 业务表格；出库/订单记录、库存/价格、权限、字典、自定义字段与物料/BOM/图纸选择器由宿主注入 |
 | `CustomerOrderPortalQrModal` | 展示客户订单门户二维码，维护门户字段/可见订单数量/已发货订单天数，并切换客户库存可见性 | AntD Modal / Form；二维码生成/重生成、配置、权限、URL 与 QR renderer 由宿主注入 |
 | `SendQuotationModal` / `QuotationFormDrawer` / `QuotationBindMaterialsModal` | 编辑/发送报价、选择绑定的客户物料并生成分享/发送内容；新建报价可选填报价单号，留空自动生成 | Sunxu 业务单据表单与明细编辑器；客户/人员/价格/字典/权限/上传/发送与绑定 API 由宿主注入 |
@@ -105,12 +104,9 @@
 | `DetailLedgerDocumentActions` | 在台账中按需加载权威单据动作；直连配置动作、交给宿主处理的业务动作或返回单据详情 | 复用带语义动作图标的 `DocumentActionsDropdown`；详情加载、动作处理和路由由宿主提供 |
 | `WorkOrderScanSelect` | 远程搜索工单并按精确/前缀候选排序；搜索快照未跟上时阻止旧候选选择；扫码解析后执行宿主校验并按 ID/工单号回填 | AntD `Select` + host `useScanGun`；工单列表和扫码解析由 `BusinessUiProvider.workOrderScanSelectCapabilities` 注入 |
 | `DocumentViewLegacyRedirect` | 将历史明细台账路径重定向到目标单据页，先写入“明细”视图偏好并保留当前 query | AntD `Empty`；当前路径、查询串和路由替换由 `BusinessUiProvider.actionIntentRoute` 提供 |
-| `DocumentFilterDrawer` / `DocumentFilterButton` | 汇总已应用筛选项并打开单据筛选抽屉；筛选内容独立滚动，查询/重置 submitter 传送到固定底栏，关闭后保留内容 | AntD `Drawer` / `Tag` / `Button` + React Portal；提供 `createDocumentFilterSearchConfig` 和 `renderDocumentFilterDrawerActions` 适配 QueryFilter/ProForm |
-| `DetailLedgerFilterDrawer` | 通过字段定义组合文本、下拉、日期范围、开关筛选；应用成功关闭、加载时禁用表单；提供日期范围与 start/end 请求参数的捕获/恢复 | ProForm + `DocumentFilterDrawer`；选项请求、提交和重置由宿主提供 |
-| `DocumentViewBar` | 组合业务单据个人视图与筛选按钮；把视图对象、另存参数和脏切换流程适配到 `SavedViewBar` | Sunxu `SavedViewBar` + `DocumentFilterButton`；视图控制器和筛选开关由宿主提供 |
 | `PriceControlPrecheckButton` | 确认/发送前展示服务端价格提醒、阻断和审批结果；支持页面前置校验、无原始预检权限回退、例外申请、二次确认与失败对话框 | host `PermissionButton` + AntD `Modal` / `Alert`；原始权限、预检/例外 API 和错误消息由 `BusinessUiProvider.priceControlCapabilities` 注入 |
 | `MaterialPriceSection` | 编辑物料参考进价/售价并展示有权限的价格上下界、币别、移动加权平均成本及币别提示；跳转到物料价格规则或销售价目 | Ant Design `Form` / `InputNumber`；价格更新服务、权限结果和路由导航由宿主 props 注入 |
-| `SaleDeliveryDocumentActionDrawer` | 查看销售出库单及其明细并处理授权动作 | Ant Design Drawer；详情请求、权限与动作由宿主注入 |
+| `SaleDeliveryDocumentActionDrawer` | 查看销售出库单及其明细并处理授权动作 | Ant Design Drawer；详情请求和 `renderActions` 由宿主注入 |
 | `PackageSpecManager` / `PackageUnitCreateDrawer` | 管理物料包装规格，并按批次/生产入库/库存来源创建包装单元；保留查询、删除确认、字段校验、建议箱规和来源筛选 | AntD / ProForm / host `ResizableProTable`；服务、权限、字段选项、配置入口及反馈由宿主 capabilities 注入 |
 | `ExpenseBillLinesEditableTable` / `FundsTransactionDrawer` | 编辑费用单明细并展示资金流水详情；保留必填/数值校验、来源快照、自定义字段、公式预览、合计与空值回退 | host `DocumentLineEditableTable` / AntD Drawer；入库单搜索、公式预览、流水查询与格式化由宿主 capabilities 注入 |
 | `ProductionBomSelect` | 提供宿主 BOM ProForm 字段；保留物料/销售订单联动、唯一候选自动选中、关键词参数、请求竞态保护、字段说明及返回配置页后的重新请求 | Pro Components `ProFormSelect`；BOM 请求、`bomHeaderId` 字段帮助和有权限时的 BOM 配置标签由 `BusinessUiProvider.productionBomSelectCapabilities` 注入 |
@@ -122,7 +118,6 @@
 | `PrintLayout` | A4 打印根容器，含公司 Logo、单据标题/编号、元信息、打印日期、内容和业务页脚 | 内联 `PRINT_STYLES`；打印执行与模板数据由宿主提供 |
 | `DotMatrixLayout` | 针式连续纸根容器，含公司抬头、单据标题/编号/日期和内容 | `DOT_MATRIX_STYLES` 由宿主注入打印 iframe，组件不在主文档插入打印样式 |
 | `LabelLayout` | 小尺寸标签打印根容器，按宿主保存的纸张方向添加 `horizontal` / `vertical` 类 | `BusinessUiProvider.labelLayoutCapabilities` 提供当前方向；`LABEL_STYLES` 由宿主注入打印 iframe |
-| `AccountingCrudPage` | 会计类基础资料服务端 CRUD 台账；复用列、搜索、排序、权限按钮和新增/编辑 ModalForm | host `ResizableProTable` / `PermissionButton` / Pro `ModalForm`；服务、权限结果、字段及分页由调用方提供 |
 | `AccountImportModal` / `OpeningBalanceImportModal` | 导入会计科目和期初余额文件，展示模板/校验及导入结果；`AccountImportModal` 支持 `open` / `onOpenChange` 和 `trigger={null}` | Pro `ModalForm` / AntD Upload；模板下载、权限、导入服务、反馈和受控打开状态由宿主注入 |
 | `LedgerQueryContext` / `NarrativeSummaryTable` / `TrialBalanceButton` | 共享总账筛选与导航上下文、分页摘要台账和试算动作 | host `ResizableProTable` / AntD；筛选字典、分页配置、试算请求、权限和导航由宿主注入 |
 | `PurchaseAccrualDetailDrawer` / `PurchaseAccrualPreviewDrawer` | 查看暂估单详情和冲销预览并承载冲销操作 | AntD Drawer / host `ResizableProTable`；权限、服务、状态/来源字典、暂估来源导航和通知由宿主注入 |
@@ -139,7 +134,7 @@
 | `BomWorkspaceDetail` | 展示 BOM 详情、有效版本解析、多级展开树/图、警告重试与导出/详情入口 | AntD / 宿主 BOM 组件；BOM 请求、导出许可、状态/单位标签、图表 renderer 与路由由宿主提供 |
 | `BomExplosionTree` | 把递归 BOM 展开节点、数量口径和警告转换为业务树图配置与摘要 | AntD 状态/提示组件；宿主 `renderChart` 接收 chart option、尺寸、loading 和无障碍名称并提供 ECharts renderer |
 | `BomItemSourcingModal` | 维护 BOM 位允许的供应商价目、主选、优先级和移除操作 | AntD `Modal` / `Select` + Sunxu `ResizableTable`；候选/来源读写和成功/警告消息由宿主注入 |
-| `BomVersionHistoryDrawer` | 展示 BOM 版本号、状态、变更说明和更新时间；行或版本号点击均回调当前版本，并支持权限过滤的动作列 | AntD Drawer / `ResizableProTable` / `TableActions`；版本数据、状态文案、动作、权限判断和日期格式由宿主提供 |
+| `BomVersionHistoryDrawer` | 展示 BOM 版本号、状态、变更说明和更新时间；行或版本号点击均回调当前版本，并支持权限过滤的动作列 | AntD Drawer / `ResizableProTable` / `RowActions`；版本数据、状态文案、动作、权限判断和日期格式由宿主提供 |
 | `BomIssueOperationSelect` / `useBomIssueOperationOptions` | 查询并选择“路线主数据 + 稳定工序编码”映射；每条路线仅保留一个投料工序并显示无法识别的历史绑定 | AntD `Select`；路线候选/详情请求和路线选择日期由宿主 `BomIssueOperationCapabilities` 提供 |
 | `IntegrationGuideLink` | 以接入说明按钮打开标题与正文可注入的滚动弹窗 | AntD `Button` / `Modal`；指南内容与主题路由由宿主提供 |
 | `ServerInfoCard` | 展示 CPU/内存/磁盘、操作系统/Node 运行信息和文件存储统计，并标注 WebSocket 实时数据 | AntD `Card` / `Progress` / `Statistic`；REST/WebSocket、文件统计与数字/平台/错误格式由宿主注入 |
@@ -168,7 +163,6 @@
 | `SelectedWorkOrdersTable` / `ProductionBatchNoField` / `WorkOrderAllocatedSerialsButton` | 核对选中工单、录入/扫码报工批号、查看分配序列号 | 业务表格 / ProForm / AntD Modal；物料显示、批号候选和序列号服务由宿主注入 |
 | `WorkOrderReportModal` / `WorkOrderReportDirectModal` / `WorkOrderFormDrawer` / `WorkOrderFormFields` / `WorkOrderListProgress` / `WorkOrderRiskTags` | 工序/整单报工、工单新增编辑、执行摘要和风险标签；新建时工单号可留空由系统生成，填写后用于自定义编号（最多64字符），公司内重号由服务端拒绝；编辑时不开放改号 | ProForm / AntD；工单服务、工单号唯一性校验、规则、字典、权限、上传、扫码候选、导航和字段帮助由宿主注入 |
 | `ReportLogDetailDrawer` | 展示报工日志工单/操作、数量、工时、状态、计件工资、报废率和关联单据 | AntD Drawer / `Descriptions`；详情数据、查看权限、状态/日期/数值格式与来源导航由宿主注入 |
-| `WorkOrderFilterDrawer` | 工单状态、物料需求、执行状态、交期风险、物料/客户/计划/负责人、优先级及五类日期范围筛选 | ProForm / `DocumentFilterDrawer`；状态选项、远程候选、查询和重置由宿主注入 |
 | `ReportDynamicFields` | 根据正式报工预检结果渲染工序/成品数量、生产批号、排产、工时、报废及异常工时说明字段 | Ant Design `Form.Item` / `InputNumber` / `Select`；预检结果和数值格式由宿主传入 |
 | `WorkOrderBatchReportModal` / `WorkOrderMaterialShortageSection` | 批量登记工单多工序报工，并处理 BOM 缺料检查、补料/退回单及执行状态 | ProForm / 业务表格与物料能力；工单/库存/上传/打印服务、权限、字典、帮助和消息由宿主注入 |
 | `WorkOrderTemporaryReportQrPrint` | 按工序及工单状态判定临时报工码打印资格，转义动态文案并生成 A4 标签页 | 纯 HTML 构造工具；门户 origin、二维码 SVG renderer 和 window.open 由宿主提供 |
@@ -223,10 +217,9 @@
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。
 - **首次表头**：启用 `states.loading.deferHeaderUntilFirstResult` 后，请求模式的表头与列设置等待首次成功响应。适合按响应决定金额列等结构的台账。首次失败仍显示错误和重试，后续刷新保留已加载表头。
 
-
 - **职责**：标准业务列表的 schema 驱动复合组件。它固定工作区结构和交互，用 Ant Design `Form`、`Table`、`Input`、`Select`、`DatePicker`、`Drawer` 等基础控件渲染；不请求宿主服务、不判定权限、不承载业务增删改副作用。ProTable、ProForm 的 schema 和交互设计用于参考，不复制其源码或封装其运行时。
 - **公开 props 与配置入口**：props 类型为 `ProTableSunProps<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>`；`schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>` 是唯一的列表 UI 描述入口。顶层包括 `id/schemaVersion/layout/height/rowKey/fields/dynamicFieldSets/query/scopes/table/pagination/selection/rowActions/toolbar/views/states`。`id` 与 `schemaVersion` 标识当前列表定义；任一变化都会结束旧实例、取消未完成请求并重置内部查询、选择、临时列与视图状态，单纯刷新数据调用 `ref.refresh()`。模式化列表由宿主传入当前 schema 和对应视图 controller。`query.keyword.placement` 默认是 `query`，也可设为 `toolbar`，关键词仍由工作台管理草稿、已应用值和提交，并直接显示在结果工具栏。`layout="embedded"` 可省略页面级边界以继承宿主画布。字段目录用稳定 `key/title`，字段可独立声明 `table`、`filter`、`display/displayFormat`、`dataIndex` 或 `getValue`；`ValuePaths` 为字段 key 标注 `FilterValues` 的嵌套路径类型，字段的 `filter.valuePath` 声明运行时路径，两者配合让 `valueCodec` 按路径值类型检查并让运行时读写同一路径。`Capabilities` 显式描述宿主/领域已合成的响应能力；未声明时使用 `object`，要读取具体能力必须传入结构化类型。`ActionKey` 为行点击、行操作、工具栏、批量、重试和导出的动作键提供统一类型。默认不接受 `tableProps`、其他 JSX 结果插槽或 Pro schema 转换入口；唯一 JSX 组合缝为可选 `toolbarLeadingContent`：宿主通过它提供结果呈现控件，组件把它置于结果工具栏主操作之后、次要动作之前，控件值、权限和回调由宿主管理，列表结构和命令仍使用 schema。
-- **筛选 API**：`query.mode` 为 `inline | advanced | hybrid`，`query.fields` 选择启用的字段；`query.groups`、`keyword`、`searchable`、`columns`、`applyMode`、`resetTo/resetScope` 和 `initialValues` 配置抽屉检索、分组、排版及提交/重置行为。字段的 `filter` 支持 text、number、select、multiSelect、treeSelect、date、dateRange、dateTime、boolean 和有注册 renderer 的 custom；选项为 `options` 或 `optionSourceKey` 二选一。`valuePath` 支持非空嵌套路径；初始化按字段路径合并 `query.initialValues`、启用视图的筛选快照和 `initialQuery.values`，后者优先。依赖变更会递归清除下游查询值，`clearOnDependencyChange: false` 可保留指定值；空值会在提交时归一化移除。远程候选按字段、依赖、筛选上下文和固定上下文隔离；重复值更新标签等元数据，新搜索保留当前已选标签，并支持共享请求取消。字段数默认达到 21 项时启用筛选字段查找和分组跳转，可通过 `searchable` 调整。
+- **筛选 API**：`query.mode` 为 `inline | advanced | hybrid`，`query.fields` 选择启用的字段；`query.groups`、`keyword`、`searchable`、`columns`、`applyMode`、`resetTo/resetScope` 和 `initialValues` 配置抽屉检索、分组、排版及提交/重置行为。快捷区和抽屉读取同一重置范围。`resetTo: 'activeView'` 以当前视图快照叠加 schema 初值。字段的 `filter` 支持 text、number、select、multiSelect、treeSelect、date、dateRange、dateTime、boolean 和有注册 renderer 的 custom；选项为 `options` 或 `optionSourceKey` 二选一。`valuePath` 支持非空嵌套路径；初始化按字段路径合并 `query.initialValues`、启用视图的筛选快照和 `initialQuery.values`，后者优先。依赖变更会递归清除下游查询值，`clearOnDependencyChange: false` 可保留指定值；空值会在提交时归一化移除。远程候选按字段、依赖、筛选上下文和固定上下文隔离；重复值更新标签等元数据，新搜索保留当前已选标签，并支持共享请求取消。字段数默认达到 21 项时启用筛选字段查找和分组跳转，可通过 `searchable` 调整。
 - **自适应筛选呈现**：`mode="hybrid"` 且没有启用的保存视图时，1–3 个结构化筛选字段全部显示在快捷区；字段更多时，按 `frequency`（high、medium、low）选出最多 3 个快捷字段，其余进入筛选抽屉，`both` 字段同时保留两处入口。`mode="inline"` 和 `mode="advanced"` 保持显式覆盖。启用保存视图且宿主提供 `viewController` 时，结构化筛选字段全部收进抽屉；筛选图标进入视图操作栏，关键词移至结果工具栏。筛选入口为无边框图标按钮，提供 Tooltip、无障碍名称和已应用字段数量徽标；角标在按钮行内下移，避开 fill 列表工作面上沿的裁切边界。快捷字段按工作区宽度栅格换行，不出现展开/收起入口。
 - **筛选入口状态**：默认文字色；hover/pressed 只改变图标颜色，不出现底色、边框或阴影；键盘 `focus-visible` 显示清晰焦点环。组件目录真实渲染截图与 DOM 状态记录见 [`filter-trigger-states-2026-11-30`](./verification/filter-trigger-states-2026-11-30/README.md)。
 - **已应用条件呈现**：存在高级筛选抽屉时，已应用筛选标签与“清空全部”操作显示在抽屉正文顶部，不额外占用列表工具栏的纵向空间；逐项移除仍会立即更新已应用查询。没有高级筛选抽屉的轻量列表继续在工具栏显示摘要。
@@ -237,7 +230,7 @@
 - **宿主控制器和回调**：`initialQuery`、`fixedContext`、`optionSources`、`renderers`、`viewController`、`selectionController`、`preferences`、`actionAvailability` 是显式接缝；`renderers.cells[rendererKey]` 接收 `{ value, row, index }` 并返回单元格内容；`fixedContext` 由宿主持有并随请求发送，变化会重查第一页并保留筛选值。受控本地列表只在已应用查询实际变化时同步表单，等价查询对象重建不会清除未提交草稿。动作经 `onAction/onRowAction/onToolbarAction/onBatchAction/onPrepareBatchAction/onExport` 注入，查询变化、请求错误和 schema 诊断经 `onQueryChange/onRequestError/onSchemaDiagnostic` 通知。`ref` 提供 `refresh/submitQuery/resetQuery/getAppliedQuery/clearSelection/focusFilter`，focus 只定位已配置的查询字段并先打开其可见区域。
 - **动作和权限路径**：工具栏、导出、空态、配置 action key 的重试/过期刷新以及行点击都按 action key fail-closed；`actionAvailability[key].visible` 必须为 true，`visibleWhen` 与静态权限同时满足才显示，`disabledWhen` 可由当前 capabilities 禁用动作。`ActionKey` 泛型贯穿 schema、actionAvailability 和回调；`rowClickActionKey` 复用 `onRowAction`，支持 Enter/Space，并忽略行内链接和控件。禁用入口保留宿主原因供键盘和辅助技术读取；入口显隐不代替服务端授权。
 - **工具栏图标动作**：`toolbar.primary.iconKey` 在主按钮文字旁显示装饰图标，`plus` 由组件内置，同名注册图标可覆盖。次要动作默认只显示文字。非危险次要动作设为 `icon-only` 且能解析图标时使用无边框 `HeaderActionButton`，以 Tooltip 和 `aria-label` 提供操作名。无法解析图标时显示文字按钮。图标按钮不叠加可见文字、边框、底色或阴影；状态色、键盘焦点环和桌面/触屏命中尺寸遵循设计规范。`label` 始终必填并由宿主提供，权限和副作用仍由宿主控制。
-- **行操作呈现**：`rowActions` 始终显示为最右侧 48px 操作列中的单个三点菜单；自定义操作列必须显式标记 `table.kind: 'actions'`。普通交互节点会由工作台收纳，已标记为完整菜单的组件保持原菜单，静态状态文案仍留在单元格。行操作字段只接受实际语义，不接受无效的 placement、priority、maxInline 或 columnWidth 参数；权限过滤、禁用状态、确认和副作用仍由宿主负责。
+- **行操作呈现**：`rowActions` 始终显示为最右侧 48px 操作列中的单个三点菜单；自定义操作列必须显式标记 `table.kind: 'actions'`。具名操作列 renderer 直接返回 `RowActions`、使用它的 `DocumentActionsDropdown` 或静态状态。行操作字段只接受实际语义，不接受无效的 placement、priority、maxInline 或 columnWidth 参数；权限过滤、禁用状态、确认和副作用仍由宿主负责。
 - **选择和导出**：`selectedRowsCoverage` 必须如实声明 `all-selected`、`current-page-only` 或 `keys-only`；组件只把所声明范围的 rows 放入动作上下文，不补取缺失行或用当前页伪装全量。当前查询导出只包含应用筛选/范围/排序，不包含 pagination；列快照按导出范围筛选并按当前顺序排列，能力隐藏的字段在 `visible` 与 `all-exportable` 两种模式下都不会进入导出上下文。选中行导出的跨页 keys/rows 由宿主提供或解析，导出权限在按钮渲染和回调执行时都会检查。
 - **保存视图快照**：`views.snapshot` 是快照白名单；只保存和应用其中声明的 `scope/filters/keyword/sort/columns/density/pageSize` 类别。筛选值进一步限于 `query.fields`，范围值限于声明为 `persistence: 'view'` 的范围，列配置限于 schema 中的表格字段；未列出的类别和未知列不进入当前查询。快照的 schemaVersion、动态字段版本和形状须有效，否则保留现有视图与查询状态。列快照支持 `fixed: false` 清除未锁定列的 schema 固定；当前视图快照包含列或密度时，设置面板可恢复该视图初始状态而无需宿主 `preferences.onReset`，个人偏好清理仍由宿主回调负责。
 - **保存视图状态与并发**：`viewController.activeId` 是宿主指定的已应用视图；变更为可用视图 ID 时，组件加载该视图快照并同步查询、结果、选中标签及快照列/密度。运行期间宿主将具体 ID 清空为 `undefined` 时，只清除选中标签并保留当前查询和结果；首次加载时若未指定 ID，则按可用默认视图初始化。用户在视图栏选择视图时，组件先请求候选结果再调用 `onApply(id, { signal })`；宿主成功后更新 `activeId`，组件才一起提交查询与结果。新查询或新视图会使旧 signal 中止并废弃旧应用序列；宿主异步 `onApply` 必须遵守 signal，不得在取消后继续改写 `activeId`。迟到的旧列表响应或宿主回调不得覆盖新查询、结果、页码、加载或错误状态。无效或不兼容的宿主 ID 会报告错误并保留当前应用状态。
@@ -256,7 +249,7 @@
 - **API**：`views: { id, name, scope: system | personal, isDefault? }[]`、`onChange` 必填；`activeViewId`、`dirty`、`loading` 受控；`overflow?: 'menu' | 'select' | 'scroll'` 选择溢出呈现方式，`maxVisible` 控制 menu/select 模式的可见数量；滚动模式呈现全部视图。`onSave`、`onSaveAs`、`onRename`、`onDelete`、`onSetDefault`、`onReorder` 可选；`trailingActions` 可插入与排序、保存相邻的宿主操作。操作回调可以同步或返回 Promise；返回 `false` 或 reject 表示未成功。
 - **状态/恢复**：加载中有 Spin 并禁止重复变更；回调失败保留当前视图，显示通用恢复提示并把原错误传给 `onActionError`。删除个人视图要求二次确认；系统视图不可重命名/删除；仅个人视图可保存覆盖。
 - **持久化与快照**：不读写本地存储或调用 API。宿主提供系统/个人视图和访问权限，并只保存允许的筛选、排序、列可见性/顺序/固定状态；不保存授权决定、选择行、临时抽屉草稿或业务动作。
-- **布局与可访问性**：视图按基线业务的紧凑间距排列，选中项仅以文字颜色变化标识，不显示下划线；每个可管理视图有独立菜单按钮。`overflow="scroll"` 时全部视图按钮位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图。`menu` / `select` 模式按 `maxVisible` 显示视图，溢出入口与标签共同组成选择区。选择区与右侧操作共用底部分隔线，保存操作垂直居中并缩至 28 px，给分隔线留出间距；宽屏同一行，工作区窄于 900px 时操作区移到选择区下方。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
+- **布局与可访问性**：视图按基线业务的紧凑间距排列，选中项仅以文字颜色变化标识，不显示下划线；每个可管理视图有独立菜单按钮。全部视图按钮位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图。选择区与右侧操作共用底部分隔线，保存操作垂直居中并缩至 28 px，给分隔线留出间距；宽屏同一行，工作区窄于 900px 时操作区移到选择区下方。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
 - **证据**：本次选中视图只变文字颜色的截图和 DOM 几何见 [`docs/verification/saved-view-text-color-2026-11-30/README.md`](./verification/saved-view-text-color-2026-11-30/README.md)；筛选角标不裁切及保存按钮尺寸的 Catalog 桌面/响应式截图和 DOM 几何见 [`docs/verification/filter-badge-save-toolbar-2026-11-30/README.md`](./verification/filter-badge-save-toolbar-2026-11-30/README.md)；既有复杂视图桌面与窄工作区记录见 `docs/verification/work-order-saved-view-layout-2026-11-29/README.md`，标签与操作同行的布局见 `docs/verification/saved-view-bar-inline-2026-11-28/README.md`，共享分隔线与底边对齐的修复前后截图及 DOM 审计账本见 `docs/verification/saved-view-bar-alignment-2026-11-28/README.md`，管理菜单、排序、未保存、另存和切换确认的既有记录见 `docs/verification/saved-view-bar-mes-alignment-2026-11-16/`。MES `/production/work-orders` 宿主路由因本地认证服务不可用标为 `UNVERIFIED`；未覆盖的键盘读屏流程、深色主题和其他视口仍标 `UNVERIFIED`。
 
 ### `SchemaForm`
@@ -327,12 +320,10 @@
 
 ### `RowActions`
 
-- **API**：`actions` 为行操作数组（`key`、`onClick`、`danger`、`disabled`、`disabledReason`、`icon`、`group`、`children` 子菜单；标准操作通过 `kind: view | edit | delete` 统一显示“查看 / 编辑 / 删除”，不可另传 `label`。领域操作传入自定义 `label`，不从 `key` 推断语义；`delete` 默认危险样式）；全部操作收进单个竖向省略号菜单。`ariaLabel` 缺省“更多操作”。
-- **可访问性**：触发按钮有可读名称并通过 `title` 补充悬停说明；键盘走 AntD Dropdown 原生行为。
-- **状态与布局**：危险操作自动在其前加分隔线（首个之前不加）；操作列表为空时渲染 `null`，不留空按钮。
-- **边界**：不做权限判断、不弹确认框、不做跳转；这些语义由宿主在 `onClick` / `label` 中表达。列表行级操作统一通过本组件的三点菜单访问；列表级主操作放在结果工具栏。
-- **表格适配**：在 `ResizableProTable` 操作列中直接返回 `RowActions`；适配器识别它是完整菜单并原样保留，不再包入第二层菜单。用 `Fragment` 或 AntD `Space` 包裹时同样识别。
-- **证据**：目录路由的 1440×900 单菜单、菜单展开态及 390×844 横向滚动，以及 Tel Admin `/customers` 本地禁网夹具的 1600×1000 渲染见 [`docs/verification/row-actions-menu-2026-11-28/README.md`](./verification/row-actions-menu-2026-11-28/README.md)。生产授权环境未触达。
+- **输入**：传入结构化 `actions`，或者为按需加载传入 `loadKey` 和 `loadActions(signal)`。操作项声明标签、图标、回调、分组、危险样式、禁用原因、子菜单和可选确认内容。
+- **交互**：单个三点按钮提供读屏名称和菜单键盘交互。空静态配置隐藏入口。按需菜单显示加载、无可用操作、记录缺失和失败重试。关闭或切换记录时取消请求，迟到结果不会更新菜单。
+- **组合**：`ProTableSun.rowActions` 和操作列共用本组件。需要先读取业务单据时由 `DocumentActionsDropdown` 把权限和动作定义映射为菜单项。宿主负责请求、业务判断、确认文案及副作用。专用表格的操作列显式使用 `RowActions`。
+- **证据**：目录展示结构化行操作。宿主角色及服务授权状态保留为 `UNVERIFIED`。
 
 ### `MetricCard` 与 `DetailCard`
 
@@ -397,15 +388,15 @@
 - **职责与入口**：`ResizableProTable<T, U>` 保留 ProTable API，`ResizableTable<T>` 保留 Ant Design Table API；列 schema、数据源、查询请求、权限、业务动作及分页策略仍由宿主提供。从 `sunxu-web/business/shared/table` 导入。该窄入口仅装载表格相关模块，避免表格消费者加载附件/PDF 预览模块；同时需要同领域其他共享组件时，可分别从 `sunxu-web/business/shared` 导入。`resizable={false}` 关闭宽度拖拽适配，但仍保留适用的业务表格行为。
 - **宽度和布局持久化**：`resizable` 可设为布尔值或 `ResizableTableConfig`。默认列宽 120px、最小 48px、最大不限、拖拽结束防抖 500ms；`defaultWidth`、`minConstraints`、`maxConstraints`、`debounceWaitTime` 可覆盖。`persistenceKey` 默认按列生成，也可提供稳定业务 key 或设为 `false`；`persistenceType` 默认 `localStorage`，可选 `sessionStorage`。ProTable 的列宽状态与可见/顺序状态分别保存，排序状态由独立的 `sortPersistenceKey` 保存；`sortMigration` 可只替换已知旧默认排序。用户显式重置列设置时，宽度缓存同步重置。
 - **行号与列策略**：分页列表默认增加固定左侧“序号”列，跨页使用全局行号；可用 `showRowIndex={false}` 关闭。`ROW_INDEX_COLUMN_KEY` 从 `sunxu-web/business/shared/table` 导出，供宿主在个人视图快照中排除组件生成的行号。ProTable 默认按需为创建/更新时间列补充仅日期伴列；场景已有重复日期信息时传 `showAuditDateColumns={false}`。`materialColumnPriority` 缺省按物料名称、编码、规格、单位、主数量、辅助数量、业务上下文、扩展列、辅助信息和操作列整理默认列序；`'preserve'` 或 `{ mode: 'preserve' }` 保留声明次序，`false` 完全关闭整理，ProTable 用户保存的显式列序仍优先。不会把隐藏查询字段导出为业务列。
-- **完整行菜单**：共享 `RowActions` / `TableActions` 会被适配器识别为完整菜单并原样保留，包括由 `Fragment` 或 AntD `Space` 包裹的情况。其他宿主自有完整菜单（例如单据动作下拉菜单）从 `sunxu-web/business` 导入 `markCompleteActionMenuColumn(column)` 标记，避免二次套菜单；普通按钮操作继续交给适配器收纳。
+- **完整行菜单**：操作列由宿主显式返回 `RowActions` 或使用同一菜单的业务数据适配器。
 - **排序与查询**：ProTable 的 `request` 由宿主实现。默认对可排序业务字段发出服务端排序参数；设置 `serverSortFields` 后，仅白名单字段可排序。使用本地 `dataSource` 时按日期、数值和中文自然顺序比较；AntD Table 列可用 `sortValue`、`sortable` 控制。排序状态使用单独 key 持久化。外部 `params` 的 `undefined`、`null`、空字符串和空数组会在请求前移除；日期范围列合并通用快捷日期选项，`createdAt` / `updatedAt` 字段可补充仅日期展示列。表单 transform 和接口字段映射由宿主继续控制。
 - **筛选、空态和汇总**：保留 ProTable 查询表单与列设置 API；列变更会同步导出布局。只有 ProTable 内部工具栏可渲染时，少量可搜列才自动切为 `LightFilter`；宿主通过 `toolBarRender={false}` 关闭该工具栏时保留 `QueryFilter`，确保搜索控件可见且首屏请求可正常初始化。调用方显式设置 `filterType='light'` 且关闭内部工具栏时也会转为可见的 `QueryFilter`；其他显式 `filterType` 仍生效。`emptyGuidance` 可提供业务空态下一步建议，默认 `TableEmpty` 展示“暂无数据”和筛选/上游数据提示；宿主传入 `locale.emptyText` 时完全覆盖。`summary` 仍是 AntD/ProTable 的宿主回调；自动行号存在时组件为汇总行补齐首列。`paginationSummary` 将宿主摘要放在分页栏左侧并保留分页范围文案，窄容器下换到分页控件上方；关闭分页时不显示该插槽。
 - **高度所有权**：标准 CRUD 工作台的单列表视口页使用 `ListSchema.height="fill"`，由工作台测量结果区并设置表体滚动高度；不得把 `ResizableProTable.fitContainerHeight` 当作 ListSchema 的配置或页面级高度入口。`fitContainerHeight` 是 `ResizableProTable` 自己的独立 API，具体取值与适用范围见其调用契约。
 - **fit 短数据布局**：高度计算值作为 `scroll.y` 传入后，适配器也会通过 Ant Design Table/Spin 公开语义 `classNames` 和工作台自有 flex 规则撑开内层表格与滚动体；分页固定在结果边界底部，表头保持自然高度。宿主自定义 `loading` 时应合并 `tableProps.loading` 并只更新 `spinning`，保留共享 Spin 布局语义类。
 - **导出布局**：有 `request` 的表默认产出当前可见列、列序和排序布局；仅用本地 `dataSource` 的表需显式设 `exportLayoutEnabled`。`useTableExportLayout()` 读取当前表布局，表格边界在导出按钮点击捕获阶段激活对应布局，避免同一路由多个表格串用。`applyActiveTableExportLayout()` 可由宿主导出请求适配器调用，`activateTableExportLayout()` / `clearActiveTableExportLayout()` 可用于宿主自有的导出入口；这些 API 从 `sunxu-web/business/shared/table` 导入。导出 API 和服务仍由宿主实现；布局只能表达用户选择，不能扩大后端允许导出的字段集合。
-- **行操作和编辑宿主接缝**：`TableActions` 将有效按钮、链接、权限按钮和确认操作统一收入“更多”菜单；权限判断、确认和结果仍归动作节点/宿主。`BusinessUiProvider` 可选注入 `isTableActionColumn(column)` 识别宿主操作列，避免嵌套菜单；列渲染器已提供完整菜单时使用内部标记跳过通用二次包装。`resolveRowEditAction(columns, record)` 只返回宿主当前可见且允许执行的编辑回调，表格双击才调用它。未提供时不产生编辑副作用。不得在 Sunxu 中硬编码 Umi `useAccess`、权限码、host API、路由或业务动作。
+- **行操作和编辑宿主接缝**：列渲染直接使用宿主声明的内容。`resolveRowEditAction(columns, record)` 注入双击编辑回调，权限结果、路由与业务副作用由宿主负责。
 - **金额显隐刷新**：`BusinessUiProvider.amountVisibilityRevision` 由宿主在全局金额显示状态变化时更新，即使宿主权限仍要求遮罩也必须同步更新。`ResizableProTable`、`ResizableTable` 会将版本附到自定义 render 列，让缓存列回调及时替换并保留已保存的列宽；金额格式和权限仍由宿主的 `maskAmount` 与各页面权限策略决定。目录页“业务表格组件”可切换“显示金额”查看这一行为。
-- **密度和局部溢出**：ProTable 工具栏提供“宽松 / 中等 / 紧凑 / 0 间距”密度菜单；共享 `TableDensityOption`、`useTableDensityKey`、`getTableDensityTokens` 和 `setTableDensityKey` 从 `sunxu-web/business/shared/table` 导出，供宿主 Ant Design 根主题跟随同一状态。宿主需要保留旧产品密度偏好时，在应用启动时只迁移一次旧键到 `sunxu-web:table-density`；组件库不读取产品旧键。`TABLE_WIDTH_KEY_PREFIX`、`TABLE_SORT_KEY_PREFIX` 和 `TABLE_COLUMN_KEY_PREFIX` 是宿主清理/迁移偏好时使用的权威新键前缀；业务 `persistenceKey` 只传中性、稳定的领域 key，不再把旧产品前缀传入组件。密度、列宽、排序、列显隐和打印偏好使用 `sunxu-web:*` 中性存储键。主题 token 同步控制单元格纵向间距。列宽总和超过可视区时，仅表格容器横向滚动，页面保持视口宽度；宿主若需要纯键盘浏览，应提供命名且可聚焦的表格滚动区域。`TableActions` 的 `max` 只为旧调用签名兼容，不改变全动作收纳策略。
+- **密度和局部溢出**：ProTable 工具栏提供“宽松 / 中等 / 紧凑 / 0 间距”密度菜单；共享 `TableDensityOption`、`useTableDensityKey`、`getTableDensityTokens` 和 `setTableDensityKey` 从 `sunxu-web/business/shared/table` 导出，供宿主 Ant Design 根主题跟随同一状态。宿主需要保留旧产品密度偏好时，在应用启动时只迁移一次旧键到 `sunxu-web:table-density`；组件库不读取产品旧键。`TABLE_WIDTH_KEY_PREFIX`、`TABLE_SORT_KEY_PREFIX` 和 `TABLE_COLUMN_KEY_PREFIX` 是宿主清理/迁移偏好时使用的权威新键前缀；业务 `persistenceKey` 只传中性、稳定的领域 key，不再把旧产品前缀传入组件。密度、列宽、排序、列显隐和打印偏好使用 `sunxu-web:*` 中性存储键。主题 token 同步控制单元格纵向间距。列宽总和超过可视区时，仅表格容器横向滚动，页面保持视口宽度；宿主若需要纯键盘浏览，应提供命名且可聚焦的表格滚动区域。
 - **本次行为边界**：排序恢复与宽度持久化使用稳定的列 schema 输入，排序指示在最终渲染列上合并，避免服务端排序状态更新把已保存列宽重置为默认值。此项是适配层修正，保留业务排序与列宽行为。
 - **fill 分页视觉验收**：真实 Catalog 路由“业务表格组件”的 `fitContainerHeight` 表格与“CRUD 列表工作台”的 `fill` 适配器均验证短数据；截图和几何数据见 [`docs/verification/resizable-fill-pagination-2026-11-23/README.md`](./verification/resizable-fill-pagination-2026-11-23/README.md)。Admin 真实业务路由需由测试环境加载更新后的共享包后复验。
 - **目录示例和证据**：真实 Catalog 路由“业务表格组件”覆盖 ProTable 与原生 Table、服务端/本地排序、列宽拖拽和刷新、列显隐与导出列数、密度、双击编辑回调、空态、汇总、视口内纵向高度及 375px 键盘横向滚动。截图、几何、接缝审计、build/typecheck 与未验收项见 [`docs/verification/mes-resizable-table-2026-11-20/README.md`](./verification/mes-resizable-table-2026-11-20/README.md)。宿主业务权限解析接线、读屏器、深色主题、844×390 横屏和自定义溢出容器仍为 `UNVERIFIED`。
@@ -495,7 +486,7 @@
 - **权限 / 状态**：没有请求能力时显示配置错误；列表读取权限不限制展示。仅 `canCreate` 可显示新增动作，仅 `canUpdate` 可显示编辑，仅 `canDelete` 可显示删除确认。创建、更新、删除成功后显示消息，重载当前表格并调用 `onChanged`；请求失败保留 ProForm/ProTable Promise 错误行为。`createImmediately` 在上下文打开时直接进入新增表单。
 - **表单契约**：新增有 18 项、编辑多一个状态字段；编辑锁定等级、币别、生效日期。数量精度、税率范围、价格四位精度、税含口径、报价单位转换、默认价目、有效区间和供应商物料字段沿用业务源映射；新增价格为空时返回错误且不关闭表单。
 - **令牌 / 布局 / 响应式**：列表弹窗宽 1040px，横向滚动 `x=1160`；维护表单宽 560px、垂直居中，主体最大高度为视口减 200px 并单独滚动。遵守 AntD 宿主主题；窄屏弹窗折叠行为仍待真实渲染确认。
-- **无障碍 / 组合边界**：AntD Modal、ProForm 字段标签和 `TableActions` 菜单提供基础命名及键盘行为；删除使用 `Popconfirm`。外层页面必须提供业务上下文和 `BusinessUiProvider`，组件不读取 Umi 或业务服务。
+- **无障碍 / 组合边界**：AntD Modal、ProForm 字段标签和 `RowActions` 提供命名和键盘行为。外层页面必须提供业务上下文和 `BusinessUiProvider`，组件不读取 Umi 或业务服务。
 - **证据**：对应业务当前源文件 SHA-256 为 `5ca8b6975876eab916fc53440b6673ee3b9fd7c2ccc31315eb65f9a0f4529cfb`；Catalog 使用本地 mock 服务和权限切换。真实路由、窄屏布局、键盘路径及深色主题为 `UNVERIFIED`。
 
 #### `DocumentLineCustomFieldFormItems` 组件规格
@@ -531,15 +522,6 @@
 - **`LabelLayout`**：保留 ref 与 children，按 `orientation` prop 优先级、宿主 `getOrientation()`、默认横版依次选取 `.horizontal/.vertical` 类。标签纸尺寸偏好仍由业务宿主维护；组件不访问 localStorage。`LABEL_STYLES` 保持从源端复制并导出，供打印宿主独立注入。
 - **组合 / 边界**：三种布局均为 ref-forwarding 容器，不负责读取单据、调用打印、选择打印机或保存纸张设置。打印样式字符串可从 `sunxu-web/business` 导入；标签方向通过 `BusinessUiProvider.labelLayoutCapabilities` 提供，单次展示可用 `orientation` 覆盖。
 - **证据**：三个业务源文件 SHA-256 分别见迁移账本，Catalog 覆盖标题元数据、A4 表格、针打表格和标签横/竖版切换。UV 暂停期间没有真实打印 iframe/页面几何和打印设备验收，均为 `UNVERIFIED`。
-
-#### `AccountingCrudPage` 组件规格
-
-- **职责 / 层级**：业务会计基础资料共用 CRUD 列表；调用方传入实体列和表单字段，组件统一承载服务端查询、新增与编辑流程。
-- **查询 / 数据**：默认按 ProTable 当前页、每页 20 条、当前排序及标量筛选组装服务请求；`listParamMapper` 覆盖业务查询字段。响应映射 `list/total`，失败遵循请求 Promise 拒绝行为。服务由宿主提供 `list/create/update`。
-- **状态 / 权限**：`canManage` 决定操作列“编辑”链接是否出现；工具栏新增仍经 `PermissionButton` 校验 `managePermission`。成功创建/更新后分别提示“已创建/已更新”、刷新当前列表并关闭 ModalForm。表单销毁后重开，初值为记录或 `createInitial`。
-- **布局 / 交互**：复用 `ResizableProTable`，默认横向滚动 1200px、fit container height；分页设置可由调用方传入以保留业务全局记忆策略。ModalForm 宽 640px，提交值可由 `submitValueMapper(values, record)` 规范化。
-- **边界**：服务、授权结果、分页策略、列定义、字段和业务值映射均由页面提供；组件不导入会计 API、业务权限模块或字段帮助配置。`entityLabel` 保留源端兼容参数，界面动作统一显示“新增/编辑”。
-- **证据**：组件来源 SHA-256 为 `81b6d6829fc63cfb08f77efaa3b0deb57484241e2c83cb9ac12deea1381dea2c`；Catalog 覆盖搜索、分页、创建/编辑、表单校验和只读/可维护切换。由于当前 UV 暂停，真实路由、视口几何和键盘/主题验收为 `UNVERIFIED`。
 
 #### `CustomFieldValuePanel` 组件规格
 
@@ -662,13 +644,6 @@
 - 完整宽度 `DocumentModalForm` 的 Pro 包装层、内部表单布局和 Modal 语义插槽共同参与高度分配；表单 body 自己滚动，视口层使用 `100dvh`。
 - **边界**：样式只定义布局；业务字段、公式 schema、保存状态和路由由业务宿主控制。未运行浏览器验收，视口和嵌套 keep-alive 几何为 `UNVERIFIED`。
 
-#### `DocumentViewSortModal` 组件规格
-
-- **职责 / 状态**：以 Modal 展示保存视图顺序；打开或视图数组变化时重新初始化草稿顺序，取消不修改宿主数据。
-- **交互**：保留 PointerSensor（移动阈值 4px）和键盘传感器，使用垂直列表策略与最近中心碰撞检测；只有至少两个视图时可保存。提交返回 `true` 才关闭，`false` 时保留弹层与草稿；loading 状态由宿主传入。
-- **边界**：组件只管理重排草稿和拖动交互；视图权限、持久化、请求和错误由宿主 `onSubmit(ids)` 负责。目标包将 `@dnd-kit/core`、`@dnd-kit/sortable` 和 `@dnd-kit/utilities` 声明为 peer dependencies。
-- **证据**：组件来源 SHA-256 为 `baa11731acb1bd7fb86c813ef8e1f24bc0758e16e5a242c807c6902effc58484`；Catalog 展示重排与保存回调。UV 暂停期间真实路由、窄视口和键盘拖拽验收为 `UNVERIFIED`。
-
 #### 业务标签模板
 
 - **模板字段**：物料标签显示名称、编码、可选规格、字典单位和物料条码（无条码时回退编码）；批次标签显示批号、可选物料/供应商/生产日期/有效期；设备标签显示名称、编码、可选型号/工作中心；包装单元显示包装号、可选产品/编码/批次/数量单位/包装类型/仓库；工装显示名称、编码、可选类型/规格；工单显示工单号、可选产品/编码/数量单位。
@@ -724,7 +699,7 @@
 - `QuotationDetailLedger` 保留报价状态/客户/物料/日期筛选、报价行明细、自定义字段、报价汇总、绑定材料/详情导航和打印入口；查询/导出、绑定动作、权限、动态列、格式与保存视图由宿主注入。
 - `MaterialIssueDetailLedger` 保留生产领料类型/状态/人员/部门/设备/工单/物料/仓库/批号/日期筛选、动态字段、数量汇总、生命周期动作与打印入口；请求、动作/弹窗、权限、候选项、视图和格式由宿主注入。
 - `PurchaseReceiptDetailLedger` 保留收货记录及展开的退货流水、采购来源明细筛选、价格显示/遮罩、质检状态、动态字段与不同入库/退货打印参数；API、权限、质检文案/跳转、字段、筛选候选、生命周期动作和打印由宿主注入。
-- **公开类型**：四个台账的行类型显式声明当前展示/操作读取的字段及物料、订单、仓位等嵌套结构；额外服务端字段保持为 `unknown` 扩展，不使用 `any`。日期快捷项使用 Ant Design `RangePickerProps['presets']`，视图控制器限定为 `DocumentViewBarView`；报价行内绑定回调要求稳定 ID，批量绑定对象允许尚未持久化的可选 ID。
+- **公开类型**：四个台账的行类型显式声明当前展示/操作读取的字段及物料、订单、仓位等嵌套结构；额外服务端字段保持为 `unknown` 扩展，不使用 `any`。日期快捷项使用 Ant Design `RangePickerProps['presets']`，视图使用 `SavedViewController`；报价行内绑定回调要求稳定 ID，批量绑定对象允许尚未持久化的可选 ID。
 - 四项 Catalog 示例使用本地确定性 capabilities。源 SHA-256：采购退料 `3ec221312e274a91993a38a34a9908c601b5a453fc5ac55e6fd58fe1f412905b`；报价 `c16f961d6c1c689db117bdd40ce9360b23244957226bbc86efa4efff5ec772f9`；生产领料 `09a67d33779c3243da46f3fcd6714eaaa1ea986636def420a2b7d8c178094342`；采购入库流水 `933497679520b4f8e656944faefe277416c56902581517e5e97417681ad05df2`。宿主 service/permission/action wiring 和浏览器视觉验收为 `UNVERIFIED`。
 
 ### BOM 与集成说明组件

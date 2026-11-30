@@ -1087,7 +1087,6 @@ export function ExceptionTable({ capabilities, refreshKey, supplierId }: Calenda
         columns={columns}
         headerTitle="日历例外"
         rowKey="id"
-        materialColumnPriority="preserve"
         request={request}
         search={{ labelWidth: 'auto' }}
         resizable={{ serverSortFields: [], sortPersistenceKey: false }}

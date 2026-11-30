@@ -9,8 +9,6 @@ export * from './EquipmentFaultVerifyModal';
 export * from './MasterDataQuickCreateSelect';
 export * from './DrawingFilesInline';
 export * from './PermissionButton';
-export { default as TableActions } from '../../table/TableActions';
-export { markCompleteActionMenuColumn } from '../../table/completeActionMenuColumn';
 export { todayBusinessDate } from '../../utils/businessDate';
 export { useTableExportLayout } from '../../table/ExportLayoutBoundary';
 export { TableDensityOption } from '../../table/TableDensityOption';
@@ -54,11 +52,6 @@ export type {
   TableDensityOption as TableDensityOptionConfig,
   TableDensityTokens,
 } from '../../theme/tableDensity';
-export type {
-  MaterialColumnPriority,
-  MaterialColumnPriorityConfig,
-  MaterialColumnPriorityMode,
-} from '../../table/materialColumnPriority';
 export {
   ResizableProTable,
   ResizableTable,

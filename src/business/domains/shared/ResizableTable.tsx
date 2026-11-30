@@ -15,7 +15,6 @@ import {
 } from 'antd';
 import type { LongTextDisplayMode } from '../../../components/LongText';
 import { withPaginationSummary } from '../../../components/PaginationSummary';
-import { RowActions } from '../../../components/RowActions';
 import {
   TableSummary,
   withResolvedTableSummary,
@@ -35,10 +34,6 @@ import {
   type OptionsType,
   useAntdResizableHeader,
 } from 'use-antd-resizable-header';
-import {
-  type MaterialColumnPriority,
-  prioritizeMaterialDetailColumns,
-} from '../../table/materialColumnPriority';
 import { TableDensityOption } from '../../table/TableDensityOption';
 import { TableEmpty } from '../../table/TableEmpty';
 import {
@@ -54,8 +49,6 @@ import {
   isTableLongTextValue,
   TableLongText,
 } from '../documents/TableLongText';
-import TableActions from '../../table/TableActions';
-import { hasCompleteActionMenuColumn } from '../../table/completeActionMenuColumn';
 import {
   type DateRangePickerPreset,
   mergeDateRangePresets,
@@ -82,10 +75,6 @@ import {
   withServerSorters,
 } from '../../table/tableHelpers';
 import {
-  isInteractiveActionNode,
-  toActionNodes,
-} from '../../table/actionNodes';
-import {
   getTableExportRouteKey,
   type TableColumnState,
   type TableExportLayout,
@@ -99,8 +88,6 @@ import {
 import 'use-antd-resizable-header/dist/style.css';
 
 const DEFAULT_PAGE_SIZE = 20;
-const COMPACT_TABLE_ACTION_COLUMN_WIDTH = 48;
-const isCompactTableActionMode = true;
 const AMOUNT_VISIBILITY_REVISION_KEY = '__sxwAmountVisibilityRevision';
 
 type AmountVisibilityAwareColumn = {
@@ -251,16 +238,13 @@ export type ResizableProTableProps<
    * 避免详情页内嵌表污染同一路由上的其他导出入口。
    */
   exportLayoutEnabled?: boolean;
-  /** 物料明细默认按名称、编码、规格、单位、主业务数量归一排序；明确例外可设 preserve。 */
-  materialColumnPriority?: MaterialColumnPriority | false;
 };
 export type ResizableTableProps<T extends object> = Omit<
   TableProps<T>,
   'columns'
 > & {
   /**
-   * 保留 Ant Design Table 列定义，同时接受 valueType 等 ProTable 扩展，
-   * 供公共操作列识别和紧凑操作模式复用。
+   * 保留 Ant Design Table 列定义，同时接受布局所需的 valueType 等扩展。
    */
   columns?: ResizableAntdColumn<T>[];
   resizable?: boolean | ResizableTableConfig;
@@ -269,8 +253,6 @@ export type ResizableTableProps<T extends object> = Omit<
   emptyGuidance?: React.ReactNode;
   /** Host-provided summary for the filtered result, placed beside pagination. */
   paginationSummary?: React.ReactNode;
-  /** 物料明细默认按名称、编码、规格、单位、主业务数量归一排序；明确例外可设 preserve。 */
-  materialColumnPriority?: MaterialColumnPriority | false;
 };
 type ProTableColumnsState<
   T extends object,
@@ -1718,88 +1700,6 @@ function isOptionColumn(column: { valueType?: unknown }) {
   return column.valueType === 'option';
 }
 
-function isRenderedActionColumn<T extends object>(column: ProColumns<T>) {
-  if (typeof column.render !== 'function') return false;
-  if (isOptionColumn(column)) return true;
-  if (column.title !== '操作') return false;
-
-  // “操作”也可能是审计动作等业务数据列；只有没有业务字段归属的列才按行操作处理。
-  const dataIndex = normalizeDataIndex(column.dataIndex);
-  return (
-    dataIndex === undefined ||
-    ['__actions', 'actions', 'option'].includes(dataIndex)
-  );
-}
-
-function isCompleteActionMenuNode(node: React.ReactNode) {
-  return (
-    React.isValidElement(node) &&
-    (node.type === TableActions || node.type === RowActions)
-  );
-}
-
-function hasCompleteActionMenu(rendered: React.ReactNode) {
-  // Action columns commonly wrap their renderer in Fragment or Space. Inspect
-  // the same supported containers that are flattened before auto-wrapping.
-  return toActionNodes(rendered).some(isCompleteActionMenuNode);
-}
-
-/** 兼容尚未迁移到 createActionColumn 的旧操作列，使三点菜单规范全局生效。 */
-function applyCompactActionColumns<T extends object>(
-  columns: ProColumns<T>[] | undefined,
-  isHostActionColumn?: (column: object) => boolean,
-): ProColumns<T>[] | undefined {
-  if (!isCompactTableActionMode || !columns) return columns;
-
-  return columns.map((source) => {
-    if (source.children?.length) {
-      return {
-        ...source,
-        children: applyCompactActionColumns(
-          source.children as ProColumns<T>[],
-          isHostActionColumn,
-        ),
-      };
-    }
-
-    if (
-      !isRenderedActionColumn(source) ||
-      hasCompleteActionMenuColumn(source) ||
-      isHostActionColumn?.(source)
-    ) {
-      return source;
-    }
-
-    const originalRender = source.render as ProColumnRender<T>;
-    const compactRender: ProColumnRender<T> = (...args) => {
-      const rendered = originalRender(...args);
-      const renderedNode = rendered as React.ReactNode;
-      // RowActions and TableActions are both complete shared menus. Preserve
-      // them rather than nesting another "more actions" dropdown.
-      if (hasCompleteActionMenu(renderedNode)) return renderedNode;
-      const actionNodes = toActionNodes(renderedNode);
-      // 没有任何可点节点时不套菜单：整列都是状态/占位文案时保持原样展示，
-      // 否则这些文案会被塞进 48px 的操作列。
-      return actionNodes.some(isInteractiveActionNode) ? (
-        <TableActions actions={actionNodes} />
-      ) : (
-        renderedNode
-      );
-    };
-
-    return {
-      ...source,
-      width: COMPACT_TABLE_ACTION_COLUMN_WIDTH,
-      minConstraints: COMPACT_TABLE_ACTION_COLUMN_WIDTH,
-      maxConstraints: COMPACT_TABLE_ACTION_COLUMN_WIDTH,
-      resizable: false,
-      title: '',
-      align: 'center',
-      render: compactRender,
-    };
-  });
-}
-
 function isSpacerColumn(column: { dataIndex?: unknown; key?: React.Key }) {
   return (
     column.dataIndex === RESIZABLE_TABLE_SPACER_COLUMN_KEY ||
@@ -3044,7 +2944,6 @@ function ResizableProTableInner<
     showRowIndex,
     showAuditDateColumns = true,
     exportLayoutEnabled,
-    materialColumnPriority,
     ...rest
   } = props;
   const amountVisibilityRevision = useAmountVisibilityRevision();
@@ -3060,22 +2959,14 @@ function ResizableProTableInner<
     () => withAmountVisibilityRevision(columns, amountVisibilityRevision),
     [amountVisibilityRevision, columns],
   );
-  const columnsWithMaterialPriority = useMemo(
-    () =>
-      prioritizeMaterialDetailColumns(
-        columnsWithAmountVisibilityRevision as ProColumns<T>[] | undefined,
-        materialColumnPriority,
-      ),
-    [columnsWithAmountVisibilityRevision, materialColumnPriority],
-  );
   const columnsWithAuditDates = useMemo(
     () =>
       withQuickDateRangePresets(
         showAuditDateColumns
-          ? withAuditDateColumns(columnsWithMaterialPriority as ProColumns<T>[])
-          : columnsWithMaterialPriority as ProColumns<T>[] | undefined,
+          ? withAuditDateColumns(columnsWithAmountVisibilityRevision as ProColumns<T>[])
+          : columnsWithAmountVisibilityRevision as ProColumns<T>[] | undefined,
       ),
-    [columnsWithMaterialPriority, showAuditDateColumns],
+    [columnsWithAmountVisibilityRevision, showAuditDateColumns],
   );
   const rowIndexPageInfoRef = useRef<RowIndexPageInfo>(
     resolveInitialRowIndexPageInfo(pagination),
@@ -3109,24 +3000,19 @@ function ResizableProTableInner<
     options,
     optionsRender,
   );
-  const { isTableActionColumn, resolveRowEditAction } =
-    useTableCapabilities();
+  const { resolveRowEditAction } = useTableCapabilities();
   const config = resolveResizableConfig(resizable);
   useEffect(() => {
     if (config.enabled) ensureTableCacheCapacity();
   }, [config.enabled]);
-  const columnsWithGlobalActionMode = useMemo(
-    () => applyCompactActionColumns(columnsWithRowIndex, isTableActionColumn),
-    [columnsWithRowIndex, isTableActionColumn],
-  );
   const columnsExposedToColumnSetting = useMemo(() => {
     const columnsForSetting = config.enabled
       ? exposeHideInTableColumnsToColumnSetting(
-          columnsWithGlobalActionMode as ProColumns<T>[] | undefined,
+          columnsWithRowIndex as ProColumns<T>[] | undefined,
         )
-      : (columnsWithGlobalActionMode as ProColumns<T>[] | undefined);
+      : (columnsWithRowIndex as ProColumns<T>[] | undefined);
     return ensureUniqueProColumnKeys(columnsForSetting);
-  }, [columnsWithGlobalActionMode, config.enabled]);
+  }, [columnsWithRowIndex, config.enabled]);
   const mergedLocale = useMemo(
     () => ({
       ...locale,
@@ -3162,12 +3048,12 @@ function ResizableProTableInner<
       const key =
         config.persistenceKey === undefined
           ? createPersistenceKey(
-              columnsWithGlobalActionMode as object[] | undefined,
+              columnsWithRowIndex as object[] | undefined,
             )
           : config.persistenceKey;
       return typeof key === 'string' ? normalizeTableWidthStorageKey(key) : key;
     },
-    [columnsWithGlobalActionMode, config.persistenceKey],
+    [columnsWithRowIndex, config.persistenceKey],
   );
   const renderConfig = useMemo(
     () =>
@@ -3741,12 +3627,10 @@ function ResizableTableInner<T extends object>({
   paginationSummary,
   dataSource,
   showRowIndex,
-  materialColumnPriority,
   ...rest
 }: ResizableTableProps<T>) {
   const tableDensityKey = useTableDensityKey();
   const tableSize = getAntdTableSize(tableDensityKey);
-  const { isTableActionColumn } = useTableCapabilities();
   const amountVisibilityRevision = useAmountVisibilityRevision();
   const config = resolveResizableConfig(resizable);
   const shouldShowRowIndex =
@@ -3761,36 +3645,20 @@ function ResizableTableInner<T extends object>({
     () => withAmountVisibilityRevision(columns, amountVisibilityRevision),
     [amountVisibilityRevision, columns],
   );
-  const columnsWithMaterialPriority = useMemo(
-    () =>
-      prioritizeMaterialDetailColumns(
-        columnsWithAmountVisibilityRevision,
-        materialColumnPriority,
-      ),
-    [columnsWithAmountVisibilityRevision, materialColumnPriority],
-  );
   const columnsWithRowIndex = useMemo(() => {
     if (
       !shouldShowRowIndex ||
       hasExistingRowNumberColumn(
-        columnsWithMaterialPriority as ProColumns<T>[] | undefined,
+        columnsWithAmountVisibilityRevision as ProColumns<T>[] | undefined,
       )
     ) {
-      return columnsWithMaterialPriority;
+      return columnsWithAmountVisibilityRevision;
     }
     return [
       createRowIndexColumn<T>(() => rowIndexPageInfoRef.current),
-      ...(columnsWithMaterialPriority ?? []),
+      ...(columnsWithAmountVisibilityRevision ?? []),
     ] as ResizableAntdColumn<T>[];
-  }, [columnsWithMaterialPriority, shouldShowRowIndex]);
-  const columnsWithGlobalActionMode = useMemo(
-    () =>
-      applyCompactActionColumns(
-        columnsWithRowIndex as ProColumns<T>[] | undefined,
-        isTableActionColumn,
-      ) as TableProps<T>['columns'],
-    [columnsWithRowIndex, isTableActionColumn],
-  );
+  }, [columnsWithAmountVisibilityRevision, shouldShowRowIndex]);
   const mergedSummary = useMemo<TableProps<T>['summary']>(() => {
     if (!shouldShowRowIndex || summary === undefined) return summary;
     return (pageData: readonly T[]) =>
@@ -3812,12 +3680,12 @@ function ResizableTableInner<T extends object>({
       const key =
         config.persistenceKey === undefined
           ? createPersistenceKey(
-              columnsWithGlobalActionMode as object[] | undefined,
+              columnsWithRowIndex as object[] | undefined,
             )
           : config.persistenceKey;
       return typeof key === 'string' ? normalizeTableWidthStorageKey(key) : key;
     },
-    [columnsWithGlobalActionMode, config.persistenceKey],
+    [columnsWithRowIndex, config.persistenceKey],
   );
   const sortPersistenceKey = useMemo(
     () =>
@@ -3851,8 +3719,8 @@ function ResizableTableInner<T extends object>({
   }, [config.sortMigration, legacySortPersistenceKey, sortPersistenceKey]);
   const columnsWithPersistedSort = useMemo(
     () =>
-      applyPersistedSortToAntdColumns(columnsWithGlobalActionMode, sortState),
-    [columnsWithGlobalActionMode, sortState],
+      applyPersistedSortToAntdColumns(columnsWithRowIndex, sortState),
+    [columnsWithRowIndex, sortState],
   );
   const resolvedSummary = useMemo(
     () =>

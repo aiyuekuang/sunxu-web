@@ -5,8 +5,6 @@ import type {
 } from '@ant-design/pro-components';
 import type { Dayjs } from 'dayjs';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
-import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { DocumentViewMode } from '../documents/DocumentViewSwitch';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 import type { StatusMap } from '../../../components/StatusDisplay';
@@ -113,12 +111,6 @@ export interface OutsourcingDetailLedgerPrintCapabilities {
   printJobActionNode?: ReactNode;
 }
 
-export interface OutsourcingOrderDetailLedgerSavedView {
-  controller: DocumentViewBarTableState<DocumentViewBarView>;
-  tableActionRef: RefObject<ActionType | null>;
-  filterFormRef: RefObject<ProFormInstance | undefined>;
-}
-
 export interface OutsourcingOrderDetailLedgerCapabilities {
   /** Host permission outcome for linking the row to the owning outsourcing order. */
   canViewOrder: boolean;
@@ -153,7 +145,6 @@ export interface OutsourcingOrderDetailLedgerCapabilities {
   createPermission: string;
   resizable: ResizableTableConfig;
   serverSortFields: readonly string[];
-  savedView: OutsourcingOrderDetailLedgerSavedView;
   print: OutsourcingDetailLedgerPrintCapabilities;
 }
 

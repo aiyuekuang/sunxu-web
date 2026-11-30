@@ -2,7 +2,7 @@ import type { StatusMap } from '../../src/components/StatusDisplay';
 import { App, Button } from 'antd';
 import { useMemo, useState } from 'react';
 import { SaleDeliveryDocumentActionDrawer } from '../../src/business/domains/sales/SaleDeliveryDocumentActionDrawer';
-import type { SaleDeliveryDocumentActionsCapabilities } from '../../src/business/domains/sales/sale-delivery-document-actions-dropdown-types';
+import { RowActions } from '../../src/components/RowActions';
 import type { SaleDeliveryItemsPanelCapabilities } from '../../src/business/domains/sales/sales-delivery-components-types';
 import type { SaleDeliveryActionDrawerModel, SaleDeliveryDetailLedgerRow } from '../../src/business/domains/sales/sales-detail-ledger-types';
 
@@ -74,55 +74,6 @@ const deliveryStatusEnum: StatusMap = {
 export function SalesDetailLedgerComponentsDemo() {
   const { message } = App.useApp();
   const [deliveryDrawerOpen, setDeliveryDrawerOpen] = useState(false);
-
-  const deliveryActions = useMemo<SaleDeliveryDocumentActionsCapabilities>(() => ({
-    permissions: {
-      loadApprovalStatus: false,
-      edit: true,
-      confirm: true,
-      submitApproval: false,
-      recallApproval: false,
-      print: true,
-      printRecords: true,
-      cancel: true,
-      reverse: true,
-      createSaleReturn: true,
-    },
-    loadDetail: async () => ({
-      id: demoDelivery.id,
-      deliveryNo: demoDelivery.deliveryNo,
-      status: demoDelivery.status,
-      availableActions: demoDelivery.availableActions,
-      items: [{ unitPrice: 18.5 }],
-    }),
-    loadApprovalStatus: async () => null,
-    cancelDelivery: async () => undefined,
-    confirmDelivery: async () => undefined,
-    reverseDelivery: async () => undefined,
-    submitApproval: async () => undefined,
-    recallApproval: async () => undefined,
-    createSaleReturnFromDelivery: async () => ({ id: 'sale-return-demo' }),
-    returnReasonOptions: [{ label: '质量问题', value: 'quality_issue' }],
-    returnReasonLoading: false,
-    openPrint: () => message.info('打印模板与打印任务由宿主提供'),
-    openPrintRecords: () => {
-      message.info('打印记录由宿主提供');
-    },
-    navigateToSaleReturn: () => message.info('目录演示：打开销售退货单'),
-    getErrorCode: () => undefined,
-    getErrorMessage: (_error, fallback) => fallback ?? '演示操作失败',
-    notifySuccess: (copy) => message.success(copy),
-    notifyError: (copy) => message.error(copy),
-    notifyWarning: (copy) => message.warning(copy),
-    messages: {
-      createSuccess: '销售退货单已创建',
-      confirmSuccess: '销售出库单已确认',
-      submitApprovalSuccess: '已提交审批',
-      recallApprovalSuccess: '已撤回审批',
-      cancelSuccess: '销售出库单已取消',
-      reverseSuccess: '销售出库单已冲正',
-    },
-  }), [message]);
 
   const deliveryDetail: SaleDeliveryActionDrawerModel = useMemo(() => ({
     ...demoDelivery,
@@ -218,6 +169,16 @@ export function SalesDetailLedgerComponentsDemo() {
         onClose={() => setDeliveryDrawerOpen(false)}
         onActionSuccess={() => message.success('演示出库单已刷新')}
         onOpenFullEditor={() => message.info('完整编辑器由宿主打开')}
+        renderActions={(order, refresh) => (
+          <RowActions
+            ariaLabel={`更多操作 ${order.deliveryNo ?? ''}`}
+            actions={[
+              { key: 'edit', kind: 'edit', onClick: () => message.info('完整编辑器由宿主打开') },
+              { key: 'print', label: '打印', onClick: () => message.info('打印模板由宿主提供') },
+              { key: 'refresh', label: '刷新', onClick: refresh },
+            ]}
+          />
+        )}
         capabilities={{
           loadDetail: async () => {
             await new Promise<void>((resolve) => setTimeout(resolve, 450));
@@ -225,7 +186,6 @@ export function SalesDetailLedgerComponentsDemo() {
           },
           statusEnum: deliveryStatusEnum,
           canEditCustomFields: true,
-          actions: deliveryActions,
           items: deliveryItemsCapabilities,
         }}
       />

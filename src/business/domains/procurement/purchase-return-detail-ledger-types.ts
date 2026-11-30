@@ -1,8 +1,6 @@
 import type { ActionType, ProColumns, ProFormInstance, ProTableProps } from '@ant-design/pro-components';
 import type { RangePickerProps } from 'antd/es/date-picker';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
-import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { StatusMap } from '../../../components/StatusDisplay';
 import type { ResizableTableConfig } from '../shared/ResizableTable';
 import type { DocumentViewMode } from '../documents/DocumentViewSwitch';
@@ -59,7 +57,7 @@ export interface PurchaseReturnDetailLedgerProps {
     canViewReturn: boolean; canExport: boolean; canCreate: boolean;
     exportPermission: string; createPermission?: string;
     resizable: ResizableTableConfig; serverSortFields?: readonly string[];
-    savedViewController: DocumentViewBarTableState<DocumentViewBarView>;
+
     permission?: string;
     navigateToReturn: (id: string) => void;
     renderDocumentActions: (row: PurchaseReturnDetailLedgerRow, reload: () => void) => ReactNode;

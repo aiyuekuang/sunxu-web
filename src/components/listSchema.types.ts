@@ -375,7 +375,7 @@ export type FilterFormSchema<
   drawerWidth?: number;
   columns?: { default: number; breakpoints?: Readonly<Record<string, number>> };
   applyMode?: 'submit' | 'change';
-  resetTo?: 'empty' | 'initialValues';
+  resetTo?: 'empty' | 'initialValues' | 'activeView';
   resetScope?: 'allQuery' | 'formOnly';
   initialValues?: Partial<FilterValues>;
 };
@@ -878,8 +878,6 @@ export type SavedViewsSchema = {
     | 'density'
     | 'pageSize'
   )[];
-  maxVisible?: number;
-  overflow?: 'menu' | 'select' | 'scroll';
 };
 
 export type SavedViewSnapshot<FilterValues extends object> = {

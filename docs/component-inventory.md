@@ -64,7 +64,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ReverseLandedCostModal`（`sunxu-web/business`） | 保留采购附加费用冲销说明、必填原因、业务日期与成功回调；冲销服务和日期转换由宿主注入 |
 | `LandedCostFormDrawer`、`LandedCostDetailDrawer`、`LandedCostReceiptContextCard`（`sunxu-web/business`） | 保留采购附加费用创建/编辑、分摊与冲销明细、采购入库上下文及会计来源处理；服务、权限、状态和金额格式由宿主注入 |
 | `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
-| `SaleOrderShipActionModal`、`SaleDeliveryDocumentActionsDropdown`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、带语义图标的出库单动作与审批/信用额度流程、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
+| `SaleOrderShipActionModal`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
 | `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入 |
 | `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情及执行操作，数据和权限由宿主注入 |
 | `PackageSpecManager`、`PackageUnitCreateDrawer`（`sunxu-web/business`） | 保留包装规格维护、可包装来源筛选、箱规建议、创建校验和权限门控；数据请求、字典、配置入口和消息由宿主注入 |
@@ -72,7 +72,6 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `VoiceBroadcastSettingsPanel`（`sunxu-web/business`） | 保留大屏语音播报间隔、异常/生产事件类型设置、待播数量提示与清理已播记录；偏好存储和清理确认由宿主注入 |
 | `SendQuotationModal`、`QuotationFormDrawer`、`QuotationBindMaterialsModal`（`sunxu-web/business`） | 保留报价编辑、邮件/分享发送、客户料号与物料绑定流程；新建时可选填报价单号，留空自动生成；价格、权限、字典、API 和上传由宿主注入 |
 | `PurchaseReceiptActionModal`、`PurchaseOrderViewSwitch`、`SendPurchaseOrderModal`、`RequisitionFormModal`、`CreateInquiryDrawer`、`ConvertToOrderDrawer`、`SendActionModal`、`SendAttachmentRow`（`sunxu-web/business`） | 保留采购收货动作、采购单发送、请购编辑/询价/转订单和通用邮件附件交互；新建请购/询价支持手填单号并默认自动生成；所有请求、权限、附件下载与副作用由宿主注入 |
-| `PurchaseInquiryActionModals`、`PurchaseOrderFilterDrawer`、`PurchaseOrderDetailFilterDrawer`（`sunxu-web/business`） | 保留询价报价登记/比价/定标/物料绑定/转订单，以及采购订单列表和详情筛选；服务、选项、权限、查询与重置由宿主注入 |
 | `BomExpansionCreateModal`（`sunxu-web/business`） | 保留 BOM 展开预览、来源/告警核对、物料行调整与生成请购单；申请号可选填，留空自动生成；预览/创建服务、物料候选、权限、单位字典和反馈由宿主注入 |
 | `BomImportWorkbenchDrawer`（`sunxu-web/business`） | 保留 BOM 映射方案、mapped data 行诊断、物料候选确认/忽略与执行；导入服务、字典、字段帮助和反馈由宿主注入 |
 | `BusinessInvoiceCoverageCard`（`sunxu-web/business`） | 保留采购/销售来源单据发票覆盖、金额权限显隐、待定价拦截、待红冲提示、草稿续填和发票生成；权限、请求及携带来源返回地址的导航由业务宿主注入 |
@@ -88,9 +87,6 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留带语义图标的详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调 |
 | `WorkOrderScanSelect`（`sunxu-web/business`） | 保留远程工单搜索、候选排序、过期搜索快照阻止选择、键盘楔子扫码解析、页面自定义校验、ID/工单号取值模式及异步解析回调；请求由宿主注入 |
 | `DocumentViewLegacyRedirect`（`sunxu-web/business`） | 保留历史深链命中判断、明细视图偏好写入、search 条件保留和宿主 replace 跳转 |
-| `DocumentFilterDrawer` / `DocumentFilterButton`（`sunxu-web/business`） | 保留已应用筛选计数、440px/全宽抽屉、QueryFilter 与 ProForm 不同内容 gutter、滚动主体、固定底栏 submitter Portal、关闭后不销毁表单 |
-| `DetailLedgerFilterDrawer`（`sunxu-web/business`） | 保留字段驱动表单、业务日期快捷范围、远程下拉默认、成功后关闭、加载禁用、重置回调以及 dateRange 与 start/end 字段双向转换 |
-| `DocumentViewBar`（`sunxu-web/business`） | 以单行横向滚动区呈现全部单据视图，并保留 SavedViewBar 与业务视图控制器的参数适配、未保存修改切换时序、视图管理功能以及旁边的筛选入口；带入桌面/移动弹性布局 |
 | `PriceControlPrecheckButton`（`sunxu-web/business`） | 保留后端价格规则预检、warn/block/approval 三态展示、原始权限回退、操作前校验、一次性自动运行、例外审批申请和确认失败错误弹窗 |
 | `MaterialPriceSection`（`sunxu-web/business`） | 保留参考进价/售价编辑、价格边界只读展示、移动加权平均成本、币别缺失提示和价格管理跳转；更新服务、权限结果与路由由宿主注入 |
 | `ProductionBomSelect`（`sunxu-web/business`） | 保留 BOM 远程候选、物料/销售订单依赖、唯一候选自动选中、搜索竞态隔离、字段帮助和配置页回访刷新；BOM 服务、字段帮助与配置权限/路由由宿主注入 |
@@ -129,7 +125,6 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `WorkOrderTemporaryReportQrPrint`（`sunxu-web/business`） | 保留临时报工码资格、门户 URL、动态文案转义、六码分页和打印窗口；二维码 renderer 与窗口策略由宿主注入 |
 | `OutsourcingProgressDrawer`（`sunxu-web/business/procurement`） | 管理外协供应商进度及临时报告二维码，由宿主提供权限和服务 |
 | `ReportLogDetailDrawer`（`sunxu-web/business`） | 保留报工日志详情字段、权限门控、状态/日期/工价/报废率展示和来源跳转；日志数据及格式、导航由宿主注入 |
-| `WorkOrderFilterDrawer`（`sunxu-web/business`） | 保留工单状态/物料需求/交期/执行筛选、优先级范围、远程主数据候选和业务日期区间；筛选字典、候选请求、提交与重置由宿主注入 |
 | `ReportDynamicFields`（`sunxu-web/business`） | 保留预检驱动的工序/成品数量、批号、排产、报废、零报工及异常工时字段；服务端预检结果与数值格式由宿主提供 |
 | `ProductionReceiptSummaryCard`、`WorkOrderSplitModal`（`sunxu-web/business`） | 保留工单生产入库数量摘要、权限控制的列表入口和拆分数量边界/子工单回调；查询、导航、拆分服务、单位字典、字段帮助与提示由宿主注入 |
 | `TraceTimelineDrawer`（`sunxu-web/business`） | 保留批号和成品序列号追溯、方向选择、时间线关系/上下文/照片/备注、汇总和警告；查询、字典及格式化由宿主注入 |
@@ -156,7 +151,6 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DocumentBomOpenButton`、`DocumentBomDrawer`（`sunxu-web/business`） | 提供单据 BOM 权限降级、查看/编辑/导入、层级明细、文件/物料交互、校验与保存；API、字典、字段 schema、路线策略及选择器由宿主注入 |
 | `InfoCard`、`DetailHeader`、`DetailTable`、`TabsPanel`、`BatchSelectionSummary`、`FormDrawer`（`sunxu-web/business`） | 保留信息字段权限与格式、详情标题/状态/操作槽、明细表默认、页签内容、批量单据摘要，以及新增/编辑表单的消息和弹窗生命周期 |
 | `OrderItemEditor`、`DocumentLineEditableTable`（`sunxu-web/business`） | 保留物料/临时件、数量/价格/税率/折扣、金额与自定义字段预览、三种布局、列宽与密度、展开行和批量明细操作；服务与策略由宿主注入 |
-| `DocumentViewSortModal`（`sunxu-web/business`） | 支持拖动与键盘传感器调整业务视图顺序；保存请求由宿主处理 |
 | `DocumentLineCustomFieldFormItems`（`sunxu-web/business`） | 按单据行 schema 排序并渲染启用、可见的输入字段；字段值路径由宿主指定，表单/行布局由调用方提供 |
 | `documentLineCustomFieldColumns`（`sunxu-web/business`） | 统一单据行 schema 显隐/排序/宽度、编辑与只读列、payload、预览投影及聚合；API 数据、权限、业务计算与持久化由宿主负责 |
 | `PrintLayout`、`DotMatrixLayout`、`LabelLayout`（`sunxu-web/business`） | 保留 A4、针式连续纸、标签纸三种业务打印根布局；打印模板样式导出供打印宿主注入，标签纸方向由宿主当前设置提供 |
@@ -165,7 +159,6 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `PrintAction`、`PrintRecordsAction`（`sunxu-web/business`） | 保留打印设置、预览/打印、记录确认、PDF 与历史补打工作流；请求、权限、打印状态、消息、文件名和 HTML 净化由宿主能力注入 |
 | 业务打印选项适配器（`sunxu-web/business`） | 输出打印业务/模板/纸型选项与模板类型文案；打印业务、场景、已发布模板、纸型请求由宿主注入 |
 | 业务标签模板（物料、批次、设备、包装单元、工装、工单） | 保留模板字段和条码值映射；QR 绘制、单位字典与工单内部二维码编码由宿主提供 |
-| `AccountingCrudPage`（`sunxu-web/business`） | 保留会计资料服务端列表、搜索/排序/分页、权限新增/编辑、ModalForm 生命周期和成功刷新；服务、字段、权限与分页由宿主传入 |
 | `AccountImportModal`、`OpeningBalanceImportModal`、`LedgerQueryContext`、`NarrativeSummaryTable`、`TrialBalanceButton`、`PurchaseAccrualDetailDrawer`、`PurchaseAccrualPreviewDrawer`（`sunxu-web/business`） | 保留会计导入、总账筛选/摘要/试算及采购暂估详情/冲销预览；科目导入支持 `open` / `onOpenChange` 和 `trigger={null}`；权限、请求、文件、分页、字典、导航和通知由宿主注入 |
 | `AccountingReconciliationModals`、`BookModal`、`AccountModal`、`ProductCostWipPanels`（`sunxu-web/business`） | 保留银行对账、账簿/科目表单及期初/期末在产品处理；账簿/科目支持 `open` / `onOpenChange` 和 `trigger={null}`；API、字典、权限、刷新和 WIP 表单宿主能力由调用方注入 |
 | `FundsTransactionModals`、`FinanceInvoiceCurrencyRepairModal`、`FinanceInvoiceCancelModal`、`CreditNoteRefundModal`（`sunxu-web/business`） | 保留资金流水导入/记账、币别修复、发票取消和贷项退款操作；新增/导入 Modal 支持成对受控 `open` / `onOpenChange`，省略时保留内置触发器；权限、API、日期和导航由宿主注入 |
@@ -178,7 +171,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `GlbModelViewer`（`sunxu-web/business`） | 提供 GLB/GLTF 加载、旋转缩放、网格/线框切换、恢复视角、加载失败及 WebGL 资源清理；宿主传入已授权可读 URL，three 为可选 peer 且挂载后动态加载 |
 | `ResizableProTable`（`sunxu-web/business/shared/table`） | 特殊业务表格适配：可调列宽、持久化列序/显隐/排序、全局行号、密度、空态、金额显隐刷新和导出布局；它的 `fitContainerHeight` 是该表格组件自己的 API，与标准 `ListSchema.height` 无关 |
 | `ResizableTable`（`sunxu-web/business/shared/table`） | 原生 AntD Table 的业务明细表适配：可调列宽、可选行号、密度、空态、金额显隐刷新和本地排序 |
-| `TableActions`、`TableDensityOption`、`TableEmpty`（`sunxu-web/business/shared/table`） | 业务表格的行操作收纳、密度控制和带业务引导的空态；根主题联动通过共享密度状态 API；共享菜单可直接作为完整操作列，其他宿主完整菜单用 `markCompleteActionMenuColumn` 标记 |
+| `TableDensityOption`、`TableEmpty`（`sunxu-web/business/shared/table`） | 专用表格密度控制和空态；行操作由根出口 `RowActions` 渲染 |
 | `todayBusinessDate`（`sunxu-web/business`） | 以 `Asia/Shanghai` 返回当前业务业务日 `YYYY-MM-DD`，供日期默认值和业务日比较复用 |
 | `RowActions` | 标准三点表格行操作菜单；全部动作统一进菜单；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |
 | `TableSummary` | 在表格结果区末尾固定展示列合计，或以普通表格行承载多单位摘要；`fullWidth` 由业务表格适配器按最终可见列解析，独立适配器可调用 `withResolvedTableSummary`；不承担请求、聚合或单位换算 |
@@ -275,7 +268,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 其余来源代码当时映射到目标已有契约或 Ant Design / Pro Components，或标记为宿主/业务领域/待评估；逐文件路径、SHA-256、旧处理决定见 [来源业务 Web 组件迁移账本](./migrations/mes-web-components.json)。该处理决定不再作为当前迁移目标。
 
-host `DocumentViewBar` 的通用视图选择、脏状态切换和视图管理交互由 `SavedViewBar` 承接；`DocumentFilterDrawer` 的筛选草稿、应用/重置/取消容器由 `ProTableSun` 承接。视图 API、权限、字段 schema、筛选值和持久化仍由业务宿主负责。
+`ProTableSun` 根据 `ListSchema.query` 生成筛选抽屉，通过 `SavedViewController` 接入 `SavedViewBar`。业务宿主负责筛选字段、视图数据、权限和持久化。
 
 ### 业务当前运行时代码组件使用快照（2026-11-19）
 

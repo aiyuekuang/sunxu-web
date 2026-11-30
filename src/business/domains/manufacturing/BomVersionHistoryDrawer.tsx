@@ -1,8 +1,8 @@
-import { App, Button, Drawer, Popconfirm, Tag } from 'antd';
+import { App, Button, Drawer, Tag } from 'antd';
 import type { ProColumns } from '@ant-design/pro-components';
 import { DateText } from '../documents/DateText';
 import { ResizableProTable } from '../shared/ResizableTable';
-import TableActions from '../../table/TableActions';
+import { RowActions, type RowActionItem } from '../../../components/RowActions';
 import type {
   BomVersionHistoryAction,
   BomVersionHistoryDrawerProps,
@@ -31,54 +31,30 @@ function isVisibleAction(
   );
 }
 
-function renderAction(
+function buildRowAction(
   action: BomVersionHistoryAction,
   onSuccessMessage: (message: string) => void,
-) {
-  if (action.render) {
-    return (
-      <span key={action.key} onClick={(event) => event.stopPropagation()}>
-        {action.render()}
-      </span>
-    );
-  }
-
-  const button = (
-    <Button
-      type="link"
-      size="small"
-      danger={action.danger}
-      onClick={action.confirm ? undefined : () => void action.onClick()}
-    >
-      {action.label}
-    </Button>
-  );
-
-  if (!action.confirm) return <span key={action.key}>{button}</span>;
-
-  const confirm =
-    typeof action.confirm === 'string'
-      ? { title: action.confirm }
-      : action.confirm;
-
-  return (
-    <span key={action.key} onClick={(event) => event.stopPropagation()}>
-      <Popconfirm
-        title={confirm.title}
-        description={confirm.content}
-        okText={confirm.okText ?? action.label}
-        cancelText={confirm.cancelText ?? '取消'}
-        okButtonProps={{ danger: confirm.danger ?? action.danger }}
-        onConfirm={async () => {
-          await action.onClick();
-          if (action.successMessage) onSuccessMessage(action.successMessage);
-          action.onSuccess?.();
-        }}
-      >
-        {button}
-      </Popconfirm>
-    </span>
-  );
+): RowActionItem {
+  const confirm = typeof action.confirm === 'string' ? { title: action.confirm } : action.confirm;
+  return {
+    key: action.key,
+    label: action.label,
+    danger: action.danger,
+    confirm: confirm && {
+      title: confirm.title,
+      description: confirm.content,
+      okText: confirm.okText ?? action.label,
+      cancelText: confirm.cancelText,
+      danger: confirm.danger,
+    },
+    onClick: async () => {
+      await action.onClick();
+      if (confirm) {
+        if (action.successMessage) onSuccessMessage(action.successMessage);
+        action.onSuccess?.();
+      }
+    },
+  };
 }
 
 /**
@@ -172,9 +148,9 @@ export function BomVersionHistoryDrawer<
           );
         }
         return (
-          <TableActions
+          <RowActions
             actions={actions.map((action) =>
-              renderAction(action, (text) => message.success(text)),
+              buildRowAction(action, (text) => message.success(text)),
             )}
           />
         );

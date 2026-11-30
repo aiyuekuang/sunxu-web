@@ -1,14 +1,13 @@
 import { App, Button, Modal, Space, Typography } from 'antd';
 import { useMemo, useState } from 'react';
 import { ConvertToProductionDrawer } from '../../src/business/domains/sales/ConvertToProductionDrawer';
-import { SaleDeliveryDocumentActionsDropdown } from '../../src/business/domains/sales/SaleDeliveryDocumentActionsDropdown';
+import { DocumentActionsDropdown } from '../../src/business/domains/documents/DocumentActionsDropdown';
 import { SaleOrderShipActionModal } from '../../src/business/domains/sales/SaleOrderShipActionModal';
 import type { ConvertToProductionDrawerProps } from '../../src/business/domains/manufacturing/convert-to-production-types';
 import type {
   SaleOrderConvertInfoItem,
   SaleOrderProductionPreparation,
 } from '../../src/business/domains/manufacturing/convert-to-production-types';
-import type { SaleDeliveryDocumentActionsCapabilities } from '../../src/business/domains/sales/sale-delivery-document-actions-dropdown-types';
 import type { SaleOrderShipActionCapabilities } from '../../src/business/domains/sales/sale-order-ship-action-types';
 
 const demoOrder = { id: 'sale-order-demo-018', orderNo: 'SO-2026-018' };
@@ -60,12 +59,6 @@ const preparation: SaleOrderProductionPreparation = {
   blockers: [],
 };
 
-const approvalStatus = {
-  status: 'none',
-  totalSteps: 2,
-  canRecall: false,
-};
-
 export function SalesOutboundComponentsDemo() {
   const { message } = App.useApp();
   const [shipOpen, setShipOpen] = useState(false);
@@ -92,78 +85,6 @@ export function SalesOutboundComponentsDemo() {
       ),
     }),
     [],
-  );
-
-  const deliveryActionCapabilities = useMemo<SaleDeliveryDocumentActionsCapabilities>(
-    () => ({
-      permissions: {
-        loadApprovalStatus: true,
-        edit: true,
-        confirm: true,
-        submitApproval: true,
-        recallApproval: true,
-        print: true,
-        printRecords: true,
-        cancel: true,
-        reverse: true,
-        createSaleReturn: true,
-      },
-      loadDetail: async (deliveryId) => ({
-        id: deliveryId,
-        deliveryNo: 'XSCK-DEMO-018',
-        status: 'draft',
-        availableActions: [
-          'update',
-          'confirm',
-          'cancel',
-          'reverse',
-          'recall',
-          'return',
-        ],
-        items: [{ unitPrice: 18.5 }],
-      }),
-      loadApprovalStatus: async () => approvalStatus,
-      cancelDelivery: async () => setLastAction('销售出库单已取消'),
-      confirmDelivery: async ({ skipCreditCheck }) =>
-        setLastAction(
-          skipCreditCheck
-            ? '演示：跳过信用额度检查并确认出库'
-            : '销售出库单已确认',
-        ),
-      reverseDelivery: async ({ reason }) =>
-        setLastAction(`销售出库单已冲正：${reason}`),
-      submitApproval: async () => setLastAction('销售出库审批已提交'),
-      recallApproval: async () => setLastAction('销售出库审批已撤回'),
-      createSaleReturnFromDelivery: async () => ({
-        id: 'sale-return-demo-018',
-      }),
-      returnReasonOptions: [
-        { label: '质量问题', value: 'quality_issue' },
-        { label: '客户取消', value: 'customer_request' },
-      ],
-      returnReasonLoading: false,
-      openPrint: ({ templateType }) =>
-        setLastAction(
-          templateType === 'continuous_fixed' ? '打开连续纸打印' : '打开送货单打印',
-        ),
-      openPrintRecords: ({ title }) => setLastAction(`打开${title}`),
-      navigateToSaleReturn: (returnId) => setLastAction(`打开销售退货单 ${returnId}`),
-      getErrorCode: () => undefined,
-      getErrorMessage: (error, fallback = '操作失败') =>
-        error instanceof Error ? error.message : fallback,
-      notifySuccess: (text) => message.success(text),
-      notifyError: (text) => message.error(text),
-      notifyWarning: (text) => message.warning(text),
-      messages: {
-        createSuccess: '销售退货单已创建',
-        confirmSuccess: '销售出库单已确认',
-        submitApprovalSuccess: '审批已提交',
-        recallApprovalSuccess: '审批已撤回',
-        cancelSuccess: '销售出库单已取消',
-        reverseSuccess: '销售出库单已冲正',
-      },
-    }),
-    [message],
   );
 
   const convertCapabilities = useMemo<
@@ -215,13 +136,32 @@ export function SalesOutboundComponentsDemo() {
         <Button type="primary" onClick={() => setShipOpen(true)}>
           从订单编辑出库单
         </Button>
-        <SaleDeliveryDocumentActionsDropdown
-          deliveryId="sale-delivery-demo-018"
-          deliveryNo="XSCK-DEMO-018"
-          onActionSuccess={() => setLastAction('销售出库单动作已完成')}
-          onEdit={(id) => setLastAction(`编辑销售出库单 ${id}`)}
-          onOpenDetail={(id) => setLastAction(`查看销售出库单 ${id}`)}
-          capabilities={deliveryActionCapabilities}
+        <DocumentActionsDropdown
+          documentId="sale-delivery-demo-018"
+          documentNo="XSCK-DEMO-018"
+          loadDocument={async (id) => ({
+            id,
+            availableActions: ['update', 'confirm', 'cancel'],
+          })}
+          actions={[
+            { key: 'detail', label: '单据详情' },
+            { key: 'edit', label: '编辑', requiredAvailableAction: 'update' },
+            { key: 'confirm', label: '确认出库', requiredAvailableAction: 'confirm' },
+            { key: 'print', label: '打印', dividerBefore: true },
+            { key: 'print-continuous', label: '连续纸打印' },
+            { key: 'print-records', label: '打印记录' },
+            { key: 'cancel', label: '取消', requiredAvailableAction: 'cancel', danger: true },
+          ]}
+          onAction={(action) => {
+            if (action === 'confirm') {
+              Modal.confirm({
+                title: '确认销售出库？',
+                onOk: () => setLastAction('销售出库单已确认'),
+              });
+            } else {
+              setLastAction(`销售出库单动作：${action}`);
+            }
+          }}
         />
         <Button onClick={() => setConvertOpen(true)}>转生产计划</Button>
       </Space>

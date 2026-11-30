@@ -5,7 +5,6 @@ export * from './LandedCostDetailDrawer';
 export * from './LandedCostFormDrawer';
 export * from './LandedCostReceiptContextCard';
 export * from './landed-cost-components-types';
-export * from './AccountingCrudPage';
 export * from './AccountingImportComponents';
 export * from './accounting-import-components-types';
 export * from './AccountingLedgerComponents';

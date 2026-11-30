@@ -209,4 +209,4 @@ export default [
 
 ## 列表行操作呈现
 
-`ProTableSun` 的行操作统一放在最右侧 48px 操作列的三点菜单中；自定义操作列必须显式设置 `table.kind: 'actions'`，不从字段名或 renderer key 推断。普通交互节点会由工作台收纳，已经使用完整共享菜单的 renderer 保留其现有菜单。
+`ProTableSun` 的行操作统一放在最右侧 48px 操作列的三点菜单中；自定义操作列必须显式设置 `table.kind: 'actions'`，不从字段名或 renderer key 推断。具名操作列使用 `RowActions` 或由它渲染的业务数据适配器。操作项用结构化数据与回调声明。

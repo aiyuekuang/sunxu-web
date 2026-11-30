@@ -110,10 +110,8 @@ const materials: DemoMaterial[] = [
   },
 ];
 
-const ACTION_COLUMN = Symbol('catalog-action-column');
 const EDITABLE_ACTION_COLUMN = Symbol('catalog-editable-action-column');
 type DemoActionColumn = ProColumns<DemoMaterial> & {
-  [ACTION_COLUMN]?: true;
   [EDITABLE_ACTION_COLUMN]?: true;
 };
 
@@ -206,7 +204,6 @@ export function ResizableTablePage() {
       valueType: 'option',
       width: 120,
       search: false,
-      [ACTION_COLUMN]: true,
       [EDITABLE_ACTION_COLUMN]: true,
       render: (_, row) => (
         <Space size={0}>
@@ -380,9 +377,6 @@ export function ResizableTablePage() {
               hasPermission={() => true}
               maskAmount={maskAmount}
               amountVisibilityRevision={amountVisible}
-              isTableActionColumn={(column) =>
-                Boolean((column as DemoActionColumn)[ACTION_COLUMN])
-              }
               resolveRowEditAction={(columns, record) => {
                 const canEdit = columns?.some((column) =>
                   Boolean((column as DemoActionColumn)[EDITABLE_ACTION_COLUMN]),
@@ -414,10 +408,6 @@ export function ResizableTablePage() {
                   persistenceKey: 'sxw_catalog_material_table',
                   sortPersistenceKey: 'sxw_catalog_material_sort',
                   serverSortFields: ['materialCode', 'materialName', 'quantity', 'createdAt'],
-                }}
-                materialColumnPriority={{
-                  mode: 'auto',
-                  primaryQuantityKeys: ['quantity'],
                 }}
                 emptyGuidance="先检查当前筛选条件，或确认上游采购与物料配置已生成数据。"
                 summary={(pageData) => {
@@ -476,7 +466,6 @@ export function ResizableTablePage() {
                 pagination={{ defaultPageSize: 4, pageSize: 4 }}
                 scroll={{ x: 688 }}
                 resizable={{ persistenceKey: 'sxw_catalog_local_detail_table' }}
-                materialColumnPriority="preserve"
               />
             </BusinessUiProvider>
         </KeyboardTableRegion>

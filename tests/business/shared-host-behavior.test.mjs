@@ -3,7 +3,6 @@ import { after, before, test } from 'node:test';
 import { createServer } from 'vite';
 
 let vite;
-let prioritizeMaterialDetailColumns;
 let landedCostPreview;
 let receiptLogic;
 
@@ -13,154 +12,16 @@ before(async () => {
     server: { middlewareMode: true },
     appType: 'custom',
   });
-  const [material, landedCost, receipt] = await Promise.all([
-    vite.ssrLoadModule('/src/business/table/materialColumnPriority.ts'),
+  const [landedCost, receipt] = await Promise.all([
     vite.ssrLoadModule('/src/business/domains/accounting/landedCostAllocationPreview.ts'),
     vite.ssrLoadModule('/src/business/domains/procurement/purchase-receipt-action-modal.logic.ts'),
   ]);
-  prioritizeMaterialDetailColumns = material.prioritizeMaterialDetailColumns;
   landedCostPreview = landedCost.buildLandedCostAllocationPreview;
   receiptLogic = receipt;
 });
 
 after(async () => {
   await vite?.close();
-});
-
-function visibleTitles(columns) {
-  return (columns ?? [])
-    .filter((column) => column.hideInTable !== true)
-    .map((column) => column.title);
-}
-
-test('material columns keep identification and primary quantity ahead of context and auxiliary fields', () => {
-  const columns = [
-    { title: '仓库', dataIndex: 'warehouseName' },
-    { title: '物料编码', key: 'materialCode' },
-    { title: '缩略图', dataIndex: 'thumbnailUrl' },
-    { title: '物料名称', key: 'materialName' },
-    { title: '规格型号', key: 'materialSpec' },
-    { title: '物料·颜色', key: 'material-custom-color' },
-    { title: '单位', key: 'materialUnit' },
-    { title: '账面数量', key: 'quantity' },
-    { title: '货主', dataIndex: 'ownerType' },
-    { title: '锁定数量', key: 'reservedQty' },
-    { title: '冻结数量', key: 'frozenQty' },
-  ];
-
-  assert.deepEqual(visibleTitles(prioritizeMaterialDetailColumns(columns)), [
-    '物料名称', '物料编码', '规格型号', '单位', '账面数量', '仓库',
-    '物料·颜色', '缩略图', '货主', '锁定数量', '冻结数量',
-  ]);
-});
-
-test('hidden search columns keep their declared position without affecting visible column priority', () => {
-  const columns = [
-    { title: '库存范围', dataIndex: 'scope', hideInTable: true },
-    { title: '仓库', dataIndex: 'warehouseName' },
-    { title: '物料名称', key: 'materialName' },
-    { title: '物料编码', key: 'materialCode' },
-    { title: '数量', key: 'qty' },
-  ];
-  const result = prioritizeMaterialDetailColumns(columns);
-
-  assert.equal(result[0], columns[0]);
-  assert.deepEqual(visibleTitles(result), ['物料名称', '物料编码', '数量', '仓库']);
-});
-
-test('an explicit primary quantity wins over secondary stock quantities', () => {
-  const columns = [
-    { title: '物料名称', key: 'materialName' },
-    { title: '可用数量', key: 'availableQty' },
-    { title: '来源单', key: 'sourceNo' },
-    { title: '需求数量', key: 'requiredQty' },
-    { title: '物料编码', key: 'materialCode' },
-    { title: '单位', key: 'unit' },
-  ];
-
-  assert.deepEqual(
-    visibleTitles(
-      prioritizeMaterialDetailColumns(columns, {
-        primaryQuantityKeys: ['requiredQty'],
-      }),
-    ),
-    ['物料名称', '物料编码', '单位', '需求数量', '可用数量', '来源单'],
-  );
-});
-
-test('preserve mode retains a task-specific declared column order', () => {
-  const columns = [
-    { title: '异常状态', key: 'status' },
-    { title: '物料名称', key: 'materialName' },
-    { title: '物料编码', key: 'materialCode' },
-    { title: '数量', key: 'qty' },
-  ];
-
-  assert.deepEqual(prioritizeMaterialDetailColumns(columns, 'preserve'), columns);
-});
-
-test('injected row index stays first and an ordinary business line number stays with auxiliary fields', () => {
-  const injected = [
-    { title: '行号', key: 'rowIndex', hideInSetting: true },
-    { title: '物料编码', key: 'materialCode' },
-    { title: '规格', key: 'materialSpec' },
-    { title: '单位', key: 'unit' },
-    { title: '数量', key: 'quantity' },
-  ];
-  const business = [
-    { title: '行号', dataIndex: 'lineNo' },
-    { title: '物料编码', key: 'materialCode' },
-    { title: '规格', key: 'materialSpec' },
-    { title: '单位', key: 'unit' },
-    { title: '数量', key: 'quantity' },
-  ];
-
-  assert.deepEqual(visibleTitles(prioritizeMaterialDetailColumns(injected)), [
-    '行号', '物料编码', '规格', '单位', '数量',
-  ]);
-  assert.deepEqual(visibleTitles(prioritizeMaterialDetailColumns(business)), [
-    '物料编码', '规格', '单位', '数量', '行号',
-  ]);
-});
-
-test('action columns follow business and auxiliary columns', () => {
-  const columns = [
-    { title: '', key: 'actions', dataIndex: '__actions', valueType: 'option' },
-    { title: '物料名称', key: 'materialName' },
-    { title: '物料编码', key: 'materialCode' },
-    { title: '规格', key: 'materialSpec' },
-    { title: '用量', key: 'quantity' },
-    { title: '单位', key: 'unit' },
-    { title: '物料·颜色', key: 'material-custom-color' },
-    { title: '备注', dataIndex: 'remark' },
-  ];
-
-  assert.deepEqual(visibleTitles(prioritizeMaterialDetailColumns(columns)), [
-    '物料名称', '物料编码', '规格', '单位', '用量', '物料·颜色', '备注', '',
-  ]);
-  assert.deepEqual(
-    visibleTitles(
-      prioritizeMaterialDetailColumns([
-        { title: '操作', key: 'tableActions' },
-        { title: '物料编码', key: 'materialCode' },
-        { title: '规格', key: 'materialSpec' },
-        { title: '数量', key: 'quantity' },
-        { title: '备注', dataIndex: 'remark' },
-      ]),
-    ),
-    ['物料编码', '规格', '数量', '备注', '操作'],
-  );
-});
-
-test('non-material tables and disabled prioritization keep declared order', () => {
-  const columns = [
-    { title: '客户名称', key: 'customerName' },
-    { title: '状态', key: 'status' },
-    { title: '数量', key: 'qty' },
-  ];
-
-  assert.deepEqual(prioritizeMaterialDetailColumns(columns), columns);
-  assert.deepEqual(prioritizeMaterialDetailColumns(columns, false), columns);
 });
 
 test('landed cost preview allocates proportional estimates and preserves the server as authority', () => {

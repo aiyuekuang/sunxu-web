@@ -429,7 +429,6 @@ export function EntryList({ onEdit, onRefresh, refreshKey, initialEntryId, initi
       columns={columns}
       request={request}
       params={tableParams}
-      materialColumnPriority="preserve"
       resizable={{ persistenceKey: 'production-schedule-entry-list', sortPersistenceKey: false }}
       options={{ reload: false, density: false, fullScreen: false, setting: true }}
       onChange={onTableChange}

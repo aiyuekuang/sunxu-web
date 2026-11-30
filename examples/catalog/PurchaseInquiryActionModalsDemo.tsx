@@ -1,18 +1,11 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { App, Button, Space, Typography } from 'antd';
-import type { ProFormInstance } from '@ant-design/pro-components';
-import { BUSINESS_DATE_RANGE_PRESETS } from '../../src/business/table/dateRangePresets';
 import { PurchaseInquiryActionModals } from '../../src/business/domains/procurement/PurchaseInquiryActionModals';
-import { PurchaseOrderFilterDrawer } from '../../src/business/domains/procurement/PurchaseOrderFilterDrawer';
-import { PurchaseOrderDetailFilterDrawer } from '../../src/business/domains/procurement/PurchaseOrderDetailFilterDrawer';
 import type {
   PurchaseInquiryAction,
   PurchaseInquiryActionCapabilities,
   PurchaseInquiryDetail,
 } from '../../src/business/domains/procurement/purchase-inquiry-action-modals-types';
-import type { PurchaseOrderFilterCapabilities } from '../../src/business/domains/procurement/purchase-order-filter-drawer-types';
-import type { PurchaseOrderDetailFilterFormValues } from '../../src/business/domains/procurement/purchase-order-detail-filter-drawer-types';
-import type { PurchaseOrderFilterFormValues } from '../../src/business/domains/procurement/purchase-order-filter-drawer-types';
 import { SectionCard } from '../../src';
 
 const sampleInquiry: PurchaseInquiryDetail = {
@@ -43,16 +36,6 @@ const demoMaterials = [
   { label: '不锈钢连接件 · RM-SS-0020', value: 'material-connector', code: 'RM-SS-0020', name: '不锈钢连接件' },
 ];
 
-const statusOptions = {
-  draft: { text: '草稿', status: 'Default', color: '#999999' },
-  submitted: { text: '审批中', status: 'Processing', color: '#722ED1' },
-  confirmed: { text: '已确认', status: 'Processing', color: '#1677FF' },
-  partially_received: { text: '部分收货', status: 'Processing', color: '#13C2C2' },
-  received: { text: '已收货', status: 'Processing', color: '#13C2C2' },
-  completed: { text: '已完成', status: 'Success', color: '#00B578' },
-  cancelled: { text: '已取消', status: 'Error', color: '#FF3141' },
-};
-
 function filteredOptions<T extends { label: string; value: string; code?: string; name?: string }>(
   options: T[],
   params?: { keyWords?: string },
@@ -66,27 +49,10 @@ function filteredOptions<T extends { label: string; value: string; code?: string
   );
 }
 
-function countActiveFilters(values: object) {
-  return Object.values(values).filter(
-    (value) =>
-      value != null &&
-      value !== '' &&
-      value !== false &&
-      (!Array.isArray(value) || value.length > 0),
-  ).length;
-}
-
-/** Host adapters below stand in for inquiry/order APIs, permissions, dictionaries, links and feedback. */
-export function PurchaseInquiryAndOrderFilterComponentsDemo() {
+export function PurchaseInquiryActionModalsDemo() {
   const { message } = App.useApp();
-  const orderFilterFormRef = useRef<ProFormInstance | undefined>(undefined);
-  const detailFilterFormRef = useRef<ProFormInstance | undefined>(undefined);
   const [action, setAction] = useState<PurchaseInquiryAction | null>(null);
   const [inquiryOpen, setInquiryOpen] = useState(false);
-  const [orderFilterOpen, setOrderFilterOpen] = useState(false);
-  const [detailFilterOpen, setDetailFilterOpen] = useState(false);
-  const [orderAppliedCount, setOrderAppliedCount] = useState(0);
-  const [detailAppliedCount, setDetailAppliedCount] = useState(0);
   const [lastAction, setLastAction] = useState('尚未执行采购操作');
 
   const notifications = useMemo(
@@ -156,35 +122,6 @@ export function PurchaseInquiryAndOrderFilterComponentsDemo() {
     [notifications],
   );
 
-  const filterCapabilities = useMemo<PurchaseOrderFilterCapabilities>(
-    () => ({
-      requestSuppliers: async (params) =>
-        filteredOptions(
-          [
-            { label: '华东精密材料 · SUP-001', value: 'supplier-a', code: 'SUP-001', name: '华东精密材料' },
-            { label: '新锐工业供应 · SUP-002', value: 'supplier-b', code: 'SUP-002', name: '新锐工业供应' },
-          ],
-          params,
-        ),
-      requestMaterials: async (params) => filteredOptions(demoMaterials, params),
-      statusOptions,
-      dateRangePresets: BUSINESS_DATE_RANGE_PRESETS,
-    }),
-    [],
-  );
-
-  const runFilter = async (
-    values: object,
-    setCount: (count: number) => void,
-    close: (open: boolean) => void,
-  ) => {
-    const count = countActiveFilters(values);
-    setCount(count);
-    setLastAction(`已应用 ${count} 项筛选`);
-    close(false);
-    return true;
-  };
-
   const startInquiryAction = (nextAction: PurchaseInquiryAction) => {
     setAction(nextAction);
     setInquiryOpen(true);
@@ -212,53 +149,8 @@ export function PurchaseInquiryAndOrderFilterComponentsDemo() {
         />
       </SectionCard>
 
-      <SectionCard title="采购订单筛选">
-        <Typography.Paragraph type="secondary">
-          保留订单号、状态、供应商、物料、创建时间、期望到货日期和采购员条件。已应用筛选数由宿主更新。
-        </Typography.Paragraph>
-        <Button onClick={() => setOrderFilterOpen(true)}>打开订单筛选</Button>
-        <PurchaseOrderFilterDrawer
-          open={orderFilterOpen}
-          formRef={orderFilterFormRef}
-          onOpenChange={setOrderFilterOpen}
-          onFinish={(values: PurchaseOrderFilterFormValues) =>
-            runFilter(values, setOrderAppliedCount, setOrderFilterOpen)
-          }
-          onReset={() => {
-            orderFilterFormRef.current?.resetFields();
-            setOrderAppliedCount(0);
-            setLastAction('采购订单筛选已重置');
-          }}
-          appliedCount={orderAppliedCount}
-          materialOption={{ label: demoMaterials[0].label, value: demoMaterials[0].value }}
-          capabilities={filterCapabilities}
-        />
-      </SectionCard>
-
-      <SectionCard title="采购订单明细台账筛选">
-        <Typography.Paragraph type="secondary">
-          保留订单/状态/供应商/物料/交货日期条件，以及默认开启的“隐藏无交货日期的已收完明细”开关。
-        </Typography.Paragraph>
-        <Button onClick={() => setDetailFilterOpen(true)}>打开明细筛选</Button>
-        <PurchaseOrderDetailFilterDrawer
-          open={detailFilterOpen}
-          formRef={detailFilterFormRef}
-          onOpenChange={setDetailFilterOpen}
-          onFinish={(values: PurchaseOrderDetailFilterFormValues) =>
-            runFilter(values, setDetailAppliedCount, setDetailFilterOpen)
-          }
-          onReset={() => {
-            detailFilterFormRef.current?.resetFields();
-            setDetailAppliedCount(0);
-            setLastAction('采购订单明细筛选已重置');
-          }}
-          appliedCount={detailAppliedCount}
-          capabilities={filterCapabilities}
-        />
-      </SectionCard>
-
       <Typography.Text type="secondary" aria-live="polite">
-        {lastAction} · 订单筛选已应用 {orderAppliedCount} 项 · 明细筛选已应用 {detailAppliedCount} 项
+        {lastAction}
       </Typography.Text>
     </Space>
   );

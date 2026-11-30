@@ -20,8 +20,6 @@ export * from './SaleReturnEditDrawer';
 export * from './sale-return-components-types';
 export * from './SaleOrderShipActionModal';
 export * from './sale-order-ship-action-types';
-export * from './SaleDeliveryDocumentActionsDropdown';
-export * from './sale-delivery-document-actions-dropdown-types';
 export * from './ConvertToProductionDrawer';
 export * from './SaleDeliveryItemsPanel';
 export * from './SaleDeliveryEditorModal';

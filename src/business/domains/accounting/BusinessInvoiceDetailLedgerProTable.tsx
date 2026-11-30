@@ -449,8 +449,6 @@ export function createBusinessInvoiceDetailLedgerProTable<
       mode: 'personal-only',
       // The host codec maps these snapshot parts into the selected resource payload.
       snapshot: ['filters', 'sort', 'columns'],
-      maxVisible: 4,
-      overflow: 'menu',
     },
     states: {
       loading: { deferHeaderUntilFirstResult: true },

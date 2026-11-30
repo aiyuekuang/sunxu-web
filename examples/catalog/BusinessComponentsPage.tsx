@@ -42,7 +42,7 @@ const PurchaseReceiptBatchNoButtonDemo = lazy(() => import('./PurchaseReceiptBat
 const BusinessInvoiceCoverageCardDemo = lazy(() => import('./BusinessInvoiceCoverageCardDemo').then((module) => ({ default: module.BusinessInvoiceCoverageCardDemo })));
 const BusinessInvoiceWorkflowComponentsDemo = lazy(() => import('./BusinessInvoiceWorkflowComponentsDemo').then((module) => ({ default: module.BusinessInvoiceWorkflowComponentsDemo })));
 const BusinessInvoiceDetailLedgerProTableDemo = lazy(() => import('./BusinessInvoiceDetailLedgerProTableDemo').then((module) => ({ default: module.BusinessInvoiceDetailLedgerProTableDemo })));
-const PurchaseInquiryAndOrderFilterComponentsDemo = lazy(() => import('./PurchaseInquiryAndOrderFilterComponentsDemo').then((module) => ({ default: module.PurchaseInquiryAndOrderFilterComponentsDemo })));
+const PurchaseInquiryActionModalsDemo = lazy(() => import('./PurchaseInquiryActionModalsDemo').then((module) => ({ default: module.PurchaseInquiryActionModalsDemo })));
 const PurchaseReturnEditDrawerDemo = lazy(() => import('./PurchaseReturnEditDrawerDemo').then((module) => ({ default: module.PurchaseReturnEditDrawerDemo })));
 const CustomerMaterialDispositionComponentsDemo = lazy(() => import('./CustomerMaterialDispositionComponentsDemo').then((module) => ({ default: module.CustomerMaterialDispositionComponentsDemo })));
 const ScanAwareInputDemo = lazy(() => import('./ScanAwareInputDemo').then((module) => ({ default: module.ScanAwareInputDemo })));
@@ -52,9 +52,6 @@ const ReasonActionModalDemo = lazy(() => import('./ReasonActionModalDemo').then(
 const DetailDocumentActionsDemo = lazy(() => import('./DetailDocumentActionsDemo').then((module) => ({ default: module.DetailDocumentActionsDemo })));
 const WorkOrderScanSelectDemo = lazy(() => import('./WorkOrderScanSelectDemo').then((module) => ({ default: module.WorkOrderScanSelectDemo })));
 const DocumentViewLegacyRedirectDemo = lazy(() => import('./DocumentViewLegacyRedirectDemo').then((module) => ({ default: module.DocumentViewLegacyRedirectDemo })));
-const DocumentFilterDrawerDemo = lazy(() => import('./DocumentFilterDrawerDemo').then((module) => ({ default: module.DocumentFilterDrawerDemo })));
-const DetailLedgerFilterDrawerDemo = lazy(() => import('./DetailLedgerFilterDrawerDemo').then((module) => ({ default: module.DetailLedgerFilterDrawerDemo })));
-const DocumentViewBarDemo = lazy(() => import('./DocumentViewBarDemo').then((module) => ({ default: module.DocumentViewBarDemo })));
 const PriceControlPrecheckButtonDemo = lazy(() => import('./PriceControlPrecheckButtonDemo').then((module) => ({ default: module.PriceControlPrecheckButtonDemo })));
 const ProductionBomSelectDemo = lazy(() => import('./ProductionBomSelectDemo').then((module) => ({ default: module.ProductionBomSelectDemo })));
 const MaterialSupplierPriceTierSummaryDemo = lazy(() => import('./MaterialSupplierPriceTierSummaryDemo').then((module) => ({ default: module.MaterialSupplierPriceTierSummaryDemo })));
@@ -71,7 +68,7 @@ const GridPrintDesignerDemo = lazy(() => import('./GridPrintDesignerDemo').then(
 const PrintJobActionsDemo = lazy(() => import('./PrintJobActionsDemo').then((module) => ({ default: module.PrintJobActionsDemo })));
 const OrderItemEditorDemo = lazy(() => import('./OrderItemEditorDemo').then((module) => ({ default: module.OrderItemEditorDemo })));
 const ApplicationShellComponentsDemo = lazy(() => import('./ApplicationShellComponentsDemo').then((module) => ({ default: module.ApplicationShellComponentsDemo })));
-const AccountingCrudPageDemo = lazy(() => import('./AccountingCrudPageDemo').then((module) => ({ default: module.AccountingCrudPageDemo })));
+const AccountingReferenceListDemo = lazy(() => import('./AccountingReferenceListDemo').then((module) => ({ default: module.AccountingReferenceListDemo })));
 const CustomFieldValuePanelDemo = lazy(() => import('./CustomFieldValuePanelDemo').then((module) => ({ default: module.CustomFieldValuePanelDemo })));
 const ApprovalPanelDemo = lazy(() => import('./ApprovalPanelDemo').then((module) => ({ default: module.ApprovalPanelDemo })));
 const BomCostSnapshotEditorDemo = lazy(() => import('./BomCostSnapshotEditorDemo').then((module) => ({ default: module.BomCostSnapshotEditorDemo })));
@@ -92,7 +89,6 @@ const AllowedEquipmentPriorityFieldDemo = lazy(() => import('./AllowedEquipmentP
 const MasterDataQuickCreateDrawersDemo = lazy(() => import('./MasterDataQuickCreateDrawersDemo').then((module) => ({ default: module.MasterDataQuickCreateDrawersDemo })));
 const DocumentBomOpenButtonDemo = lazy(() => import('./DocumentBomOpenButtonDemo').then((module) => ({ default: module.DocumentBomOpenButtonDemo })));
 const LabelTemplatesDemo = lazy(() => import('./LabelTemplatesDemo').then((module) => ({ default: module.LabelTemplatesDemo })));
-const DocumentViewSortModalDemo = lazy(() => import('./DocumentViewSortModalDemo').then((module) => ({ default: module.DocumentViewSortModalDemo })));
 const MaterialTablePickerDemo = lazy(() => import('./MaterialTablePickerDemo').then((module) => ({ default: module.MaterialTablePickerDemo })));
 const BatchMaterialAddButtonDemo = lazy(() => import('./BatchMaterialAddButtonDemo').then((module) => ({ default: module.BatchMaterialAddButtonDemo })));
 const StockOperationsFieldsDemo = lazy(() => import('./StockOperationsFieldsDemo').then((module) => ({ default: module.StockOperationsFieldsDemo })));
@@ -126,7 +122,6 @@ const AccountingLedgerImportAndAccrualDemo = lazy(() => import('./AccountingLedg
 const ScheduleRescheduleComponentsDemo = lazy(() => import('./ScheduleRescheduleComponentsDemo').then((module) => ({ default: module.ScheduleRescheduleComponentsDemo })));
 const QuotationComponentsDemo = lazy(() => import('./QuotationComponentsDemo').then((module) => ({ default: module.QuotationComponentsDemo })));
 const FinanceActionComponentsDemo = lazy(() => import('./FinanceActionComponentsDemo').then((module) => ({ default: module.FinanceActionComponentsDemo })));
-const WorkOrderFilterDrawerDemo = lazy(() => import('./WorkOrderFilterDrawerDemo').then((module) => ({ default: module.WorkOrderFilterDrawerDemo })));
 const WorkOrderSupportComponentsDemo = lazy(() => import('./WorkOrderSupportComponentsDemo').then((module) => ({ default: module.WorkOrderSupportComponentsDemo })));
 const ProductionScheduleComponentsDemo = lazy(() => import('./ProductionScheduleComponentsDemo').then((module) => ({ default: module.ProductionScheduleComponentsDemo })));
 const ProductionScheduleWorkflowsDemo = lazy(() => import('./ProductionScheduleWorkflowsDemo'));
@@ -435,7 +430,7 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={QuickDateRangePickerDemo} />
       <DeferredCatalogDemo component={PurchaseReceiptCapacitySummaryDemo} />
       <DeferredCatalogDemo component={PurchaseReceiptBatchNoButtonDemo} />
-      <DeferredCatalogDemo component={PurchaseInquiryAndOrderFilterComponentsDemo} />
+      <DeferredCatalogDemo component={PurchaseInquiryActionModalsDemo} />
       <DeferredCatalogDemo component={PurchaseReturnEditDrawerDemo} />
       <DeferredCatalogDemo component={CustomerMaterialDispositionComponentsDemo} />
       <DeferredCatalogDemo component={BusinessInvoiceCoverageCardDemo} />
@@ -448,9 +443,6 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={DetailDocumentActionsDemo} />
       <DeferredCatalogDemo component={WorkOrderScanSelectDemo} />
       <DeferredCatalogDemo component={DocumentViewLegacyRedirectDemo} />
-      <DeferredCatalogDemo component={DocumentFilterDrawerDemo} />
-      <DeferredCatalogDemo component={DetailLedgerFilterDrawerDemo} />
-      <DeferredCatalogDemo component={DocumentViewBarDemo} />
       <DeferredCatalogDemo component={PriceControlPrecheckButtonDemo} />
 
       <SectionCard title="表格长文本">
@@ -934,7 +926,7 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={PrintJobActionsDemo} />
       <DeferredCatalogDemo component={OrderItemEditorDemo} />
       <DeferredCatalogDemo component={ApplicationShellComponentsDemo} />
-      <DeferredCatalogDemo component={AccountingCrudPageDemo} />
+      <DeferredCatalogDemo component={AccountingReferenceListDemo} />
       <DeferredCatalogDemo component={CustomFieldValuePanelDemo} />
       <DeferredCatalogDemo component={ApprovalPanelDemo} />
       <DeferredCatalogDemo component={BomCostSnapshotEditorDemo} />
@@ -955,7 +947,6 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={MasterDataQuickCreateDrawersDemo} />
       <DeferredCatalogDemo component={DocumentBomOpenButtonDemo} />
       <DeferredCatalogDemo component={LabelTemplatesDemo} />
-      <DeferredCatalogDemo component={DocumentViewSortModalDemo} />
       <DeferredCatalogDemo component={MaterialTablePickerDemo} />
       <DeferredCatalogDemo component={BatchMaterialAddButtonDemo} />
       <DeferredCatalogDemo component={StockOperationsFieldsDemo} />
@@ -993,7 +984,6 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={OutsourcingComponentsDemo} />
       <DeferredCatalogDemo component={ReportLogDetailDrawerDemo} />
       <DeferredCatalogDemo component={ReportDynamicFieldsDemo} />
-      <DeferredCatalogDemo component={WorkOrderFilterDrawerDemo} />
       <DeferredCatalogDemo component={WorkOrderSupportComponentsDemo} />
       <DeferredCatalogDemo component={ProductionScheduleComponentsDemo} />
       <DeferredCatalogDemo component={ProductionScheduleWorkflowsDemo} />

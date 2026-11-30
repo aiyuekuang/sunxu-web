@@ -36,8 +36,6 @@ import type {
 import { useAntdResizableHeader } from 'use-antd-resizable-header';
 import 'use-antd-resizable-header/dist/style.css';
 import {
-  Children,
-  isValidElement,
   useCallback,
   useEffect,
   useId,
@@ -55,9 +53,6 @@ import { ListScreenContainer } from '../PageContainers';
 import { RowActions } from '../RowActions';
 import { ensureVisibleFlexHookColumn } from '../resizableTableColumns';
 import type { RowActionItem as DisplayRowActionItem } from '../RowActions';
-import TableActions from '../TableActions';
-import { isInteractiveActionNode, toActionNodes } from '../tableActionNodes';
-import { isCompleteRowActionMenuComponent } from '../rowActionMenuMarker';
 import { SavedViewBar } from '../SavedViewBar';
 import type { SavedViewItem } from '../SavedViewBar';
 import { StatusTabs } from '../StatusTabs';
@@ -266,52 +261,6 @@ function resolveActionAvailability<Capabilities extends object>(
     disabled: Boolean(availability?.disabled || availability?.disabledWhen?.(context)),
     disabledReason: availability?.disabledReason,
   };
-}
-
-function containsCompleteRowActionMenu(node: ReactNode): boolean {
-  return Children.toArray(node).some((child) => {
-    if (!isValidElement(child)) return false;
-    if (isCompleteRowActionMenuComponent(child.type)) return true;
-    return containsCompleteRowActionMenu(
-      (child.props as { children?: ReactNode } | null)?.children,
-    );
-  });
-}
-
-function renderRowActionCell(rendered: ReactNode): ReactNode {
-  const actionNodes = toActionNodes(rendered);
-  if (!actionNodes.some(isInteractiveActionNode)) return rendered;
-
-  const hasCompleteMenu = actionNodes.some(containsCompleteRowActionMenu);
-  if (!hasCompleteMenu) return <TableActions actions={actionNodes} />;
-
-  const segments: ReactNode[] = [];
-  let pendingActions: ReactNode[] = [];
-  const flushPendingActions = () => {
-    if (pendingActions.length === 0) return;
-    segments.push(
-      <TableActions
-        key={`row-action-menu-${segments.length}`}
-        actions={pendingActions}
-      />,
-    );
-    pendingActions = [];
-  };
-
-  actionNodes.forEach((action) => {
-    if (containsCompleteRowActionMenu(action)) {
-      flushPendingActions();
-      segments.push(action);
-    } else if (isInteractiveActionNode(action)) {
-      pendingActions.push(action);
-    } else {
-      flushPendingActions();
-      segments.push(action);
-    }
-  });
-  flushPendingActions();
-
-  return <Space size={4}>{segments}</Space>;
 }
 
 function domIdPart(value: string): string {
@@ -1172,6 +1121,19 @@ function ProTableSunInstance<
     const dynamicKey = parseDynamicFieldKey(key);
     return !dynamicKey || !dynamicSetKeys.has(dynamicKey.setKey) || duplicateDynamicSetKeys.has(dynamicKey.setKey);
   });
+  const restoreFilterValues = useCallback((values: Readonly<Partial<FilterValues>>) => {
+    form.setFields(queryFields.map((field) => {
+      const path = getFilterPath(field);
+      return {
+        name: path as Parameters<typeof form.setFieldValue>[0],
+        value: getPathValue(values, path),
+        touched: false,
+        errors: [],
+        warnings: [],
+      };
+    }));
+  }, [form, queryFields]);
+
   const queryFieldsConfigured = invalidQueryFieldKeys.length === 0 && invalidDynamicQueryFieldKeys.length === 0 && duplicateQueryFieldKeys.size === 0 &&
     !queryFields.some((field) => dependencyCycleKeys.has(field.key));
   const initialQuerySort = props.initialQuery?.sort;
@@ -1594,7 +1556,7 @@ function ProTableSunInstance<
       queryRef.current = initial;
       setQuery(initial);
       setKeywordDraft(initial.applied.keyword ?? '');
-      form.setFieldsValue(initial.applied.values as FilterValues);
+      restoreFilterValues(initial.applied.values);
       const view = getDefaultView(schema, props.viewController?.items, props.viewController?.activeId);
       if (view) setActiveViewId(view.id);
       pendingCapabilitySortRestoreRef.current = undefined;
@@ -1618,7 +1580,7 @@ function ProTableSunInstance<
       propsRef.current.onQueryChange?.(initial, 'initial');
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [form, invalidInitialSort, props.viewController?.loading, queryFieldsConfigured, requestList, requestMode, schema]);
+  }, [invalidInitialSort, props.viewController?.loading, queryFieldsConfigured, requestList, requestMode, restoreFilterValues, schema]);
 
   useEffect(() => {
     if (requestMode || controlledQueryKey === undefined) return;
@@ -1627,14 +1589,14 @@ function ProTableSunInstance<
     const next = resolveInitialQuery(currentProps);
     const current = queryRef.current;
     if (stableSerialize(current.applied.values) !== stableSerialize(next.applied.values)) {
-      form.setFieldsValue(next.applied.values as FilterValues);
+      restoreFilterValues(next.applied.values);
     }
     if (current.applied.keyword !== next.applied.keyword) setKeywordDraft(next.applied.keyword ?? '');
     if (stableSerialize(current) !== stableSerialize(next)) {
       queryRef.current = next;
       setQuery(next);
     }
-  }, [controlledQueryKey, form, requestMode]);
+  }, [controlledQueryKey, requestMode, restoreFilterValues]);
 
   useEffect(() => {
     setViewItems(props.viewController?.items ?? []);
@@ -1737,7 +1699,7 @@ function ProTableSunInstance<
     setQuery(next);
     setNotice(undefined);
     if (source === 'filter' || source === 'reset' || source === 'view') {
-      form.setFieldsValue(next.applied.values as FilterValues);
+      restoreFilterValues(next.applied.values);
     }
     for (const path of transitionEffects?.clearFilterPaths ?? []) {
       form.setFieldValue(path as any, undefined);
@@ -1788,7 +1750,7 @@ function ProTableSunInstance<
       return outcome.status === 'success' && (source !== 'view' || (viewSequence !== undefined && viewApplySequenceRef.current.isCurrent(viewSequence, viewSignal)));
     }
     return true;
-  }, [allFields, clearSelectionForPageChange, clearSelectionForScopeChange, fieldsByKey, form, handlePreferenceChange, invalidatePendingViewApply, queryFieldsConfigured, requestList, requestMode, schema, viewSnapshotsPageSize]);
+  }, [allFields, clearSelectionForPageChange, clearSelectionForScopeChange, fieldsByKey, form, handlePreferenceChange, invalidatePendingViewApply, queryFieldsConfigured, requestList, requestMode, restoreFilterValues, schema, viewSnapshotsPageSize]);
 
   useEffect(() => {
     const pending = pendingCapabilitySortRestoreRef.current;
@@ -1855,6 +1817,12 @@ function ProTableSunInstance<
     filterChangeTimerRef.current = undefined;
   }, []);
 
+  const closeFilterDrawer = useCallback(() => {
+    clearFilterChangeTimer();
+    restoreFilterValues(queryRef.current.applied.values);
+    setFilterOpen(false);
+  }, [clearFilterChangeTimer, restoreFilterValues]);
+
   const clearDependentFilterValues = (changedPaths: readonly ValuePath[]) => {
     const pendingPaths = [...changedPaths];
     const clearedPaths: ValuePath[] = [];
@@ -1903,7 +1871,8 @@ function ProTableSunInstance<
     }
     let raw: Partial<FilterValues>;
     try {
-      raw = await form.validateFields();
+      await form.validateFields();
+      raw = form.getFieldsValue(true) as Partial<FilterValues>;
     } catch (error) {
       const errorFields = (error as { errorFields?: Array<{ name: (string | number)[] }> }).errorFields ?? [];
       const firstName = errorFields[0]?.name ?? [];
@@ -1964,8 +1933,12 @@ function ProTableSunInstance<
     clearFilterChangeTimer();
     if (!queryInteractionsEnabled) return;
     const current = queryRef.current;
-    const resetValues = schema.query?.resetTo === 'initialValues'
-      ? pickFilterValues(schema, schema.query.initialValues)
+    const resetTarget = schema.query?.resetTo;
+    const viewFilters = resetTarget === 'activeView' && schema.views?.snapshot.includes('filters')
+      ? activeViewRecord?.snapshot.filters
+      : undefined;
+    const resetValues = resetTarget === 'activeView' || resetTarget === 'initialValues'
+      ? resolveInitialFilterValues(schema, [schema.query?.initialValues, viewFilters])
       : {} as Readonly<FilterValues>;
     const applied = {
       ...current.applied,
@@ -1989,7 +1962,7 @@ function ProTableSunInstance<
     } else {
       clearSelectionForScopeChange(current, next);
     }
-  }, [clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, queryInteractionsEnabled, schema]);
+  }, [activeViewRecord, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, queryInteractionsEnabled, schema]);
 
   const handleRefresh = useCallback(async () => {
     invalidatePendingViewApply();
@@ -2318,10 +2291,7 @@ function ProTableSunInstance<
     const saved = projectViewSnapshot(activeViewRecord.snapshot);
     const includes = (key: 'scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize') =>
       schema.views?.snapshot.includes(key) ?? false;
-    if (includes('filters') && stableSerialize(currentViewSnapshot.filters) !== stableSerialize(pickFilterValues(schema, {
-      ...(schema.query?.initialValues ?? {}),
-      ...(saved.filters ?? {}),
-    } as FilterValues))) return true;
+    if (includes('filters') && stableSerialize(currentViewSnapshot.filters) !== stableSerialize(resolveInitialFilterValues(schema, [schema.query?.initialValues, saved.filters]))) return true;
     if (includes('keyword') && (currentViewSnapshot.keyword ?? '') !== (saved.keyword ?? '')) return true;
     if (includes('scope')) {
       const savedScopes = pickViewScopeValues(schema, saved.scopes);
@@ -2399,7 +2369,9 @@ function ProTableSunInstance<
       const next: ListRequestParams<FilterValues> = {
         applied: {
           ...current.applied,
-          values: include('filters') ? pickFilterValues(schema, { ...(schema.query?.initialValues ?? {}), ...(snapshot.filters ?? {}) } as FilterValues) : current.applied.values,
+          values: include('filters')
+            ? resolveInitialFilterValues(schema, [schema.query?.initialValues, snapshot.filters])
+            : current.applied.values,
           keyword: include('keyword') ? snapshot.keyword : current.applied.keyword,
           scopes: include('scope') ? mergeViewScopeValues(schema, current.applied.scopes, snapshot.scopes) : current.applied.scopes,
           sort: sortResolution?.sort ?? current.applied.sort,
@@ -2761,8 +2733,7 @@ function ProTableSunInstance<
           if (tableConfig.rendererKey) {
             const renderer = propsRef.current.renderers?.cells?.[tableConfig.rendererKey];
             if (renderer) {
-              const rendered = renderer({ value, row: sourceRow, index, capabilities: runtime.capabilities });
-              return isActionColumn ? renderRowActionCell(rendered) : rendered;
+              return renderer({ value, row: sourceRow, index, capabilities: runtime.capabilities });
             }
           }
           return formatCellValue(value, sourceRow, field.display, field.displayFormat, options, tableConfig.copyable);
@@ -3062,15 +3033,13 @@ function ProTableSunInstance<
       loading={props.viewController.loading}
       error={viewError ?? (props.viewController.error == null ? undefined : getRequestErrorMessage(props.viewController.error))}
       onRetry={props.viewController.onRetry ? () => { setViewError(undefined); props.viewController?.onRetry?.(); } : undefined}
-      maxVisible={schema.views.maxVisible ?? 5}
-      overflow={schema.views.overflow ?? 'menu'}
       trailingActions={filterButton}
       onChange={handleViewChange}
       onSave={activeViewRecord?.scope === 'personal' ? () => handleViewMutation('save') : undefined}
       onSaveAs={(name) => handleViewMutation('save-as', { name })}
-      onRename={(viewId, name) => handleViewMutation('rename', { viewId, name })}
-      onDelete={(viewId) => handleViewMutation('delete', { viewId })}
-      onSetDefault={(viewId) => handleViewMutation('set-default', { viewId })}
+      onRename={props.viewController.onRename ? (viewId, name) => handleViewMutation('rename', { viewId, name }) : undefined}
+      onDelete={props.viewController.onDelete ? (viewId) => handleViewMutation('delete', { viewId }) : undefined}
+      onSetDefault={props.viewController.onSetDefault ? (viewId) => handleViewMutation('set-default', { viewId }) : undefined}
       onReorder={props.viewController.onReorder ? (ids) => props.viewController!.onReorder!(ids) : undefined}
       onActionError={(error) => setViewError(error instanceof Error ? error.message : '视图操作未完成，请重试。')}
     />
@@ -3346,7 +3315,7 @@ function ProTableSunInstance<
               {quickFields.length > 0 || !shouldShowDrawer ? (
                 <>
                   {schema.query.applyMode !== 'change' ? <Button type="primary" aria-label={schema.query.applyMode === 'submit' ? '查询' : '应用'} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'quick')}>{schema.query.applyMode === 'submit' ? '查询' : '应用'}</Button> : null}
-                  <Button aria-label="重置" disabled={!queryInteractionsEnabled} onClick={() => void resetQuery(schema.query?.resetScope ?? 'allQuery')}>重置</Button>
+                  <Button aria-label="重置" disabled={!queryInteractionsEnabled} onClick={() => void resetQuery()}>重置</Button>
                 </>
               ) : null}
             </Space>
@@ -3570,9 +3539,16 @@ function ProTableSunInstance<
     : rowClickAvailability?.disabled
       ? rowClickAvailability.disabledReason ?? '此操作当前不可用。'
       : undefined;
-  const onRow: TableProps<Row>['onRow'] = rowClickCanRender ? (row, index) => {
+  const onRow: TableProps<Row>['onRow'] = rowClickCanRender || schema.table.rowTone ? (row, index) => {
     const sourceRow = getOriginalRow(row);
+    const tone = schema.table.rowTone?.(sourceRow, index ?? 0);
+    const presentation: ReturnType<NonNullable<TableProps<Row>['onRow']>> & {
+      'data-sxw-row-tone': typeof tone | 'default';
+    } = { 'data-sxw-row-tone': tone ?? 'default' };
+    if (!rowClickCanRender) return presentation;
+
     return {
+      ...presentation,
       tabIndex: 0,
       'aria-disabled': rowClickDisabled || undefined,
       'aria-description': rowClickDisabledReason ? `此行操作暂不可用：${rowClickDisabledReason}` : '按 Enter 或空格键执行行操作。',
@@ -3592,7 +3568,6 @@ function ProTableSunInstance<
         if (!rowClickDisabled) void runRowAction(rowClickActionKey!, sourceRow, true);
       },
       'data-sxw-row-action': 'true',
-      'data-sxw-row-tone': schema.table.rowTone?.(sourceRow, index ?? 0) ?? 'default',
     };
   } : undefined;
 
@@ -3926,9 +3901,9 @@ function ProTableSunInstance<
           className="sxw-list-schema-workbench__filter-drawer"
           open={filterOpen}
           forceRender
-          onClose={() => { form.setFieldsValue(queryRef.current.applied.values as FilterValues); setFilterOpen(false); }}
+          onClose={closeFilterDrawer}
           destroyOnHidden={false}
-          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery('formOnly')}>重置</Button><Button onClick={() => { form.setFieldsValue(queryRef.current.applied.values as FilterValues); setFilterOpen(false); }}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>查询</Button></Space></div>}
+          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery()}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>查询</Button></Space></div>}
         >
           <div className="sxw-list-schema-workbench__drawer-content">
             {appliedFiltersSummary}

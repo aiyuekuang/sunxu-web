@@ -41,7 +41,7 @@ test('library source and package exports do not contain a MES compatibility entr
 
   assert.equal(pkg.exports['./mes'], undefined);
   assert.doesNotMatch(vite, /\bmes:/);
-  assert.match(shared, /TableActions/);
+  assert.doesNotMatch(shared, /TableActions/);
   await assert.rejects(read('src/business/compat/mesEntry.ts'));
 });
 

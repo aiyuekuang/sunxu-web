@@ -7,11 +7,11 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, App, Button, Modal, Popconfirm, Space, Tag } from 'antd';
+import { Alert, App, Button, Modal, Space, Tag } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { ResizableProTable } from '../shared/ResizableTable';
-import TableActions from '../../table/TableActions';
+import { RowActions, type RowActionItem } from '../../../components/RowActions';
 import { todayBusinessDate } from '../../utils/businessDate';
 import { formatUnitLabel } from '../../utils/qty-unit';
 import {
@@ -203,36 +203,28 @@ export function MaterialSupplierPriceTiersModal({
       dataIndex: '__actions',
       width: 130,
       align: 'center' as const,
-      render: (_: unknown, record: SupplierPriceTierRecord) => (
-        <TableActions
-          actions={[
-            canUpdate && (
-              <Button
-                key="edit"
-                type="link"
-                size="small"
-                onClick={() => {
-                  setEditingPriceTier(record);
-                  setPriceTierFormOpen(true);
-                }}
-              >
-                编辑
-              </Button>
-            ),
-            canDelete && (
-              <Popconfirm
-                key="delete"
-                title={`确认删除「${getMaterialGradeLabel(record.grade)}」价目？`}
-                onConfirm={() => handleDelete(record)}
-              >
-                <Button type="link" size="small" danger>
-                  删除
-                </Button>
-              </Popconfirm>
-            ),
-          ]}
-        />
-      ),
+      render: (_: unknown, record: SupplierPriceTierRecord) => {
+        const actions: RowActionItem[] = [];
+        if (canUpdate) {
+          actions.push({
+            key: 'edit',
+            kind: 'edit',
+            onClick: () => {
+              setEditingPriceTier(record);
+              setPriceTierFormOpen(true);
+            },
+          });
+        }
+        if (canDelete) {
+          actions.push({
+            key: 'delete',
+            kind: 'delete',
+            confirm: { title: `确认删除「${getMaterialGradeLabel(record.grade)}」价目？`, okText: '删除' },
+            onClick: () => handleDelete(record),
+          });
+        }
+        return <RowActions actions={actions} />;
+      },
     },
   ];
 

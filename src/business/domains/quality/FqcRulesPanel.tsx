@@ -7,7 +7,7 @@ import {
   ProFormSwitch,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Alert, Form, Space } from 'antd';
+import { Alert, App, Form, Space } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ProTableSun } from '../../../components/ProTableSun';
 import type {
@@ -18,7 +18,7 @@ import type {
 } from '../../../components/listSchema.types';
 import { PageHeader } from '../../../components/PageHeader';
 import { MaterialSelectField } from '../inventory/MaterialFilteredSelect';
-import { PermissionButton } from '../shared/PermissionButton';
+import { RowActions } from '../../../components/RowActions';
 import { useHostPermission } from '../../providers/BusinessUiProvider';
 import type {
   FqcControlRuleRecord,
@@ -215,7 +215,10 @@ export function FqcRulesPanel({
   const capabilitiesRef = useRef(capabilities);
   capabilitiesRef.current = capabilities;
   const workbenchRef = useRef<ListWorkbenchHandle<FqcRuleListFilters> | null>(null);
+  const { message } = App.useApp();
   const canCreate = useHostPermission(capabilities.permissions.create);
+  const canUpdate = useHostPermission(capabilities.permissions.update);
+  const canDelete = useHostPermission(capabilities.permissions.delete);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<FqcControlRuleRecord>();
   const [health, setHealth] = useState<FqcRulesHealth>();
@@ -400,7 +403,7 @@ export function FqcRulesPanel({
         title: '操作',
         getValue: (record) => record.id,
         display: 'custom',
-        table: { kind: 'actions', width: 150, fixed: 'end', rendererKey: 'actions', settingsVisible: false },
+        table: { kind: 'actions', width: 48, fixed: 'end', rendererKey: 'actions', settingsVisible: false },
       },
     ];
 
@@ -579,30 +582,25 @@ export function FqcRulesPanel({
         icons: { plus: <PlusOutlined aria-hidden="true" /> },
         cells: {
           actions: ({ row }) => (
-            <Space size={4} wrap>
-              {capabilities.familyManagementVisible || row.materialId ? (
-                <PermissionButton
-                  type="link"
-                  size="small"
-                  permission={capabilities.permissions.update}
-                  onClick={() => openEdit(row)}
-                >
-                  编辑
-                </PermissionButton>
-              ) : null}
-              <PermissionButton
-                type="link"
-                size="small"
-                danger
-                permission={capabilities.permissions.delete}
-                confirm={{ title: capabilities.messages.deleteConfirmTitle, danger: true }}
-                onConfirm={() => capabilitiesRef.current.removeRule({ id: row.id })}
-                successMessage={capabilities.messages.deleteSuccess}
-                onSuccess={() => void workbenchRef.current?.refresh()}
-              >
-                删除
-              </PermissionButton>
-            </Space>
+            <RowActions
+              actions={[
+                ...(canUpdate && (capabilities.familyManagementVisible || row.materialId) ? [{
+                  key: 'edit',
+                  kind: 'edit' as const,
+                  onClick: () => openEdit(row),
+                }] : []),
+                ...(canDelete ? [{
+                  key: 'delete',
+                  kind: 'delete' as const,
+                  confirm: { title: capabilities.messages.deleteConfirmTitle, danger: true },
+                  onClick: async () => {
+                    await capabilitiesRef.current.removeRule({ id: row.id });
+                    message.success(capabilities.messages.deleteSuccess);
+                    void workbenchRef.current?.refresh();
+                  },
+                }] : []),
+              ]}
+            />
           ),
         },
       }}

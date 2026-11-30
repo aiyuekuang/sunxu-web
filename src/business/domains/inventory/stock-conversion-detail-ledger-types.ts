@@ -1,8 +1,6 @@
 import type { FilterableSelectRequestFn } from './MaterialFilteredSelect';
 import type { ActionType, ProFormInstance } from '@ant-design/pro-components';
 import type { RefObject } from 'react';
-import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
-import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { CustomFieldSchema } from '../documents/custom-field-form-types';
 import type { ResizableTableConfig } from '../shared/ResizableTable';
 import type { StatusMap } from '../../../components/StatusDisplay';
@@ -113,7 +111,7 @@ export interface StockConversionDetailLedgerCapabilities {
   exportPermission: string;
   createPermission: string;
   canViewStockConversion: boolean;
-  savedViewController: DocumentViewBarTableState<DocumentViewBarView>;
+
   requestMaterialOptions: FilterableSelectRequestFn;
   requestWarehouseOptions: FilterableSelectRequestFn;
   requestStockLocationOptions: FilterableSelectRequestFn;

@@ -5,8 +5,6 @@ import type {
   ProTableProps,
 } from '@ant-design/pro-components';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentViewBarTableState } from './document-view-bar-table-state';
-import type { DocumentViewBarView } from './DocumentViewBar';
 import type { DocumentViewMode } from './DocumentViewSwitch';
 import type { StatusMap } from '../../../components/StatusDisplay';
 import type { ResizableTableConfig } from '../shared/ResizableTable';
@@ -264,7 +262,7 @@ export interface DetailLedgerViewProps {
   onViewChange?: (view: DocumentViewMode) => void;
   tableActionRef: RefObject<ActionType | null>;
   filterFormRef: RefObject<ProFormInstance | undefined>;
-  savedViewController: DocumentViewBarTableState<DocumentViewBarView>;
+
 }
 
 export interface PurchaseInquiryDetailLedgerCapabilities

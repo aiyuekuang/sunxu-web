@@ -5,7 +5,6 @@ import { ApprovalPanel } from '../documents/ApprovalPanel';
 import { BusinessInvoiceCoverageCard } from '../accounting/BusinessInvoiceCoverageCard';
 import { DocumentCustomFieldPanel } from '../documents/DocumentCustomFieldPanel';
 import { FileUrlsInline } from '../shared/DrawingFilesInline';
-import { SaleDeliveryDocumentActionsDropdown } from './SaleDeliveryDocumentActionsDropdown';
 import { SaleDeliveryItemsPanel } from './SaleDeliveryItemsPanel';
 import type {
   SaleDeliveryActionDrawerModel,
@@ -24,6 +23,7 @@ export function SaleDeliveryDocumentActionDrawer({
   onActionSuccess,
   onOpenFullEditor,
   capabilities,
+  renderActions,
 }: SaleDeliveryDocumentActionDrawerProps) {
   return (
     <Drawer
@@ -40,6 +40,7 @@ export function SaleDeliveryDocumentActionDrawer({
           onActionSuccess={onActionSuccess}
           onOpenFullEditor={onOpenFullEditor}
           capabilities={capabilities}
+          renderActions={renderActions}
         />
       ) : null}
     </Drawer>
@@ -51,6 +52,7 @@ function SaleDeliveryDocumentActionDrawerContent({
   onActionSuccess,
   onOpenFullEditor,
   capabilities,
+  renderActions,
 }: Omit<SaleDeliveryDocumentActionDrawerProps, 'open' | 'onClose' | 'deliveryId'> & { deliveryId: string }) {
   const [result, setResult] = useState<
     | { status: 'loading' }
@@ -113,15 +115,7 @@ function SaleDeliveryDocumentActionDrawerContent({
               ? capabilities.statusEnum[order.status]?.text ?? order.status
               : '-'}
           </div>
-          <SaleDeliveryDocumentActionsDropdown
-            deliveryId={order.id}
-            deliveryNo={order.deliveryNo}
-            hideDetailAction
-            onOpenDetail={() => undefined}
-            onEdit={(id) => onOpenFullEditor?.(id)}
-            onActionSuccess={refreshAfterAction}
-            capabilities={capabilities.actions}
-          />
+          {renderActions(order, refreshAfterAction)}
         </Space>
       </div>
 

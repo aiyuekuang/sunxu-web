@@ -1,7 +1,5 @@
-export { default as TableActions } from '../../table/TableActions';
 export { TableEmpty } from '../../table/TableEmpty';
 export type { TableEmptyProps } from '../../table/TableEmpty';
-export { markCompleteActionMenuColumn } from '../../table/completeActionMenuColumn';
 export { useTableExportLayout } from '../../table/ExportLayoutBoundary';
 export { TableDensityOption } from '../../table/TableDensityOption';
 export {
@@ -44,11 +42,6 @@ export type {
   TableDensityOption as TableDensityOptionConfig,
   TableDensityTokens,
 } from '../../theme/tableDensity';
-export type {
-  MaterialColumnPriority,
-  MaterialColumnPriorityConfig,
-  MaterialColumnPriorityMode,
-} from '../../table/materialColumnPriority';
 export {
   ResizableProTable,
   ResizableTable,

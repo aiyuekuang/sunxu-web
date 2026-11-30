@@ -1,3 +1,4 @@
+import { RowActions } from '../../src/components/RowActions';
 import { EyeInvisibleOutlined, EyeOutlined } from '@ant-design/icons';
 import { useMemo, useRef, useState } from 'react';
 import type { Key } from 'react';
@@ -786,8 +787,6 @@ export function ProTableSunPage() {
         snapshot: isNoPaginationExport
           ? ['scope', 'filters', 'keyword', 'sort', 'columns', 'density'] as const
           : ['scope', 'filters', 'keyword', 'sort', 'columns', 'density', 'pageSize'] as const,
-        maxVisible: 4,
-        overflow: 'scroll' as const,
       },
     } : {}),
     states: {
@@ -1331,14 +1330,14 @@ export function ProTableSunPage() {
                   );
                 },
                 'product-actions': ({ row }) => (
-                  <Button
-                    type="link"
-                    size="small"
-                    aria-label={`查看产品 ${row.code}`}
-                    onClick={() => message.info(`查看产品 ${row.code}`)}
-                  >
-                    查看
-                  </Button>
+                  <RowActions
+                    ariaLabel={`产品操作 ${row.code}`}
+                    actions={[{
+                      key: 'view',
+                      kind: 'view',
+                      onClick: () => message.info(`查看产品 ${row.code}`),
+                    }]}
+                  />
                 ),
               },
             }}

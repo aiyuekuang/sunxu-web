@@ -66,7 +66,6 @@ export * from './WorkOrderFormDrawer';
 export * from './WorkOrderFormFields';
 export * from './WorkOrderListExecutionSummary';
 export * from './work-order-form-types';
-export * from './WorkOrderFilterDrawer';
 export * from './WorkOrderSupportComponents';
 export * from './WorkOrderBatchReportModal';
 export * from './work-order-batch-report-types';

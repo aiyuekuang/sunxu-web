@@ -72,8 +72,6 @@ export interface BusinessUiProviderProps {
     columns: readonly object[] | undefined,
     record: unknown,
   ) => { onClick: () => unknown | Promise<unknown> } | undefined;
-  /** Identify action columns created by the host so the suite does not nest menus. */
-  isTableActionColumn?: (column: object) => boolean;
   /** Current route and replace adapter for business action-intent deep links. */
   actionIntentRoute?: HostRouteAdapter;
   /** Host router bridge for detail and ledger actions. */
@@ -134,7 +132,6 @@ type BusinessUiContextValue = Pick<
   | 'maskAmount'
   | 'amountVisibilityRevision'
   | 'resolveRowEditAction'
-  | 'isTableActionColumn'
   | 'actionIntentRoute'
   | 'documentNavigation'
   | 'renderCustomFieldPanel'
@@ -168,7 +165,6 @@ export function BusinessUiProvider({
   maskAmount,
   amountVisibilityRevision,
   resolveRowEditAction,
-  isTableActionColumn,
   actionIntentRoute,
   documentNavigation,
   renderCustomFieldPanel,
@@ -202,7 +198,6 @@ export function BusinessUiProvider({
         maskAmount,
         amountVisibilityRevision,
         resolveRowEditAction,
-        isTableActionColumn,
         actionIntentRoute,
         documentNavigation,
         renderCustomFieldPanel,
@@ -237,12 +232,11 @@ export function BusinessUiProvider({
 /** Host capabilities used by business table adapters. */
 export function useTableCapabilities(): Pick<
   BusinessUiContextValue,
-  'resolveRowEditAction' | 'isTableActionColumn'
+  'resolveRowEditAction'
 > {
   const host = useContext(BusinessUiContext);
   return {
     resolveRowEditAction: host?.resolveRowEditAction,
-    isTableActionColumn: host?.isTableActionColumn,
   };
 }
 
