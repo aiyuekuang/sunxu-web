@@ -1118,7 +1118,7 @@ export function ProTableSunPage() {
     'error-retry-disabled': '首个请求模拟失败；宿主禁用重试并提供原因，组件不会改走内部刷新。',
     'permission-blocked': '隐藏无权限动作，禁用的工具栏、行操作和导出说明原因；行点击支持键盘且受权限阻止。',
     'cross-page-selection': '选中一页记录后翻页再选；导出使用宿主声明的完整跨页 key/row 快照。',
-    'filter-contract': `嵌套路径展示初值合并、递归依赖清除、远程候选标签更新与取消；已取消候选请求 ${abortedOptionRequestCount} 次。另含受控本地列表，用于检查同值查询对象重建不会覆盖未提交草稿。`,
+    'filter-contract': `嵌套路径展示初值合并、递归依赖清除、远程候选标签更新与取消；已应用条件显示在筛选抽屉顶部，可逐项移除或清空。已取消候选请求 ${abortedOptionRequestCount} 次。另含受控本地列表，用于检查同值查询对象重建不会覆盖未提交草稿。`,
     'no-pagination-export': '列表使用 mode=none 返回完整查询结果，不显示分页；导出快照不含分页状态。',
     slow: `请求延迟 1 秒；切换分类或状态会取消上一个请求。已取消 ${abortedRequestCount} 次。`,
     validation: '产品编码增加必填校验；点击“查询”后检查抽屉打开、错误文案和首错聚焦。',

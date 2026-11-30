@@ -3112,7 +3112,7 @@ export function ProTableSun<
           />
         </div>
       ) : null}
-      {keywordPlacement === 'query' ? appliedFiltersSummary : null}
+      {!shouldShowDrawer && keywordPlacement === 'query' ? appliedFiltersSummary : null}
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
           {keywordPlacement === 'toolbar' ? keywordSearch : null}
@@ -3152,7 +3152,7 @@ export function ProTableSun<
         </div>
         {toolbarActions}
       </div>
-      {keywordPlacement === 'toolbar' ? appliedFiltersSummary : null}
+      {!shouldShowDrawer && keywordPlacement === 'toolbar' ? appliedFiltersSummary : null}
     </div>
   );
 
@@ -3674,6 +3674,7 @@ export function ProTableSun<
           footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery('formOnly')}>重置</Button><Button onClick={() => { form.setFieldsValue(queryRef.current.applied.values as FilterValues); setFilterOpen(false); }}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>查询</Button></Space></div>}
         >
           <div className="sxw-list-schema-workbench__drawer-content">
+            {appliedFiltersSummary}
             {useFilterSearch ? <div className="sxw-list-schema-workbench__filter-search"><Input allowClear prefix={<SearchOutlined aria-hidden="true" />} aria-label={typeof schema.query?.searchable === 'object' ? schema.query.searchable.ariaLabel ?? '搜索筛选字段' : '搜索筛选字段'} placeholder={typeof schema.query?.searchable === 'object' ? schema.query.searchable.placeholder ?? '搜索字段名称' : '搜索字段名称'} value={filterSearch} onChange={(event) => setFilterSearch(event.target.value)} /></div> : null}
             {filterGroups.length > 0 ? <Segmented aria-label="跳转到筛选分组" options={advancedGroupedFields.flatMap((group) => group.label ? [{ label: group.label, value: group.key }] : [])} onChange={(value) => focusFilterGroup(String(value))} /> : null}
             {advancedGroupedFields.length ? advancedGroupedFields.map((group) => (
