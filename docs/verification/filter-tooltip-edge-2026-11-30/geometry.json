@@ -1,0 +1,855 @@
+{
+  "schema_version": 1,
+  "target": "Sunxu Web Catalog shared component runtime",
+  "route": "/",
+  "state": "CRUD 列表工作台 / 复杂视图 / 待补规格 / one active drawer filter",
+  "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && TARGET_URL=http://127.0.0.1:4175/ node run.js /tmp/playwright-sunxu-tooltip-after2.js",
+  "page_errors": [],
+  "viewport_states": [
+    {
+      "requested": {
+        "requestedTop": 64,
+        "actualTop": 63.921875,
+        "bottom": 99.921875,
+        "windowScrollY": 389.5
+      },
+      "name": "desktop-top-hover",
+      "mode": "hover",
+      "position": {
+        "triggerTop": 63.921875
+      },
+      "metrics": {
+        "viewport": {
+          "width": 1440,
+          "height": 960
+        },
+        "rootWidth": 1044,
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 960,
+          "scrollHeight": 2212,
+          "bodyScrollWidth": 1440,
+          "bodyScrollHeight": 2212
+        },
+        "workspace": {
+          "x": 0,
+          "y": -333.5,
+          "top": -333.5,
+          "right": 1440,
+          "bottom": 1822.984375,
+          "left": 0,
+          "width": 1440,
+          "height": 2156.484375
+        },
+        "main": {
+          "x": 224,
+          "y": -333.5,
+          "top": -333.5,
+          "right": 1440,
+          "bottom": 1822.984375,
+          "left": 224,
+          "width": 1216,
+          "height": 2156.484375
+        },
+        "surface": {
+          "x": 248,
+          "y": -309.5,
+          "top": -309.5,
+          "right": 1416,
+          "bottom": 1798.984375,
+          "left": 248,
+          "width": 1168,
+          "height": 2108.484375
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 56,
+          "left": 0,
+          "width": 1440,
+          "height": 56
+        },
+        "list": {
+          "x": 310,
+          "y": 23.921875,
+          "top": 23.921875,
+          "right": 1354,
+          "bottom": 497.921875,
+          "left": 310,
+          "width": 1044,
+          "height": 474
+        },
+        "trigger": {
+          "x": 1252,
+          "y": 63.921875,
+          "top": 63.921875,
+          "right": 1288,
+          "bottom": 99.921875,
+          "left": 1252,
+          "width": 36,
+          "height": 36
+        },
+        "tooltip": {
+          "x": 1234,
+          "y": 111.5,
+          "top": 111.5,
+          "right": 1306,
+          "bottom": 147.5,
+          "left": 1234,
+          "width": 72,
+          "height": 36
+        },
+        "tooltipCount": 1,
+        "visibleTooltipCount": 1,
+        "tooltipHeaderOverlap": {
+          "left": 1234,
+          "top": 111.5,
+          "right": 1306,
+          "bottom": 56,
+          "width": 72,
+          "height": 0,
+          "area": 0
+        },
+        "interactiveOverlaps": [],
+        "rows": [
+          {
+            "className": "sxw-list-schema-workbench__toolbar",
+            "rect": {
+              "x": 310,
+              "y": 23.921875,
+              "top": 23.921875,
+              "right": 1354,
+              "bottom": 200.921875,
+              "left": 310,
+              "width": 1044,
+              "height": 177
+            }
+          },
+          {
+            "className": "sxw-list-schema-workbench__scope-row",
+            "rect": {
+              "x": 310,
+              "y": 23.921875,
+              "top": 23.921875,
+              "right": 1354,
+              "bottom": 55.921875,
+              "left": 310,
+              "width": 1044,
+              "height": 32
+            }
+          },
+          {
+            "className": "sxw-saved-view-bar__row",
+            "rect": {
+              "x": 310,
+              "y": 63.921875,
+              "top": 63.921875,
+              "right": 1354,
+              "bottom": 100.921875,
+              "left": 310,
+              "width": 1044,
+              "height": 37
+            }
+          }
+        ],
+        "focus": {
+          "isActive": false,
+          "focusVisible": false,
+          "ariaLabel": "全部筛选，已应用 1 项"
+        },
+        "badgeText": "1",
+        "clippingAncestors": [],
+        "styles": {
+          "workspaceBg": "rgba(0, 0, 0, 0)",
+          "mainBg": "rgb(245, 246, 248)",
+          "surfaceBg": "rgb(255, 255, 255)",
+          "surfaceBorder": "rgb(235, 235, 235)",
+          "surfacePadding": "24px"
+        }
+      },
+      "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/desktop-top-hover.png",
+      "screenshot_sha256": "ebb88264717c96a11d9e5f93204a2067400f4af1c033c1ddcc57ce20002abf75"
+    },
+    {
+      "requested": {
+        "requestedTop": 457,
+        "actualTop": 453.421875,
+        "bottom": 489.421875,
+        "windowScrollY": 0
+      },
+      "name": "short-desktop-bottom-hover",
+      "mode": "hover",
+      "position": {
+        "triggerTop": 453.421875
+      },
+      "metrics": {
+        "viewport": {
+          "width": 1440,
+          "height": 520
+        },
+        "rootWidth": 1044,
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 520,
+          "scrollHeight": 2212,
+          "bodyScrollWidth": 1440,
+          "bodyScrollHeight": 2212
+        },
+        "workspace": {
+          "x": 0,
+          "y": 56,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2212.484375,
+          "left": 0,
+          "width": 1440,
+          "height": 2156.484375
+        },
+        "main": {
+          "x": 224,
+          "y": 56,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2212.484375,
+          "left": 224,
+          "width": 1216,
+          "height": 2156.484375
+        },
+        "surface": {
+          "x": 248,
+          "y": 80,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2188.484375,
+          "left": 248,
+          "width": 1168,
+          "height": 2108.484375
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 56,
+          "left": 0,
+          "width": 1440,
+          "height": 56
+        },
+        "list": {
+          "x": 310,
+          "y": 413.421875,
+          "top": 413.421875,
+          "right": 1354,
+          "bottom": 887.421875,
+          "left": 310,
+          "width": 1044,
+          "height": 474
+        },
+        "trigger": {
+          "x": 1252,
+          "y": 453.421875,
+          "top": 453.421875,
+          "right": 1288,
+          "bottom": 489.421875,
+          "left": 1252,
+          "width": 36,
+          "height": 36
+        },
+        "tooltip": {
+          "x": 1234,
+          "y": 406,
+          "top": 406,
+          "right": 1306,
+          "bottom": 442,
+          "left": 1234,
+          "width": 72,
+          "height": 36
+        },
+        "tooltipCount": 1,
+        "visibleTooltipCount": 1,
+        "tooltipHeaderOverlap": {
+          "left": 1234,
+          "top": 406,
+          "right": 1306,
+          "bottom": 56,
+          "width": 72,
+          "height": 0,
+          "area": 0
+        },
+        "interactiveOverlaps": [],
+        "rows": [
+          {
+            "className": "sxw-list-schema-workbench__toolbar",
+            "rect": {
+              "x": 310,
+              "y": 413.421875,
+              "top": 413.421875,
+              "right": 1354,
+              "bottom": 590.421875,
+              "left": 310,
+              "width": 1044,
+              "height": 177
+            }
+          },
+          {
+            "className": "sxw-list-schema-workbench__scope-row",
+            "rect": {
+              "x": 310,
+              "y": 413.421875,
+              "top": 413.421875,
+              "right": 1354,
+              "bottom": 445.421875,
+              "left": 310,
+              "width": 1044,
+              "height": 32
+            }
+          },
+          {
+            "className": "sxw-saved-view-bar__row",
+            "rect": {
+              "x": 310,
+              "y": 453.421875,
+              "top": 453.421875,
+              "right": 1354,
+              "bottom": 490.421875,
+              "left": 310,
+              "width": 1044,
+              "height": 37
+            }
+          }
+        ],
+        "focus": {
+          "isActive": false,
+          "focusVisible": false,
+          "ariaLabel": "全部筛选，已应用 1 项"
+        },
+        "badgeText": "1",
+        "clippingAncestors": [],
+        "styles": {
+          "workspaceBg": "rgba(0, 0, 0, 0)",
+          "mainBg": "rgb(245, 246, 248)",
+          "surfaceBg": "rgb(255, 255, 255)",
+          "surfaceBorder": "rgb(235, 235, 235)",
+          "surfacePadding": "24px"
+        }
+      },
+      "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/desktop-bottom-hover.png",
+      "screenshot_sha256": "2d4200cc187e5b1ab2f001afd33e93f112f21787e5ad3701dad9653b19ef5720"
+    },
+    {
+      "requested": {
+        "requestedTop": 64,
+        "actualTop": 63.921875,
+        "bottom": 99.921875,
+        "windowScrollY": 487.5
+      },
+      "name": "tablet-width-top-hover",
+      "mode": "hover",
+      "position": {
+        "triggerTop": 63.921875
+      },
+      "metrics": {
+        "viewport": {
+          "width": 900,
+          "height": 900
+        },
+        "rootWidth": 544,
+        "document": {
+          "clientWidth": 900,
+          "scrollWidth": 900,
+          "clientHeight": 900,
+          "scrollHeight": 2480,
+          "bodyScrollWidth": 900,
+          "bodyScrollHeight": 2480
+        },
+        "workspace": {
+          "x": 0,
+          "y": -431.5,
+          "top": -431.5,
+          "right": 900,
+          "bottom": 1992.984375,
+          "left": 0,
+          "width": 900,
+          "height": 2424.484375
+        },
+        "main": {
+          "x": 208,
+          "y": -431.5,
+          "top": -431.5,
+          "right": 900,
+          "bottom": 1992.984375,
+          "left": 208,
+          "width": 692,
+          "height": 2424.484375
+        },
+        "surface": {
+          "x": 224,
+          "y": -415.5,
+          "top": -415.5,
+          "right": 884,
+          "bottom": 1976.984375,
+          "left": 224,
+          "width": 660,
+          "height": 2392.484375
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "top": 0,
+          "right": 900,
+          "bottom": 56,
+          "left": 0,
+          "width": 900,
+          "height": 56
+        },
+        "list": {
+          "x": 282,
+          "y": -20.078125,
+          "top": -20.078125,
+          "right": 826,
+          "bottom": 613.921875,
+          "left": 282,
+          "width": 544,
+          "height": 634
+        },
+        "trigger": {
+          "x": 724,
+          "y": 63.921875,
+          "top": 63.921875,
+          "right": 760,
+          "bottom": 99.921875,
+          "left": 724,
+          "width": 36,
+          "height": 36
+        },
+        "tooltip": null,
+        "tooltipCount": 1,
+        "visibleTooltipCount": 0,
+        "tooltipHeaderOverlap": null,
+        "interactiveOverlaps": [],
+        "rows": [
+          {
+            "className": "sxw-list-schema-workbench__toolbar",
+            "rect": {
+              "x": 282,
+              "y": -20.078125,
+              "top": -20.078125,
+              "right": 826,
+              "bottom": 286.921875,
+              "left": 282,
+              "width": 544,
+              "height": 307
+            }
+          },
+          {
+            "className": "sxw-list-schema-workbench__scope-row",
+            "rect": {
+              "x": 282,
+              "y": -20.078125,
+              "top": -20.078125,
+              "right": 826,
+              "bottom": 15.921875,
+              "left": 282,
+              "width": 544,
+              "height": 36
+            }
+          },
+          {
+            "className": "sxw-saved-view-bar__row",
+            "rect": {
+              "x": 282,
+              "y": 23.921875,
+              "top": 23.921875,
+              "right": 826,
+              "bottom": 100.921875,
+              "left": 282,
+              "width": 544,
+              "height": 77
+            }
+          }
+        ],
+        "focus": {
+          "isActive": false,
+          "focusVisible": false,
+          "ariaLabel": "全部筛选，已应用 1 项"
+        },
+        "badgeText": "1",
+        "clippingAncestors": [],
+        "styles": {
+          "workspaceBg": "rgba(0, 0, 0, 0)",
+          "mainBg": "rgb(245, 246, 248)",
+          "surfaceBg": "rgb(255, 255, 255)",
+          "surfaceBorder": "rgb(235, 235, 235)",
+          "surfacePadding": "20px"
+        }
+      },
+      "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/tablet-900-hover.png",
+      "screenshot_sha256": "22663ceeefdca9c7a8ec9ef6c694899e4e929d299dcc5cbe9aa6c7e50c17c247"
+    },
+    {
+      "requested": {
+        "requestedTop": 64,
+        "actualTop": 63.921875,
+        "bottom": 99.921875,
+        "windowScrollY": 585.5
+      },
+      "name": "narrow-top-hover",
+      "mode": "hover",
+      "position": {
+        "triggerTop": 63.921875
+      },
+      "metrics": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "rootWidth": 274,
+        "document": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 844,
+          "scrollHeight": 2858,
+          "bodyScrollWidth": 390,
+          "bodyScrollHeight": 2858
+        },
+        "workspace": {
+          "x": 0,
+          "y": -529.5,
+          "top": -529.5,
+          "right": 390,
+          "bottom": 2272.984375,
+          "left": 0,
+          "width": 390,
+          "height": 2802.484375
+        },
+        "main": {
+          "x": 0,
+          "y": -529.5,
+          "top": -529.5,
+          "right": 390,
+          "bottom": 2272.984375,
+          "left": 0,
+          "width": 390,
+          "height": 2802.484375
+        },
+        "surface": {
+          "x": 16,
+          "y": -513.5,
+          "top": -513.5,
+          "right": 374,
+          "bottom": 2256.984375,
+          "left": 16,
+          "width": 358,
+          "height": 2770.484375
+        },
+        "header": {
+          "x": 0,
+          "y": 0,
+          "top": 0,
+          "right": 390,
+          "bottom": 56,
+          "left": 0,
+          "width": 390,
+          "height": 56
+        },
+        "list": {
+          "x": 58,
+          "y": -60.078125,
+          "top": -60.078125,
+          "right": 332,
+          "bottom": 721.921875,
+          "left": 58,
+          "width": 274,
+          "height": 782
+        },
+        "trigger": {
+          "x": 230,
+          "y": 63.921875,
+          "top": 63.921875,
+          "right": 266,
+          "bottom": 99.921875,
+          "left": 230,
+          "width": 36,
+          "height": 36
+        },
+        "tooltip": null,
+        "tooltipCount": 1,
+        "visibleTooltipCount": 0,
+        "tooltipHeaderOverlap": null,
+        "interactiveOverlaps": [],
+        "rows": [
+          {
+            "className": "sxw-list-schema-workbench__toolbar",
+            "rect": {
+              "x": 58,
+              "y": -60.078125,
+              "top": -60.078125,
+              "right": 332,
+              "bottom": 334.921875,
+              "left": 58,
+              "width": 274,
+              "height": 395
+            }
+          },
+          {
+            "className": "sxw-list-schema-workbench__scope-row",
+            "rect": {
+              "x": 58,
+              "y": -60.078125,
+              "top": -60.078125,
+              "right": 332,
+              "bottom": 15.921875,
+              "left": 58,
+              "width": 274,
+              "height": 76
+            }
+          },
+          {
+            "className": "sxw-saved-view-bar__row",
+            "rect": {
+              "x": 58,
+              "y": 23.921875,
+              "top": 23.921875,
+              "right": 332,
+              "bottom": 100.921875,
+              "left": 58,
+              "width": 274,
+              "height": 77
+            }
+          }
+        ],
+        "focus": {
+          "isActive": false,
+          "focusVisible": false,
+          "ariaLabel": "全部筛选，已应用 1 项"
+        },
+        "badgeText": "1",
+        "clippingAncestors": [],
+        "styles": {
+          "workspaceBg": "rgba(0, 0, 0, 0)",
+          "mainBg": "rgb(245, 246, 248)",
+          "surfaceBg": "rgb(255, 255, 255)",
+          "surfaceBorder": "rgb(235, 235, 235)",
+          "surfacePadding": "16px"
+        }
+      },
+      "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/narrow-390-hover.png",
+      "screenshot_sha256": "1938694c71cb8ea2194b5da6c2507b068a1d0a37a23b7d04863121668a8ecb3a"
+    }
+  ],
+  "surface_frame_gate": {
+    "status": "PASS",
+    "rows": [
+      {
+        "route": "/",
+        "state": "CRUD 列表工作台 / 复杂视图 / 待补规格 / desktop 1440×960; full-page frame",
+        "viewport": {
+          "width": 1440,
+          "height": 960
+        },
+        "workspace": ".sxw-docs-main",
+        "workspace_rect": {
+          "left": 224,
+          "top": -333.5,
+          "right": 1440,
+          "bottom": 1822.984375,
+          "width": 1216,
+          "height": 2156.484375
+        },
+        "content": ".sxw-docs-surface",
+        "content_rect": {
+          "left": 248,
+          "top": -309.5,
+          "right": 1416,
+          "bottom": 1798.984375,
+          "width": 1168,
+          "height": 2108.484375
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 24.0,
+          "right": 24,
+          "bottom": 24.0,
+          "left": 24
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "Catalog main-to-surface frame padding (24px desktop / 16px narrow)",
+          "source": "examples/catalog/catalog.css: .sxw-docs-main padding and .sxw-docs-surface boundary"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Chromium full-page screenshot inspection",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/frame-desktop-full.png",
+        "screenshot_sha256": "dff457a875fe42cf6cf76ee5def1760127161416e4393ab66c75422f20a1203c",
+        "status": "PASS"
+      },
+      {
+        "route": "/",
+        "state": "CRUD 列表工作台 / 复杂视图 / 待补规格 / narrow 390×844; full-page frame",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "workspace": ".sxw-docs-main",
+        "workspace_rect": {
+          "left": 0,
+          "top": -529.5,
+          "right": 390,
+          "bottom": 2272.984375,
+          "width": 390,
+          "height": 2802.484375
+        },
+        "content": ".sxw-docs-surface",
+        "content_rect": {
+          "left": 16,
+          "top": -513.5,
+          "right": 374,
+          "bottom": 2256.984375,
+          "width": 358,
+          "height": 2770.484375
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 16.0,
+          "right": 16,
+          "bottom": 16.0,
+          "left": 16
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "Catalog main-to-surface frame padding (24px desktop / 16px narrow)",
+          "source": "examples/catalog/catalog.css: .sxw-docs-main padding and .sxw-docs-surface boundary"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Chromium full-page screenshot inspection",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/frame-mobile-full.png",
+        "screenshot_sha256": "0fa950920f3401e93cb6acfbde5f948ed75c924789ce710217f12820264eb2f9",
+        "status": "PASS"
+      }
+    ]
+  },
+  "seams": [
+    {
+      "route": "/",
+      "state": "复杂视图 / 待补规格 / desktop top hover",
+      "previous": "sticky Catalog header (.sxw-docs-header)",
+      "next": "filter tooltip (.ant-tooltip)",
+      "axis": "vertical",
+      "gap_px": 55.5,
+      "previous_rect": {
+        "left": 0,
+        "top": 0,
+        "right": 1440,
+        "bottom": 56,
+        "width": 1440,
+        "height": 56
+      },
+      "next_rect": {
+        "left": 1234,
+        "top": 111.5,
+        "right": 1306,
+        "bottom": 147.5,
+        "width": 72,
+        "height": 36
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "expected": {
+        "kind": "contract",
+        "value": "Tooltip opens below its trigger and stays clear of the sticky header",
+        "source": "src/components/listSchema/ProTableSun.tsx:2925-2929"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled, unannotated Chromium screenshot inspection",
+        "observed_clear_band_px": 55.5
+      },
+      "executed_command": "TARGET_URL=http://127.0.0.1:4175/ node run.js /tmp/playwright-sunxu-tooltip-after2.js",
+      "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/desktop-top-hover.png",
+      "screenshot_sha256": "ebb88264717c96a11d9e5f93204a2067400f4af1c033c1ddcc57ce20002abf75",
+      "status": "PASS"
+    },
+    {
+      "route": "/",
+      "state": "复杂视图 / 待补规格 / short desktop bottom hover",
+      "previous": "filter tooltip (.ant-tooltip)",
+      "next": "filter trigger (.sxw-list-schema-workbench__filter-trigger)",
+      "axis": "vertical",
+      "gap_px": 11.421875,
+      "previous_rect": {
+        "left": 1234,
+        "top": 406,
+        "right": 1306,
+        "bottom": 442,
+        "width": 72,
+        "height": 36
+      },
+      "next_rect": {
+        "left": 1252,
+        "top": 453.421875,
+        "right": 1288,
+        "bottom": 489.421875,
+        "width": 36,
+        "height": 36
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 520
+      },
+      "expected": {
+        "kind": "contract",
+        "value": "Tooltip auto-adjusts above the trigger when lower viewport space is short",
+        "source": "src/components/listSchema/ProTableSun.tsx:2925-2929"
+      },
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled, unannotated Chromium screenshot inspection",
+        "observed_clear_band_px": 11.421875
+      },
+      "executed_command": "TARGET_URL=http://127.0.0.1:4175/ node run.js /tmp/playwright-sunxu-tooltip-after2.js",
+      "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/desktop-bottom-hover.png",
+      "screenshot_sha256": "2d4200cc187e5b1ab2f001afd33e93f112f21787e5ad3701dad9653b19ef5720",
+      "status": "PASS"
+    }
+  ],
+  "scope_limit": {
+    "mes_admin_host_route": "UNVERIFIED",
+    "reason": "The shared component Catalog route rendered successfully; MES Admin host rendering is outside this runtime and is reported separately."
+  }
+}

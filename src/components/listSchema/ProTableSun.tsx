@@ -2922,7 +2922,11 @@ function ProTableSunInstance<
   const filterDrawerActionLabel = useFilterSearch ? '全部筛选' : '高级筛选';
   const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length;
   const filterButton = shouldShowDrawer ? (
-    <Tooltip title={filterDrawerActionLabel}>
+    <Tooltip
+      placement="bottom"
+      autoAdjustOverflow
+      title={viewportWidth >= 576 ? filterDrawerActionLabel : undefined}
+    >
       <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
         <Button
           aria-label={`${filterDrawerActionLabel}${activeDrawerFilterCount ? `，已应用 ${activeDrawerFilterCount} 项` : ''}`}
