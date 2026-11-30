@@ -15,6 +15,7 @@ Sunxu Web 面向多个 React Web / PC 管理端项目，提供共享 UI 组件�
 | 来源、适配决策和验收证据 | [`migration-record.md`](./migration-record.md) |
 | 依赖版本与 peer 范围 | [`dependencies.md`](./dependencies.md) |
 | ListSchema / FormSchema 配置驱动组件设计 | [`list-schema-design-2026-11-28.md`](./list-schema-design-2026-11-28.md)、[`form-schema-design.md`](./form-schema-design.md) |
+| 发票明细台账 ProTableSun 接入示例 | [`business-invoice-detail-ledger-protable.md`](./business-invoice-detail-ledger-protable.md) |
 | 运行时主题 token | [`src/theme`](../src/theme) |
 
 当前目录示例和视觉验收材料分别位于 [`examples/catalog`](../examples/catalog) 与 [`docs/verification`](./verification)。

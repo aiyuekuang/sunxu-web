@@ -41,7 +41,7 @@ const PurchaseReceiptCapacitySummaryDemo = lazy(() => import('./PurchaseReceiptC
 const PurchaseReceiptBatchNoButtonDemo = lazy(() => import('./PurchaseReceiptBatchNoButtonDemo').then((module) => ({ default: module.PurchaseReceiptBatchNoButtonDemo })));
 const BusinessInvoiceCoverageCardDemo = lazy(() => import('./BusinessInvoiceCoverageCardDemo').then((module) => ({ default: module.BusinessInvoiceCoverageCardDemo })));
 const BusinessInvoiceWorkflowComponentsDemo = lazy(() => import('./BusinessInvoiceWorkflowComponentsDemo').then((module) => ({ default: module.BusinessInvoiceWorkflowComponentsDemo })));
-const BusinessInvoiceLedgerAndImportDemo = lazy(() => import('./BusinessInvoiceLedgerAndImportDemo').then((module) => ({ default: module.BusinessInvoiceLedgerAndImportDemo })));
+const BusinessInvoiceDetailLedgerProTableDemo = lazy(() => import('./BusinessInvoiceDetailLedgerProTableDemo').then((module) => ({ default: module.BusinessInvoiceDetailLedgerProTableDemo })));
 const PurchaseInquiryAndOrderFilterComponentsDemo = lazy(() => import('./PurchaseInquiryAndOrderFilterComponentsDemo').then((module) => ({ default: module.PurchaseInquiryAndOrderFilterComponentsDemo })));
 const PurchaseReturnEditDrawerDemo = lazy(() => import('./PurchaseReturnEditDrawerDemo').then((module) => ({ default: module.PurchaseReturnEditDrawerDemo })));
 const CustomerMaterialDispositionComponentsDemo = lazy(() => import('./CustomerMaterialDispositionComponentsDemo').then((module) => ({ default: module.CustomerMaterialDispositionComponentsDemo })));
@@ -446,7 +446,7 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={CustomerMaterialDispositionComponentsDemo} />
       <DeferredCatalogDemo component={BusinessInvoiceCoverageCardDemo} />
       <DeferredCatalogDemo component={BusinessInvoiceWorkflowComponentsDemo} />
-      <DeferredCatalogDemo component={BusinessInvoiceLedgerAndImportDemo} />
+      <DeferredCatalogDemo component={BusinessInvoiceDetailLedgerProTableDemo} />
       <DeferredCatalogDemo component={ScanAwareInputDemo} />
       <DeferredCatalogDemo component={WarehouseRemoteSelectDemo} />
       <DeferredCatalogDemo component={BatchSuggestInputDemo} />
