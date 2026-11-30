@@ -505,7 +505,8 @@ export function SaleOrderDetailLedger({
   savedViewController,
 }: SaleOrderDetailLedgerProps) {
   const [summary, setSummary] = useState<SaleOrderDetailLedgerSummary>();
-  const [priceAllowed, setPriceAllowed] = useState(false);
+  const [resolvedPriceAllowed, setResolvedPriceAllowed] = useState<boolean>();
+  const priceAllowed = resolvedPriceAllowed === true;
   const amountVisibilityRevision = getAmountVisibilityRevision(
     capabilities.maskAmount,
     priceAllowed,
@@ -948,7 +949,7 @@ export function SaleOrderDetailLedger({
   );
   const onResponse = useCallback(
     (response: SalesDetailLedgerResponse<SaleOrderDetailLedgerRow, SaleOrderDetailLedgerSummary>) => {
-      setPriceAllowed(response.priceVisible);
+      setResolvedPriceAllowed(response.priceVisible);
       setSummary(response.summary);
     },
     [],
@@ -972,6 +973,7 @@ export function SaleOrderDetailLedger({
         exportFn={capabilities.exportExcel}
         exportFileName={`${capabilities.exportFileNamePrefix}_${Date.now()}.xlsx`}
         exportPermission={capabilities.exportPermission}
+        showExport={resolvedPriceAllowed !== undefined}
         createPermission={capabilities.createPermission}
         onCreate={onCreate}
         resizable={capabilities.resizable}

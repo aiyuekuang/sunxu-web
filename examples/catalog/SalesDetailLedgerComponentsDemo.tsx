@@ -303,6 +303,8 @@ function demoFilters<TRow extends object>(): SalesDetailLedgerFilterColumns<TRow
   };
 }
 
+const SALE_ORDER_LEDGER_DEMO_RESPONSE_DELAY_MS = 450;
+
 function demoBaseCapabilities<
   TRow extends object,
   TQuery extends SalesDetailLedgerQueryBase,
@@ -312,13 +314,21 @@ function demoBaseCapabilities<
   summary: TSummary,
   amountsMasked: boolean,
   setAmountMasked: (masked: boolean) => void,
+  listResponseDelayMs = 0,
 ): SalesDetailLedgerBaseCapabilities<
   TRow,
   TQuery,
   SalesDetailLedgerResponse<TRow, TSummary>
 > {
   return {
-    requestList: async () => ({ list: rows, total: rows.length, priceVisible: true, summary }),
+    requestList: async () => {
+      if (listResponseDelayMs > 0) {
+        await new Promise<void>((resolve) => {
+          setTimeout(resolve, listResponseDelayMs);
+        });
+      }
+      return { list: rows, total: rows.length, priceVisible: true, summary };
+    },
     exportExcel: async () => new Blob(['component catalog demo'], { type: 'text/plain' }),
     canCreate: true,
     canExport: true,
@@ -360,6 +370,7 @@ export function SalesDetailLedgerComponentsDemo() {
   const orderCapabilities = useMemo<SaleOrderDetailLedgerCapabilities>(() => ({
     ...demoBaseCapabilities<SaleOrderDetailLedgerRow, SalesDetailLedgerQueryBase, SaleOrderDetailLedgerSummary>(
       [saleOrderRow], orderSummary, amountsMasked, setAmountsMasked,
+      SALE_ORDER_LEDGER_DEMO_RESPONSE_DELAY_MS,
     ),
     permissions: {
       canViewOrder: true,
