@@ -1,5 +1,6 @@
 import type {
   BusinessInvoiceDetailLedgerFilters,
+  BusinessInvoiceDetailLedgerSavedViewConfig,
   BusinessInvoiceDetailLedgerSavedColumn,
   BusinessInvoiceDetailLedgerSavedViewCodec,
 } from './business-invoice-detail-ledger-protable-types';
@@ -158,7 +159,7 @@ function readDate(value: unknown): string | undefined {
 export function createBusinessInvoiceDetailLedgerSavedViewCodec(input: {
   mode: BusinessInvoiceMode;
   serverSortFields: readonly string[];
-}): BusinessInvoiceDetailLedgerSavedViewCodec {
+}): BusinessInvoiceDetailLedgerSavedViewCodec<BusinessInvoiceDetailLedgerSavedViewConfig> {
   const sortPolicy = createBusinessInvoiceDetailLedgerSortPolicy(input.serverSortFields);
   const { allowedFields } = sortPolicy;
 

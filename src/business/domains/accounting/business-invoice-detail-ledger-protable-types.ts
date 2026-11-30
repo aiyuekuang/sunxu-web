@@ -55,7 +55,7 @@ export type BusinessInvoiceDetailLedgerSavedViewConfig = {
   columns: Record<string, BusinessInvoiceDetailLedgerSavedColumn>;
 };
 
-export type BusinessInvoiceDetailLedgerSavedViewCodec = {
+export type BusinessInvoiceDetailLedgerSavedViewCodec<StorageConfig extends object = Record<string, unknown>> = {
   mode: BusinessInvoiceMode;
   schemaVersion: string | number;
   serverSortFields: readonly string[];
@@ -64,7 +64,7 @@ export type BusinessInvoiceDetailLedgerSavedViewCodec = {
   ) => SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>;
   toConfig: (
     snapshot: SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>,
-  ) => BusinessInvoiceDetailLedgerSavedViewConfig;
+  ) => StorageConfig;
 };
 
 export type BusinessInvoiceDetailLedgerFieldKey =
@@ -111,7 +111,7 @@ export type BusinessInvoiceDetailLedgerFormatters = {
 };
 
 /** Host supplied API and capability results; this module owns no requests or permissions. */
-export type BusinessInvoiceDetailLedgerProTableOptions =
+export type BusinessInvoiceDetailLedgerProTableOptions<StorageConfig extends object = Record<string, unknown>> =
   BusinessInvoiceDetailLedgerFormatters & {
     mode: BusinessInvoiceMode;
     canViewInvoice: boolean;
@@ -137,7 +137,7 @@ export type BusinessInvoiceDetailLedgerProTableOptions =
     /** Host controller owns persistence and continues to target the existing per-mode resource. */
     viewController: SavedViewController<BusinessInvoiceDetailLedgerFilters>;
     /** The same codec used by the host controller for its selected purchase/sales resource. */
-    savedViewCodec: BusinessInvoiceDetailLedgerSavedViewCodec;
+    savedViewCodec: BusinessInvoiceDetailLedgerSavedViewCodec<StorageConfig>;
   };
 
 export type BusinessInvoiceDetailLedgerListRequest = ListRequest<
@@ -182,7 +182,7 @@ export type BusinessInvoiceDetailLedgerToolbarHandler = (
   >,
 ) => void | ListActionResult | Promise<void | ListActionResult>;
 
-export type BusinessInvoiceDetailLedgerProTableConfig = {
+export type BusinessInvoiceDetailLedgerProTableConfig<StorageConfig extends object = Record<string, unknown>> = {
   schema: BusinessInvoiceDetailLedgerSchema;
   request: BusinessInvoiceDetailLedgerListRequest;
   renderers: BusinessInvoiceDetailLedgerRenderers;
@@ -191,7 +191,7 @@ export type BusinessInvoiceDetailLedgerProTableConfig = {
   >;
   viewController: SavedViewController<BusinessInvoiceDetailLedgerFilters>;
   /** Same codec instance supplied to the host controller; returned for host reuse. */
-  savedViewCodec: BusinessInvoiceDetailLedgerSavedViewCodec;
+  savedViewCodec: BusinessInvoiceDetailLedgerSavedViewCodec<StorageConfig>;
   toolbarLeadingContent?: ReactNode;
   actionAvailability: Readonly<Partial<Record<BusinessInvoiceDetailLedgerActionKey, ListActionAvailability<BusinessInvoiceDetailLedgerCapabilities>>>>;
   onToolbarAction: BusinessInvoiceDetailLedgerToolbarHandler;

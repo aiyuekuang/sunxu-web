@@ -560,6 +560,28 @@ function normalizeListSort(sort: readonly ListSort[], mode?: 'single' | 'multipl
   }];
 }
 
+function projectCapabilitySort<FilterValues extends object>(
+  schema: ListSchema<any, FilterValues, any, any, any, any, any>,
+  sort: readonly ListSort[],
+  capabilities?: Readonly<object>,
+): readonly ListSort[] {
+  const fields = [...schema.fields, ...(schema.dynamicFieldSets ?? []).flatMap((set) => set.fields)];
+  const byKey = new Map(fields.map((field) => [field.key, field]));
+  const isAllowed = (item: ListSort) => {
+    const field = byKey.get(item.fieldKey);
+    return Boolean(
+      field?.table &&
+      (field.table.sortable === 'local' || field.table.sortable === 'remote') &&
+      (field.table.visibleWhen?.({ capabilities }) ?? true),
+    );
+  };
+  const allowed = sort.filter(isAllowed);
+  const next = allowed.length > 0 || sort.length === 0
+    ? allowed
+    : (schema.table.defaultSort ?? []).filter(isAllowed);
+  return normalizeListSort(next, schema.table.sortMode);
+}
+
 function resolveRemoteSortPriorities(
   fields: readonly { key: string; table?: { sortable?: false | 'local' | 'remote'; sortPriority?: number } }[],
   sort: readonly ListSort[],
@@ -700,7 +722,7 @@ function resolveInitialQuery<
         values: pickFilterValues(schema, controlled.applied.values),
         fixedContext: {},
         scopes: allowedScopeValues(schema, controlled.applied.scopes),
-        sort: normalizeListSort(controlled.applied.sort, schema.table.sortMode),
+        sort: projectCapabilitySort(schema, controlled.applied.sort),
       },
     };
   }
@@ -723,6 +745,7 @@ function resolveInitialQuery<
   const sort = activeView && viewIncludes('sort')
     ? snapshot?.sort ?? schema.table.defaultSort ?? []
     : props.initialQuery?.sort ?? schema.table.defaultSort ?? [];
+  const projectedSort = projectCapabilitySort(schema, sort);
   const pageSize = (activeView && viewIncludes('pageSize') ? snapshot?.pageSize : undefined) ??
     props.preferences?.value.pageSize ?? schema.pagination?.defaultPageSize ?? DEFAULT_PAGE_SIZE;
   const pagination: ListPaginationParams = schema.pagination?.mode === 'none'
@@ -732,7 +755,7 @@ function resolveInitialQuery<
       : { mode: 'offset', current: 1, pageSize };
   const fixedContext = isRequestMode(props) ? props.fixedContext ?? {} : {};
   return {
-    applied: { values, keyword, fixedContext, scopes, sort: normalizeListSort(sort, schema.table.sortMode) },
+    applied: { values, keyword, fixedContext, scopes, sort: projectedSort },
     pagination,
   };
 }
@@ -2240,6 +2263,25 @@ function ProTableSunInstance<
     });
   }, [getActionContext, getSelectionState, lastBatchResult, prepareOrExecuteBatchAction, schema]);
 
+  const snapshotVisibleFieldKeys = useMemo(() => new Set<string>(
+    allFields
+      .filter((field) => field.table &&
+        (field.table.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true))
+      .map((field) => field.key),
+  ), [allFields, runtime.capabilities]);
+  const projectViewSnapshot = useCallback((snapshot: SavedViewSnapshot<FilterValues>) => {
+    const projected = { ...snapshot };
+    if (snapshot.columns) {
+      projected.columns = snapshot.columns.filter((column) =>
+        snapshotVisibleFieldKeys.has(column.fieldKey),
+      );
+    }
+    if (snapshot.sort) {
+      projected.sort = projectCapabilitySort(schema, snapshot.sort, runtime.capabilities);
+    }
+    return projected;
+  }, [runtime.capabilities, schema, snapshotVisibleFieldKeys]);
+
   const makeViewSnapshot = useCallback((): SavedViewSnapshot<FilterValues> => {
     const include = (key: 'scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize') => schema.views?.snapshot.includes(key) ?? false;
     const snapshot: SavedViewSnapshot<FilterValues> = { schemaVersion: schema.schemaVersion };
@@ -2251,12 +2293,12 @@ function ProTableSunInstance<
     if (include('columns')) snapshot.columns = effectiveColumnStates;
     if (include('density')) snapshot.density = effectiveDensity;
     if (include('pageSize') && queryRef.current.pagination.mode !== 'none') snapshot.pageSize = queryRef.current.pagination.pageSize;
-    return snapshot;
-  }, [effectiveColumnStates, effectiveDensity, schema]);
+    return projectViewSnapshot(snapshot);
+  }, [effectiveColumnStates, effectiveDensity, projectViewSnapshot, schema]);
 
   const currentViewSnapshot = makeViewSnapshot();
   const activeViewDirty = Boolean(activeViewRecord && (() => {
-    const saved = activeViewRecord.snapshot;
+    const saved = projectViewSnapshot(activeViewRecord.snapshot);
     const includes = (key: 'scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize') =>
       schema.views?.snapshot.includes(key) ?? false;
     if (includes('filters') && stableSerialize(currentViewSnapshot.filters) !== stableSerialize(pickFilterValues(schema, {
@@ -2319,7 +2361,7 @@ function ProTableSunInstance<
           keyword: include('keyword') ? snapshot.keyword : current.applied.keyword,
           scopes: include('scope') ? mergeViewScopeValues(schema, current.applied.scopes, snapshot.scopes) : current.applied.scopes,
           sort: include('sort')
-            ? normalizeListSort(snapshot.sort ?? schema.table.defaultSort ?? [], schema.table.sortMode)
+            ? projectCapabilitySort(schema, snapshot.sort ?? schema.table.defaultSort ?? [], runtime.capabilities)
             : current.applied.sort,
         },
         pagination: current.pagination.mode === 'none'
@@ -2394,7 +2436,7 @@ function ProTableSunInstance<
       if (pendingViewApplyRef.current?.sequence === applySequence) pendingViewApplyRef.current = undefined;
       if (viewApplyControllerRef.current === applyController) viewApplyControllerRef.current = undefined;
     }
-  }, [clearSelectionForScopeChange, commitQuery, preferences.columns, preferences.pageSize, requestList, requestMode, schema, viewItems]);
+  }, [clearSelectionForScopeChange, commitQuery, preferences.columns, preferences.pageSize, requestList, requestMode, runtime.capabilities, schema, viewItems]);
 
   useEffect(() => {
     if (props.viewController?.loading) return;

@@ -56,9 +56,9 @@ function getCustomValue(
  * @sunxu-reason Exposes the invoice detail ledger as one ProTableSun schema while the host keeps its existing mode-specific services, capability results, saved-view resources, formatting, and navigation callbacks.
  * Builds the official invoice detail-ledger ProTableSun props. The host controller uses the supplied codec to map snapshots to its selected purchase/sales resource.
  */
-export function createBusinessInvoiceDetailLedgerProTable(
-  options: BusinessInvoiceDetailLedgerProTableOptions,
-): BusinessInvoiceDetailLedgerProTableConfig {
+export function createBusinessInvoiceDetailLedgerProTable<StorageConfig extends object = Record<string, unknown>>(
+  options: BusinessInvoiceDetailLedgerProTableOptions<StorageConfig>,
+): BusinessInvoiceDetailLedgerProTableConfig<StorageConfig> {
   const {
     mode,
     canViewInvoice,
