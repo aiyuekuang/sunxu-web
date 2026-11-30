@@ -64,6 +64,7 @@ export {
   ExpandOutlined,
   ExperimentOutlined,
   ExportOutlined,
+  EyeInvisibleOutlined,
   EyeOutlined,
   FieldStringOutlined,
   FieldTimeOutlined,
@@ -166,9 +167,14 @@ export {
 
 export type {
   ActionType,
+  ColumnsState,
   ProColumns,
   ProFormInstance,
   ProFormRef,
+  ProFormSelectProps,
+  ProLayoutProps,
+  ProTableProps,
+  Settings,
 } from '@ant-design/pro-components';
 
 export {
@@ -203,16 +209,23 @@ export {
 } from '@ant-design/pro-components';
 
 export type {
+  ButtonProps,
   CollapseProps,
+  DropdownProps,
+  FormInstance,
+  FormItemProps,
   InputRef,
   MenuProps,
   SelectProps,
   TableColumnsType,
   TablePaginationConfig,
+  TabsProps,
+  ThemeConfig,
   UploadFile,
 } from 'antd';
 
 export type { ColumnsType } from 'antd/es/table';
+export type { BaseOptionType, DefaultOptionType } from 'antd/es/select';
 export type { DataNode } from 'antd/es/tree';
 export type { RcFile } from 'antd/es/upload/interface';
 export type { MessageInstance } from 'antd/es/message/interface';
@@ -272,6 +285,7 @@ export {
   Timeline,
   Tooltip,
   Tree,
+  TreeSelect,
   Typography,
   Upload,
   theme,

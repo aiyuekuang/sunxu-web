@@ -11,5 +11,8 @@ export * from './QualityInspectionActionModals';
 export * from './FqcRulesPanel';
 export * from './fqc-rules-panel-types';
 export * from './QualityTemplateItemsEditor';
+export * from './OrderQualityRequirementsSection';
+export * from './OrderQualityRequirementsReadOnly';
+export * from './order-quality-requirements-types';
 export * from './quality-inspection-modal-types';
 export * from './quality-inspection-item-result-fields-types';

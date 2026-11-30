@@ -121,6 +121,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `OqcSourceDeliveryCard`（`sunxu-web/business`） | 展示自动 OQC 关联的销售出库单/明细、出库数量/批次/位置和数据缺失/失败状态；销售出库查询、单位/状态字典与数值格式由宿主注入 |
 | `QualityInspectionActionModals`（`sunxu-web/business`） | 保留提交报工/登记缺陷前读取质检单详情、加载/失败/重试状态与两类弹窗编排；详情、字段 schema 和检验/缺陷能力由宿主注入 |
 | `QualityTemplateItemsEditor`（`sunxu-web/business`） | 保留模板检验项动态增删/复制、数值范围与测量次数校验、选择结果、自动判定提示、SPC/必检/必拍；宿主可锁定必检并隐藏 SPC，规格类型字典和每项全宽扩展字段由宿主渲染 |
+| `OrderQualityRequirementsSection`、`OrderQualityRequirementsReadOnly`（`sunxu-web/business/quality`） | 归并基线 MES 销售订单和采购订单共用的专属质检要求编辑、通用模板预览、参考照片及详情只读区；物料适用性、匹配请求、字典、上传和通知由宿主注入 |
 | `ScrapDeductionPolicySection`、`MaterialScrapDeductionPolicySection`（`sunxu-web/business`） | 保留公司级报废扣款策略和物料覆盖/继承编辑；权限、策略 API 与保存提示由宿主注入 |
 | `SelectedWorkOrdersTable`、`ProductionBatchNoField`、`WorkOrderAllocatedSerialsButton`（`sunxu-web/business`） | 保留批量工单核对、报工批号输入/扫码和已分配序列号查询；物料显示、批号候选和序列号服务由宿主注入 |
 | `WorkOrderReportModal`、`WorkOrderReportDirectModal`、`WorkOrderFormDrawer/Fields`、`WorkOrderListProgress/RiskTags`（`sunxu-web/business`） | 保留工序/整单报工、工单表单、动态字段与列表进度风险摘要；新建工单号可留空自动生成或填写自定义编号，编辑不开放改号；工单 API、公司内唯一校验、权限、序列/仓位/批号候选及副作用由宿主注入 |
@@ -197,7 +198,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ErrorBoundary` | React 边界 + AntD Result |
 | `PermissionGuard` | 仅消费宿主授权结果 |
 | `SunxuWebProvider` | AntD ConfigProvider / App + Sunxu 色彩主题、locale、统一控件尺寸和页面外框归属 |
-| `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer` | 按需直通 Ant Design / Pro Components 根导出；不增加宿主配置状态或反馈行为 |
+| `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer`, `TreeSelect`, `EyeInvisibleOutlined` | 按需直通 Ant Design / Pro Components / Icons 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 
 `ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`query.keyword.placement` 默认放在筛选行，也可将同一受控关键词输入放在结果工具栏；页面级标题由宿主页面容器承载。`schema.id/schemaVersion` 标识列表定义并控制内部状态生命周期；request response capabilities 与数据、summary 一起原子提交，可由列/汇总 predicate、renderer 和 action availability 读取。`ActionKey` 泛型贯穿 schema、权限可见性和动作回调。`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，顺序为主操作、插入控件、次要动作。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。

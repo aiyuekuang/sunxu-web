@@ -154,6 +154,7 @@
 | `QualityInspectionActionModals` | 打开提交或登记缺陷前加载质检单；支持失败提示、重试和关闭 | AntD `Alert` / `Spin` + host `QualityInspectionSubmitModal` / `QualityInspectionDefectModal`；详情查询、字段 schema、检验与缺陷能力由宿主注入 |
 | `FqcRulesPanel` | 管理成品检验规则，支持健康告警、物料/系列筛选、服务端列表、配置入口与规则维护 | `ProTableSun` / Pro `ModalForm`；规则服务、权限结果、字典与配置导航由宿主注入 |
 | `QualityTemplateItemsEditor` | 编辑质量模板检验项，按结果类型切换数值范围或可选结果字段并清理不适用值；可由宿主注入每项的全宽扩展字段，并在订单补充场景锁定必检、隐藏 SPC | AntD `Form.List` / `InputNumber` / `Select`；规格类型字典和扩展字段由宿主注入，扩展表单项使用相对名称 `[itemIndex, field]`；`requiredItemMode` 默认 `editable`，`showSpcControl` 默认 `true`，既有模板行为保持不变 |
+| `OrderQualityRequirementsSection` / `OrderQualityRequirementsReadOnly` | 分行编辑订单额外必检项目、预览该行匹配模板、上传参考照片，或展示已保存的要求 | `QualityTemplateItemsEditor` + AntD `Collapse` / `Upload` / `Image.PreviewGroup`；订单明细、模板请求、规格字典、照片上传和反馈由宿主注入 |
 | `ScrapDeductionPolicySection` / `MaterialScrapDeductionPolicySection` | 配置公司级报废扣款/结算策略与物料级规则覆盖、继承及金额模式 | ProForm / `ProFormDependency`；权限、策略详情/更新和消息由宿主注入 |
 | `TemplateFieldSelector` | 加载并筛选打印字段，锁定模板必选项，支持默认选择、检索和拖拽排序 | `@dnd-kit` + AntD；字段定义、模板/业务枚举、默认优先序和加载请求由宿主注入 |
 | `GridPrintDesigner` | 编辑业务网格打印模板，生成并归一化 schema，按样例预览草稿 | AntD 网格画布 + 宿主 grid schema/factory；授权字段、样例数据、纸张配置和预览回调由宿主注入 |
@@ -752,6 +753,13 @@
 - `QualityInspectionDefectModal` 收集缺陷编码、描述、数量、严重程度和备注；新增服务、字典字段、字段帮助、成功消息与父级刷新由宿主注入。
 - `QualityInspectionItemResultFields` 保留数值多次测量、选择、文本、人工判定、自动判定标签、备注、自定义字段插槽和必拍照片校验。模板未配置自动判定规则时使用人工选择；`isRequired` 沿用来源实现，只显示“必检”标签，不额外改变必填契约。
 - Catalog 的 `QualityInspectionWorkflowDemo` 展示提交弹窗、数量/结论联动和缺陷流程；`QualityInspectionItemResultFieldsDemo` 展示各类字段。真实计算、上传、服务、读屏和表单布局验收为 `UNVERIFIED`。
+
+### 订单专属质检要求
+
+- 从 `sunxu-web/business/quality` 导入。`OrderQualityRequirementsSection` 接收受控的 `lines`、检验类型 `type`、关联方 `partyId` 和 `capabilities`。宿主提供稳定行 ID、行标签和 `canEditRequirements`，按 `onChange` 回传的 `lineId`、`materialId` 和 `requirements` 合并当前订单行；组件不持有单据或权限状态。
+- 展开明细时，组件区分缺少物料或关联方、正在加载、已匹配、未匹配及加载失败。补充检验项始终必检，每项可选最多五张合格参考照片。数值检验清理参考照片；关闭或删除明细后，宿主可用行 ID 和物料 ID 丢弃过时回调。`ref.validate()` 等待已开始的照片上传，再校验已挂载的非空行表单，整单提交由宿主调用。
+- 编辑和详情按同一行标识垂直折叠。折叠触发器由 AntD 提供键盘交互，规格字段由宿主按 `renderSpecTypeField` 的标签和规则渲染。行标签和照片预览支持换行，详情照片有检验项名称和序号作为替代文本。`OrderQualityRequirementsReadOnly` 只展示已有要求的行，不发起请求。
+- 目录“采购订单质检要求”在 1440×900 和 390×844 验证了键盘展开、模板预览、参考照片、只读回显和校验。采购、销售订单真实路由的渲染证据为 `UNVERIFIED`。
 
 #### 工艺路线 IPQC 模板规则
 

@@ -140,6 +140,7 @@ const QualityInspectionAiAnalysisCardDemo = lazy(() => import('./QualityInspecti
 const CustomerOrderPortalQrModalDemo = lazy(() => import('./CustomerOrderPortalQrModalDemo').then((module) => ({ default: module.CustomerOrderPortalQrModalDemo })));
 const QualityInspectionOqcSourceDeliveryCardDemo = lazy(() => import('./QualityInspectionOqcSourceDeliveryCardDemo').then((module) => ({ default: module.QualityInspectionOqcSourceDeliveryCardDemo })));
 const QualityTemplateItemsEditorDemo = lazy(() => import('./QualityTemplateItemsEditorDemo').then((module) => ({ default: module.QualityTemplateItemsEditorDemo })));
+const OrderQualityRequirementsDemo = lazy(() => import('./OrderQualityRequirementsDemo').then((module) => ({ default: module.OrderQualityRequirementsDemo })));
 const ScrapDeductionPolicySectionsDemo = lazy(() => import('./ScrapDeductionPolicySectionsDemo').then((module) => ({ default: module.ScrapDeductionPolicySectionsDemo })));
 
 type BusinessLine = {
@@ -972,6 +973,7 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={QualityInspectionAiAnalysisCardDemo} />
       <DeferredCatalogDemo component={QualityInspectionOqcSourceDeliveryCardDemo} />
       <DeferredCatalogDemo component={QualityTemplateItemsEditorDemo} />
+      <DeferredCatalogDemo component={OrderQualityRequirementsDemo} />
       <DeferredCatalogDemo component={ScrapDeductionPolicySectionsDemo} />
       <DeferredCatalogDemo component={IncomingInspectionPolicyCardDemo} />
       <DeferredCatalogDemo component={SaleReturnComponentsDemo} />
