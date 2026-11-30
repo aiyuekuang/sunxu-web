@@ -6,7 +6,7 @@ import type {
 } from '@ant-design/pro-components';
 import type { RangePickerProps } from 'antd/es/date-picker';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentDetailLedgerSavedViewController } from '../documents/DocumentDetailLedgerTable';
+import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
 import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { ResizableTableConfig } from '../shared/ResizableTable';
 import type { StatusMap } from '../../../components/StatusDisplay';
@@ -122,7 +122,7 @@ export interface StockCountDetailLedgerProps {
   onCreate?: () => void;
   tableActionRef: RefObject<ActionType | null>;
   filterFormRef: RefObject<ProFormInstance | undefined>;
-  savedViewController: DocumentDetailLedgerSavedViewController<DocumentViewBarView>;
+  savedViewController: DocumentViewBarTableState<DocumentViewBarView>;
   rowSelection?: ProTableProps<StockCountDetailLedgerRow, StockCountDetailLedgerQuery>['rowSelection'];
   tableAlertOptionRender?: ProTableProps<StockCountDetailLedgerRow, StockCountDetailLedgerQuery>['tableAlertOptionRender'];
   printJobActionNode?: ReactNode;

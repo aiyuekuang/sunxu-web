@@ -64,11 +64,7 @@ const CustomFieldFormSectionDemo = lazy(() => import('./CustomFieldFormSectionDe
 const FormulaDesignerDemo = lazy(() => import('./FormulaDesignerDemo').then((module) => ({ default: module.FormulaDesignerDemo })));
 const DocumentLineCustomFieldFormItemsDemo = lazy(() => import('./DocumentLineCustomFieldFormItemsDemo').then((module) => ({ default: module.DocumentLineCustomFieldFormItemsDemo })));
 const DocumentLineCustomFieldColumnsDemo = lazy(() => import('./DocumentLineCustomFieldColumnsDemo').then((module) => ({ default: module.DocumentLineCustomFieldColumnsDemo })));
-const DocumentDetailLedgerTableDemo = lazy(() => import('./DocumentDetailLedgerTableDemo').then((module) => ({ default: module.DocumentDetailLedgerTableDemo })));
 const PurchaseRequisitionItemsTableDemo = lazy(() => import('./PurchaseRequisitionItemsTableDemo').then((module) => ({ default: module.PurchaseRequisitionItemsTableDemo })));
-const DocumentDetailLedgersDemo = lazy(() => import('./DocumentDetailLedgersDemo').then((module) => ({ default: module.DocumentDetailLedgersDemo })));
-const BusinessOperationalDetailLedgersDemo = lazy(() => import('./BusinessOperationalDetailLedgersDemo').then((module) => ({ default: module.BusinessOperationalDetailLedgersDemo })));
-const PurchaseOrderDetailLedgerDemo = lazy(() => import('./PurchaseOrderDetailLedgerDemo').then((module) => ({ default: module.PurchaseOrderDetailLedgerDemo })));
 const PrintLayoutsDemo = lazy(() => import('./PrintLayoutsDemo').then((module) => ({ default: module.PrintLayoutsDemo })));
 const BusinessPrintTemplatesDemo = lazy(() => import('./BusinessPrintTemplatesDemo').then((module) => ({ default: module.BusinessPrintTemplatesDemo })));
 const GridPrintDesignerDemo = lazy(() => import('./GridPrintDesignerDemo').then((module) => ({ default: module.GridPrintDesignerDemo })));
@@ -105,9 +101,6 @@ const DashboardShortcutConfigModalDemo = lazy(() => import('./DashboardShortcutC
 const VoiceBroadcastSettingsPanelDemo = lazy(() => import('./VoiceBroadcastSettingsPanelDemo').then((module) => ({ default: module.VoiceBroadcastSettingsPanelDemo })));
 const StockCountLineFormListDemo = lazy(() => import('./StockCountLineFormListDemo').then((module) => ({ default: module.StockCountLineFormListDemo })));
 const StockCountDocumentComponentsDemo = lazy(() => import('./StockCountDocumentComponentsDemo').then((module) => ({ default: module.StockCountDocumentComponentsDemo })));
-const StockCountDetailLedgerDemo = lazy(() => import('./StockCountDetailLedgerDemo').then((module) => ({ default: module.StockCountDetailLedgerDemo })));
-const StockTransferDetailLedgerDemo = lazy(() => import('./StockTransferDetailLedgerDemo').then((module) => ({ default: module.StockTransferDetailLedgerDemo })));
-const StockConversionDetailLedgerDemo = lazy(() => import('./StockConversionDetailLedgerDemo').then((module) => ({ default: module.StockConversionDetailLedgerDemo })));
 const ScheduleComponentsDemo = lazy(() => import('./ScheduleComponentsDemo').then((module) => ({ default: module.ScheduleComponentsDemo })));
 const TraceTimelineDrawerDemo = lazy(() => import('./TraceTimelineDrawerDemo').then((module) => ({ default: module.TraceTimelineDrawerDemo })));
 const QualityInspectionItemResultFieldsDemo = lazy(() => import('./QualityInspectionItemResultFieldsDemo').then((module) => ({ default: module.QualityInspectionItemResultFieldsDemo })));
@@ -934,10 +927,6 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={DocumentLineCustomFieldFormItemsDemo} />
       <DeferredCatalogDemo component={DocumentLineCustomFieldColumnsDemo} />
       <DeferredCatalogDemo component={PurchaseRequisitionItemsTableDemo} />
-      <DeferredCatalogDemo component={DocumentDetailLedgerTableDemo} />
-      <DeferredCatalogDemo component={DocumentDetailLedgersDemo} />
-      <DeferredCatalogDemo component={BusinessOperationalDetailLedgersDemo} />
-      <DeferredCatalogDemo component={PurchaseOrderDetailLedgerDemo} />
       <DeferredCatalogDemo component={PrintLayoutsDemo} />
       <DeferredCatalogDemo component={BusinessPrintTemplatesDemo} />
       <DeferredCatalogDemo component={GridPrintDesignerDemo} />
@@ -974,9 +963,6 @@ export function BusinessComponentsPage() {
       <DeferredCatalogDemo component={VoiceBroadcastSettingsPanelDemo} />
       <DeferredCatalogDemo component={StockCountLineFormListDemo} />
       <DeferredCatalogDemo component={StockCountDocumentComponentsDemo} />
-      <DeferredCatalogDemo component={StockCountDetailLedgerDemo} />
-      <DeferredCatalogDemo component={StockTransferDetailLedgerDemo} />
-      <DeferredCatalogDemo component={StockConversionDetailLedgerDemo} />
       <DeferredCatalogDemo component={ScheduleComponentsDemo} />
       <DeferredCatalogDemo component={TraceTimelineDrawerDemo} />
       <DeferredCatalogDemo component={QualityInspectionItemResultFieldsDemo} />

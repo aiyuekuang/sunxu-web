@@ -5,7 +5,7 @@ import type {
 } from '@ant-design/pro-components';
 import type { Dayjs } from 'dayjs';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentDetailLedgerSavedViewController } from '../documents/DocumentDetailLedgerTable';
+import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
 import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { DocumentViewMode } from '../documents/DocumentViewSwitch';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
@@ -76,7 +76,7 @@ export interface OutsourcingOrderDetailLedgerResponse {
   summary: OutsourcingOrderDetailLedgerSummary;
 }
 
-/** Pagination and sort are added by DocumentDetailLedgerTable before the host request. */
+/** Pagination and sort are added by the host when mapping list queries. */
 export interface OutsourcingOrderDetailLedgerQuery {
   page?: number;
   pageSize?: number;
@@ -114,7 +114,7 @@ export interface OutsourcingDetailLedgerPrintCapabilities {
 }
 
 export interface OutsourcingOrderDetailLedgerSavedView {
-  controller: DocumentDetailLedgerSavedViewController<DocumentViewBarView>;
+  controller: DocumentViewBarTableState<DocumentViewBarView>;
   tableActionRef: RefObject<ActionType | null>;
   filterFormRef: RefObject<ProFormInstance | undefined>;
 }

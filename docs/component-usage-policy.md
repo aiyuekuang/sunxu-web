@@ -57,7 +57,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 ### 列表工作台组合规则
 
-标准 CRUD 列表统一使用 `ProTableSun` 与 `ListSchema`。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
+标准 CRUD 列表、单据列表及明细台账统一使用 `ProTableSun` 与 `ListSchema`。同页切换单据与明细时，由宿主传入当前模式的 schema、请求、授权和动作。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
 
 字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；其 `placement` 默认是 `query`，设为 `toolbar` 时显示在结果工具栏左侧。页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表顺序为主范围/分类、视图栏、关键词与快捷筛选行、状态 Tab、结果区；有高级筛选抽屉时，已应用条件标签与清空操作放在抽屉内容顶部，不再单独占列表工具栏一行。没有抽屉的轻量列表保留紧邻结果区的已应用条件摘要；没有主范围时不显示占位。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
 

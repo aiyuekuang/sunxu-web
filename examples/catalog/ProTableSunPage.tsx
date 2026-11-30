@@ -83,6 +83,7 @@ type ProductActionKey =
   | 'products.copy-code'
   | 'products.delete'
   | 'products.export'
+  | 'products.export-detail'
   | 'products.retry'
   | 'products.toggle-price-visibility';
 type ProductSchemaKey = Extract<keyof DemoProduct | keyof ProductFilters | 'actions', string>;
@@ -513,6 +514,7 @@ export function ProTableSunPage() {
   const [abortedOptionRequestCount, setAbortedOptionRequestCount] = useState(0);
   const [cursorShowSizeChanger, setCursorShowSizeChanger] = useState(true);
   const [products, setProducts] = useState(seedProducts);
+  const [priceVisible, setPriceVisible] = useState(true);
   const priceVisibleRef = useRef(true);
   const [views, setViews] = useState(initialViews);
   const [activeViewId, setActiveViewId] = useState<string | undefined>('enabled-products');
@@ -748,15 +750,15 @@ export function ProTableSunPage() {
     } : {}),
     toolbar: {
       controls: ['refresh', 'density', ...(isComplex || layoutMode === 'light' ? ['columnSettings'] as const : []), ...(isComplex ? ['fullscreen'] as const : [])],
-      primary: { key: 'create', actionKey: 'products.create', label: '新增产品' },
+      primary: { key: 'create', actionKey: 'products.create', label: '新增', iconKey: 'plus' },
       ...(layoutMode === 'category' || isComplex ? {
         secondary: [
           { key: 'dictionary', actionKey: 'products.dictionary', label: '分类与单位字典' },
           ...(isComplex ? [{
             key: 'price-visibility',
             actionKey: 'products.toggle-price-visibility' as const,
-            label: '切换售价显示',
-            iconKey: 'eye',
+            label: priceVisible ? '隐藏金额' : '显示金额',
+            iconKey: priceVisible ? 'eye' : 'eye-invisible',
             labelMode: 'icon-only' as const,
           }] : []),
         ],
@@ -768,6 +770,13 @@ export function ProTableSunPage() {
           scope: isCrossPageSelection ? 'selected-rows' as const : 'current-query' as const,
           columns: 'visible' as const,
         },
+        overflow: [
+          {
+            key: 'export-detail',
+            actionKey: 'products.export-detail',
+            label: '导出明细（含价格）',
+          },
+        ],
       } : {}),
     },
     ...(isComplex ? {
@@ -795,7 +804,7 @@ export function ProTableSunPage() {
         'not-configured': { kind: 'not-configured', title: '产品目录尚未配置', description: '先维护分类与单位字典，再导入产品。', actionKey: 'products.dictionary', actionLabel: '维护产品字典' },
       },
     },
-  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, queryFields, schemaFields, showCategoryScopes, stateScenario]);
+  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, stateScenario]);
 
   const requestProducts = async (
     params: ListRequestParams<ProductFilters>,
@@ -976,6 +985,11 @@ export function ProTableSunPage() {
     },
     'products.toggle-price-visibility': { visible: true },
     'products.export': {
+      visible: true,
+      disabled: isPermissionBlocked,
+      ...(isPermissionBlocked ? { disabledReason: '当前账号没有导出权限。' } : {}),
+    },
+    'products.export-detail': {
       visible: true,
       disabled: isPermissionBlocked,
       ...(isPermissionBlocked ? { disabledReason: '当前账号没有导出权限。' } : {}),
@@ -1352,8 +1366,10 @@ export function ProTableSunPage() {
             onToolbarAction={async (actionKey) => {
               if (actionKey === 'products.create') openEditor();
               else if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
+              else if (actionKey === 'products.export-detail') message.info('目录示例展示明细导出入口；实际导出由宿主页面处理');
               else if (actionKey === 'products.toggle-price-visibility') {
                 priceVisibleRef.current = !priceVisibleRef.current;
+                setPriceVisible(priceVisibleRef.current);
                 await workbenchRef.current?.refresh();
               }
             }}

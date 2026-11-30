@@ -76,5 +76,4 @@ export * from './WorkOrderTemporaryReportQrPrint';
 export * from './work-order-temporary-report-qr-types';
 export * from './ScrapDeductionPolicySections';
 export * from './convert-to-production-types';
-export * from './ProductionReceiptDetailLedger';
 export * from './glb-model-viewer-types';

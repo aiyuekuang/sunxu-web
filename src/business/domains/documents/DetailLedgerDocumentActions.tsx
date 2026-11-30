@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import { markCompleteRowActionMenu } from '../../../components/rowActionMenuMarker';
 import { useDocumentNavigation } from '../../providers/BusinessUiProvider';
 import {
   type DocumentActionDefinition,
@@ -64,3 +65,5 @@ export function DetailLedgerDocumentActions<
     />
   );
 }
+
+markCompleteRowActionMenu(DetailLedgerDocumentActions);

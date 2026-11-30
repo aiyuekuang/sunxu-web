@@ -110,7 +110,7 @@
 | `DocumentViewBar` | 组合业务单据个人视图与筛选按钮；把视图对象、另存参数和脏切换流程适配到 `SavedViewBar` | Sunxu `SavedViewBar` + `DocumentFilterButton`；视图控制器和筛选开关由宿主提供 |
 | `PriceControlPrecheckButton` | 确认/发送前展示服务端价格提醒、阻断和审批结果；支持页面前置校验、无原始预检权限回退、例外申请、二次确认与失败对话框 | host `PermissionButton` + AntD `Modal` / `Alert`；原始权限、预检/例外 API 和错误消息由 `BusinessUiProvider.priceControlCapabilities` 注入 |
 | `MaterialPriceSection` | 编辑物料参考进价/售价并展示有权限的价格上下界、币别、移动加权平均成本及币别提示；跳转到物料价格规则或销售价目 | Ant Design `Form` / `InputNumber`；价格更新服务、权限结果和路由导航由宿主 props 注入 |
-| `SaleOrderDetailLedger` / `SaleReturnDetailLedger` / `SaleDeliveryDetailLedger` / `SaleDeliveryDocumentActionDrawer` | 展示销售订单、退货、出库明细与出库单动作抽屉；订单交期和出库日期读取明细记录的原始日期字段；行菜单首次点击即展开动作；自定义 `money` 明细列和汇总遵循宿主金额显隐；销售订单明细首次响应确认金额权限前隐藏导出动作 | host `ResizableProTable` / `DocumentDetailLedgerTable` / AntD Drawer；请求、格式、权限、金额遮罩、动作和刷新由宿主 capabilities 注入 |
+| `SaleDeliveryDocumentActionDrawer` | 查看销售出库单及其明细并处理授权动作 | Ant Design Drawer；详情请求、权限与动作由宿主注入 |
 | `PackageSpecManager` / `PackageUnitCreateDrawer` | 管理物料包装规格，并按批次/生产入库/库存来源创建包装单元；保留查询、删除确认、字段校验、建议箱规和来源筛选 | AntD / ProForm / host `ResizableProTable`；服务、权限、字段选项、配置入口及反馈由宿主 capabilities 注入 |
 | `ExpenseBillLinesEditableTable` / `FundsTransactionDrawer` | 编辑费用单明细并展示资金流水详情；保留必填/数值校验、来源快照、自定义字段、公式预览、合计与空值回退 | host `DocumentLineEditableTable` / AntD Drawer；入库单搜索、公式预览、流水查询与格式化由宿主 capabilities 注入 |
 | `ProductionBomSelect` | 提供宿主 BOM ProForm 字段；保留物料/销售订单联动、唯一候选自动选中、关键词参数、请求竞态保护、字段说明及返回配置页后的重新请求 | Pro Components `ProFormSelect`；BOM 请求、`bomHeaderId` 字段帮助和有权限时的 BOM 配置标签由 `BusinessUiProvider.productionBomSelectCapabilities` 注入 |
@@ -119,7 +119,6 @@
 | `CustomFieldFormSection` | 按业务字段 schema 生成 ProForm 字段；保留 create/update 必填规则、数值范围、选项禁用、详情值回填、加载重试和 runtime 回调 | ProForm 字段；schema、值详情和错误文案由 `BusinessUiProvider.customFieldFormCapabilities` 提供 |
 | `DocumentLineCustomFieldFormItems` | 按单据行自定义字段 schema 生成 `Form.Item` / `Col`；过滤停用、隐藏和非输入字段，保留排序、字段类型、必填和日期字符串契约 | Ant Design `Row` / `Col` / `Form.Item`；schema 与 NamePath 由宿主传入，行布局由调用方提供 |
 | `documentLineCustomFieldColumns` helpers | 按同一单据行 schema 生成编辑列、只读 Pro/AntD 列、payload、运行时预览行和聚合汇总 | AntD / ProTable 列契约与 `CustomFieldCell`；schema、行数据、预览响应、权限及保存由宿主提供 |
-| `DocumentDetailLedgerTable` | 统一单据物料明细台账外壳；保留视图切换、筛选、个人视图排序/列配置、分页列表、汇总、导出与新增入口 | Sunxu `ResizableProTable` / host `DocumentViewBar` / `DocumentFilterDrawer` / `PermissionButton`；请求、导出动作/下载、权限判断和记忆分页由 `BusinessUiProvider.documentDetailLedgerCapabilities` 及调用方提供 |
 | `PrintLayout` | A4 打印根容器，含公司 Logo、单据标题/编号、元信息、打印日期、内容和业务页脚 | 内联 `PRINT_STYLES`；打印执行与模板数据由宿主提供 |
 | `DotMatrixLayout` | 针式连续纸根容器，含公司抬头、单据标题/编号/日期和内容 | `DOT_MATRIX_STYLES` 由宿主注入打印 iframe，组件不在主文档插入打印样式 |
 | `LabelLayout` | 小尺寸标签打印根容器，按宿主保存的纸张方向添加 `horizontal` / `vertical` 类 | `BusinessUiProvider.labelLayoutCapabilities` 提供当前方向；`LABEL_STYLES` 由宿主注入打印 iframe |
@@ -161,14 +160,10 @@
 | `TemplateLayoutPresetSelect` | 以单选卡片和内联 SVG 展示可用打印版式 | Pro `ProForm.Item` + AntD Radio；版式值、标签、说明、图示映射和字段帮助由宿主提供 |
 | `StockCountLineFormList` | 维护盘点单物料明细、货主、仓位、批次、行备注和自定义字段 | ProForm 字段 + AntD `Form.List` / Sunxu `MaterialTablePicker` / `BatchMaterialAddButton`；表单数据、主数据请求和配置入口由宿主注入 |
 | `CreateStockCountModal` / `StockCountDetailDrawer` | 创建盘点单并展示盘点详情、明/盲盘行维护与审核动作 | ProForm / AntD Modal、Drawer 与 host `StockCountLineFormList`；DTO、仓位/仓库字段、日期、权限、状态/货主文案、服务、打印和通知由宿主注入 |
-| `StockCountDetailLedger` | 查询盘点明细，展示账面/实盘/差异数量、动态字段、汇总与详情入口 | host `DocumentDetailLedgerTable`；列表/导出、权限结果、选择器、自定义列、保存视图、批量打印和格式由宿主注入 |
-| `PurchaseOrderDetailLedger` | 查询采购订单明细，保留状态/关键词/供应商/物料/日期筛选、价格与质检列、费用汇总权限、批量收货约束、操作菜单、导出/新增和打印 | `ListScreenContainer` + `ResizableProTable`；列表/导出、权限、选项、保存视图、动作/弹窗、收货流程与打印由宿主注入 |
-| `PurchaseInquiryDetailLedger` / `PurchaseRequisitionDetailLedger` / `InternalIssueDetailLedger` / `ProductionReceiptDetailLedger` | 查询采购询价、采购申请、内部领用、生产入库明细，保留筛选、动态列、汇总、视图、导出/打印和导航 | host `DocumentDetailLedgerTable`、状态/筛选/格式组件；请求、权限结果、字段选择器、保存视图、动作、打印和导航由宿主注入 |
 | `PurchaseRequisitionItemsTable` | 展示采购申请展开行物料，固定物料优先列序并提示未填写的期望到货日期 | host `ResizableProTable` / AntD `Tag`；行数据和单位、数量、日期格式由宿主提供；组件不请求数据或判断权限 |
-| `PurchaseReturnDetailLedger` / `QuotationDetailLedger` / `MaterialIssueDetailLedger` / `PurchaseReceiptDetailLedger` | 查询采购退料、销售报价、生产领料、采购入库流水；保留筛选、汇总、明细/自定义字段、视图、导出/打印和行操作 | host `DocumentDetailLedgerTable` 与业务列；请求/导出、权限、费用/价格可见性、来料质检、生命周期动作和保存视图由宿主注入 |
-| `StockTransferDetailLedger` / `StockConversionDetailLedger` | 展示调拨只读明细及库存转换投入/产出行，保留筛选、排序、摘要、视图和导航 | host `DocumentDetailLedgerTable`；列表/导出 API、权限、选项、动态字段、保存视图和格式由宿主注入 |
+| `PurchaseReceiptDetailLedger` | 查询采购入库流水 | 基于 `ProTableSun + ListSchema`；请求、授权、列、视图及业务操作由领域配置和宿主提供 |
 | `StockTransferModal` / `StockTransferActionModals` | 编辑调拨单并承载确认、取消草稿和撤销弹窗 | 业务物料/仓位/库存组件 + AntD Modal；请求、权限、日期规范化、提示和刷新由宿主注入 |
-| `CustomerMaterialDispositionDetailLedger` / `CustomerMaterialDispositionForm` / `CustomerMaterialDispositionReverseModal` | 查看客户料处置台账并维护处置/冲正；保留来源余额扣除、批号追溯、库存校验、自定义字段和个人视图 | host `ResizableProTable` / ProForm / AntD Modal；查询/保存/冲正、权限、字典、字段帮助、导航与视图持久化由宿主注入 |
+| `CustomerMaterialDispositionForm` / `CustomerMaterialDispositionReverseModal` | 维护客户料处置和冲正 | ProForm / Ant Design Modal；来源余额、批次、权限、查询和保存由宿主提供 |
 | `SelectedWorkOrdersTable` / `ProductionBatchNoField` / `WorkOrderAllocatedSerialsButton` | 核对选中工单、录入/扫码报工批号、查看分配序列号 | 业务表格 / ProForm / AntD Modal；物料显示、批号候选和序列号服务由宿主注入 |
 | `WorkOrderReportModal` / `WorkOrderReportDirectModal` / `WorkOrderFormDrawer` / `WorkOrderFormFields` / `WorkOrderListProgress` / `WorkOrderRiskTags` | 工序/整单报工、工单新增编辑、执行摘要和风险标签；新建时工单号可留空由系统生成，填写后用于自定义编号（最多64字符），公司内重号由服务端拒绝；编辑时不开放改号 | ProForm / AntD；工单服务、工单号唯一性校验、规则、字典、权限、上传、扫码候选、导航和字段帮助由宿主注入 |
 | `ReportLogDetailDrawer` | 展示报工日志工单/操作、数量、工时、状态、计件工资、报废率和关联单据 | AntD Drawer / `Descriptions`；详情数据、查看权限、状态/日期/数值格式与来源导航由宿主注入 |
@@ -176,7 +171,7 @@
 | `ReportDynamicFields` | 根据正式报工预检结果渲染工序/成品数量、生产批号、排产、工时、报废及异常工时说明字段 | Ant Design `Form.Item` / `InputNumber` / `Select`；预检结果和数值格式由宿主传入 |
 | `WorkOrderBatchReportModal` / `WorkOrderMaterialShortageSection` | 批量登记工单多工序报工，并处理 BOM 缺料检查、补料/退回单及执行状态 | ProForm / 业务表格与物料能力；工单/库存/上传/打印服务、权限、字典、帮助和消息由宿主注入 |
 | `WorkOrderTemporaryReportQrPrint` | 按工序及工单状态判定临时报工码打印资格，转义动态文案并生成 A4 标签页 | 纯 HTML 构造工具；门户 origin、二维码 SVG renderer 和 window.open 由宿主提供 |
-| `OutsourcingOrderDetailLedger` / `OutsourcingProgressDrawer` | 查询外协业务明细、筛选/汇总/批量打印并维护供应商进度步骤和临时报告二维码 | host `DocumentDetailLedgerTable` / `DetailLedgerFilterDrawer` / `ResizableTable` / AntD Drawer；查询、权限、保存/二维码及打印能力由宿主注入 |
+| `OutsourcingProgressDrawer` | 维护外协进度步骤和临时报告二维码 | Ant Design Drawer；保存、权限和二维码能力由宿主注入 |
 | `ProductionReceiptSummaryCard` / `WorkOrderSplitModal` | 展示工单生产入库汇总，并录入工单拆分数量与备注 | AntD Card / Statistic + Pro `ModalForm`；权限、摘要查询、列表导航、单位标签、拆分请求、字段帮助和成功提示由宿主注入 |
 | `TraceTimelineDrawer` | 按批号或成品序列号查询追溯，展示批号谱系、单件流转、上下文、照片、关系、汇总与警告 | AntD `Drawer` / `Timeline` / `Image.PreviewGroup`；追溯请求、状态/事件字典、日期和单位格式由宿主注入 |
 | `ScheduleGanttWidgets` / `ShiftBreakListField` | 展示当前时刻线/产能热力格并维护班次休息时段 | AntD / 语义 HTML；位置、颜色、时间格式与默认休息时段由宿主提供 |
@@ -223,6 +218,8 @@
 
 ### `ProTableSun`
 
+- **工具栏溢出菜单入口**：当 `toolbar.overflow` 存在可见动作时，以无边框三点图标按钮打开菜单；按钮的 Tooltip 与 `aria-label` 均为“更多操作”，菜单项继续显示宿主提供的动作名称，并沿用 `onToolbarAction`、可见性、禁用态和加载反馈。
+
 - **职责**：标准业务列表的 schema 驱动复合组件。它固定工作区结构和交互，用 Ant Design `Form`、`Table`、`Input`、`Select`、`DatePicker`、`Drawer` 等基础控件渲染；不请求宿主服务、不判定权限、不承载业务增删改副作用。ProTable、ProForm 的 schema 和交互设计用于参考，不复制其源码或封装其运行时。
 - **公开 props 与配置入口**：props 类型为 `ProTableSunProps<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>`；`schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>` 是唯一的列表 UI 描述入口。顶层包括 `id/schemaVersion/layout/height/rowKey/fields/dynamicFieldSets/query/scopes/table/pagination/selection/rowActions/toolbar/views/states`。`id` 与 `schemaVersion` 标识当前列表定义；任一变化都会结束旧实例、取消未完成请求并重置内部查询、选择、临时列与视图状态，单纯刷新数据调用 `ref.refresh()`。模式化列表由宿主传入当前 schema 和对应视图 controller。`query.keyword.placement` 默认是 `query`，也可设为 `toolbar`，关键词仍由工作台管理草稿、已应用值和提交，并直接显示在结果工具栏。`layout="embedded"` 可省略页面级边界以继承宿主画布。字段目录用稳定 `key/title`，字段可独立声明 `table`、`filter`、`display/displayFormat`、`dataIndex` 或 `getValue`；`ValuePaths` 为字段 key 标注 `FilterValues` 的嵌套路径类型，字段的 `filter.valuePath` 声明运行时路径，两者配合让 `valueCodec` 按路径值类型检查并让运行时读写同一路径。`Capabilities` 显式描述宿主/领域已合成的响应能力；未声明时使用 `object`，要读取具体能力必须传入结构化类型。`ActionKey` 为行点击、行操作、工具栏、批量、重试和导出的动作键提供统一类型。默认不接受 `tableProps`、其他 JSX 结果插槽或 Pro schema 转换入口；唯一 JSX 组合缝为可选 `toolbarLeadingContent`：宿主通过它提供结果呈现控件，组件把它置于结果工具栏主操作之后、次要动作之前，控件值、权限和回调由宿主管理，列表结构和命令仍使用 schema。
 - **筛选 API**：`query.mode` 为 `inline | advanced | hybrid`，`query.fields` 选择启用的字段；`query.groups`、`keyword`、`searchable`、`columns`、`applyMode`、`resetTo/resetScope` 和 `initialValues` 配置抽屉检索、分组、排版及提交/重置行为。字段的 `filter` 支持 text、number、select、multiSelect、treeSelect、date、dateRange、dateTime、boolean 和有注册 renderer 的 custom；选项为 `options` 或 `optionSourceKey` 二选一。`valuePath` 支持非空嵌套路径；初始化按字段路径合并 `query.initialValues`、启用视图的筛选快照和 `initialQuery.values`，后者优先。依赖变更会递归清除下游查询值，`clearOnDependencyChange: false` 可保留指定值；空值会在提交时归一化移除。远程候选按字段、依赖、筛选上下文和固定上下文隔离；重复值更新标签等元数据，新搜索保留当前已选标签，并支持共享请求取消。字段数默认达到 21 项时启用筛选字段查找和分组跳转，可通过 `searchable` 调整。
@@ -235,7 +232,7 @@
 - **数据 API**：二选一使用 `request(params, { signal, reason, currentCapabilities })` 或受控本地 `dataSource`。请求参数统一包含 `applied.values/keyword/fixedContext/scopes/sort` 与 `pagination`；`reason` 区分 `initial/keyword/filter/scope/view/sort/pagination/refresh`；`currentCapabilities` 是最近一次成功响应的只读能力快照，供领域适配映射下一次请求，不可作为授权判定。结果必须包含 `data` 数组，offset 分页还必须返回非负整数 `total`，cursor 可返回 `nextCursor/previousCursor`，并可返回 `summary` 和只读 `capabilities`。请求成功后数据、summary 与 capabilities 一起提交；失败、取消和无效响应不会替换能力快照。summary 字段的聚合口径由 schema 声明，服务端结果汇总只使用 request 返回值。空结果可用 `emptyKind: 'not-configured'` 明确表示上游尚未配置；标题、说明和动作由 `states.empty['not-configured']` 配置，普通空结果仍按已应用查询区分无数据与无匹配。缺少 offset `total` 会进入请求错误状态，不会把当前页长度冒充总数。`dataSource` 场景若声明查询、排序、范围或分页，必须提供 `queryController`；刷新入口需通过 `onRetry` 或 `onQueryChange` 接入宿主。宿主负责服务映射、业务权限、选项 API、路由、导出和操作副作用；组件会报告缺少 handler、schema 引用错误等诊断。
 - **宿主控制器和回调**：`initialQuery`、`fixedContext`、`optionSources`、`renderers`、`viewController`、`selectionController`、`preferences`、`actionAvailability` 是显式接缝；`renderers.cells[rendererKey]` 接收 `{ value, row, index }` 并返回单元格内容；`fixedContext` 由宿主持有并随请求发送，变化会重查第一页并保留筛选值。受控本地列表只在已应用查询实际变化时同步表单，等价查询对象重建不会清除未提交草稿。动作经 `onAction/onRowAction/onToolbarAction/onBatchAction/onPrepareBatchAction/onExport` 注入，查询变化、请求错误和 schema 诊断经 `onQueryChange/onRequestError/onSchemaDiagnostic` 通知。`ref` 提供 `refresh/submitQuery/resetQuery/getAppliedQuery/clearSelection/focusFilter`，focus 只定位已配置的查询字段并先打开其可见区域。
 - **动作和权限路径**：工具栏、导出、空态、配置 action key 的重试/过期刷新以及行点击都按 action key fail-closed；`actionAvailability[key].visible` 必须为 true，`visibleWhen` 与静态权限同时满足才显示，`disabledWhen` 可由当前 capabilities 禁用动作。`ActionKey` 泛型贯穿 schema、actionAvailability 和回调；`rowClickActionKey` 复用 `onRowAction`，支持 Enter/Space，并忽略行内链接和控件。禁用入口保留宿主原因供键盘和辅助技术读取；入口显隐不代替服务端授权。
-- **工具栏图标动作**：`toolbar.secondary[].labelMode` 默认 `visible`，动作只显示文字；设为 `icon-only` 且存在 `iconKey` 对应的注册图标时，组件使用无边框 `HeaderActionButton`，可见名称通过 Tooltip 呈现并作为 `aria-label`。图标缺失、动作处于 primary 或 danger 位时回退为文字按钮。图标按钮不叠加可见文字、边框、底色或阴影；状态色、键盘焦点环和桌面/触屏命中尺寸遵循设计规范。`label` 始终必填并由宿主提供，权限和副作用仍由宿主控制。
+- **工具栏图标动作**：`toolbar.primary.iconKey` 在主按钮文字旁显示装饰图标，`plus` 由组件内置，同名注册图标可覆盖。次要动作默认只显示文字。非危险次要动作设为 `icon-only` 且能解析图标时使用无边框 `HeaderActionButton`，以 Tooltip 和 `aria-label` 提供操作名。无法解析图标时显示文字按钮。图标按钮不叠加可见文字、边框、底色或阴影；状态色、键盘焦点环和桌面/触屏命中尺寸遵循设计规范。`label` 始终必填并由宿主提供，权限和副作用仍由宿主控制。
 - **行操作呈现**：`rowActions` 始终显示为最右侧 48px 操作列中的单个三点菜单；自定义操作列必须显式标记 `table.kind: 'actions'`。普通交互节点会由工作台收纳，已标记为完整菜单的组件保持原菜单，静态状态文案仍留在单元格。行操作字段只接受实际语义，不接受无效的 placement、priority、maxInline 或 columnWidth 参数；权限过滤、禁用状态、确认和副作用仍由宿主负责。
 - **选择和导出**：`selectedRowsCoverage` 必须如实声明 `all-selected`、`current-page-only` 或 `keys-only`；组件只把所声明范围的 rows 放入动作上下文，不补取缺失行或用当前页伪装全量。当前查询导出只包含应用筛选/范围/排序，不包含 pagination；列快照按导出范围筛选并按当前顺序排列，能力隐藏的字段在 `visible` 与 `all-exportable` 两种模式下都不会进入导出上下文。选中行导出的跨页 keys/rows 由宿主提供或解析，导出权限在按钮渲染和回调执行时都会检查。
 - **保存视图快照**：`views.snapshot` 是快照白名单；只保存和应用其中声明的 `scope/filters/keyword/sort/columns/density/pageSize` 类别。筛选值进一步限于 `query.fields`，范围值限于声明为 `persistence: 'view'` 的范围，列配置限于 schema 中的表格字段；未列出的类别和未知列不进入当前查询。快照的 schemaVersion、动态字段版本和形状须有效，否则保留现有视图与查询状态。列快照支持 `fixed: false` 清除未锁定列的 schema 固定；当前视图快照包含列或密度时，设置面板可恢复该视图初始状态而无需宿主 `preferences.onReset`，个人偏好清理仍由宿主回调负责。
@@ -519,16 +516,9 @@
 - **列组合 / 无障碍**：AntD 与 ProColumns builders 默认生成 detail 列，可通过 `displayKey`、`prefixTitle`、`getCarrier` 调整展示来源；普通 AntD 列不附加 ProTable 的 search/sorter 配置。编辑器只返回原生 AntD 控件，标签、Form.Item、校验布局和可访问名称由调用方提供；单据行编辑列以 `required` 标记必填，不创建表单或提交。
 - **目录证据 / 限制**：`DocumentLineCustomFieldColumnsDemo` 使用本地确定性 schema/行数据，覆盖隐藏值保留、空值省略、显式清空、formula readonly、聚合非法值、`quantity <- qty` 和按行序应用预览；请求、权限与持久化不在演示组件内。Catalog 已在 1440px 和 390px 视口渲染；本批几何/点击证据见迁移记录。真实业务路由与宿主 API 接线仍为 `UNVERIFIED`。
 
-#### `DocumentDetailLedgerTable` 组件规格
+#### 标准单据列表与明细台账
 
-- **职责 / 层级**：业务单据明细台账列表外壳；统一同一菜单中的单据/明细切换、筛选表单、个人视图、服务端列表和汇总展示。
-- **非目标 / 可见所有者**：不定义具体筛选字段、后端查询契约、导出格式或新增表单；页面提供 `columns`、`buildQuery`、服务 API、导出回调、权限码和新增处理。
-- **来源真相 / 组成**：host `ResizableProTable`、默认 `DocumentLedgerViewSwitch`（或调用方注入的业务视图切换组件）、`DocumentViewBar`、`DocumentFilterDrawer` 与 `PermissionButton`；能力缺省时导出按钮关闭并明确显示未配置状态。
-- **视图切换 API**：`onViewChange` 可选；只有传入回调时才显示“明细/单据”切换。`viewSwitchComponent` 可注入 `ComponentType<DocumentViewSwitchProps>`，默认使用 `DocumentLedgerViewSwitch`，传 `null` 可隐藏；同一业务模块应把列表视图实际使用的切换组件传入明细台账，保持两种模式复用同一组件及无障碍名称。
-- **API / 查询**：`initialFilters` 同时用于搜索初值及首屏请求，查询合并初始/个人视图/临时参数与 ProTable 表单值；分页默认 `page=1/pageSize=20`，标量过滤值透传。ProTable 排序字段会规范化关系字段前缀、逗号和点号路径。导出读取表单格式化值，合并临时条件并保留当前或个人视图排序。
-- **状态 / 权限**：个人视图控制器由调用方传入，控制视图、排序、列设置、变更保存及筛选；`resetFilters` 恢复当前视图的筛选基线，并同步表单与查询参数，同时保留排序和列设置。筛选重置还会调用宿主的临时查询重置回调（如关键字清空）。新增通过 `PermissionButton` 由宿主权限判定。导出渲染器接收导出回调、文件名、权限码和标签，宿主负责下载能力。请求仅最新响应更新汇总，避免迟到响应覆盖当前状态。
-- **布局 / 交互**：复用 host `ResizableProTable`，由调用方定义列宽、滚动宽度、表格 footer、行选择和工具栏扩展；筛选复杂时使用固定底栏抽屉，轻筛选保留 ProTable 的 light 模式。
-- **证据**：业务源文件 SHA-256 为 `3d2d360e992c245ba30145110a59704deebba741dac0bd0550ec1ef430111a36`。Catalog 示例已覆盖列表与明细共用注入切换组件；本次实际路由截图、视口与 DOM 几何见 `docs/verification/quotation-ledger-view-switch-2026-11-29/`。真实 host Admin 路由证据单独记录在该目录中。
+单据和明细使用同一个 `ProTableSun`。两种模式可以声明不同的字段、筛选项、动作和个人视图范围。通用组件统一渲染搜索、筛选、工具栏、表格、分页和状态。宿主提供当前 schema、业务查询、权限和动作回调。保存视图由 `viewController` 接入。业务抽屉和录入表单继续通过动作回调打开。
 
 #### 业务打印布局规格
 
@@ -637,7 +627,6 @@
 
 #### 外协订单台账与进度抽屉
 
-- `OutsourcingOrderDetailLedger` 保留多状态筛选、排序/分页/导出参数校验、个人视图与保存视图、汇总、全部来源列、状态/权限导航以及投入/收货行自定义字段显隐门控；批量打印按来源行映射不同外协业务类型。查询、权限结果、字典格式、下载、打印与视图控制器由 `OutsourcingOrderDetailLedgerCapabilities` 注入。
 - `OutsourcingProgressDrawer` 打开时并行加载工序步骤和首 100 条进度记录，并展示当前二维码。步骤支持增删、名称/数量上限校验，计划量不得低于已上报量；保存后刷新步骤/记录/二维码。重生成二维码前保留旧码失效确认；进度记录保留步骤、加工数量、合格/缺陷量、来源、提交人和时间。空态与只读权限仍可查看历史。
 - 台账服务、步骤/进度/二维码服务、权限结果、二维码 URL/renderer、日期格式、打印能力和成功反馈均由宿主注入。`OutsourcingComponentsDemo` 使用确定性数据覆盖视图/筛选、批量打印映射、步骤维护和二维码。台账/抽屉来源 SHA-256 分别为 `3d8cad75b57cffd2f4db8f6f715e29d48f0016d9c777a10941561de236785cd5`、`a07690a8655eb87024e96650a5a5a6aa7b619e63b06ac4e5e51982a44452dfe4`；真实宿主、浏览器及视口验收为 `UNVERIFIED`。
 
@@ -720,15 +709,12 @@
 - `CreateStockCountModal` 保留仓库/仓位、盘点方式/日期/备注、手工明细、动态行自定义字段、创建 payload 映射及成功回调；warehouse/location 字段、默认日期/方式、payload builder、创建 API、权限与提示由宿主提供。
 - `StockCountDetailDrawer` 保留明盘/盲盘账面字段显隐、计数状态和动作授权、行自定义字段、明细维护、实盘数量/备注批量设置，以及提交、审核过账、冲正、取消的校验和确认流程；业务服务、日期字段、状态/货主文案、单位和权限由宿主提供。组件需要与 `StockCountLineFormList` 一起使用，且宿主在 `BusinessUiProvider` 注入物料选择器能力。
 - `StockCountDetailLedger` 保留关键词/盘点单号/物料/仓库/仓位/批号/日期筛选，仓位筛选权限门控、多选状态与默认“已审核”、动态明细/物料字段、物料/数量/单号/状态/仓库/仓位/时间列、详情跳转、服务端分页/排序、当前视图导出、保存视图、批量打印插槽和六项汇总。列表/导出请求、权限结果、远程选择器、动态字段列、保存视图 controller、批量打印 props、导出/新建权限码和格式由业务宿主注入。源 SHA-256：`f9678041e3063aed4f90ca08594cd88fffccd14bf08391013004eac7f1426f13`。Catalog 使用本地确定性响应；真实 API/权限接线和浏览器视口验收为 `UNVERIFIED`。
-- `PurchaseInquiryDetailLedger` 保留关键词、询价单号、供应商、物料/临时代码、日期与多状态筛选，物料回退、行/物料动态列、五项汇总、详情权限门控、导出/新建、批量打印和默认排序。`PurchaseRequisitionDetailLedger` 保留宿主 URL 初始状态、数量汇总、缺失到货日期提示、申请单导航、权限感知行菜单和采购订单查看回调。`InternalIssueDetailLedger` 保留筛选、物料/动态列、汇总、权限门控详情、视图切换、导出/新建和批量打印。`ProductionReceiptDetailLedger` 保留物料/仓库/远程仓位/批号/包装/日期/状态筛选、动态列、多维汇总、未知状态提示、详情、导出和批量打印。四者均以 `DocumentDetailLedgerTable` 复用列表请求/错误状态；请求、导出、授权结果、候选选择器、字典、格式、动态列、保存视图、打印和导航由宿主 capability 注入。宿主还需通过 `BusinessUiProvider.documentDetailLedgerCapabilities.pagination` 提供 host `DEFAULT_PAGINATION` 等价配置，保留记忆页长与页数选项。源 SHA-256：询价 `df2ae1714e38903d8e4777af9fc583ec95c05dededd7caa07c75a1723f2a69ca`；申请 `29980efbb5d4635584a6bc15af0f4688808dc9725494223bbf29ec41b3e6d080`；内部领用 `edae6a5116aa40c72566356ddef0e596eea82aae5d5cd73321e9d06a7e002cd8`；生产入库 `a1ca16b7c769b0a8e728b06e3cbe59dcee191d2a61883706c58242e42acb9837`。Catalog 以本地 capabilities 演示；真实服务/权限接线和视觉验收为 `UNVERIFIED`。
-- `StockTransferDetailLedger` 保留已发生调拨只读明细、调出/调入仓库/批号/日期筛选、服务端排序、导出入口和父级单据/明细视图切换；列表/导出请求、授权结果、仓库候选、日期规范化、格式与文件下载反馈由业务宿主提供，外层路由和视图状态仍由宿主控制。源 SHA-256：`dcb629319f20e01840a11d64c7d91d2205870eb8a9f74a2359e7e33b5f62e627`。
 - `StockConversionDetailLedger` 保留转换单状态/日期/物料筛选、投入与产出行、自定义字段、状态列、数量汇总、保存视图、服务端排序、单据打开与新建/打印回调；列表/导出请求、权限、状态字典、动态字段 schema、保存视图 controller/shared refs、格式与路由由宿主注入。源 SHA-256：`ff3e1ce1c6a1cd2e49cd927031035644a8ec41c982cd66c71b1d656952574ea8`。两项 Catalog Demo 使用本地数据；真实 API/权限与视口验收因 UV 暂停为 `UNVERIFIED`。
 - `StockCountDocumentComponentsDemo` 使用确定性本地仓库/物料/盘点数据覆盖创建和详情动作。真实业务服务、权限与打印接线、视口/键盘/屏幕阅读器验收为 `UNVERIFIED`。
 - 组件的业务数据、策略、字段文案与路由能力由宿主注入。当前 UV 暂停期间未运行浏览器/类型检查，组件类型兼容、真实表单联动和实际视口均为 `UNVERIFIED`。
 
 ### 采购、报价、领用与入库明细台账
 
-- `PurchaseOrderDetailLedger` 保留关键词/单号/供应商/物料/状态/日期筛选、汇总与价格可见性、来料检验入口、权限感知行操作、同供应商批量收货勾选限制、收货成功刷新、导出/新增和打印入口。宿主传入完整行操作菜单时，台账标记该列，点击一次即可展开菜单，不再由表格包装成第二层菜单。批量收货表单、行操作菜单、列表/导出请求、权限、远程选项、格式、保存视图和打印由业务宿主注入。来源 SHA-256：`c98b229c8d6ce9ea9c12f3cddc2228c13f12237a38f6eab5ad8815918fdfd2fd`；Catalog `PurchaseOrderDetailLedgerDemo` 使用本地数据，1440×900 浏览器下的菜单、位置与横向溢出证据见 [`docs/verification/mes-purchase-order-bugs-2026-11-26/`](./verification/mes-purchase-order-bugs-2026-11-26/README.md)。host Admin 真实服务/权限接线仍为 `UNVERIFIED`。
 - `PurchaseRequisitionItemsTable` 是采购申请列表展开行的只读物料表。列序为物料名称、编码、规格、单位、需求/已下单/剩余数量、建议供应商和采购/到货日期、行号、备注和审计日期；行号优先使用 `lineNo`，缺失时按 `sortOrder + 1` 或当前行序回退。缺少期望到货日期时显示红色“未填写”标签。单位、数量和日期格式函数由宿主传入；剩余数量缺失时按 `max(0, 需求数量 - 已下单数量)` 计算，非法数量按 0 处理。组件不读取业务服务、不判断权限，也不拥有采购申请列表/展开状态。Catalog 示例和 SSR 行为测试覆盖列序、格式注入、行号及缺失日期提示；Catalog 浏览器 E2 在 1280×900 与 390×844 视口通过，DOM 几何、横向滚动和截图见 [`verification/purchase-requisition-items-table-2026-11-22/`](./verification/purchase-requisition-items-table-2026-11-22/)。实际 host Admin 路由视觉验收仍为 `UNVERIFIED`；目录其他示例造成的整体溢出已单独记录。
 - `PurchaseReturnDetailLedger` 保留退料单筛选/默认排序、物料与行自定义字段、价格权限遮罩、退料汇总、详情/来源动作和批量打印；列表/导出、权限、候选项、价格可见性、格式、保存视图及打印由宿主注入。
 - `QuotationDetailLedger` 保留报价状态/客户/物料/日期筛选、报价行明细、自定义字段、报价汇总、绑定材料/详情导航和打印入口；查询/导出、绑定动作、权限、动态列、格式与保存视图由宿主注入。
@@ -736,7 +722,6 @@
 - `PurchaseReceiptDetailLedger` 保留收货记录及展开的退货流水、采购来源明细筛选、价格显示/遮罩、质检状态、动态字段与不同入库/退货打印参数；API、权限、质检文案/跳转、字段、筛选候选、生命周期动作和打印由宿主注入。
 - **公开类型**：四个台账的行类型显式声明当前展示/操作读取的字段及物料、订单、仓位等嵌套结构；额外服务端字段保持为 `unknown` 扩展，不使用 `any`。日期快捷项使用 Ant Design `RangePickerProps['presets']`，视图控制器限定为 `DocumentViewBarView`；报价行内绑定回调要求稳定 ID，批量绑定对象允许尚未持久化的可选 ID。
 - 四项 Catalog 示例使用本地确定性 capabilities。源 SHA-256：采购退料 `3ec221312e274a91993a38a34a9908c601b5a453fc5ac55e6fd58fe1f412905b`；报价 `c16f961d6c1c689db117bdd40ce9360b23244957226bbc86efa4efff5ec772f9`；生产领料 `09a67d33779c3243da46f3fcd6714eaaa1ea986636def420a2b7d8c178094342`；采购入库流水 `933497679520b4f8e656944faefe277416c56902581517e5e97417681ad05df2`。宿主 service/permission/action wiring 和浏览器视觉验收为 `UNVERIFIED`。
-- `PurchaseRequisitionDetailLedger`、`PurchaseOrderDetailLedger`、`PurchaseReturnDetailLedger`、`QuotationDetailLedger` 和 `PurchaseReceiptDetailLedger` 的业务路由继续负责 URL 状态解析（报价状态需按有效枚举过滤）、保存视图资源/筛选键/默认排序、单据动作权限/状态门槛和 KeepAlive 回页刷新。来源路由对这五页调用 `useReloadOnKeepAliveReturn`；宿主替换调用时应把 hook 接到对应的 `tableActionRef.reload()`。Sunxu 组件不引入 Umi 或路由运行时。
 
 ### BOM 与集成说明组件
 

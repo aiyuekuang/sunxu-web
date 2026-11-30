@@ -1,7 +1,7 @@
 import type { ActionType, ProColumns, ProFormInstance, ProTableProps } from '@ant-design/pro-components';
 import type { RangePickerProps } from 'antd/es/date-picker';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentDetailLedgerSavedViewController } from '../documents/DocumentDetailLedgerTable';
+import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
 import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { StatusMap } from '../../../components/StatusDisplay';
 import type { ResizableTableConfig } from '../shared/ResizableTable';
@@ -63,7 +63,7 @@ export interface MaterialIssueDetailLedgerProps {
     format: { formatNumber(value: unknown): string; formatDate(value?: string | null): string; formatDateTime(value?: string | null): string; formatUnit(value?: string | null): string; };
     canViewRequest: boolean; canExport: boolean; canCreate: boolean;
     exportPermission: string; createPermission?: string; resizable: ResizableTableConfig;
-    serverSortFields?: readonly string[]; savedViewController: DocumentDetailLedgerSavedViewController<DocumentViewBarView>;
+    serverSortFields?: readonly string[]; savedViewController: DocumentViewBarTableState<DocumentViewBarView>;
     renderDocumentActions: (row: MaterialIssueDetailLedgerRow, reload: () => void) => ReactNode;
     navigateToRequest: (id: string) => void;
     renderLifecycle?: (reload: () => void) => ReactNode;

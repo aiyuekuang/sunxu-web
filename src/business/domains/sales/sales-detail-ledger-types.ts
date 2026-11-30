@@ -5,7 +5,7 @@ import type {
   ProTableProps,
 } from '@ant-design/pro-components';
 import type { ReactNode, RefObject } from 'react';
-import type { DocumentDetailLedgerSavedViewController } from '../documents/DocumentDetailLedgerTable';
+import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
 import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { DocumentViewMode } from '../documents/DocumentViewSwitch';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
@@ -223,7 +223,7 @@ export interface SalesDetailLedgerResponse<TRow, TSummary> {
 }
 
 export interface SalesDetailLedgerQueryBase {
-  /** Pagination fields are added by DocumentDetailLedgerTable before host requests. */
+  /** Pagination fields are added by the host when mapping list queries. */
   page?: number;
   pageSize?: number;
   orderBy?: string;
@@ -293,7 +293,7 @@ export interface SalesDetailLedgerBaseProps {
   showHeaderTitle?: boolean;
   tableActionRef?: RefObject<ActionType | null>;
   filterFormRef?: RefObject<ProFormInstance | undefined>;
-  savedViewController?: DocumentDetailLedgerSavedViewController<DocumentViewBarView>;
+  savedViewController?: DocumentViewBarTableState<DocumentViewBarView>;
 }
 
 export interface SalesDetailLedgerBaseCapabilities<

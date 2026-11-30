@@ -13,7 +13,6 @@ import type { ProductionBomSelectCapabilities } from '../domains/manufacturing/p
 import type { SupplierPriceTierCapabilities } from '../domains/procurement/supplier-price-tier-types';
 import type { CustomFieldFormCapabilities } from '../domains/documents/custom-field-form-types';
 import type { MaterialTablePickerCapabilities } from '../domains/inventory/material-table-picker-types';
-import type { DocumentDetailLedgerCapabilities } from '../domains/documents/document-detail-ledger-types';
 import type { LabelLayoutCapabilities } from '../domains/printing/print-layout-types';
 import type { ApprovalCapabilities } from '../domains/documents/approval-types';
 import type { BomCostSnapshotCapabilities } from '../domains/manufacturing/bom-cost-types';
@@ -112,7 +111,6 @@ export interface BusinessUiProviderProps {
   /** Material/category/stock requests, unit dictionary and list pagination stay host-owned. */
   materialTablePickerCapabilities?: MaterialTablePickerCapabilities;
   /** Detail-ledger export action and remembered pagination stay host-owned. */
-  documentDetailLedgerCapabilities?: DocumentDetailLedgerCapabilities;
   /** Current label paper orientation is resolved from the host's print settings. */
   labelLayoutCapabilities?: LabelLayoutCapabilities;
   /** Approval permissions and APIs remain supplied by the host. */
@@ -154,7 +152,6 @@ type BusinessUiContextValue = Pick<
   | 'supplierPriceTierCapabilities'
   | 'customFieldFormCapabilities'
   | 'materialTablePickerCapabilities'
-  | 'documentDetailLedgerCapabilities'
   | 'labelLayoutCapabilities'
   | 'approvalCapabilities'
   | 'bomCostSnapshotCapabilities'
@@ -189,7 +186,6 @@ export function BusinessUiProvider({
   supplierPriceTierCapabilities,
   customFieldFormCapabilities,
   materialTablePickerCapabilities,
-  documentDetailLedgerCapabilities,
   labelLayoutCapabilities,
   approvalCapabilities,
   bomCostSnapshotCapabilities,
@@ -224,7 +220,6 @@ export function BusinessUiProvider({
         supplierPriceTierCapabilities,
         customFieldFormCapabilities,
         materialTablePickerCapabilities,
-        documentDetailLedgerCapabilities,
         labelLayoutCapabilities,
         approvalCapabilities,
         bomCostSnapshotCapabilities,
@@ -402,13 +397,6 @@ export function useMaterialTablePickerCapabilities():
   | MaterialTablePickerCapabilities
   | undefined {
   return useContext(BusinessUiContext)?.materialTablePickerCapabilities;
-}
-
-/** Host-owned ledger export rendering and global pagination policy. */
-export function useDocumentDetailLedgerCapabilities():
-  | DocumentDetailLedgerCapabilities
-  | undefined {
-  return useContext(BusinessUiContext)?.documentDetailLedgerCapabilities;
 }
 
 /** Host-owned current label paper orientation. */

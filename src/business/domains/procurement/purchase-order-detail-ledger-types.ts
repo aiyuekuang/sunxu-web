@@ -8,7 +8,7 @@ import type {
 import type { Dayjs } from 'dayjs';
 import type { ComponentProps, ReactNode, MutableRefObject, RefObject } from 'react';
 import type { QuickProFormDateRangePicker } from '../../../components/QuickDateRangePicker';
-import type { DocumentDetailLedgerSavedViewController } from '../documents/DocumentDetailLedgerTable';
+import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
 import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { DocumentViewMode } from '../documents/DocumentViewSwitch';
 import type { StatusMap } from '../../../components/StatusDisplay';
@@ -225,7 +225,7 @@ export interface PurchaseOrderDetailLedgerCapabilities {
 
 export interface PurchaseOrderDetailLedgerProps {
   capabilities: PurchaseOrderDetailLedgerCapabilities;
-  savedViewController: DocumentDetailLedgerSavedViewController<DocumentViewBarView> & {
+  savedViewController: DocumentViewBarTableState<DocumentViewBarView> & {
     captureFilters: (filters: PurchaseOrderDetailLedgerSavedFilters) => void;
   };
   tableActionRef: RefObject<ActionType | null>;

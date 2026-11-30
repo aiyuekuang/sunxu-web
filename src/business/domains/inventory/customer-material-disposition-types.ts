@@ -1,4 +1,4 @@
-import type { DocumentDetailLedgerSavedViewController } from '../documents/DocumentDetailLedgerTable';
+import type { DocumentViewBarTableState } from '../documents/document-view-bar-table-state';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 import type { DocumentViewBarView } from '../documents/DocumentViewBar';
 import type { StatusMap } from '../../../components/StatusDisplay';
@@ -211,7 +211,7 @@ export interface CustomerMaterialDispositionDetailLedgerProps {
   onViewChange?: (view: 'orders' | 'detail') => void;
   onOpenDetail: (id: string) => void;
   onCreate?: () => void;
-  savedViewController: DocumentDetailLedgerSavedViewController<DocumentViewBarView>;
+  savedViewController: DocumentViewBarTableState<DocumentViewBarView>;
   capabilities: CustomerMaterialDispositionDetailLedgerCapabilities;
 }
 

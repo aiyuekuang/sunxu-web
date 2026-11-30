@@ -5,6 +5,7 @@ import {
   FullscreenExitOutlined,
   FullscreenOutlined,
   MoreOutlined,
+  PlusOutlined,
   ReloadOutlined,
   SearchOutlined,
   SettingOutlined,
@@ -3080,7 +3081,9 @@ function ProTableSunInstance<
   const availableAction = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).visible;
   const actionDisabled = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).disabled;
   const actionReason = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).disabledReason;
-  const iconNode = (iconKey?: string) => iconKey ? props.renderers?.icons?.[iconKey] : undefined;
+  const iconNode = (iconKey?: string) => iconKey
+    ? props.renderers?.icons?.[iconKey] ?? (iconKey === 'plus' ? <PlusOutlined aria-hidden="true" /> : undefined)
+    : undefined;
 
   const renderToolbarAction = (
     action: NonNullable<ListSchema<Row, FilterValues, Summary, any, any, any, ActionKey>['toolbar']>['primary'],
@@ -3102,6 +3105,7 @@ function ProTableSunInstance<
     ) : (
       <Button
         type={primary && !action.danger ? 'primary' : 'default'}
+        icon={primary && actionIcon ? <span aria-hidden="true">{actionIcon}</span> : undefined}
         aria-hidden={disabledReason ? true : undefined}
         danger={action.danger}
         disabled={actionDisabled(action.actionKey) || (actionBusy && busyActionKey !== action.actionKey)}
