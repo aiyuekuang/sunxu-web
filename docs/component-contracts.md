@@ -82,7 +82,7 @@
 | `PurchaseOrderFilterDrawer` / `PurchaseOrderDetailFilterDrawer` | 编辑采购订单列表和详情台账的筛选条件 | AntD Drawer / ProForm；远程候选、状态选项、条件值与查询/重置回调由宿主注入 |
 | `SendActionModal` / `SendAttachmentRow` | 发送业务单据并管理附件预览与下载 | AntD Modal / Upload；收件人、邮件服务、附件授权和下载能力由宿主注入 |
 | `SaleReturnReceiveModal` / `SaleReturnReverseModal` / `SaleReturnStockConversionDrawer` / `SaleReturnEditDrawer` | 处理销售退货收货、冲正、库存转换和退货编辑 | AntD / ProForm + 业务字段适配；服务、选项/字典、价格权限、自定义字段和反馈由宿主注入 |
-| `SaleOrderShipActionModal` / `SaleDeliveryDocumentActionsDropdown` / `ConvertToProductionDrawer` | 提供销售订单出库入口、出库单动作菜单和转生产抽屉 | AntD / host `DocumentModalForm`；编辑器、单据/审批/转换 API、权限、字典、打印和导航由宿主注入 |
+| `SaleOrderShipActionModal` / `SaleDeliveryDocumentActionsDropdown` / `ConvertToProductionDrawer` | 提供销售订单出库入口、出库单动作菜单和转生产抽屉；销售出库菜单的所有业务动作项均带语义图标 | AntD / host `DocumentModalForm`；编辑器、单据/审批/转换 API、权限、字典、打印和导航由宿主注入 |
 | `SaleDeliveryItemsPanel` / `SaleDeliveryEditorModal` / `ProductSerialPicker` / `PackageUnitPickerModal` / `SaleOrderLineEditableTable` | 编辑销售出库明细和订单行，选择可用成品序列号及包装单元 | ProForm / AntD / 业务表格；出库/订单记录、库存/价格、权限、字典、自定义字段与物料/BOM/图纸选择器由宿主注入 |
 | `CustomerOrderPortalQrModal` | 展示客户订单门户二维码，维护门户字段/可见订单数量/已发货订单天数，并切换客户库存可见性 | AntD Modal / Form；二维码生成/重生成、配置、权限、URL 与 QR renderer 由宿主注入 |
 | `SendQuotationModal` / `QuotationFormDrawer` / `QuotationBindMaterialsModal` | 编辑/发送报价、选择绑定的客户物料并生成分享/发送内容；新建报价可选填报价单号，留空自动生成 | Sunxu 业务单据表单与明细编辑器；客户/人员/价格/字典/权限/上传/发送与绑定 API 由宿主注入 |
@@ -101,8 +101,8 @@
 | `WarehouseRemoteSelect` | 远程搜索仓库并按候选范围/类型族收窄；当前值缺少首屏选项时仍显示历史名称，变更时回传仓库 ID 与名称 | 通用 `RemoteSelect`；仓库请求与类型族合并由 `BusinessUiProvider.warehouseRemoteSelectCapabilities` 注入 |
 | `BatchSuggestInput` | 按物料/仓库/货主条件远程搜索批次；出库过滤已耗尽/过期批次，入库排除已耗用批次；扫码精确匹配时回传批次记录 | AntD `AutoComplete` / `Spin` + host `useScanGun`；批次列表和状态文案由 `BusinessUiProvider.batchSuggestCapabilities` 注入 |
 | `ReasonActionModal` | 对需要审计原因的高风险动作收集非空原因；提交时去除首尾空格，异步执行时显示确认 loading，重新打开时清空草稿 | AntD `Modal` / `Input.TextArea` / `App`；操作执行与关闭由宿主控制 |
-| `DetailDocumentActions` | 根据服务端可用动作、宿主权限及页面可见条件筛选详情动作；主操作直显，其余收进带文字的“更多操作” | AntD `Button` / `Dropdown`；权限和操作回调由 `BusinessUiProvider` / 宿主提供 |
-| `DetailLedgerDocumentActions` | 在台账中按需加载权威单据动作；直连配置动作、交给宿主处理的业务动作或返回单据详情 | 复用 `DocumentActionsDropdown`；详情加载、动作处理和路由由宿主提供 |
+| `DetailDocumentActions` | 根据服务端可用动作、宿主权限及页面可见条件筛选详情动作；直显按钮与“更多操作”菜单均使用动作图标和可见名称 | AntD `Button` / `Dropdown`；权限和操作回调由 `BusinessUiProvider` / 宿主提供 |
+| `DetailLedgerDocumentActions` | 在台账中按需加载权威单据动作；直连配置动作、交给宿主处理的业务动作或返回单据详情 | 复用带语义动作图标的 `DocumentActionsDropdown`；详情加载、动作处理和路由由宿主提供 |
 | `WorkOrderScanSelect` | 远程搜索工单并按精确/前缀候选排序；搜索快照未跟上时阻止旧候选选择；扫码解析后执行宿主校验并按 ID/工单号回填 | AntD `Select` + host `useScanGun`；工单列表和扫码解析由 `BusinessUiProvider.workOrderScanSelectCapabilities` 注入 |
 | `DocumentViewLegacyRedirect` | 将历史明细台账路径重定向到目标单据页，先写入“明细”视图偏好并保留当前 query | AntD `Empty`；当前路径、查询串和路由替换由 `BusinessUiProvider.actionIntentRoute` 提供 |
 | `DocumentFilterDrawer` / `DocumentFilterButton` | 汇总已应用筛选项并打开单据筛选抽屉；筛选内容独立滚动，查询/重置 submitter 传送到固定底栏，关闭后保留内容 | AntD `Drawer` / `Tag` / `Button` + React Portal；提供 `createDocumentFilterSearchConfig` 和 `renderDocumentFilterDrawerActions` 适配 QueryFilter/ProForm |
@@ -447,7 +447,7 @@
 - `createAccountingSelectorRequests(capabilities)` 为 ProTable 搜索列提供来源原有七类选项适配：启用账簿、组织、币别，账簿期间，允许记账科目，按创建时间排序的凭证字，以及非末级/不可记账且排除当前编码的上级科目。固定状态、账簿条件和页大小由适配器补齐，实际服务请求由 `BusinessUiProvider.accountingSelectorCapabilities` 注入。`renderConfigEntryLabel` 接收来源配置目标和空候选 `show` 信号；表单字段未选值、可用且基础候选为空时才允许宿主显示配置入口，受账簿依赖的期间/凭证/科目还需有当前账簿。配置标签返回后的窗口 focus 会递增请求版本；搜索错误和旧请求不显示陈旧配置入口。真实 host API/权限/配置页面由宿主提供。
 - **目录和证据**：Catalog “业务会计账簿与期间选择器”覆盖主账簿默认、当前期间优先于未来已开启期间、凭证字排序默认、账簿参数联动、七类 ProTable 候选 helper、科目远程搜索、空账簿配置入口及手机下拉边界。真实业务服务、授权、配置路由和读屏器流程仍为 `UNVERIFIED`；截图、DOM 间距与交互记录见 [`docs/verification/mes-accounting-selector-fields-2026-11-20/README.md`](./verification/mes-accounting-selector-fields-2026-11-20/README.md)。
 - `BusinessUiProvider.actionIntentRoute` 接收宿主当前 `pathname`、`search` 及路由 `replace(path)` 回调；Sunxu 不依赖 Umi。缺少该路由能力时 `DocumentActionIntent` 不触发操作。
-- `DocumentActionsDropdown<T>` 保留 `documentId`、`documentNo`、`loadDocument`、`fallbackDocument`、`actions` 和 `onAction`。打开菜单时优先按 ID 加载权威单据，否则使用宿主提供的安全列表投影；依次按单项 `permission`、全部 `requiredPermissions`、后端 `availableActions` 中的 `requiredAvailableAction` 和 `visible(document)` 过滤。菜单保留动态 label、danger、loading、未找到和失败重试状态；动作回调收到选中的 key 和单据。当前用户权限和单据请求由宿主提供；页面不在 Sunxu 中复制业务状态机。
+- `DocumentActionsDropdown<T>` 保留 `documentId`、`documentNo`、`loadDocument`、`fallbackDocument`、`actions` 和 `onAction`。打开菜单时优先按 ID 加载权威单据，否则使用宿主提供的安全列表投影；依次按单项 `permission`、全部 `requiredPermissions`、后端 `availableActions` 中的 `requiredAvailableAction` 和 `visible(document)` 过滤。动作项按 action key 显示共享语义图标，宿主可用 `icon` 覆盖；动态 label、danger、loading、未找到和失败重试状态保留图标与文字。动作回调收到选中的 key 和单据。当前用户权限和单据请求由宿主提供；页面不在 Sunxu 中复制业务状态机。
 - `DocumentCustomFieldPanel` 保留 `objectType/objectId/editable/title`；无 `objectId` 或宿主未注入渲染能力时返回 `null`，字段为空时隐藏整个面板，字段加载错误时仍显示错误内容，切换单据身份时在新状态到达前先隐藏旧字段。`BusinessUiProvider.renderCustomFieldPanel` 接收 `objectType/objectId/editable/showEmpty: false/onDisplayStateChange`；局部 `title` 只由外层容器渲染。业务提供字段 schema、请求、编辑器和内容。切换身份会重置宿主渲染子树；可见性仅由 `hasFields || hasError` 决定，加载中和无字段不占布局。字段权限、保存与验证仍归 host。
 - `DocumentViewSwitch` 用 Ant Design `Segmented` 提供 `detail/orders` 两态切换、默认“明细/单据”文案、对应图标和必填 `ariaLabel`；`createDocumentViewSwitch` 可配置无障碍名称和标签，缺省标签不变。`DocumentLedgerViewSwitch` 预设无障碍名称“单据与明细视图切换”。值由宿主控制，未知切换值被忽略；该组件不改变路由、不保存偏好，也不主动刷新列表。
 - `DocumentActionIntent` 保留 `action/enabled/onTrigger`；路由 query 中的首个 `action` 匹配且 enabled 时先通过宿主 replace 到当前 pathname 清除 query，再调用详情页已有流程；组件实例只处理一次，深链不得绕过权威详情和预检。
