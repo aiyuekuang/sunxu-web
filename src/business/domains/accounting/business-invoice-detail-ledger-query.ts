@@ -2,30 +2,10 @@ import type { BusinessInvoiceDetailLedgerFilters } from './business-invoice-deta
 import type { BusinessInvoiceDetailQuery } from './business-invoice-detail-ledger-types';
 import type { BusinessInvoiceMode } from './business-invoice-types';
 import type { ListRequestParams } from '../../../components/listSchema.types';
-
-const DEFAULT_SORT = { field: 'invoiceDate', order: 'descend' as const };
-const KNOWN_SERVER_SORT_FIELDS = new Set([
-  'itemName',
-  'itemCode',
-  'quantity',
-  'unitPrice',
-  'amountWithoutTax',
-  'taxRate',
-  'taxAmount',
-  'totalAmount',
-  'documentNo',
-  'invoiceNo',
-  'invoiceDate',
-  'createdAt',
-  'updatedAt',
-]);
-const PRICE_SORT_FIELDS = new Set([
-  'unitPrice',
-  'amountWithoutTax',
-  'taxRate',
-  'taxAmount',
-  'totalAmount',
-]);
+import {
+  BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT,
+  createBusinessInvoiceDetailLedgerSortPolicy,
+} from './business-invoice-detail-ledger-sort-policy';
 
 /** Maps the canonical ProTableSun query into the invoice detail API request. */
 export function buildBusinessInvoiceDetailLedgerQuery(
@@ -39,22 +19,19 @@ export function buildBusinessInvoiceDetailLedgerQuery(
   },
 ): BusinessInvoiceDetailQuery {
   const filters = params.applied.values;
-  const allowedSortFields = new Set(
-    options.serverSortFields.filter((field) => KNOWN_SERVER_SORT_FIELDS.has(field)),
-  );
-  allowedSortFields.add(DEFAULT_SORT.field);
+  const sortPolicy = createBusinessInvoiceDetailLedgerSortPolicy(options.serverSortFields);
   const currentSort = params.applied.sort[0];
-  const requestedField = currentSort?.sortKey ?? currentSort?.fieldKey;
+  const requestedField = currentSort?.sortKey ?? currentSort?.fieldKey ??
+    BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT.sortKey;
   const priceSortUnavailable = Boolean(
-    requestedField &&
-      PRICE_SORT_FIELDS.has(requestedField) &&
+      sortPolicy.isPriceField(requestedField) &&
       !(options.canViewPrices && options.serverPriceVisible),
   );
-  const validSort = Boolean(requestedField && allowedSortFields.has(requestedField));
+  const validSort = sortPolicy.allowedFields.has(requestedField);
   const orderBy =
     !validSort || priceSortUnavailable
-      ? DEFAULT_SORT.field
-      : requestedField!;
+      ? BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT.sortKey
+      : requestedField;
   const orderDir =
     !validSort || priceSortUnavailable
       ? 'DESC'
@@ -67,7 +44,10 @@ export function buildBusinessInvoiceDetailLedgerQuery(
     orderDir,
   };
 
-  if (filters.statuses?.length) query.statuses = [...filters.statuses];
+  const status = filters.status;
+  if (typeof status === 'string') query.status = status;
+  else if (status?.length === 1) query.status = status[0];
+  else if (status?.length) query.statuses = [...status];
   if (filters.category !== undefined) query.category = filters.category;
   if (filters.matchStatus !== undefined) query.matchStatus = filters.matchStatus;
   if (filters.materialId !== undefined) query.materialId = filters.materialId;

@@ -13,10 +13,15 @@ export type DocumentDetailLedgerRequestContext<
   Row,
   FilterValues extends object,
   Summary = unknown,
-> = Parameters<ListRequest<Row, FilterValues, Summary>>[1];
+  Capabilities extends object = object,
+> = Parameters<ListRequest<Row, FilterValues, Summary, Capabilities>>[1];
 
-export type DocumentDetailLedgerApiResponse<Row, Summary = unknown> = Omit<
-  ListRequestResult<Row, Summary>,
+export type DocumentDetailLedgerApiResponse<
+  Row,
+  Summary = unknown,
+  Capabilities extends object = object,
+> = Omit<
+  ListRequestResult<Row, Summary, Capabilities>,
   'data'
 > & {
   list?: readonly Row[];
@@ -27,28 +32,26 @@ export type DocumentDetailLedgerListAdapterOptions<
   FilterValues extends object,
   Summary,
   Query,
-  Response extends DocumentDetailLedgerApiResponse<Row, Summary> =
-    DocumentDetailLedgerApiResponse<Row, Summary>,
+  Capabilities extends object = object,
+  Response extends DocumentDetailLedgerApiResponse<Row, Summary, Capabilities> =
+    DocumentDetailLedgerApiResponse<Row, Summary, Capabilities>,
   Key extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
 > = {
   /** The single field, filter, summary, action, and view schema consumed by ProTableSun. */
-  schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths>;
+  schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities>;
   /** Maps ProTableSun's full applied query and paging state to the host query contract. */
   buildQuery: (params: ListRequestParams<FilterValues>) => Query;
   /** Receives ProTableSun's AbortSignal unchanged so the host can cancel stale requests. */
   requestList: (
     query: Query,
-    context: DocumentDetailLedgerRequestContext<Row, FilterValues, Summary>,
+    context: DocumentDetailLedgerRequestContext<Row, FilterValues, Summary, Capabilities>,
   ) => Promise<Response>;
   /** Optional projection for domain rows such as parent rows expanded into ledger events. */
   mapRows?: (rows: readonly Row[], response: Response) => readonly Row[];
-  /** Runs only for a response that has not been cancelled. */
-  onResponse?: (
-    response: Response,
-    context: DocumentDetailLedgerRequestContext<Row, FilterValues, Summary>,
-  ) => void;
-  renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key>;
+  /** Maps host/domain response fields into the generic capability state committed by the list. */
+  mapCapabilities?: (response: Response) => Readonly<Capabilities> | undefined;
+  renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key, Capabilities>;
   viewController?: SavedViewController<FilterValues>;
   selectionController?: SelectionController<Row>;
 };
@@ -58,12 +61,13 @@ export type DocumentDetailLedgerListAdapter<
   FilterValues extends object,
   Summary,
   Query,
+  Capabilities extends object = object,
   Key extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
 > = {
-  schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths>;
-  request: ListRequest<Row, FilterValues, Summary>;
-  renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key>;
+  schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities>;
+  request: ListRequest<Row, FilterValues, Summary, Capabilities>;
+  renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key, Capabilities>;
   viewController?: SavedViewController<FilterValues>;
   selectionController?: SelectionController<Row>;
   /** Builds an unpaginated export query from the same applied query builder as list requests. */
@@ -83,8 +87,9 @@ export function createDocumentDetailLedgerListAdapter<
   FilterValues extends object,
   Summary,
   Query,
-  Response extends DocumentDetailLedgerApiResponse<Row, Summary> =
-    DocumentDetailLedgerApiResponse<Row, Summary>,
+  Capabilities extends object = object,
+  Response extends DocumentDetailLedgerApiResponse<Row, Summary, Capabilities> =
+    DocumentDetailLedgerApiResponse<Row, Summary, Capabilities>,
   Key extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
 >({
@@ -92,7 +97,7 @@ export function createDocumentDetailLedgerListAdapter<
   buildQuery,
   requestList,
   mapRows,
-  onResponse,
+  mapCapabilities,
   renderers,
   viewController,
   selectionController,
@@ -101,6 +106,7 @@ export function createDocumentDetailLedgerListAdapter<
   FilterValues,
   Summary,
   Query,
+  Capabilities,
   Response,
   Key,
   ValuePaths
@@ -109,15 +115,15 @@ export function createDocumentDetailLedgerListAdapter<
   FilterValues,
   Summary,
   Query,
+  Capabilities,
   Key,
   ValuePaths
 > {
-  const request: ListRequest<Row, FilterValues, Summary> = async (
+  const request: ListRequest<Row, FilterValues, Summary, Capabilities> = async (
     params,
     context,
   ) => {
     const response = await requestList(buildQuery(params), context);
-    if (!context.signal.aborted) onResponse?.(response, context);
     const list = response.list ?? [];
     return {
       data: mapRows ? mapRows(list, response) : list,
@@ -129,6 +135,7 @@ export function createDocumentDetailLedgerListAdapter<
         : { previousCursor: response.previousCursor }),
       ...(response.emptyKind === undefined ? {} : { emptyKind: response.emptyKind }),
       ...(response.summary === undefined ? {} : { summary: response.summary }),
+      ...(mapCapabilities ? { capabilities: mapCapabilities(response) } : {}),
     };
   };
 

@@ -154,8 +154,16 @@ export interface PurchaseReceiptDetailLedgerSummary extends Record<string, numbe
   effectiveAmount?: number;
 }
 
+export interface PurchaseReceiptDetailLedgerCapabilities {
+  priceVisible: boolean;
+}
+
 export interface PurchaseReceiptDetailLedgerResponse
-  extends DocumentDetailLedgerApiResponse<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerSummary> {
+  extends DocumentDetailLedgerApiResponse<
+    PurchaseReceiptDetailLedgerRow,
+    PurchaseReceiptDetailLedgerSummary,
+    PurchaseReceiptDetailLedgerCapabilities
+  > {
   summary: PurchaseReceiptDetailLedgerSummary;
   priceVisible: boolean;
 }
@@ -163,7 +171,8 @@ export interface PurchaseReceiptDetailLedgerResponse
 export type PurchaseReceiptDetailLedgerRequestContext = DocumentDetailLedgerRequestContext<
   PurchaseReceiptDetailLedgerRow,
   PurchaseReceiptDetailLedgerFilterValues,
-  PurchaseReceiptDetailLedgerSummary
+  PurchaseReceiptDetailLedgerSummary,
+  PurchaseReceiptDetailLedgerCapabilities
 >;
 
 export interface PurchaseReceiptDetailLedgerProps {
@@ -184,8 +193,8 @@ export interface PurchaseReceiptDetailLedgerProps {
     qualityGateEnum?: StatusMap;
     dateRangePresets: readonly { label: string; value: DateRangeValue }[];
     unitLabelMap?: Readonly<Record<string, string>>;
-    dynamicFieldSets?: readonly DynamicFieldSet<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerFilterValues>[];
-    renderers?: ListRendererRegistry<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerFilterValues, PurchaseReceiptDetailLedgerSummary>;
+    dynamicFieldSets?: readonly DynamicFieldSet<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerFilterValues, PurchaseReceiptDetailLedgerCapabilities>[];
+    renderers?: ListRendererRegistry<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerFilterValues, PurchaseReceiptDetailLedgerSummary, string, PurchaseReceiptDetailLedgerCapabilities>;
     format: {
       formatNumber(value: unknown): string;
       formatCurrency(value: unknown): string;
@@ -195,7 +204,6 @@ export interface PurchaseReceiptDetailLedgerProps {
       formatUnit(value?: string | null): string;
     };
     maskAmount: (value: string | number) => string;
-    onPriceVisibilityChange?: (visible: boolean) => void;
     canViewReceipt: boolean;
     canViewOrder: boolean;
     canViewReturn: boolean;
@@ -213,7 +221,7 @@ export interface PurchaseReceiptDetailLedgerProps {
     onRowAction: (
       actionKey: string,
       row: PurchaseReceiptDetailLedgerRow,
-      context: ListActionContext<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerFilterValues>,
+      context: ListActionContext<PurchaseReceiptDetailLedgerRow, PurchaseReceiptDetailLedgerFilterValues, PurchaseReceiptDetailLedgerCapabilities>,
       reload: () => void,
     ) => void | Promise<void>;
     exportFileName?: string;
@@ -243,7 +251,9 @@ type PurchaseReceiptDetailLedgerSunTableProps = ProTableSunProps<
   PurchaseReceiptDetailLedgerRow,
   PurchaseReceiptDetailLedgerFilterValues,
   PurchaseReceiptDetailLedgerSummary,
-  string
+  string,
+  {},
+  PurchaseReceiptDetailLedgerCapabilities
 >;
 
 /** Headless domain configuration consumed directly by ProTableSun or a host-owned renderer. */

@@ -12,6 +12,7 @@ import type {
   ListRequestResult,
   ListSchema,
   SavedViewController,
+  SavedViewSnapshot,
 } from '../../../components/listSchema.types';
 import type { StatusMap } from '../../../components/StatusDisplay';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
@@ -32,12 +33,38 @@ import type {
 export type BusinessInvoiceDetailLedgerFilters = {
   supplierId?: string;
   customerId?: string;
-  statuses?: readonly BusinessInvoiceStatus[];
+  /** Single and multiple selections preserve the existing `status` / `statuses` resource fields. */
+  status?: BusinessInvoiceStatus | readonly BusinessInvoiceStatus[];
   category?: BusinessInvoiceCategory;
   matchStatus?: BusinessInvoiceMatchStatus;
   materialId?: string;
   itemCode?: string;
   dateRange?: DateRangeValue;
+};
+
+export type BusinessInvoiceDetailLedgerSavedColumn = {
+  show?: boolean;
+  order?: number;
+  fixed?: 'left' | 'right';
+};
+
+/** Existing purchase/sales detail-ledger resource payload, without its host-owned resource ID. */
+export type BusinessInvoiceDetailLedgerSavedViewConfig = {
+  filters: Record<string, string>;
+  sort: { field: string; order: 'ascend' | 'descend' };
+  columns: Record<string, BusinessInvoiceDetailLedgerSavedColumn>;
+};
+
+export type BusinessInvoiceDetailLedgerSavedViewCodec = {
+  mode: BusinessInvoiceMode;
+  schemaVersion: string | number;
+  serverSortFields: readonly string[];
+  fromConfig: (
+    config: unknown,
+  ) => SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>;
+  toConfig: (
+    snapshot: SavedViewSnapshot<BusinessInvoiceDetailLedgerFilters>,
+  ) => BusinessInvoiceDetailLedgerSavedViewConfig;
 };
 
 export type BusinessInvoiceDetailLedgerFieldKey =
@@ -47,11 +74,22 @@ export type BusinessInvoiceDetailLedgerFieldKey =
     >
   | `line-custom-${string}`;
 
+export type BusinessInvoiceDetailLedgerActionKey =
+  | 'invoice.create'
+  | 'invoice.export';
+
+export type BusinessInvoiceDetailLedgerCapabilities = {
+  priceVisible: boolean;
+};
+
 export type BusinessInvoiceDetailLedgerSchema = ListSchema<
   BusinessInvoiceDetailRow,
   BusinessInvoiceDetailLedgerFilters,
   BusinessInvoiceDetailSummary,
-  BusinessInvoiceDetailLedgerFieldKey
+  BusinessInvoiceDetailLedgerFieldKey,
+  {},
+  BusinessInvoiceDetailLedgerCapabilities,
+  BusinessInvoiceDetailLedgerActionKey
 >;
 
 export type BusinessInvoiceDetailLedgerDateRangePreset = {
@@ -78,8 +116,6 @@ export type BusinessInvoiceDetailLedgerProTableOptions =
     mode: BusinessInvoiceMode;
     canViewInvoice: boolean;
     canViewPrices: boolean;
-    /** Latest server response value; the host updates it through onPriceVisibilityChange. */
-    serverPriceVisible?: boolean;
     canExport: boolean;
     canCreate: boolean;
     statusEnum: StatusMap;
@@ -87,7 +123,6 @@ export type BusinessInvoiceDetailLedgerProTableOptions =
     matchStatusEnum: StatusMap;
     dateRangePresets?: readonly BusinessInvoiceDetailLedgerDateRangePreset[];
     customFieldSchema?: DocumentLineCustomFieldSchema | null;
-    serverSortFields: readonly string[];
     optionSources: BusinessInvoiceDetailLedgerOptionSources;
     listApi: (
       query: BusinessInvoiceDetailQuery,
@@ -96,30 +131,34 @@ export type BusinessInvoiceDetailLedgerProTableOptions =
     exportApi: (query: BusinessInvoiceDetailQuery) => Promise<Blob>;
     downloadExport: (file: Blob, fileName: string) => void | Promise<void>;
     openInvoice: (invoiceId: string) => void;
-    onPriceVisibilityChange?: (visible: boolean) => void;
     onCreate?: () => void;
     /** Host-owned mode switch or other list-level control, positioned by ProTableSun. */
     toolbarLeadingContent?: ReactNode;
     /** Host controller owns persistence and continues to target the existing per-mode resource. */
     viewController: SavedViewController<BusinessInvoiceDetailLedgerFilters>;
+    /** The same codec used by the host controller for its selected purchase/sales resource. */
+    savedViewCodec: BusinessInvoiceDetailLedgerSavedViewCodec;
   };
 
 export type BusinessInvoiceDetailLedgerListRequest = ListRequest<
   BusinessInvoiceDetailRow,
   BusinessInvoiceDetailLedgerFilters,
-  BusinessInvoiceDetailSummary
+  BusinessInvoiceDetailSummary,
+  BusinessInvoiceDetailLedgerCapabilities
 >;
 
 export type BusinessInvoiceDetailLedgerRequestResult = ListRequestResult<
   BusinessInvoiceDetailRow,
-  BusinessInvoiceDetailSummary
+  BusinessInvoiceDetailSummary,
+  BusinessInvoiceDetailLedgerCapabilities
 >;
 
 export type BusinessInvoiceDetailLedgerRenderers = ListRendererRegistry<
   BusinessInvoiceDetailRow,
   BusinessInvoiceDetailLedgerFilters,
   BusinessInvoiceDetailSummary,
-  BusinessInvoiceDetailLedgerFieldKey
+  BusinessInvoiceDetailLedgerFieldKey,
+  BusinessInvoiceDetailLedgerCapabilities
 >;
 
 export type BusinessInvoiceDetailLedgerQueryParams = ListRequestParams<
@@ -129,15 +168,17 @@ export type BusinessInvoiceDetailLedgerQueryParams = ListRequestParams<
 export type BusinessInvoiceDetailLedgerExportHandler = (
   context: ExportActionContext<
     BusinessInvoiceDetailRow,
-    BusinessInvoiceDetailLedgerFilters
+    BusinessInvoiceDetailLedgerFilters,
+    BusinessInvoiceDetailLedgerCapabilities
   >,
 ) => void | ListActionResult | Promise<void | ListActionResult>;
 
 export type BusinessInvoiceDetailLedgerToolbarHandler = (
-  actionKey: string,
+  actionKey: BusinessInvoiceDetailLedgerActionKey,
   context: ListActionContext<
     BusinessInvoiceDetailRow,
-    BusinessInvoiceDetailLedgerFilters
+    BusinessInvoiceDetailLedgerFilters,
+    BusinessInvoiceDetailLedgerCapabilities
   >,
 ) => void | ListActionResult | Promise<void | ListActionResult>;
 
@@ -149,8 +190,10 @@ export type BusinessInvoiceDetailLedgerProTableConfig = {
     Record<string, ListOptionSource<BusinessInvoiceDetailLedgerFilters>>
   >;
   viewController: SavedViewController<BusinessInvoiceDetailLedgerFilters>;
+  /** Same codec instance supplied to the host controller; returned for host reuse. */
+  savedViewCodec: BusinessInvoiceDetailLedgerSavedViewCodec;
   toolbarLeadingContent?: ReactNode;
-  actionAvailability: Readonly<Record<string, ListActionAvailability>>;
+  actionAvailability: Readonly<Partial<Record<BusinessInvoiceDetailLedgerActionKey, ListActionAvailability<BusinessInvoiceDetailLedgerCapabilities>>>>;
   onToolbarAction: BusinessInvoiceDetailLedgerToolbarHandler;
   onExport: BusinessInvoiceDetailLedgerExportHandler;
 };

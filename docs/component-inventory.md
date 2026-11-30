@@ -11,7 +11,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 有条件渲染的页面标题、说明、面包屑和操作插槽 |
 | `ListScreenContainer` | 标题 → 紧邻列表工具栏 → 结果区 |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；行操作固定在最右侧 48px 三点菜单列；主范围在查询行前、状态 Tab 紧接查询行后，缺少主范围时不留弹性占位；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可选 `table.columnWidthPersistenceKey` 将拖动宽度写入本地并覆盖视图宽度；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；request capabilities 原子驱动列、汇总、renderer 和动作门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；行操作固定在最右侧 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可选 `table.columnWidthPersistenceKey` 将拖动宽度写入本地并覆盖视图宽度；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
 | `SavedViewBar` | 受控系统/个人视图切换和管理操作；选中视图仅改变文字颜色，不显示下划线；视图标签与溢出入口组成选择区，可使用菜单、选择框或单行横向滚动；选择区与操作共用全宽底部分隔线，保存操作缩至 28px 并留有底边间距；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
@@ -76,7 +76,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `BusinessInvoiceCoverageCard`（`sunxu-web/business`） | 保留采购/销售来源单据发票覆盖、金额权限显隐、待定价拦截、待红冲提示、草稿续填和发票生成；权限、请求及携带来源返回地址的导航由业务宿主注入 |
 | `BusinessInvoiceCreateDrawer`、`BusinessInvoiceEditDrawer`、`BusinessInvoiceLineFormList`、`BusinessInvoiceMatchDrawer`、`InvoiceSourceCandidateTable`、`InvoiceSourceBatchModal`（`sunxu-web/business`） | 保留发票创建/编辑、来源匹配、明细表单、候选筛选、分组拆并/移动及批量预检；API、权限、字典、格式与通知由宿主注入 |
 | `BusinessInvoiceLineTable`、`BusinessInvoiceRelationsLedger`、`ProductCostResultsTable`（`sunxu-web/business`） | 保留发票明细列、来源关系台账和产品成本结果列表；单位/金额格式、状态词条、分页请求和查看权限/导航由宿主注入 |
-| `BusinessInvoiceDetailLedger`、`BusinessInvoiceOpeningImportDrawer`（`sunxu-web/business`） | 保留业务发票台账筛选/汇总/导出/个人视图和期初发票 CSV 导入；服务、权限、状态/格式、模板下载与通知由宿主注入 |
+| `BusinessInvoiceDetailLedgerProTable`、`BusinessInvoiceOpeningImportDrawer`（`sunxu-web/business/accounting`） | 单一 ProTableSun schema 承接发票台账筛选/汇总/导出；codec 映射既有 purchase/sales 视图资源，期初发票 CSV 导入保留原业务 drawer；服务、权限、格式和副作用由宿主注入 |
 | `InventoryOpeningBalancePanel`、`InventoryResultTable`、`InventoryStockSummaryTable`、`OpeningWipModal`、`ClosingWipModal`、`ExpenseCollectionModal`、`ProductCostCollectionsPanel`（`sunxu-web/business`） | 保留存货期初/结果/库存汇总、期初/期末在产品及费用归集工作流；API、权限、分页、格式化、刷新和反馈由宿主注入 |
 | `ExpenseBillLinesEditableTable`、`FundsTransactionDrawer`（`sunxu-web/business`） | 保留费用明细编辑/公式预览/合计和资金流水详情；入库来源、服务、字段格式、状态文案与反馈由宿主注入 |
 | `ScanAwareInput`（`sunxu-web/business`） | 保留聚焦后键盘楔子扫码监听、原生 input 事件回填、异步扫码回调、失焦/禁用停用和业务源码的扫码判定参数 |
@@ -182,7 +182,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ResizableTable`（`sunxu-web/business/shared/table`） | 原生 AntD Table 的业务明细表适配：可调列宽、可选行号、密度、空态、金额显隐刷新和本地排序 |
 | `TableActions`、`TableDensityOption`、`TableEmpty`（`sunxu-web/business/shared/table`） | 业务表格的行操作收纳、密度控制和带业务引导的空态；根主题联动通过共享密度状态 API；共享菜单可直接作为完整操作列，其他宿主完整菜单用 `markCompleteActionMenuColumn` 标记 |
 | `todayBusinessDate`（`sunxu-web/business`） | 以 `Asia/Shanghai` 返回当前业务业务日 `YYYY-MM-DD`，供日期默认值和业务日比较复用 |
-| `RowActions` | 标准三点表格行操作菜单；全部动作统一进菜单，旧 `placement` / `priority` / `maxInline` 参数不改变呈现；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |
+| `RowActions` | 标准三点表格行操作菜单；全部动作统一进菜单；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |
 | `TableSummary` | 在表格结果区末尾固定展示列合计，或以普通表格行承载多单位摘要；`fullWidth` 由业务表格适配器按最终可见列解析，独立适配器可调用 `withResolvedTableSummary`；不承担请求、聚合或单位换算 |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的简短筛选摘要；不承担请求或聚合 |
 | `FormScreenContainer` | 表单内容滚动 + 固定底部操作 |
@@ -203,7 +203,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer` | 按需直通 Ant Design / Pro Components 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 
-`ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`query.keyword.placement` 默认放在筛选行，也可将同一受控关键词输入放在结果工具栏；`schema.title` 为兼容保留字段，不渲染列表标题，页面级标题由宿主页面容器承载。`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，顺序为主操作、插入控件、次要动作。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
+`ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`query.keyword.placement` 默认放在筛选行，也可将同一受控关键词输入放在结果工具栏；页面级标题由宿主页面容器承载。`schema.id/schemaVersion` 标识列表定义并控制内部状态生命周期；request response capabilities 与数据、summary 一起原子提交，可由列/汇总 predicate、renderer 和 action availability 读取。`ActionKey` 泛型贯穿 schema、权限可见性和动作回调。`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，顺序为主操作、插入控件、次要动作。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
 
 `query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩；筛选表单列数由 `query.columns` 控制。数字输入控件默认填满所在网格列。
 

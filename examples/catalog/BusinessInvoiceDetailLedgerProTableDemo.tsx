@@ -4,11 +4,16 @@ import { ProTableSun } from '../../src/components/ProTableSun';
 import { SectionCard } from '../../src/components/SectionCard';
 import {
   createBusinessInvoiceDetailLedgerProTable,
+  createBusinessInvoiceDetailLedgerSavedViewCodec,
   BusinessInvoiceOpeningImportDrawer,
   type BusinessInvoiceDetailLedgerFieldKey,
+  type BusinessInvoiceDetailLedgerActionKey,
+  type BusinessInvoiceDetailLedgerCapabilities,
   type BusinessInvoiceDetailLedgerFilters,
   type BusinessInvoiceDetailLedgerOptionSources,
   type BusinessInvoiceDetailLedgerProTableOptions,
+  type BusinessInvoiceDetailLedgerSavedViewCodec,
+  type BusinessInvoiceDetailLedgerSavedViewConfig,
   type BusinessInvoiceOpeningImportCapabilities,
 } from '../../src/business/domains/accounting';
 import type {
@@ -22,6 +27,22 @@ import type {
 } from '../../src/components/listSchema.types';
 import type { BusinessInvoiceMode } from '../../src/business/domains/accounting';
 import type { DocumentLineCustomFieldSchema } from '../../src/business/domains/documents/document-line-custom-field-types';
+
+const SERVER_SORT_FIELDS = [
+  'itemName',
+  'itemCode',
+  'quantity',
+  'unitPrice',
+  'amountWithoutTax',
+  'taxRate',
+  'taxAmount',
+  'totalAmount',
+  'documentNo',
+  'invoiceNo',
+  'invoiceDate',
+  'createdAt',
+  'updatedAt',
+];
 
 const rows: BusinessInvoiceDetailRow[] = [
   {
@@ -109,7 +130,7 @@ const partnerByInvoice = new Map([
 function createSummary(source: readonly BusinessInvoiceDetailRow[]): BusinessInvoiceDetailSummary {
   const summary = source.reduce<BusinessInvoiceDetailSummary>(
     (summary, row) => ({
-      invoiceCount: summary.invoiceCount + 1,
+      invoiceCount: summary.invoiceCount,
       itemCount: summary.itemCount + 1,
       materialCount: summary.materialCount,
       quantity: summary.quantity + row.quantity,
@@ -119,6 +140,7 @@ function createSummary(source: readonly BusinessInvoiceDetailRow[]): BusinessInv
     }),
     { invoiceCount: 0, itemCount: 0, materialCount: 0, quantity: 0 },
   );
+  summary.invoiceCount = new Set(source.map((row) => row.invoiceId)).size;
   summary.materialCount = new Set(source.flatMap((row) => row.materialId ? [row.materialId] : [])).size;
   return summary;
 }
@@ -130,6 +152,21 @@ function includesKeyword(row: BusinessInvoiceDetailRow, keyword?: string) {
     .some((value) => value?.toLocaleLowerCase().includes(normalized));
 }
 
+type DemoInvoiceSavedViewResource = Omit<
+  SavedViewRecord<BusinessInvoiceDetailLedgerFilters>,
+  'snapshot'
+> & {
+  config: BusinessInvoiceDetailLedgerSavedViewConfig;
+};
+
+function toDemoSavedViewRecord(
+  resource: DemoInvoiceSavedViewResource,
+  codec: BusinessInvoiceDetailLedgerSavedViewCodec,
+): SavedViewRecord<BusinessInvoiceDetailLedgerFilters> {
+  const { config, ...record } = resource;
+  return { ...record, snapshot: codec.fromConfig(config) };
+}
+
 export function BusinessInvoiceDetailLedgerProTableDemo() {
   const [mode, setMode] = useState<BusinessInvoiceMode>('purchase');
   const [canViewPrices, setCanViewPrices] = useState(true);
@@ -137,10 +174,18 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
   const [importOpen, setImportOpen] = useState(false);
   const workbenchRef = useRef<ListWorkbenchHandle<BusinessInvoiceDetailLedgerFilters> | null>(null);
   const [lastAction, setLastAction] = useState('发票明细台账使用单一 ProTableSun 渲染');
-  const [viewsByMode, setViewsByMode] = useState<Record<BusinessInvoiceMode, SavedViewRecord<BusinessInvoiceDetailLedgerFilters>[]>>({ purchase: [], sales: [] });
+  const [viewsByMode, setViewsByMode] = useState<Record<BusinessInvoiceMode, DemoInvoiceSavedViewResource[]>>({ purchase: [], sales: [] });
   const [activeViewByMode, setActiveViewByMode] = useState<Partial<Record<BusinessInvoiceMode, string>>>({});
-  const views = viewsByMode[mode];
+  const viewResources = viewsByMode[mode];
   const activeViewId = activeViewByMode[mode];
+  const savedViewCodec = useMemo(
+    () => createBusinessInvoiceDetailLedgerSavedViewCodec({ mode, serverSortFields: SERVER_SORT_FIELDS }),
+    [mode],
+  );
+  const views = useMemo(
+    () => viewResources.map((resource) => toDemoSavedViewRecord(resource, savedViewCodec)),
+    [savedViewCodec, viewResources],
+  );
 
   const viewController = useMemo<SavedViewController<BusinessInvoiceDetailLedgerFilters>>(() => ({
     items: views,
@@ -149,22 +194,23 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
       if (!signal.aborted) setActiveViewByMode((current) => ({ ...current, [mode]: id }));
     },
     onSave: async ({ id, name, snapshot }) => {
-      const record: SavedViewRecord<BusinessInvoiceDetailLedgerFilters> = {
+      const resource: DemoInvoiceSavedViewResource = {
         id: id ?? `demo-${Date.now()}`,
         name,
         scope: 'personal',
         version: 1,
-        snapshot,
+        config: savedViewCodec.toConfig(snapshot),
       };
+      const record = toDemoSavedViewRecord(resource, savedViewCodec);
       setViewsByMode((current) => ({
         ...current,
-        [mode]: [...current[mode].filter((item) => item.id !== record.id), record],
+        [mode]: [...current[mode].filter((item) => item.id !== record.id), resource],
       }));
       setActiveViewByMode((current) => ({ ...current, [mode]: record.id }));
       return { status: 'success', record };
     },
     onRename: async ({ id, expectedVersion, name }) => {
-      const current = views.find((view) => view.id === id);
+      const current = viewResources.find((view) => view.id === id);
       if (!current || current.version !== expectedVersion) {
         return { status: 'conflict', currentVersion: current?.version };
       }
@@ -173,10 +219,10 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
         ...currentViews,
         [mode]: currentViews[mode].map((item) => item.id === id ? record : item),
       }));
-      return { status: 'success', record };
+      return { status: 'success', record: toDemoSavedViewRecord(record, savedViewCodec) };
     },
     onDelete: async ({ id, expectedVersion }) => {
-      const current = views.find((view) => view.id === id);
+      const current = viewResources.find((view) => view.id === id);
       if (!current || current.version !== expectedVersion) {
         return { status: 'conflict', currentVersion: current?.version };
       }
@@ -190,14 +236,14 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
       return { status: 'success' };
     },
     onSetDefault: async ({ id, expectedVersion }) => {
-      const current = views.find((view) => view.id === id);
+      const current = viewResources.find((view) => view.id === id);
       if (!current || current.version !== expectedVersion) {
         return { status: 'conflict', currentVersion: current?.version };
       }
-      const next = views.map((item) => ({ ...item, isDefault: item.id === id }));
+      const next = viewResources.map((item) => ({ ...item, isDefault: item.id === id }));
       const record = next.find((item) => item.id === id)!;
       setViewsByMode((currentViews) => ({ ...currentViews, [mode]: next }));
-      return { status: 'success', record };
+      return { status: 'success', record: toDemoSavedViewRecord(record, savedViewCodec) };
     },
     onReorder: async (ids) => {
       const order = new Map(ids.map((id, index) => [id, index]));
@@ -206,7 +252,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
         [mode]: [...currentViews[mode]].sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)),
       }));
     },
-  }), [activeViewId, mode, views]);
+  }), [activeViewId, mode, savedViewCodec, viewResources, views]);
 
   const optionSources = useMemo<BusinessInvoiceDetailLedgerOptionSources>(() => ({
     partner: async ({ search, signal }) => {
@@ -282,14 +328,12 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
     mode,
     canViewInvoice: true,
     canViewPrices,
-    serverPriceVisible,
     canExport: true,
     canCreate: true,
     statusEnum,
     categoryEnum,
     matchStatusEnum,
     customFieldSchema,
-    serverSortFields: ['itemName', 'itemCode', 'quantity', 'unitPrice', 'amountWithoutTax', 'taxRate', 'taxAmount', 'totalAmount', 'documentNo', 'invoiceNo', 'invoiceDate', 'createdAt', 'updatedAt'],
     optionSources,
     formatNumber: (value) => value == null ? '-' : new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value),
     formatCurrency: (value) => value == null ? '-' : `¥${new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value)}`,
@@ -301,6 +345,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
       let result = rows.filter((row) => includesKeyword(row, query.keyword));
       const partnerId = mode === 'purchase' ? query.supplierId : query.customerId;
       if (partnerId) result = result.filter((row) => partnerByInvoice.get(row.invoiceId) === partnerId);
+      if (query.status) result = result.filter((row) => row.status === query.status);
       if (query.statuses?.length) result = result.filter((row) => query.statuses?.includes(row.status));
       if (query.category) result = result.filter((row) => row.category === query.category);
       if (query.matchStatus) result = result.filter((row) => row.matchStatus === query.matchStatus);
@@ -333,28 +378,28 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
     exportApi: async (query) => new Blob([JSON.stringify(query, null, 2)], { type: 'application/json' }),
     downloadExport: async (_file, fileName) => setLastAction(`宿主下载回调收到：${fileName}`),
     openInvoice: (invoiceId) => setLastAction(`宿主导航回调收到：${invoiceId}`),
-    onPriceVisibilityChange: setServerPriceVisible,
     onCreate: () => setLastAction('宿主新增回调已触发'),
     toolbarLeadingContent,
     viewController,
+    savedViewCodec,
   };
   const config = useMemo(() => createBusinessInvoiceDetailLedgerProTable(options), [
     activeViewId,
     canViewPrices,
     mode,
     optionSources,
+    savedViewCodec,
     serverPriceVisible,
     viewController,
   ]);
-  const tableProps = config;
-
+  const { savedViewCodec: _savedViewCodec, ...tableProps } = config;
   return (
     <SectionCard title="业务发票明细台账与期初导入">
       <Typography.Paragraph type="secondary">
-        采购/销售发票明细由单一 ProTableSun 契约提供；目录使用内存 controller，产品将 ProTableSun 原生快照写入既有采购/销售视图资源。
+        采购/销售发票明细由单一 ProTableSun 契约提供；视图 controller 通过公开 codec 保留既有资源中的筛选、列和排序结构。
       </Typography.Paragraph>
       <Typography.Paragraph type="secondary">{lastAction}</Typography.Paragraph>
-      <ProTableSun<BusinessInvoiceDetailRow, BusinessInvoiceDetailLedgerFilters, BusinessInvoiceDetailSummary, BusinessInvoiceDetailLedgerFieldKey>
+      <ProTableSun<BusinessInvoiceDetailRow, BusinessInvoiceDetailLedgerFilters, BusinessInvoiceDetailSummary, BusinessInvoiceDetailLedgerFieldKey, {}, BusinessInvoiceDetailLedgerCapabilities, BusinessInvoiceDetailLedgerActionKey>
         ref={workbenchRef}
         {...tableProps}
       />

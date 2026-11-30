@@ -23,13 +23,14 @@ import type {
   ListOptionSource,
   ListRendererRegistry,
 } from '../listSchema.types';
-import { getFilterPath, getPathValue, parseDynamicFieldKey, withoutFilterValue } from './utils';
+import { API_DATE_TIME_FORMAT, getFilterPath, getPathValue, parseDynamicFieldKey, serializeApiDateTime, withoutFilterValue } from './utils';
 
 type FilterRendererMap<
   Row,
   FilterValues extends object,
   Key extends string,
-> = NonNullable<ListRendererRegistry<Row, FilterValues, unknown, Key>['filters']>;
+  Capabilities extends object,
+> = NonNullable<ListRendererRegistry<Row, FilterValues, unknown, Key, Capabilities>['filters']>;
 
 export type ListFilterControlProps<
   Row,
@@ -37,15 +38,17 @@ export type ListFilterControlProps<
   Key extends string,
   Value = FieldFilterValue<FilterValues, Key>,
   Path extends ListFilterValuePath | undefined = undefined,
+  Capabilities extends object = object,
 > = {
-  field: ListFieldSchema<Row, FilterValues, Key, Value, Path>;
+  field: ListFieldSchema<Row, FilterValues, Key, Value, Path, string, Capabilities>;
   value: Value;
   onChange: (value: Value) => void;
   values: Readonly<FilterValues>;
   fixedContext?: Readonly<Record<string, unknown>>;
   dependencyPaths?: Readonly<Record<string, readonly (string | number)[]>>;
   optionSource?: ListOptionSource<FilterValues>;
-  renderers?: FilterRendererMap<Row, FilterValues, Key>;
+  renderers?: FilterRendererMap<Row, FilterValues, Key, Capabilities>;
+  capabilities?: Readonly<Capabilities>;
   id: string;
   errorId?: string;
   disabled?: boolean;
@@ -325,7 +328,7 @@ function toDefaultFilterValue(
     }
     case 'dateTime': {
       const date = parseDayjs(value);
-      return date?.toISOString();
+      return date ? serializeApiDateTime(date) : undefined;
     }
     case 'dateRange': {
       if (!Array.isArray(value) || value.length !== 2) return undefined;
@@ -424,8 +427,9 @@ function isListFilterControlVisible<
   Row,
   FilterValues extends object,
   Key extends string,
+  Capabilities extends object,
 >(
-  field: ListFieldSchema<Row, FilterValues, Key, any, any>,
+  field: ListFieldSchema<Row, FilterValues, Key, any, any, string, Capabilities>,
   values: Readonly<FilterValues>,
 ): boolean {
   return field.filter?.visibleWhen?.(values) !== false;
@@ -438,6 +442,7 @@ export function ListFilterControl<
   Key extends string,
   Value = FieldFilterValue<FilterValues, Key>,
   Path extends ListFilterValuePath | undefined = undefined,
+  Capabilities extends object = object,
 >({
   field,
   value,
@@ -447,10 +452,11 @@ export function ListFilterControl<
   dependencyPaths,
   optionSource,
   renderers,
+  capabilities,
   id,
   errorId,
   disabled: externallyDisabled = false,
-}: ListFilterControlProps<Row, FilterValues, Key, Value, Path>) {
+}: ListFilterControlProps<Row, FilterValues, Key, Value, Path, Capabilities>) {
   const filter = field.filter;
   const control = filter?.control ?? 'text';
   const visible = isListFilterControlVisible(field, values);
@@ -747,6 +753,7 @@ export function ListFilterControl<
       disabled,
       id,
       errorId,
+      capabilities,
     });
   }
 
@@ -902,7 +909,7 @@ export function ListFilterControl<
           disabled={disabled}
           placeholder={filter?.placeholder}
           allowClear={allowClear}
-          format="YYYY-MM-DD HH:mm:ss"
+          format={API_DATE_TIME_FORMAT}
           showTime
           aria-describedby={describedBy}
           aria-invalid={invalid}

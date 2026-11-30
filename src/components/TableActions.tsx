@@ -8,8 +8,6 @@ import { markCompleteRowActionMenu } from './rowActionMenuMarker';
 interface TableActionsProps {
   /** Action nodes array (supports falsy values from conditional rendering). */
   actions: React.ReactNode[];
-  /** Retained for compatibility; all list actions use the overflow menu. */
-  max?: number;
 }
 
 const actionSpaceStyle: React.CSSProperties = {
@@ -29,7 +27,7 @@ const ACTION_TRIGGER_SELECTOR = [
  * @sunxu-page list
  * @sunxu-reason Collects host-owned row controls in one accessible overflow menu while preserving their handlers and permissions.
  */
-const TableActions: React.FC<TableActionsProps> = ({ actions, max = 3 }) => {
+const TableActions: React.FC<TableActionsProps> = ({ actions }) => {
   const actionNodeRefs = useRef(new Map<React.Key, HTMLSpanElement>());
   const [open, setOpen] = useState(false);
   const validActions = useMemo(
@@ -71,8 +69,6 @@ const TableActions: React.FC<TableActionsProps> = ({ actions, max = 3 }) => {
 
   if (validActions.length === 0) return null;
 
-  // `max` is compatibility-only: the shared list contract always uses a menu.
-  void max;
   const menuItems: ItemType[] = validActions.map((action, index) => {
     const key = `action-${index}`;
     return {

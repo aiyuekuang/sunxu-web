@@ -5,6 +5,7 @@ import type {
   ListRequestParams,
   ListRendererRegistry,
   ListSchema,
+  ListCapabilityContext,
   ListWorkbenchHandle,
   SelectionController,
 } from '../../../components/listSchema.types';
@@ -18,7 +19,11 @@ import type {
   PurchaseReceiptDetailLedgerQuery,
   PurchaseReceiptDetailLedgerRow,
   PurchaseReceiptDetailLedgerSummary,
+  PurchaseReceiptDetailLedgerCapabilities,
 } from './purchase-receipt-detail-ledger-types';
+
+const priceCapabilityVisible = ({ capabilities }: ListCapabilityContext<PurchaseReceiptDetailLedgerCapabilities>) =>
+  capabilities?.priceVisible === true;
 
 function isReturnRow(row: PurchaseReceiptDetailLedgerRow) {
   return row.ledgerType === 'purchase_return';
@@ -145,7 +150,6 @@ export function usePurchaseReceiptDetailLedgerProTable(
 ): PurchaseReceiptDetailLedgerProTableConfig {
   const localWorkbenchRef = useRef<ListWorkbenchHandle<PurchaseReceiptDetailLedgerFilterValues> | null>(null);
   const workbenchRef = suppliedWorkbenchRef ?? localWorkbenchRef;
-  const [priceVisible, setPriceVisible] = useState(false);
   const [selection, setSelection] = useState<{
     selectedRowKeys: Key[];
     rowsByKey: Record<string, PurchaseReceiptDetailLedgerRow>;
@@ -220,7 +224,9 @@ export function usePurchaseReceiptDetailLedgerProTable(
       PurchaseReceiptDetailLedgerRow,
       PurchaseReceiptDetailLedgerFilterValues,
       PurchaseReceiptDetailLedgerSummary,
-      string
+      string,
+      {},
+      PurchaseReceiptDetailLedgerCapabilities
     >
   >(() => {
     const fields = ([
@@ -443,46 +449,42 @@ export function usePurchaseReceiptDetailLedgerProTable(
         dataIndex: 'warehouseName',
         table: { width: 140, ellipsis: true, sortable: 'remote', sortKey: 'warehouseName' },
       },
-      ...(priceVisible
-        ? [
-            {
-              key: 'ledgerAmount',
-              title: '发生金额',
-              dataIndex: 'ledgerAmount',
-              table: { width: 130, align: 'right' as const, rendererKey: 'receipt-ledger-amount' },
-            },
-            {
-              key: 'unitPrice',
-              title: '采购入库单位价格',
-              dataIndex: 'unitPrice',
-              table: { width: 120, align: 'right' as const, sortable: 'remote' as const, sortKey: 'unitPrice', rendererKey: 'receipt-unit-price' },
-            },
-            {
-              key: 'amount',
-              title: '原入库金额',
-              dataIndex: 'amount',
-              table: { width: 130, align: 'right' as const, sortable: 'remote' as const, sortKey: 'amount', rendererKey: 'receipt-original-amount' },
-            },
-            {
-              key: 'effectiveAmount',
-              title: '有效入库金额',
-              dataIndex: 'effectiveAmount',
-              table: { width: 140, align: 'right' as const, rendererKey: 'receipt-effective-amount' },
-            },
-            {
-              key: 'totalAmount',
-              title: '价税合计',
-              dataIndex: 'totalAmount',
-              table: { width: 130, align: 'right' as const, sortable: 'remote' as const, sortKey: 'totalAmount', rendererKey: 'receipt-total-amount' },
-            },
-            {
-              key: 'taxAmount',
-              title: '税额',
-              dataIndex: 'taxAmount',
-              table: { width: 120, align: 'right' as const, rendererKey: 'receipt-tax-amount' },
-            },
-          ]
-        : []),
+      {
+        key: 'ledgerAmount',
+        title: '发生金额',
+        dataIndex: 'ledgerAmount',
+        table: { width: 130, align: 'right' as const, rendererKey: 'receipt-ledger-amount', visibleWhen: priceCapabilityVisible },
+      },
+      {
+        key: 'unitPrice',
+        title: '采购入库单位价格',
+        dataIndex: 'unitPrice',
+        table: { width: 120, align: 'right' as const, sortable: 'remote' as const, sortKey: 'unitPrice', rendererKey: 'receipt-unit-price', visibleWhen: priceCapabilityVisible },
+      },
+      {
+        key: 'amount',
+        title: '原入库金额',
+        dataIndex: 'amount',
+        table: { width: 130, align: 'right' as const, sortable: 'remote' as const, sortKey: 'amount', rendererKey: 'receipt-original-amount', visibleWhen: priceCapabilityVisible },
+      },
+      {
+        key: 'effectiveAmount',
+        title: '有效入库金额',
+        dataIndex: 'effectiveAmount',
+        table: { width: 140, align: 'right' as const, rendererKey: 'receipt-effective-amount', visibleWhen: priceCapabilityVisible },
+      },
+      {
+        key: 'totalAmount',
+        title: '价税合计',
+        dataIndex: 'totalAmount',
+        table: { width: 130, align: 'right' as const, sortable: 'remote' as const, sortKey: 'totalAmount', rendererKey: 'receipt-total-amount', visibleWhen: priceCapabilityVisible },
+      },
+      {
+        key: 'taxAmount',
+        title: '税额',
+        dataIndex: 'taxAmount',
+        table: { width: 120, align: 'right' as const, rendererKey: 'receipt-tax-amount', visibleWhen: priceCapabilityVisible },
+      },
       {
         key: 'batchNo',
         title: '批号',
@@ -517,7 +519,9 @@ export function usePurchaseReceiptDetailLedgerProTable(
       PurchaseReceiptDetailLedgerRow,
       PurchaseReceiptDetailLedgerFilterValues,
       PurchaseReceiptDetailLedgerSummary,
-      string
+      string,
+      {},
+      PurchaseReceiptDetailLedgerCapabilities
     >['fields'];
 
     const dynamicFilterKeys = (c.dynamicFieldSets ?? []).flatMap((set) =>
@@ -527,7 +531,6 @@ export function usePurchaseReceiptDetailLedgerProTable(
     return {
       id: 'purchase-receipt-detail-ledger',
       schemaVersion: 1,
-      title: '入库流水',
       layout: 'embedded',
       height: 'content',
       rowKey: getLedgerRowKey,
@@ -573,7 +576,7 @@ export function usePurchaseReceiptDetailLedgerProTable(
         defaultSort: [
           { fieldKey: 'receiptDate', sortKey: 'receiptDate', direction: 'descend' },
         ],
-        scroll: { x: priceVisible ? 3390 : 2790 },
+        scroll: { x: 'max-content' },
         summary: { rendererKey: 'purchase-receipt-summary' },
       },
       pagination: {
@@ -623,9 +626,15 @@ export function usePurchaseReceiptDetailLedgerProTable(
         overflow: 'menu',
       },
     };
-  }, [c, initialDateRange, priceVisible, statusOptions]);
+  }, [c, initialDateRange, statusOptions]);
 
-  const domainRenderers = useMemo(() => {
+  const domainRenderers = useMemo<ListRendererRegistry<
+    PurchaseReceiptDetailLedgerRow,
+    PurchaseReceiptDetailLedgerFilterValues,
+    PurchaseReceiptDetailLedgerSummary,
+    string,
+    PurchaseReceiptDetailLedgerCapabilities
+  >>(() => {
     const formatAmount = (value?: unknown) =>
       value == null ? '-' : c.maskAmount(c.format.formatCurrency(value));
     const receiptStatus = (row: PurchaseReceiptDetailLedgerRow) => (
@@ -677,7 +686,7 @@ export function usePurchaseReceiptDetailLedgerProTable(
           row.storageLocationSnapshot ?? (typeof row.location === 'string' ? row.location : row.location?.pathName) ?? '-',
       },
       summaries: {
-        'purchase-receipt-summary': ({ result }: { rows: readonly PurchaseReceiptDetailLedgerRow[]; result?: PurchaseReceiptDetailLedgerSummary }) => {
+        'purchase-receipt-summary': ({ result, capabilities }: { rows: readonly PurchaseReceiptDetailLedgerRow[]; result?: PurchaseReceiptDetailLedgerSummary; capabilities?: Readonly<PurchaseReceiptDetailLedgerCapabilities> }) => {
           const summary = result;
           if (!summary) return null;
           return (
@@ -690,7 +699,7 @@ export function usePurchaseReceiptDetailLedgerProTable(
               <span>有效入库量 {c.format.formatNumber(summary.effectiveQty)}</span>
               <span>已定价行 {c.format.formatNumber(summary.pricedItemCount)}</span>
               <span>未定价行 {c.format.formatNumber(summary.unpricedItemCount)}</span>
-              {priceVisible ? <>
+              {capabilities?.priceVisible ? <>
                 <span>金额 {formatAmount(summary.amount)}</span>
                 <span>折扣金额 {formatAmount(summary.discountAmount)}</span>
                 <span>折后金额 {formatAmount(summary.discountedAmount)}</span>
@@ -704,7 +713,7 @@ export function usePurchaseReceiptDetailLedgerProTable(
         },
       },
     };
-  }, [c, priceVisible]);
+  }, [c]);
 
   const adapter = useMemo(
     () =>
@@ -713,6 +722,7 @@ export function usePurchaseReceiptDetailLedgerProTable(
         PurchaseReceiptDetailLedgerFilterValues,
         PurchaseReceiptDetailLedgerSummary,
         PurchaseReceiptDetailLedgerQuery,
+        PurchaseReceiptDetailLedgerCapabilities,
         import('./purchase-receipt-detail-ledger-types').PurchaseReceiptDetailLedgerResponse,
         string
       >({
@@ -720,20 +730,12 @@ export function usePurchaseReceiptDetailLedgerProTable(
         buildQuery: (params) => buildReceiptQuery(params, c, initialDateRange),
         requestList: c.requestList,
         mapRows: (rows) => expandLedgerRows(rows),
-        onResponse: (response) => {
-          setPriceVisible(response.priceVisible);
-          c.onPriceVisibilityChange?.(response.priceVisible);
-        },
+        mapCapabilities: (response) => ({ priceVisible: response.priceVisible }),
         renderers: {
           ...c.renderers,
           cells: { ...c.renderers?.cells, ...domainRenderers.cells },
           summaries: { ...c.renderers?.summaries, ...domainRenderers.summaries },
-        } as unknown as ListRendererRegistry<
-          PurchaseReceiptDetailLedgerRow,
-          PurchaseReceiptDetailLedgerFilterValues,
-          PurchaseReceiptDetailLedgerSummary,
-          string
-        >,
+        },
         viewController: c.viewController,
         selectionController: c.canPrint ? selectionController : undefined,
       }),

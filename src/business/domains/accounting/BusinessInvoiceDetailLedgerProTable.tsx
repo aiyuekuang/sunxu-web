@@ -6,11 +6,16 @@ import {
   resolveDocumentLineCustomFieldWidth,
 } from '../documents/documentLineCustomFieldColumns';
 import type { DocumentLineCustomFieldDefinition } from '../documents/document-line-custom-field-types';
+import type { ListCapabilityContext } from '../../../components/listSchema.types';
 import {
   buildBusinessInvoiceDetailLedgerQuery,
 } from './business-invoice-detail-ledger-query';
+import {
+  BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT,
+} from './business-invoice-detail-ledger-sort-policy';
 import type {
   BusinessInvoiceDetailLedgerFilters,
+  BusinessInvoiceDetailLedgerCapabilities,
   BusinessInvoiceDetailLedgerProTableConfig,
   BusinessInvoiceDetailLedgerProTableOptions,
   BusinessInvoiceDetailLedgerSchema,
@@ -20,7 +25,8 @@ import type { BusinessInvoiceDetailRow } from './business-invoice-detail-ledger-
 const CREATE_ACTION = 'invoice.create';
 const EXPORT_ACTION = 'invoice.export';
 const SUMMARY_RENDERER = 'business-invoice-detail-ledger-summary';
-const SAVED_VIEW_SCHEMA_VERSION = 'business-invoice-detail-ledger-v2';
+const priceCapabilityVisible = ({ capabilities }: ListCapabilityContext<BusinessInvoiceDetailLedgerCapabilities>) =>
+  capabilities?.priceVisible === true;
 
 function enumOptions(enumMap: Readonly<Record<string, { text: string }>>) {
   return Object.entries(enumMap).map(([value, item]) => ({
@@ -48,7 +54,7 @@ function getCustomValue(
  * @sunxu-layer business
  * @sunxu-domain accounting
  * @sunxu-reason Exposes the invoice detail ledger as one ProTableSun schema while the host keeps its existing mode-specific services, capability results, saved-view resources, formatting, and navigation callbacks.
- * Builds the official invoice detail-ledger ProTableSun props. The host controller persists native ProTableSun snapshots to the selected purchase/sales resource.
+ * Builds the official invoice detail-ledger ProTableSun props. The host controller uses the supplied codec to map snapshots to its selected purchase/sales resource.
  */
 export function createBusinessInvoiceDetailLedgerProTable(
   options: BusinessInvoiceDetailLedgerProTableOptions,
@@ -64,22 +70,23 @@ export function createBusinessInvoiceDetailLedgerProTable(
     matchStatusEnum,
     dateRangePresets = [],
     customFieldSchema,
-    serverSortFields,
     optionSources,
     listApi,
     exportApi,
     downloadExport,
     openInvoice,
-    onPriceVisibilityChange,
     onCreate,
     viewController,
     toolbarLeadingContent,
   } = options;
-  const serverPriceVisible = options.serverPriceVisible ?? false;
-  const priceVisible = canViewPrices && serverPriceVisible;
   const partnerKey = mode === 'purchase' ? 'supplierId' : 'customerId';
   const partnerLabel = mode === 'purchase' ? '供应商' : '客户';
   const invoiceName = mode === 'purchase' ? '采购发票' : '销售发票';
+  const savedViewCodec = options.savedViewCodec;
+  if (savedViewCodec.mode !== mode) {
+    throw new Error('发票台账保存视图 codec 必须匹配当前模式');
+  }
+  const serverSortFields = savedViewCodec.serverSortFields;
   const sortFields = new Set(serverSortFields);
   const customFields = getVisibleDocumentLineCustomFields(customFieldSchema, 'showInList');
 
@@ -113,7 +120,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
       },
     },
     {
-      key: 'statuses',
+      key: 'status',
       title: '状态',
       dataIndex: 'status',
       display: 'status',
@@ -126,11 +133,11 @@ export function createBusinessInvoiceDetailLedgerProTable(
         options: enumOptions(statusEnum),
         controlProps: { allowClear: true, showSearch: true },
         valueCodec: {
-          toControlValue: (value) => value ?? [],
+          toControlValue: (value) => Array.isArray(value) ? value : value ? [value] : [],
           fromControlValue: (value) => {
             if (Array.isArray(value)) {
               return value.length > 0
-                ? value as BusinessInvoiceDetailLedgerFilters['statuses']
+                ? value as BusinessInvoiceDetailLedgerFilters['status']
                 : undefined;
             }
             return undefined;
@@ -234,70 +241,71 @@ export function createBusinessInvoiceDetailLedgerProTable(
         rendererKey: 'invoice-quantity',
       },
     },
-    ...(priceVisible
-      ? ([
-          {
-            key: 'unitPrice',
-            title: '单价',
-            dataIndex: 'unitPrice',
-            display: 'number',
-            table: {
-              width: 110,
-              align: 'right',
-              sortable: sortFields.has('unitPrice') ? 'remote' : false,
-              rendererKey: 'invoice-price',
-            },
-          },
-          {
-            key: 'amountWithoutTax',
-            title: '未税金额',
-            dataIndex: 'amountWithoutTax',
-            display: 'number',
-            table: {
-              width: 130,
-              align: 'right',
-              sortable: sortFields.has('amountWithoutTax') ? 'remote' : false,
-              rendererKey: 'invoice-price',
-            },
-          },
-          {
-            key: 'taxRate',
-            title: '税率(%)',
-            dataIndex: 'taxRate',
-            display: 'number',
-            table: {
-              width: 110,
-              align: 'right',
-              sortable: sortFields.has('taxRate') ? 'remote' : false,
-              rendererKey: 'invoice-price',
-            },
-          },
-          {
-            key: 'taxAmount',
-            title: '税额',
-            dataIndex: 'taxAmount',
-            display: 'number',
-            table: {
-              width: 120,
-              align: 'right',
-              sortable: sortFields.has('taxAmount') ? 'remote' : false,
-              rendererKey: 'invoice-price',
-            },
-          },
-          {
-            key: 'totalAmount',
-            title: '价税合计',
-            dataIndex: 'totalAmount',
-            display: 'number',
-            table: {
-              width: 130,
-              align: 'right',
-              sortable: sortFields.has('totalAmount') ? 'remote' : false,
-              rendererKey: 'invoice-price',
-            },
-          },
-        ] as BusinessInvoiceDetailLedgerSchema['fields'][number][])
-      : []),
+    {
+      key: 'unitPrice',
+      title: '单价',
+      dataIndex: 'unitPrice',
+      display: 'number',
+      table: {
+        width: 110,
+        align: 'right',
+        sortable: sortFields.has('unitPrice') ? 'remote' : false,
+        rendererKey: 'invoice-price',
+        visibleWhen: priceCapabilityVisible,
+      },
+    },
+    {
+      key: 'amountWithoutTax',
+      title: '未税金额',
+      dataIndex: 'amountWithoutTax',
+      display: 'number',
+      table: {
+        width: 130,
+        align: 'right',
+        sortable: sortFields.has('amountWithoutTax') ? 'remote' : false,
+        rendererKey: 'invoice-price',
+        visibleWhen: priceCapabilityVisible,
+      },
+    },
+    {
+      key: 'taxRate',
+      title: '税率(%)',
+      dataIndex: 'taxRate',
+      display: 'number',
+      table: {
+        width: 110,
+        align: 'right',
+        sortable: sortFields.has('taxRate') ? 'remote' : false,
+        rendererKey: 'invoice-price',
+        visibleWhen: priceCapabilityVisible,
+      },
+    },
+    {
+      key: 'taxAmount',
+      title: '税额',
+      dataIndex: 'taxAmount',
+      display: 'number',
+      table: {
+        width: 120,
+        align: 'right',
+        sortable: sortFields.has('taxAmount') ? 'remote' : false,
+        rendererKey: 'invoice-price',
+        visibleWhen: priceCapabilityVisible,
+      },
+    },
+    {
+      key: 'totalAmount',
+      title: '价税合计',
+      dataIndex: 'totalAmount',
+      display: 'number',
+      table: {
+        width: 130,
+        align: 'right',
+        sortable: sortFields.has('totalAmount') ? 'remote' : false,
+        rendererKey: 'invoice-price',
+        visibleWhen: priceCapabilityVisible,
+      },
+    },
     ...customFields.map(
       (field) => {
         const fieldKey: `line-custom-${string}` = `line-custom-${field.fieldKey}`;
@@ -385,8 +393,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
 
   const schema: BusinessInvoiceDetailLedgerSchema = {
     id: `business-invoice-detail-ledger-${mode}`,
-    schemaVersion: SAVED_VIEW_SCHEMA_VERSION,
-    title: `${invoiceName}明细`,
+    schemaVersion: savedViewCodec.schemaVersion,
     layout: 'embedded',
     height: 'content',
     rowKey: 'id',
@@ -399,7 +406,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
         placeholder: '发票号、往来单位、物料或开票项目',
         mode: 'expanded',
       },
-      fields: [partnerKey, 'materialId', 'statuses', 'itemCode', 'category', 'matchStatus', 'dateRange'],
+      fields: [partnerKey, 'materialId', 'status', 'itemCode', 'category', 'matchStatus', 'dateRange'],
       groups: [
         { key: 'item', label: '物料与项目' },
         { key: 'invoice', label: '发票条件' },
@@ -416,7 +423,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
       columnState: { orderable: true },
       sortMode: 'single',
       sortDirections: ['ascend', 'descend'],
-      defaultSort: [{ fieldKey: 'invoiceDate', sortKey: 'invoiceDate', direction: 'descend' }],
+      defaultSort: [BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT],
       scroll: { x: 'max-content' },
       summary: { rendererKey: SUMMARY_RENDERER },
     },
@@ -437,7 +444,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
     views: {
       enabled: true,
       mode: 'personal-only',
-      // Each host-selected resource stores the native ProTableSun snapshot.
+      // The host codec maps these snapshot parts into the selected resource payload.
       snapshot: ['filters', 'sort', 'columns'],
       maxVisible: 4,
       overflow: 'menu',
@@ -450,6 +457,21 @@ export function createBusinessInvoiceDetailLedgerProTable(
       },
     },
   };
+
+  const renderInvoiceNavigation = (label: string, row: BusinessInvoiceDetailRow) =>
+    canViewInvoice && hasValue(label) ? (
+      <Button
+        type="link"
+        size="small"
+        aria-label={`打开发票 ${label}`}
+        onClick={() => openInvoice(row.invoiceId)}
+        style={{ paddingInline: 0 }}
+      >
+        {label}
+      </Button>
+    ) : (
+      label
+    );
 
   const customFieldCells = Object.fromEntries(
     customFields.map((field) => [
@@ -480,26 +502,14 @@ export function createBusinessInvoiceDetailLedgerProTable(
       },
       'invoice-quantity': ({ value }) =>
         options.formatNumber(typeof value === 'number' ? value : undefined),
-      'invoice-price': ({ value }) =>
-        priceVisible && hasValue(value)
+      'invoice-price': ({ value, capabilities }) =>
+        capabilities?.priceVisible === true && hasValue(value)
           ? options.formatNumber(typeof value === 'number' ? value : Number(value))
           : '-',
       'invoice-document-number': ({ row }) =>
-        canViewInvoice ? (
-          <Button
-            type="link"
-            size="small"
-            aria-label={`打开发票 ${row.documentNo}`}
-            onClick={() => openInvoice(row.invoiceId)}
-            style={{ paddingInline: 0 }}
-          >
-            {row.documentNo}
-          </Button>
-        ) : (
-          row.documentNo
-        ),
-      'invoice-number': ({ value }) =>
-        hasValue(value) ? String(value) : '待回填',
+        renderInvoiceNavigation(row.documentNo, row),
+      'invoice-number': ({ value, row }) =>
+        hasValue(value) ? renderInvoiceNavigation(String(value), row) : '待回填',
       'invoice-external-document-number': ({ value }) =>
         hasValue(value) ? String(value) : '-',
       'invoice-date': ({ value }) =>
@@ -508,7 +518,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
         options.formatDateTime(typeof value === 'string' ? value : undefined),
     },
     summaries: {
-      [SUMMARY_RENDERER]: ({ result }) => {
+      [SUMMARY_RENDERER]: ({ result, capabilities }) => {
         if (!result) return null;
         return (
           <Space size={[16, 8]} wrap>
@@ -516,7 +526,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
             <span>明细行 {options.formatNumber(result.itemCount)}</span>
             <span>物料/项目数 {options.formatNumber(result.materialCount)}</span>
             <span>数量 {options.formatNumber(result.quantity)}</span>
-            {priceVisible ? (
+            {capabilities?.priceVisible === true ? (
               <>
                 <span>不含税金额 {options.formatCurrency(result.amountWithoutTax)}</span>
                 <span>税额 {options.formatCurrency(result.taxAmount)}</span>
@@ -537,15 +547,15 @@ export function createBusinessInvoiceDetailLedgerProTable(
       buildBusinessInvoiceDetailLedgerQuery(mode, params, {
         serverSortFields,
         canViewPrices,
-        serverPriceVisible,
+        serverPriceVisible: context.currentCapabilities?.priceVisible ?? false,
       }),
       { signal: context.signal },
     );
-    if (!context.signal.aborted) onPriceVisibilityChange?.(response.priceVisible);
     return {
       data: response.list,
       total: response.total,
       summary: response.summary,
+      capabilities: { priceVisible: canViewPrices && response.priceVisible },
       success: true,
     };
   };
@@ -567,7 +577,7 @@ export function createBusinessInvoiceDetailLedgerProTable(
       {
         serverSortFields,
         canViewPrices,
-        serverPriceVisible,
+        serverPriceVisible: context.capabilities?.priceVisible ?? false,
         includePagination: false,
       },
     );
@@ -585,9 +595,13 @@ export function createBusinessInvoiceDetailLedgerProTable(
     renderers,
     optionSources,
     viewController,
+    savedViewCodec,
     ...(toolbarLeadingContent ? { toolbarLeadingContent } : {}),
     actionAvailability: {
-      [CREATE_ACTION]: { visible: Boolean(canCreate && onCreate && priceVisible) },
+      [CREATE_ACTION]: {
+        visible: Boolean(canCreate && onCreate),
+        visibleWhen: priceCapabilityVisible,
+      },
       [EXPORT_ACTION]: { visible: canExport },
     },
     onToolbarAction,

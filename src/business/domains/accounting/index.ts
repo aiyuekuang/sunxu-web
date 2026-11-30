@@ -65,6 +65,7 @@ export * from './business-invoice-relations-ledger-types';
 export * from './business-invoice-detail-ledger-types';
 export * from './BusinessInvoiceDetailLedgerProTable';
 export * from './business-invoice-detail-ledger-protable-types';
+export * from './business-invoice-detail-ledger-protable-codec';
 export * from './BusinessInvoiceOpeningImportDrawer';
 export * from './business-invoice-opening-import-types';
 export * from './ProductCostResultsTable';

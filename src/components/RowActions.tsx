@@ -5,9 +5,6 @@ import { markCompleteRowActionMenu } from './rowActionMenuMarker';
 
 type StandardRowActionKind = 'view' | 'edit' | 'delete';
 
-/** @deprecated Retained for compatibility; all actions render in the overflow menu. */
-export type RowActionPlacement = 'inline' | 'overflow' | 'auto';
-
 export type RowActionItem = {
   key: string;
   onClick?: () => void;
@@ -15,10 +12,6 @@ export type RowActionItem = {
   disabled?: boolean;
   disabledReason?: string;
   icon?: ReactNode;
-  /** @deprecated Row actions always render in the overflow menu. */
-  placement?: RowActionPlacement;
-  /** @deprecated Row actions no longer use inline priority. */
-  priority?: number;
   /** Groups overflow actions under a named menu heading. */
   group?: string;
   /** Child items render as a menu group. */
@@ -41,8 +34,6 @@ export type RowActionsProps = {
   /** Accessible name for the overflow trigger; defaults to “更多操作”. */
   ariaLabel?: string;
   className?: string;
-  /** @deprecated All row actions render in the overflow menu. */
-  maxInline?: number;
   overflowLabel?: string;
 };
 
@@ -55,18 +46,15 @@ function actionLabel(action: RowActionItem): ReactNode {
  * @sunxu-page list
  * @sunxu-reason Presents all row actions in one overflow menu while action meaning and authorization remain host-owned.
  *
- * Legacy placement and priority fields remain accepted for source compatibility but do not change presentation.
  */
 export function RowActions({
   actions,
   ariaLabel = '更多操作',
   className,
-  maxInline,
   overflowLabel = '更多操作',
 }: RowActionsProps) {
   const validActions = actions.filter(Boolean);
   if (validActions.length === 0) return null;
-  void maxInline;
   const toMenuItem = (action: RowActionItem): NonNullable<MenuProps['items']>[number] => ({
     key: action.key,
     label: action.disabled && action.disabledReason ? (

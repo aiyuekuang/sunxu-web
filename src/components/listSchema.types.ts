@@ -102,11 +102,16 @@ export type FilterFormItemSchema = {
   validateTrigger?: string | readonly string[];
 };
 
+export type ListCapabilityContext<Capabilities extends object = object> = {
+  capabilities?: Readonly<Capabilities>;
+};
+
 export type ListFieldUnion<
   Row,
   Values extends object,
   Keys extends string,
   ValuePaths extends Partial<Record<Keys, ListFilterValuePath>> = {},
+  Capabilities extends object = object,
 > = {
   [Key in Keys]: ListFieldSchema<
     Row,
@@ -114,12 +119,20 @@ export type ListFieldUnion<
     Key,
     FieldFilterValueAtPath<Values, Key, Key extends keyof ValuePaths ? ValuePaths[Key] : undefined>,
     Key extends keyof ValuePaths ? ValuePaths[Key] : undefined,
-    Keys
+    Keys,
+    Capabilities
   >;
 }[Keys];
 
-export type ListFieldTableSchema<Row> = {
+export type ListFieldTableSchema<
+  Row,
+  Capabilities extends object = object,
+> = {
   visible?: boolean;
+  /** Additional capability gate; saved column preferences can never override this predicate. */
+  visibleWhen?: (context: ListCapabilityContext<Capabilities>) => boolean;
+  /** Marks a business-owned action cell explicitly; renderer names and field keys carry no behavior. */
+  kind?: 'data' | 'actions';
   exportable?: boolean;
   /** Default column width in pixels; omit only when the column should adapt to remaining table space. */
   width?: number;
@@ -194,7 +207,14 @@ export type ListFieldFilterSchema<
     }
 );
 
-type ListFieldBase<Row, Values extends object, Key extends string, CodecValue, Path extends ListFilterValuePath | undefined, Dependencies extends string> = {
+type ListFieldBase<
+  Row,
+  Values extends object,
+  Key extends string,
+  CodecValue,
+  Path extends ListFilterValuePath | undefined,
+  Dependencies extends string,
+> = {
   key: Key;
   title: string;
   getSortValue?: (row: Row) => string | number | boolean | null | undefined;
@@ -208,14 +228,18 @@ type ListFieldValueGetter<Row, Key extends string> = (
   context: { fieldKey: Key; rowIndex: number },
 ) => unknown;
 
-type ListFieldValueSource<Row, Key extends string> =
+type ListFieldValueSource<
+  Row,
+  Key extends string,
+  Capabilities extends object,
+> =
   | {
-      table: ListFieldTableSchema<Row>;
+      table: ListFieldTableSchema<Row, Capabilities>;
       dataIndex: RowDataPath<Row>;
       getValue?: never;
     }
   | {
-      table: ListFieldTableSchema<Row>;
+      table: ListFieldTableSchema<Row, Capabilities>;
       dataIndex?: never;
       getValue: ListFieldValueGetter<Row, Key>;
     }
@@ -242,7 +266,8 @@ export type ListFieldSchema<
   CodecValue = FieldFilterValue<Values, Key>,
   Path extends ListFilterValuePath | undefined = undefined,
   Dependencies extends string = string,
-> = ListFieldBase<Row, Values, Key, CodecValue, Path, Dependencies> & ListFieldValueSource<Row, Key>;
+  Capabilities extends object = object,
+> = ListFieldBase<Row, Values, Key, CodecValue, Path, Dependencies> & ListFieldValueSource<Row, Key, Capabilities>;
 
 export type ListSchema<
   Row,
@@ -250,31 +275,35 @@ export type ListSchema<
   Summary = unknown,
   Key extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
+  Capabilities extends object = object,
+  ActionKey extends string = string,
 > = {
   id: string;
   schemaVersion: string | number;
-  /** @deprecated Retained for compatibility; ProTableSun does not render list headings. Use the host page container for page titles. */
-  title?: string;
   layout?: 'page' | 'embedded';
   height?: 'content' | 'fill';
   rowKey: keyof Row | ((row: Row) => ReactKey);
-  fields: readonly ListFieldUnion<Row, FilterValues, Key, ValuePaths>[];
-  dynamicFieldSets?: readonly DynamicFieldSet<Row, FilterValues>[];
+  fields: readonly ListFieldUnion<Row, FilterValues, Key, ValuePaths, Capabilities>[];
+  dynamicFieldSets?: readonly DynamicFieldSet<Row, FilterValues, Capabilities>[];
   query?: FilterFormSchema<FilterValues, Key>;
   scopes?: ListScopesSchema<Key>;
-  table: TableSchema<Row, Summary>;
+  table: TableSchema<Row, Summary, Capabilities, ActionKey>;
   pagination?: PaginationSchema;
-  selection?: SelectionSchema;
-  rowActions?: RowActionsSchema<Row>;
-  toolbar?: ToolbarSchema;
+  selection?: SelectionSchema<ActionKey>;
+  rowActions?: RowActionsSchema<Row, ActionKey>;
+  toolbar?: ToolbarSchema<ActionKey>;
   views?: SavedViewsSchema;
-  states?: ListStateSchema;
+  states?: ListStateSchema<ActionKey>;
 };
 
-export type DynamicFieldSet<Row, FilterValues extends object> = {
+export type DynamicFieldSet<
+  Row,
+  FilterValues extends object,
+  Capabilities extends object = object,
+> = {
   key: string;
   schemaVersion: string | number;
-  fields: readonly ListFieldSchema<Row, FilterValues, DynamicFieldKey>[];
+  fields: readonly ListFieldSchema<Row, FilterValues, DynamicFieldKey, unknown, undefined, string, Capabilities>[];
 };
 
 export type FacetNode<Value = string> = {
@@ -379,7 +408,11 @@ export type ListRequestParams<FilterValues extends object> = {
   pagination: ListPaginationParams;
 };
 
-export type ListRequestResult<Row, Summary = unknown> = {
+export type ListRequestResult<
+  Row,
+  Summary = unknown,
+  Capabilities extends object = object,
+> = {
   data: readonly Row[];
   success?: boolean;
   total?: number;
@@ -388,27 +421,34 @@ export type ListRequestResult<Row, Summary = unknown> = {
   /** Host signal for an empty result caused by missing setup or upstream data. */
   emptyKind?: 'not-configured';
   summary?: Summary;
+  /** Readonly capabilities committed atomically with this successful response. */
+  capabilities?: Readonly<Capabilities>;
 };
 
 export type ListRequest<
   Row,
   FilterValues extends object,
   Summary = unknown,
+  Capabilities extends object = object,
 > = (
   params: ListRequestParams<FilterValues>,
-  context: {
-    signal: AbortSignal;
-    reason:
-      | 'initial'
-      | 'filter'
+  context: ListRequestContext<Capabilities>,
+) => Promise<ListRequestResult<Row, Summary, Capabilities>>;
+
+export type ListRequestContext<Capabilities extends object = object> = {
+  signal: AbortSignal;
+  reason:
+    | 'initial'
+    | 'filter'
     | 'keyword'
       | 'scope'
       | 'view'
       | 'sort'
       | 'pagination'
       | 'refresh';
-  },
-) => Promise<ListRequestResult<Row, Summary>>;
+  /** Capabilities from the last successful response; use only to map this request, never as authorization. */
+  currentCapabilities?: Readonly<Capabilities>;
+};
 
 export type QueryStateController<FilterValues extends object> = {
   value: ListRequestParams<FilterValues>;
@@ -419,9 +459,10 @@ export type ListDataMode<
   Row,
   FilterValues extends object,
   Summary = unknown,
+  Capabilities extends object = object,
 > =
   | {
-      request: ListRequest<Row, FilterValues, Summary>;
+      request: ListRequest<Row, FilterValues, Summary, Capabilities>;
       fixedContext?: Readonly<Record<string, unknown>>;
       dataSource?: never;
       queryController?: never;
@@ -458,27 +499,32 @@ export type ListColumnSnapshot = {
 export type ListActionContext<
   Row,
   FilterValues extends object,
+  Capabilities extends object = object,
 > = {
   applied: ListRequestParams<FilterValues>['applied'];
   pagination: ListPaginationParams;
   selection?: SelectionState<Row>;
   columns: readonly ListColumnSnapshot[];
+  capabilities?: Readonly<Capabilities>;
 };
 
 export type ExportActionContext<
   Row,
   FilterValues extends object,
+  Capabilities extends object = object,
 > =
   | {
       scope: 'current-query';
       applied: ListRequestParams<FilterValues>['applied'];
       columns: readonly ListColumnSnapshot[];
+      capabilities?: Readonly<Capabilities>;
     }
   | {
       scope: 'selected-rows';
       applied: ListRequestParams<FilterValues>['applied'];
       columns: readonly ListColumnSnapshot[];
       selection: SelectionState<Row>;
+      capabilities?: Readonly<Capabilities>;
     };
 
 export type SelectionState<Row> = {
@@ -518,7 +564,8 @@ export type ListActionResult =
 export type BatchActionContext<
   Row,
   FilterValues extends object,
-> = ListActionContext<Row, FilterValues> & {
+  Capabilities extends object = object,
+> = ListActionContext<Row, FilterValues, Capabilities> & {
   selection: SelectionState<Row>;
   attempt: 'initial' | 'retry-failures';
   preparation?: BatchActionPreparation;
@@ -527,7 +574,8 @@ export type BatchActionContext<
 export type BatchActionPrepareContext<
   Row,
   FilterValues extends object,
-> = Omit<BatchActionContext<Row, FilterValues>, 'preparation'>;
+  Capabilities extends object = object,
+> = Omit<BatchActionContext<Row, FilterValues, Capabilities>, 'preparation'>;
 
 export type BatchActionPreparation = {
   title: string;
@@ -594,8 +642,10 @@ export type ProTableSunProps<
   Summary = unknown,
   Key extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<Key, ListFilterValuePath>> = {},
+  Capabilities extends object = object,
+  ActionKey extends string = string,
 > = {
-  schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths>;
+  schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>;
   /** Host-owned controls placed after the primary action and before secondary actions in the result toolbar. */
   toolbarLeadingContent?: ReactNode;
   /** Semantic container element; defaults to section. */
@@ -604,34 +654,34 @@ export type ProTableSunProps<
   ref?: Ref<ListWorkbenchHandle<FilterValues>>;
   initialQuery?: ListInitialQuery<FilterValues>;
   optionSources?: Readonly<Record<string, ListOptionSource<FilterValues>>>;
-  renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key>;
+  renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key, Capabilities>;
   viewController?: SavedViewController<FilterValues>;
   selectionController?: SelectionController<Row>;
   preferences?: ListPreferenceController;
-  actionAvailability?: Readonly<Record<string, ListActionAvailability>>;
+  actionAvailability?: Readonly<Partial<Record<ActionKey, ListActionAvailability<Capabilities>>>>;
   onAction?: (
-    actionKey: string,
-    context: ListActionContext<Row, FilterValues>,
+    actionKey: ActionKey,
+    context: ListActionContext<Row, FilterValues, Capabilities>,
   ) => void | ListActionResult | Promise<void | ListActionResult>;
   onRowAction?: (
-    actionKey: string,
+    actionKey: ActionKey,
     row: Row,
-    context: ListActionContext<Row, FilterValues>,
+    context: ListActionContext<Row, FilterValues, Capabilities>,
   ) => void | ListActionResult | Promise<void | ListActionResult>;
   onToolbarAction?: (
-    actionKey: string,
-    context: ListActionContext<Row, FilterValues>,
+    actionKey: ActionKey,
+    context: ListActionContext<Row, FilterValues, Capabilities>,
   ) => void | ListActionResult | Promise<void | ListActionResult>;
   onBatchAction?: (
-    actionKey: string,
-    context: BatchActionContext<Row, FilterValues>,
+    actionKey: ActionKey,
+    context: BatchActionContext<Row, FilterValues, Capabilities>,
   ) => void | ListActionResult | Promise<void | ListActionResult>;
   onPrepareBatchAction?: (
-    actionKey: string,
-    context: BatchActionPrepareContext<Row, FilterValues>,
+    actionKey: ActionKey,
+    context: BatchActionPrepareContext<Row, FilterValues, Capabilities>,
   ) => Promise<BatchActionPreparation>;
   onExport?: (
-    context: ExportActionContext<Row, FilterValues>,
+    context: ExportActionContext<Row, FilterValues, Capabilities>,
   ) => void | ListActionResult | Promise<void | ListActionResult>;
   onQueryChange?: (
     query: ListRequestParams<FilterValues>,
@@ -651,10 +701,16 @@ export type ProTableSunProps<
     query: ListRequestParams<FilterValues>,
   ) => void;
   onSchemaDiagnostic?: (issues: readonly ListSchemaDiagnostic[]) => void;
-} & ListDataMode<Row, FilterValues, Summary>;
+} & ListDataMode<Row, FilterValues, Summary, Capabilities>;
 
-export type TableSchema<Row, Summary = unknown> = {
-  ariaLabel?: string;
+export type TableSchema<
+  Row,
+  Summary = unknown,
+  Capabilities extends object = object,
+  ActionKey extends string = string,
+> = {
+  /** Accessible name for the result table and its keyboard-scroll region. */
+  ariaLabel: string;
   density?: 'compact' | 'middle' | 'comfortable';
   rowIndex?: boolean;
   /** Enables drag resizing; the runtime adds an internal flexible spacer when no visible column can adapt. */
@@ -684,45 +740,49 @@ export type TableSchema<Row, Summary = unknown> = {
   bordered?: boolean;
   showHeader?: boolean;
   tableLayout?: 'auto' | 'fixed';
-  scroll?: { x?: number | string; y?: number | string };
+  scroll?: {
+    x?: number | string | ((context: ListCapabilityContext<Capabilities>) => number | string);
+    y?: number | string;
+  };
   rowTone?: (row: Row, index: number) => 'default' | 'muted' | 'warning' | 'danger';
-  rowClickActionKey?: string;
+  rowClickActionKey?: ActionKey;
   expandable?: {
     childrenField?: keyof Row;
     rowExpandable?: (row: Row) => boolean;
     rendererKey?: string;
   };
-  summary?: SummarySchema<Row, Summary>;
+  summary?: SummarySchema<Row, Summary, Capabilities>;
 };
 
-export type ListStateSchema = {
+export type ListStateSchema<ActionKey extends string = string> = {
   loading?: { label?: string; delayMs?: number };
-  requestError?: { title?: string; retryLabel?: string; retryActionKey?: string };
-  staleResult?: { label: string; refreshActionKey?: string };
-  empty?: Partial<Record<'no-data' | 'no-match' | 'not-configured' | 'filtered-or-empty', EmptyStateSchema>>;
+  requestError?: { title?: string; retryLabel?: string; retryActionKey?: ActionKey };
+  staleResult?: { label: string; refreshActionKey?: ActionKey };
+  empty?: Partial<Record<'no-data' | 'no-match' | 'not-configured' | 'filtered-or-empty', EmptyStateSchema<ActionKey>>>;
 };
 
-export type SummaryField<Values> = {
+export type SummaryField<Values, Capabilities extends object = object> = {
   key: string;
   label: string;
   valueKey: RowDataPath<Values>;
   format?: 'number' | 'currency' | 'quantity' | 'text';
+  visibleWhen?: (context: ListCapabilityContext<Capabilities>) => boolean;
   formatOptions?: Pick<
     CellDisplayFormat<Values>,
     'precision' | 'unit' | 'currencyCode' | 'emptyText'
   >;
 };
 
-export type SummarySchema<Row, Summary> = {
+export type SummarySchema<Row, Summary, Capabilities extends object = object> = {
   currentPage?: {
     label?: string;
-    fields: readonly (SummaryField<Row> & {
+    fields: readonly (SummaryField<Row, Capabilities> & {
       aggregate: 'sum' | 'count' | 'min' | 'max';
     })[];
   };
   result?: {
     label?: string;
-    fields: readonly SummaryField<Summary>[];
+    fields: readonly SummaryField<Summary, Capabilities>[];
   };
   rendererKey?: string;
 };
@@ -741,23 +801,25 @@ export type PaginationSchema = {
   totalLabel?: string;
 };
 
-export type ListActionAvailability = {
+export type ListActionAvailability<Capabilities extends object = object> = {
   visible: boolean;
+  visibleWhen?: (context: ListCapabilityContext<Capabilities>) => boolean;
   disabled?: boolean;
+  disabledWhen?: (context: ListCapabilityContext<Capabilities>) => boolean;
   disabledReason?: string;
 };
 
-export type SelectionSchema = {
+export type SelectionSchema<ActionKey extends string = string> = {
   type?: 'checkbox' | 'radio';
   preserveAcrossPages?: boolean;
   retention?: 'preserve-valid' | 'clear-with-notice';
   columnWidth?: number;
-  batchActions?: readonly BatchActionSchema[];
+  batchActions?: readonly BatchActionSchema<ActionKey>[];
 };
 
-export type BatchActionSchema = {
+export type BatchActionSchema<ActionKey extends string = string> = {
   key: string;
-  actionKey: string;
+  actionKey: ActionKey;
   label: string;
   iconKey?: string;
   danger?: boolean;
@@ -765,17 +827,17 @@ export type BatchActionSchema = {
   retryFailures?: boolean;
 };
 
-export type ExportSchema = {
-  actionKey: string;
+export type ExportSchema<ActionKey extends string = string> = {
+  actionKey: ActionKey;
   label?: string;
   iconKey?: string;
   scope: 'current-query' | 'selected-rows';
   columns?: 'visible' | 'all-exportable';
 };
 
-export type ToolbarActionSchema = {
+export type ToolbarActionSchema<ActionKey extends string = string> = {
   key: string;
-  actionKey: string;
+  actionKey: ActionKey;
   label: string;
   iconKey?: string;
   /** Secondary, low-risk actions may show only a familiar icon; label remains the tooltip and accessible name. */
@@ -783,17 +845,17 @@ export type ToolbarActionSchema = {
   danger?: boolean;
 };
 
-export type ToolbarSchema = {
+export type ToolbarSchema<ActionKey extends string = string> = {
   controls?: readonly (
     | 'refresh'
     | 'density'
     | 'columnSettings'
     | 'fullscreen'
   )[];
-  primary?: ToolbarActionSchema;
-  secondary?: readonly ToolbarActionSchema[];
-  overflow?: readonly ToolbarActionSchema[];
-  export?: ExportSchema;
+  primary?: ToolbarActionSchema<ActionKey>;
+  secondary?: readonly ToolbarActionSchema<ActionKey>[];
+  overflow?: readonly ToolbarActionSchema<ActionKey>[];
+  export?: ExportSchema<ActionKey>;
 };
 
 export type SavedViewsSchema = {
@@ -884,12 +946,12 @@ export type SavedViewController<FilterValues extends object> = {
   onRetry?: () => void;
 };
 
-export type EmptyStateSchema = {
+export type EmptyStateSchema<ActionKey extends string = string> = {
   kind: 'no-data' | 'no-match' | 'not-configured' | 'filtered-or-empty' | 'custom';
   title?: string;
   description?: string;
   actionLabel?: string;
-  actionKey?: string;
+  actionKey?: ActionKey;
   rendererKey?: string;
 };
 
@@ -898,12 +960,13 @@ export type ListRendererRegistry<
   FilterValues extends object,
   Summary = unknown,
   Key extends string = FieldKey<FilterValues>,
+  Capabilities extends object = object,
 > = {
   icons?: Readonly<Record<string, ReactNode>>;
   cells?: Readonly<
     Record<
       string,
-      (context: { value: unknown; row: Row; index: number }) => ReactNode
+      (context: { value: unknown; row: Row; index: number } & ListCapabilityContext<Capabilities>) => ReactNode
     >
   >;
   filters?: Readonly<
@@ -916,41 +979,34 @@ export type ListRendererRegistry<
         disabled?: boolean;
         id: string;
         errorId?: string;
+        capabilities?: Readonly<Capabilities>;
       }) => ReactNode
     >
   >;
   expandedRows?: Readonly<
-    Record<string, (row: Row, index: number) => ReactNode>
+    Record<string, (context: { row: Row; index: number } & ListCapabilityContext<Capabilities>) => ReactNode>
   >;
   summaries?: Readonly<
-    Record<string, (context: { rows: readonly Row[]; result?: Summary }) => ReactNode>
+    Record<string, (context: { rows: readonly Row[]; result?: Summary } & ListCapabilityContext<Capabilities>) => ReactNode>
   >;
   emptyStates?: Readonly<
     Record<string, (state: EmptyStateSchema) => ReactNode>
   >;
 };
 
-export type ListRowActionSchemaItem = {
+export type ListRowActionSchemaItem<ActionKey extends string = string> = {
   key: string;
-  actionKey: string;
+  actionKey: ActionKey;
   label: string;
   iconKey?: string;
   tone?: 'default' | 'danger';
-  /** @deprecated ProTableSun row actions always render in the overflow menu. */
-  placement?: 'inline' | 'overflow' | 'auto';
-  /** @deprecated Inline priority no longer applies to ProTableSun row actions. */
-  priority?: number;
   group?: string;
   disabled?: boolean;
   disabledReason?: string;
 };
 
-export type RowActionsSchema<Row> = {
-  getActions: (row: Row) => readonly ListRowActionSchemaItem[];
-  /** @deprecated ProTableSun always renders row actions in one overflow menu. */
-  maxInline?: number;
+export type RowActionsSchema<Row, ActionKey extends string = string> = {
+  getActions: (row: Row) => readonly ListRowActionSchemaItem<ActionKey>[];
   overflowLabel?: string;
-  /** @deprecated ProTableSun fixes the row action column at 48px. */
-  columnWidth?: number | 'auto';
   headerLabel?: string;
 };

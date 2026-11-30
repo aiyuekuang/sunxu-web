@@ -17,6 +17,8 @@ import {
 } from '../../src';
 import type { ListSchema } from '../../src/components/listSchema.types';
 import type {
+  ListActionAvailability,
+  ListCapabilityContext,
   BatchActionPreparation,
   ListOption,
   ListPreferenceState,
@@ -70,7 +72,19 @@ type ProductListSummary = {
   priceTotal: number;
   priceCount: number;
 };
+type ProductListCapabilities = { priceVisible: boolean };
 
+type ProductActionKey =
+  | 'products.create'
+  | 'products.dictionary'
+  | 'products.details'
+  | 'products.deactivate'
+  | 'products.edit'
+  | 'products.copy-code'
+  | 'products.delete'
+  | 'products.export'
+  | 'products.retry'
+  | 'products.toggle-price-visibility';
 type ProductSchemaKey = Extract<keyof DemoProduct | keyof ProductFilters | 'actions', string>;
 type ProductFilterPaths = {
   nestedCategory: readonly ['criteria', 'category'];
@@ -78,8 +92,11 @@ type ProductFilterPaths = {
   nestedLeaf: readonly ['criteria', 'material'];
   nestedPinned: readonly ['criteria', 'pinned'];
 };
-type ProductListSchema = ListSchema<DemoProduct, ProductFilters, unknown, ProductSchemaKey, ProductFilterPaths>;
-type ProductSummarySchema = ListSchema<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths>;
+type ProductListSchema = ListSchema<DemoProduct, ProductFilters, unknown, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>;
+type ProductSummarySchema = ListSchema<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>;
+
+const priceCapabilityVisible = ({ capabilities }: ListCapabilityContext<ProductListCapabilities>) =>
+  capabilities?.priceVisible === true;
 
 type ProductViewRecord = SavedViewRecord<ProductFilters>;
 
@@ -219,7 +236,7 @@ const tableFields = [
     display: 'currency',
     displayFormat: { currencyCode: 'CNY', precision: 2 },
     // Resizable tables need at least one unconstrained column to use remaining width.
-    table: { align: 'right', sortable: 'remote' },
+    table: { align: 'right', sortable: 'remote', visibleWhen: priceCapabilityVisible },
   },
   {
     key: 'missingSpecification',
@@ -431,7 +448,6 @@ function getProductColumnValue(product: DemoProduct, dataIndex: string | readonl
 const controlledDraftSchema: ProductListSchema = {
   id: 'product-controlled-query-draft',
   schemaVersion: 'product-list-v1',
-  title: '受控查询草稿',
   layout: 'embedded',
   rowKey: 'id',
   fields: tableFields,
@@ -444,7 +460,7 @@ const controlledDraftSchema: ProductListSchema = {
     drawerWidth: 560,
     columns: { default: 2 },
   },
-  table: { rowIndex: true, tableLayout: 'fixed', scroll: { x: 1040 } },
+  table: { ariaLabel: '产品查询草稿结果', rowIndex: true, tableLayout: 'fixed', scroll: { x: 1040 } },
   pagination: { mode: 'none' },
 };
 
@@ -474,7 +490,7 @@ function ControlledQueryDraftPreview() {
           applied: { ...current.applied, values: { ...current.applied.values, criteria: { ...current.applied.values.criteria } } },
         }))}>重建同值查询对象</Button>
       </Space>
-      <ProTableSun<DemoProduct, ProductFilters, unknown, ProductSchemaKey, ProductFilterPaths>
+      <ProTableSun<DemoProduct, ProductFilters, unknown, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>
         ref={workbenchRef}
         schema={controlledDraftSchema}
         dataSource={seedProducts}
@@ -497,7 +513,7 @@ export function ProTableSunPage() {
   const [abortedOptionRequestCount, setAbortedOptionRequestCount] = useState(0);
   const [cursorShowSizeChanger, setCursorShowSizeChanger] = useState(true);
   const [products, setProducts] = useState(seedProducts);
-  const [priceVisible, setPriceVisible] = useState(true);
+  const priceVisibleRef = useRef(true);
   const [views, setViews] = useState(initialViews);
   const [activeViewId, setActiveViewId] = useState<string | undefined>('enabled-products');
   const [preferences, setPreferences] = useState<ListPreferenceState>({
@@ -556,7 +572,7 @@ export function ProTableSunPage() {
         key: 'actions',
         title: '操作',
         getValue: () => undefined,
-        table: { width: 180, exportable: false, rendererKey: 'product-actions' },
+        table: { kind: 'actions', width: 180, exportable: false, rendererKey: 'product-actions' },
       },
     ] : fields) as ProductSummarySchema['fields'];
   }, [isComplex, isCustomActionColumn, stateScenario]);
@@ -594,9 +610,8 @@ export function ProTableSunPage() {
   }), []);
 
   const schema = useMemo<ProductSummarySchema>(() => ({
-    id: `product-catalog-${layoutMode}`,
+    id: `product-catalog-${layoutMode}-${stateScenario}`,
     schemaVersion: 'product-list-v1',
-    title: '产品目录', // 旧 schema 兼容验证：ProTableSun 不再渲染列表标题。
     layout: 'embedded',
     height: 'content',
     rowKey: 'id',
@@ -661,12 +676,13 @@ export function ProTableSunPage() {
       } : {}),
     },
     table: {
+      ariaLabel: isComplex ? '复杂产品列表结果' : '产品列表结果',
       rowIndex: !isTreeExpanded,
       density: 'middle',
       bordered: false,
       stickyHeader: true,
       tableLayout: 'fixed',
-      scroll: { x: 1040 },
+      scroll: { x: 'max-content' },
       resizableColumns: isComplex,
       columnWidthPersistenceKey: isComplex
         ? 'sunxu-web:table-width:catalog-products-complex'
@@ -679,23 +695,23 @@ export function ProTableSunPage() {
           { key: 'attributes', title: '产品属性', fieldKeys: ['unit', 'baseType', 'status', 'source'] },
           { key: 'pricing', title: '参考售价', fieldKeys: ['price'] },
         ],
-        summary: priceVisible ? {
+        summary: {
           currentPage: {
             label: '当前页',
             fields: [
-              { key: 'price-total', label: '售价合计', valueKey: 'price', aggregate: 'sum', format: 'currency', formatOptions: { currencyCode: 'CNY', precision: 2 } },
-              { key: 'price-count', label: '有售价产品', valueKey: 'price', aggregate: 'count', format: 'number' },
-              { key: 'price-min', label: '最低售价', valueKey: 'price', aggregate: 'min', format: 'currency', formatOptions: { currencyCode: 'CNY', precision: 2 } },
+              { key: 'price-total', label: '售价合计', valueKey: 'price', aggregate: 'sum', format: 'currency', formatOptions: { currencyCode: 'CNY', precision: 2 }, visibleWhen: priceCapabilityVisible },
+              { key: 'price-count', label: '有售价产品', valueKey: 'price', aggregate: 'count', format: 'number', visibleWhen: priceCapabilityVisible },
+              { key: 'price-min', label: '最低售价', valueKey: 'price', aggregate: 'min', format: 'currency', formatOptions: { currencyCode: 'CNY', precision: 2 }, visibleWhen: priceCapabilityVisible },
             ],
           },
           result: {
             label: '筛选结果',
             fields: [
-              { key: 'price-total', label: '售价合计', valueKey: 'priceTotal', format: 'currency', formatOptions: { currencyCode: 'CNY', precision: 2 } },
-              { key: 'price-count', label: '有售价产品', valueKey: 'priceCount', format: 'number' },
+              { key: 'price-total', label: '售价合计', valueKey: 'priceTotal', format: 'currency', formatOptions: { currencyCode: 'CNY', precision: 2 }, visibleWhen: priceCapabilityVisible },
+              { key: 'price-count', label: '有售价产品', valueKey: 'priceCount', format: 'number', visibleWhen: priceCapabilityVisible },
             ],
           },
-        } : undefined,
+        },
       } : {}),
       defaultSort: [{ fieldKey: 'code', direction: 'ascend', priority: 1 }],
       ...(isSingleSortMode ? { sortMode: 'single' as const } : {}),
@@ -738,9 +754,9 @@ export function ProTableSunPage() {
           { key: 'dictionary', actionKey: 'products.dictionary', label: '分类与单位字典' },
           ...(isComplex ? [{
             key: 'price-visibility',
-            actionKey: 'products.toggle-price-visibility',
-            label: priceVisible ? '隐藏售价' : '显示售价',
-            iconKey: priceVisible ? 'eye' : 'eye-invisible',
+            actionKey: 'products.toggle-price-visibility' as const,
+            label: '切换售价显示',
+            iconKey: 'eye',
             labelMode: 'icon-only' as const,
           }] : []),
         ],
@@ -779,12 +795,12 @@ export function ProTableSunPage() {
         'not-configured': { kind: 'not-configured', title: '产品目录尚未配置', description: '先维护分类与单位字典，再导入产品。', actionKey: 'products.dictionary', actionLabel: '维护产品字典' },
       },
     },
-  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, stateScenario]);
+  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, queryFields, schemaFields, showCategoryScopes, stateScenario]);
 
   const requestProducts = async (
     params: ListRequestParams<ProductFilters>,
     { signal }: { signal: AbortSignal },
-  ): Promise<ListRequestResult<DemoProduct, ProductListSummary>> => {
+  ): Promise<ListRequestResult<DemoProduct, ProductListSummary, ProductListCapabilities>> => {
     if (isEmptyStaleError) {
       const queryKey = JSON.stringify({
         values: params.applied.values,
@@ -796,17 +812,17 @@ export function ProTableSunPage() {
       const initialQueryKey = emptyStaleInitialQueryKeyRef.current;
       if (initialQueryKey === undefined) {
         emptyStaleInitialQueryKeyRef.current = queryKey;
-        return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, success: true };
+        return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
       }
       if (queryKey !== initialQueryKey) throw new Error('目录示例模拟关键词查询失败。');
-      return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, success: true };
+      return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
     }
     if ((stateScenario === 'error' || isRetryDisabled) && failNextRequest) {
       setFailNextRequest(false);
       throw new Error('目录示例模拟请求失败；点击重试可重新发起。');
     }
-    if (stateScenario === 'empty') return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, success: true };
-    if (stateScenario === 'not-configured') return { data: [], total: 0, success: true, emptyKind: 'not-configured' };
+    if (stateScenario === 'empty') return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
+    if (stateScenario === 'not-configured') return { data: [], total: 0, capabilities: { priceVisible: priceVisibleRef.current }, success: true, emptyKind: 'not-configured' };
     if (stateScenario === 'slow') {
       await new Promise<void>((resolve) => {
         let settled = false;
@@ -839,7 +855,7 @@ export function ProTableSunPage() {
         throw error;
       }
       const data = buildDemoProductTree(seedProducts);
-      return { data, total: data.length, success: true };
+      return { data, total: data.length, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
     }
     const sorted = filterProductsForQuery(products, params.applied);
     const prices = sorted.flatMap((product) => {
@@ -851,11 +867,11 @@ export function ProTableSunPage() {
       priceCount: prices.length,
     };
 
-    if (params.pagination.mode === 'none') return { data: sorted, total: sorted.length, summary, success: true };
+    if (params.pagination.mode === 'none') return { data: sorted, total: sorted.length, summary, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
     const page = params.pagination.mode === 'offset' ? params.pagination.current : 1;
     const pageSize = params.pagination.pageSize;
     const offset = (page - 1) * pageSize;
-    return { data: sorted.slice(offset, offset + pageSize), total: sorted.length, summary, success: true };
+    return { data: sorted.slice(offset, offset + pageSize), total: sorted.length, summary, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
   };
 
   const viewController: SavedViewController<ProductFilters> | undefined = isComplex ? {
@@ -982,7 +998,7 @@ export function ProTableSunPage() {
       ...(isPermissionBlocked ? { disabledReason: '当前账号不能查看产品详情。' } : {}),
     },
     'products.delete': { visible: !isPermissionBlocked },
-  };
+  } satisfies Partial<Record<ProductActionKey, ListActionAvailability>>;
 
   const openEditor = (product?: DemoProduct) => {
     setEditingId(product?.id);
@@ -1025,7 +1041,7 @@ export function ProTableSunPage() {
     window.setTimeout(() => void workbenchRef.current?.refresh(), 0);
   };
 
-  const handleRowAction = (actionKey: string, product: DemoProduct) => {
+  const handleRowAction = (actionKey: ProductActionKey, product: DemoProduct) => {
     if (actionKey === 'products.edit') {
       openEditor(product);
       return;
@@ -1054,7 +1070,7 @@ export function ProTableSunPage() {
     }
   };
 
-  const handleBatchAction = (actionKey: string, context: { selection: { selectedRowKeys: readonly Key[] }; attempt: 'initial' | 'retry-failures'; preparation?: BatchActionPreparation }) => {
+  const handleBatchAction = (actionKey: ProductActionKey, context: { selection: { selectedRowKeys: readonly Key[] }; attempt: 'initial' | 'retry-failures'; preparation?: BatchActionPreparation }) => {
     if (actionKey !== 'products.deactivate') return { status: 'rejected' as const, message: '未知的批量动作。' };
     const token = context.preparation?.opaqueToken as {
       actionKey?: string;
@@ -1126,7 +1142,7 @@ export function ProTableSunPage() {
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
     'empty-stale-error': '先成功返回 0 行，再输入不同关键词并查询；错误面板保留过期提示，当前场景隐藏刷新动作以检查权限不会回退。',
-    'custom-action-column': '自定义 renderer 的“操作”字段声明 180px；实际显示为最右侧 48px 操作列，列设置中不提供该字段。',
+    'custom-action-column': '自定义 renderer 的“操作”字段声明 180px；该列固定在最右侧、宽度遵循字段声明，列设置中不提供该字段。',
     'not-configured': '请求明确标记上游配置缺失；空态动作由宿主 action handler 执行。',
     error: '首个请求模拟失败；错误动作由宿主 onAction 再调用列表刷新。',
     'error-retry-disabled': '首个请求模拟失败；宿主禁用重试并提供原因，组件不会改走内部刷新。',
@@ -1145,8 +1161,7 @@ export function ProTableSunPage() {
   const changeStateScenario = (next: DemoStateScenario) => {
     const needsComplexLayout = ['slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'custom-action-column', 'empty-stale-error'].includes(next);
     const targetLayout: LayoutMode = next === 'filter-contract' ? 'advanced' : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
-    const remountsWorkbench = targetLayout !== layoutMode || (next === 'tree-expanded') !== isTreeExpanded || (next === 'single-sort') !== isSingleSortMode;
-    if (remountsWorkbench) setLayoutMode(targetLayout);
+    if (targetLayout !== layoutMode) setLayoutMode(targetLayout);
     if (next === 'empty-stale-error' || stateScenario === 'empty-stale-error') emptyStaleInitialQueryKeyRef.current = undefined;
     if (next === 'error' || next === 'error-retry-disabled') setFailNextRequest(true);
     if (next === 'filter-contract') setFixedContextParent('parent-a');
@@ -1164,7 +1179,6 @@ export function ProTableSunPage() {
       setActiveViewId('enabled-products');
     }
     setStateScenario(next);
-    if (!remountsWorkbench) window.setTimeout(() => void workbenchRef.current?.refresh(), 0);
   };
 
   const fillSchema: ListSchema<DemoProduct, Record<never, never>> = {
@@ -1174,7 +1188,7 @@ export function ProTableSunPage() {
     height: 'fill',
     rowKey: 'id',
     fields: tableFields.filter((field) => field.key !== 'missingSpecification') as ListSchema<DemoProduct, Record<never, never>>['fields'],
-    table: { rowIndex: true, stickyHeader: true, tableLayout: 'fixed', scroll: { x: 980 } },
+    table: { ariaLabel: '产品填充布局结果', rowIndex: true, stickyHeader: true, tableLayout: 'fixed', scroll: { x: 980 } },
     pagination: { mode: 'offset', defaultPageSize: 5, showSizeChanger: false },
     states: { empty: { 'no-data': { kind: 'no-data', title: '暂无产品' } } },
   };
@@ -1185,7 +1199,7 @@ export function ProTableSunPage() {
     layout: 'embedded',
     rowKey: 'id',
     fields: tableFields.filter((field) => field.key !== 'missingSpecification') as ListSchema<DemoProduct, Record<never, never>>['fields'],
-    table: { rowIndex: true, stickyHeader: true, tableLayout: 'fixed', scroll: { x: 980 } },
+    table: { ariaLabel: '产品游标分页结果', rowIndex: true, stickyHeader: true, tableLayout: 'fixed', scroll: { x: 980 } },
     pagination: { mode: 'cursor', defaultPageSize: 5, pageSizeOptions: [5, 10], showSizeChanger: cursorShowSizeChanger },
     states: { requestError: { title: '游标页加载失败', retryLabel: '重试' } },
   };
@@ -1268,8 +1282,7 @@ export function ProTableSunPage() {
 
       <div className="sxw-crud-workbench-example__surface-host">
         <div className="sxw-crud-workbench-example__surface">
-          <ProTableSun<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths>
-            key={`${layoutMode}-${isNoPaginationExport ? 'no-pagination' : 'paginated'}-${isTreeExpanded ? 'tree' : 'flat'}-${isSingleSortMode ? 'single-sort' : 'multi-sort'}-${isCustomActionColumn ? 'custom-actions' : 'schema-actions'}`}
+          <ProTableSun<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>
             ref={workbenchRef}
             schema={schema}
             toolbarLeadingContent={(
@@ -1292,15 +1305,14 @@ export function ProTableSunPage() {
                     {String(value ?? '—')}
                   </span>
                 ),
-                'product-price-cell': ({ value }) => {
+                'product-price-cell': ({ value, capabilities }) => {
                   const price = value === null || value === undefined || value === '' ? undefined : Number(value);
+                  if (capabilities?.priceVisible !== true) return null;
                   return (
                     <span>
-                      {priceVisible
-                        ? price !== undefined && Number.isFinite(price)
-                          ? `¥${price.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                          : '—'
-                        : <span aria-label="售价已隐藏">••••</span>}
+                      {price !== undefined && Number.isFinite(price)
+                        ? `¥${price.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        : '—'}
                     </span>
                   );
                 },
@@ -1337,10 +1349,13 @@ export function ProTableSunPage() {
               if (actionKey === 'products.create') openEditor();
               if (actionKey === 'products.retry') await workbenchRef.current?.refresh();
             }}
-            onToolbarAction={(actionKey) => {
+            onToolbarAction={async (actionKey) => {
               if (actionKey === 'products.create') openEditor();
               else if (actionKey === 'products.dictionary') message.info('分类与单位字典由宿主页面维护');
-              else if (actionKey === 'products.toggle-price-visibility') setPriceVisible((visible) => !visible);
+              else if (actionKey === 'products.toggle-price-visibility') {
+                priceVisibleRef.current = !priceVisibleRef.current;
+                await workbenchRef.current?.refresh();
+              }
             }}
             onRowAction={handleRowAction}
             onBatchAction={handleBatchAction}

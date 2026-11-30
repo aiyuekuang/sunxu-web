@@ -400,7 +400,7 @@ export function FqcRulesPanel({
         title: '操作',
         getValue: (record) => record.id,
         display: 'custom',
-        table: { width: 150, fixed: 'end', rendererKey: 'actions', settingsVisible: false },
+        table: { kind: 'actions', width: 150, fixed: 'end', rendererKey: 'actions', settingsVisible: false },
       },
     ];
 
@@ -431,6 +431,7 @@ export function FqcRulesPanel({
         resetScope: 'allQuery',
       },
       table: {
+        ariaLabel: 'FQC 规则列表结果',
         rowIndex: true,
         resizableColumns: true,
         columnSettings: true,

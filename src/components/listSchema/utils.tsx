@@ -1,4 +1,5 @@
 import dayjs from 'dayjs';
+import type { ConfigType } from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
 import { Tag, Typography } from 'antd';
@@ -16,10 +17,18 @@ import {
 export { normalizeFilterValues, withoutFilterValue } from './queryTransitions';
 export { resetPagination } from './queryTransitions';
 
+export const API_DATE_TIME_FORMAT = 'YYYY-MM-DD HH:mm:ss';
+
+/** Serializes a date-time control as a zone-less wall-clock value for the API contract. */
+export function serializeApiDateTime(value: ConfigType): string | undefined {
+  const parsed = dayjs(value);
+  return parsed.isValid() ? parsed.format(API_DATE_TIME_FORMAT) : undefined;
+}
+
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
-export type AnyListField = ListFieldSchema<any, any, any>;
+export type AnyListField = ListFieldSchema<any, any, any, any, any, any, any>;
 
 export type ParsedDynamicFieldKey = {
   setKey: string;
@@ -114,7 +123,7 @@ function formatDateValue(value: unknown, display: 'date' | 'dateTime', format: C
   const raw = String(value);
   const parsed = dayjs(raw);
   if (!parsed.isValid()) return raw;
-  const dateFormat = format?.dateFormat ?? (display === 'date' ? 'YYYY-MM-DD' : 'YYYY-MM-DD HH:mm:ss');
+  const dateFormat = format?.dateFormat ?? (display === 'date' ? 'YYYY-MM-DD' : API_DATE_TIME_FORMAT);
   const timeZone = format?.timeZone;
   // Date-only values are calendar dates, not instants; preserve their literal day.
   if (!timeZone || timeZone === 'local' || (display === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(raw))) {

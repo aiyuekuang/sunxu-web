@@ -81,6 +81,7 @@ import type {
   ExportActionContext,
   FacetNode,
   ListActionContext,
+  ListActionAvailability,
   ListActionItemResult,
   ListActionResult,
   ListColumnSnapshot,
@@ -122,12 +123,13 @@ type QuerySource = NonNullable<ProTableSunProps<any, any, any, any, any>['onQuer
   source: infer Source,
 ) => void ? Source : never;
 type RequestReason = 'initial' | 'filter' | 'keyword' | 'scope' | 'view' | 'sort' | 'pagination' | 'refresh';
-type RuntimeState<Row, Summary> = {
+type RuntimeState<Row, Summary, Capabilities extends object> = {
   data: readonly Row[];
   total: number;
   loading: boolean;
   error?: unknown;
   summary?: Summary;
+  capabilities?: Readonly<Capabilities>;
   nextCursor?: string;
   previousCursor?: string;
   emptyKind?: 'not-configured';
@@ -142,20 +144,20 @@ type PendingCursorPageRequest<Values extends object> = {
   source: QuerySource;
   transition: CursorPageTransition;
 };
-type RequestOutcome<Row, Summary> =
-  | { status: 'success'; result: ListRequestResult<Row, Summary> }
+type RequestOutcome<Row, Summary, Capabilities extends object> =
+  | { status: 'success'; result: ListRequestResult<Row, Summary, Capabilities> }
   | { status: 'failed'; error: unknown }
   | { status: 'cancelled' };
 type ActionNotice = { type: 'success' | 'info' | 'warning' | 'error'; message: string };
-type PendingBatchAction<Row, Values extends object> = {
-  action: BatchActionSchema;
+type PendingBatchAction<Row, Values extends object, Capabilities extends object, ActionKey extends string> = {
+  action: BatchActionSchema<ActionKey>;
   preparation?: BatchActionPreparation;
   selection: SelectionState<Row>;
-  context: BatchActionContext<Row, Values>;
+  context: BatchActionContext<Row, Values, Capabilities>;
 };
 type ColumnPreference = NonNullable<ListPreferenceState['columns']>[number];
-type RuntimeField<Row, Values extends object, Key extends string = string> = ListFieldSchema<Row, Values, Key | DynamicFieldKey, any, any>;
-type FilterableRuntimeField<Row, Values extends object, Key extends string = string> = RuntimeField<Row, Values, Key> & {
+type RuntimeField<Row, Values extends object, Key extends string = string, Capabilities extends object = object> = ListFieldSchema<Row, Values, Key | DynamicFieldKey, any, any, string, Capabilities>;
+type FilterableRuntimeField<Row, Values extends object, Key extends string = string, Capabilities extends object = object> = RuntimeField<Row, Values, Key, Capabilities> & {
   filter: NonNullable<RuntimeField<Row, Values, Key>['filter']>;
 };
 
@@ -176,15 +178,28 @@ type ColumnWidthConstraints = {
 
 function clampColumnWidth(width: number, column: ColumnWidthConstraints): number {
   const configuredMin = column.minConstraints;
-  const minWidth = typeof configuredMin === 'number' && Number.isFinite(configuredMin)
-    ? Math.max(DEFAULT_COLUMN_MIN_WIDTH, configuredMin)
+  const requestedMin = typeof configuredMin === 'number' && Number.isFinite(configuredMin)
+    ? Math.max(1, configuredMin)
     : DEFAULT_COLUMN_MIN_WIDTH;
   const configuredMax = column.maxConstraints;
   const maxWidth = typeof configuredMax === 'number' && Number.isFinite(configuredMax)
-    ? Math.max(minWidth, configuredMax)
+    ? Math.max(1, configuredMax)
     : Number.POSITIVE_INFINITY;
+  const minWidth = Math.min(requestedMin, maxWidth);
   const normalizedWidth = Number.isFinite(width) ? width : minWidth;
   return Math.max(minWidth, Math.min(maxWidth, normalizedWidth));
+}
+
+function getFieldColumnWidthConstraints(table: { minWidth?: number; maxWidth?: number }): ColumnWidthConstraints {
+  const maxConstraints = table.maxWidth;
+  return {
+    minConstraints: table.minWidth ?? (
+      typeof maxConstraints === 'number' && Number.isFinite(maxConstraints)
+        ? Math.min(DEFAULT_COLUMN_MIN_WIDTH, maxConstraints)
+        : DEFAULT_COLUMN_MIN_WIDTH
+    ),
+    maxConstraints,
+  };
 }
 
 function getColumnWidthIdentity(column: { key?: unknown; dataIndex?: unknown }): string | undefined {
@@ -197,27 +212,16 @@ function readPersistedColumnWidths(storageKey?: string): Record<string, number> 
   if (!storageKey || typeof window === 'undefined') return {};
   try {
     const saved = JSON.parse(window.localStorage.getItem(storageKey) || '{}') as {
+      version?: unknown;
       widths?: Record<string, unknown>;
-      resizableColumns?: unknown;
     };
+    if (saved.version !== 1) return {};
     const widths: Record<string, number> = {};
     if (saved.widths && typeof saved.widths === 'object' && !Array.isArray(saved.widths)) {
       for (const [key, width] of Object.entries(saved.widths)) {
         if (typeof width === 'number' && Number.isFinite(width)) widths[key] = width;
       }
-      return widths;
     }
-    const collect = (columns: unknown) => {
-      if (!Array.isArray(columns)) return;
-      for (const candidate of columns) {
-        if (!candidate || typeof candidate !== 'object') continue;
-        const column = candidate as { key?: unknown; dataIndex?: unknown; width?: unknown; children?: unknown };
-        const key = getColumnWidthIdentity(column);
-        if (key && typeof column.width === 'number' && Number.isFinite(column.width)) widths[key] = column.width;
-        collect(column.children);
-      }
-    };
-    collect(saved.resizableColumns);
     return widths;
   } catch {
     return {};
@@ -242,11 +246,20 @@ function applyPersistedColumnWidths(
   });
 }
 
-function isRowActionColumn(field: { key: unknown; table?: { rendererKey?: string } }) {
-  const normalizedKeys = [field.key, field.table?.rendererKey]
-    .filter(Boolean)
-    .map((key) => String(key).toLowerCase().replace(/[^a-z0-9]/g, ''));
-  return normalizedKeys.some((key) => key.endsWith('actions'));
+function isActionField(field: { table?: { kind?: 'data' | 'actions' } }) {
+  return field.table?.kind === 'actions';
+}
+
+function resolveActionAvailability<Capabilities extends object>(
+  availability: ListActionAvailability<Capabilities> | undefined,
+  capabilities?: Readonly<Capabilities>,
+) {
+  const context = { capabilities };
+  return {
+    visible: availability?.visible === true && (availability.visibleWhen?.(context) ?? true),
+    disabled: Boolean(availability?.disabled || availability?.disabledWhen?.(context)),
+    disabledReason: availability?.disabledReason,
+  };
 }
 
 function containsCompleteRowActionMenu(node: ReactNode): boolean {
@@ -324,7 +337,7 @@ function hasPathValue(source: unknown, path: ValuePath): boolean {
   return true;
 }
 
-function collectDependencyCycles(fields: readonly ListFieldSchema<any, any, any>[]): Set<string> {
+function collectDependencyCycles(fields: readonly ListFieldSchema<any, any, any, any, any, any, any>[]): Set<string> {
   const byKey = new Map(fields.map((field) => [field.key, field]));
   const visiting: string[] = [];
   const visited = new Set<string>();
@@ -435,14 +448,16 @@ function isRequestMode<
   Summary,
   SchemaKey extends string,
   ValuePaths extends Partial<Record<SchemaKey, ListFilterValuePath>>,
+  Capabilities extends object,
+  ActionKey extends string,
 >(
-  props: ProTableSunProps<Row, Values, Summary, SchemaKey, ValuePaths>,
-): props is Extract<ProTableSunProps<Row, Values, Summary, SchemaKey, ValuePaths>, { request: unknown }> {
+  props: ProTableSunProps<Row, Values, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>,
+): props is Extract<ProTableSunProps<Row, Values, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>, { request: unknown }> {
   return typeof (props as { request?: unknown }).request === 'function';
 }
 
 function getDefaultView<Values extends object>(
-  schema: ListSchema<any, Values, any, any, any>,
+  schema: ListSchema<any, Values, any, any, any, any>,
   records: readonly SavedViewRecord<Values>[] | undefined,
   activeId?: string,
 ) {
@@ -462,7 +477,7 @@ function changePageSize(pagination: ListPaginationParams, pageSize: number): Lis
 }
 
 function isViewSnapshotCompatible<Values extends object>(
-  schema: ListSchema<any, Values, any, any, any>,
+  schema: ListSchema<any, Values, any, any, any, any>,
   snapshot: SavedViewSnapshot<Values>,
 ) {
   const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -572,11 +587,11 @@ function resolveRemoteSortPriorities(
 }
 
 function allowedScopeValues<Values extends object>(
-  schema: ListSchema<any, Values, any, any, any>,
+  schema: ListSchema<any, Values, any, any, any, any>,
   values?: Readonly<Record<string, unknown>>,
 ) {
   const result: Record<string, unknown> = {};
-  const resolveSingle = (scope: NonNullable<ListSchema<any, Values, any, any, any>['scopes']>['primaryTabs']) => {
+  const resolveSingle = (scope: NonNullable<ListSchema<any, Values, any, any, any, any>['scopes']>['primaryTabs']) => {
     if (!scope) return;
     const optionValues = scope.items.map((item) => item.value);
     const current = values?.[scope.key];
@@ -607,7 +622,7 @@ function allowedScopeValues<Values extends object>(
 }
 
 function pickViewScopeValues<Values extends object>(
-  schema: ListSchema<any, Values, any, any, any>,
+  schema: ListSchema<any, Values, any, any, any, any>,
   values?: Readonly<Record<string, unknown>>,
 ) {
   const viewScopeKeys = [schema.scopes?.primaryTabs, schema.scopes?.statusFilters, schema.scopes?.facet]
@@ -619,7 +634,7 @@ function pickViewScopeValues<Values extends object>(
 }
 
 function mergeViewScopeValues<Values extends object>(
-  schema: ListSchema<any, Values, any, any, any>,
+  schema: ListSchema<any, Values, any, any, any, any>,
   current: Readonly<Record<string, unknown>>,
   snapshot?: Readonly<Record<string, unknown>>,
 ) {
@@ -627,7 +642,7 @@ function mergeViewScopeValues<Values extends object>(
 }
 
 function pickFilterValues<Values extends object>(
-  schema: ListSchema<any, Values, any, any, any>,
+  schema: ListSchema<any, Values, any, any, any, any>,
   source?: Readonly<Partial<Values>>,
 ): Readonly<Values> {
   const output: Record<string, unknown> = {};
@@ -644,7 +659,7 @@ function pickFilterValues<Values extends object>(
 }
 
 function resolveInitialFilterValues<Values extends object>(
-  schema: ListSchema<any, Values, any, any, any>,
+  schema: ListSchema<any, Values, any, any, any, any>,
   sources: readonly (Readonly<Partial<Values>> | undefined)[],
 ): Readonly<Values> {
   const output: Record<string, unknown> = {};
@@ -670,8 +685,10 @@ function resolveInitialQuery<
   Summary,
   SchemaKey extends string,
   ValuePaths extends Partial<Record<SchemaKey, ListFilterValuePath>>,
+  Capabilities extends object,
+  ActionKey extends string,
 >(
-  props: ProTableSunProps<Row, Values, Summary, SchemaKey, ValuePaths>,
+  props: ProTableSunProps<Row, Values, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>,
 ): ListRequestParams<Values> {
   const schema = props.schema;
   if (!isRequestMode(props) && props.queryController) {
@@ -721,27 +738,27 @@ function resolveInitialQuery<
 }
 
 function resolveColumnPreferences<Row, Values extends object, Summary>(
-  schema: ListSchema<Row, Values, Summary, any, any>,
+  schema: ListSchema<Row, Values, Summary, any, any, any>,
   preferenceColumns?: readonly ColumnPreference[],
   snapshotColumns?: readonly ColumnPreference[],
 ): ColumnPreference[] {
   const tableFields = [...schema.fields, ...(schema.dynamicFieldSets ?? []).flatMap((set) => set.fields)].filter((field) => field.table);
   const fields = [
-    ...tableFields.filter((field) => !isRowActionColumn(field)),
-    ...tableFields.filter(isRowActionColumn),
+    ...tableFields.filter((field) => !isActionField(field)),
+    ...tableFields.filter(isActionField),
   ];
   const source = snapshotColumns ?? preferenceColumns ?? [];
   const byKey = new Map(source.map((item) => [item.fieldKey, item]));
   const resolved = fields.map((field, index) => {
     const saved = byKey.get(field.key);
-    const isActionColumn = isRowActionColumn(field);
+    const isActionColumn = isActionField(field);
     const locked = isActionColumn || (schema.table.columnState?.lockedKeys?.includes(field.key) ?? false);
-    const rawWidth = isActionColumn ? ROW_ACTION_COLUMN_WIDTH : saved?.width ?? field.table?.width;
+    const rawWidth = saved?.width ?? field.table?.width;
     const width = rawWidth === undefined || !Number.isFinite(rawWidth)
       ? undefined
-      : isActionColumn
-        ? ROW_ACTION_COLUMN_WIDTH
-        : Math.max(field.table?.minWidth ?? 48, Math.min(field.table?.maxWidth ?? Number.POSITIVE_INFINITY, rawWidth));
+      : clampColumnWidth(rawWidth, {
+          ...getFieldColumnWidthConstraints(field.table!),
+        });
     return {
       fieldKey: field.key,
       visible: locked || (saved?.visible ?? field.table?.visible ?? true),
@@ -752,7 +769,7 @@ function resolveColumnPreferences<Row, Values extends object, Summary>(
   }).sort((left, right) => (left.order ?? 0) - (right.order ?? 0));
   const lockedKeys = new Set([
     ...(schema.table.columnState?.lockedKeys ?? []),
-    ...fields.filter(isRowActionColumn).map((field) => field.key),
+    ...fields.filter(isActionField).map((field) => field.key),
   ]);
   fields.forEach((field, targetIndex) => {
     if (!lockedKeys.has(field.key)) return;
@@ -806,7 +823,7 @@ function findQueryReason(source: QuerySource): RequestReason {
   return 'filter';
 }
 
-function valueLabel(value: unknown, field: ListFieldSchema<any, any, any>): string {
+function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>): string {
   const list = field.filter?.options ?? (Array.isArray(field.table?.valueMap) ? field.table.valueMap : []);
   if (field.filter?.control === 'dateRange' && Array.isArray(value) && value.length === 2) {
     return `${String(value[0])} ~ ${String(value[1])}`;
@@ -871,8 +888,30 @@ export function ProTableSun<
   Summary = unknown,
   SchemaKey extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<SchemaKey, ListFilterValuePath>> = {},
+  Capabilities extends object = object,
+  ActionKey extends string = string,
 >(
-  props: ProTableSunProps<Row, FilterValues, Summary, SchemaKey, ValuePaths>,
+  props: ProTableSunProps<Row, FilterValues, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>,
+) {
+  const { id, schemaVersion } = props.schema;
+  return (
+    <ProTableSunInstance<Row, FilterValues, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>
+      key={JSON.stringify([id, typeof schemaVersion, schemaVersion])}
+      {...props}
+    />
+  );
+}
+
+function ProTableSunInstance<
+  Row extends object,
+  FilterValues extends object,
+  Summary = unknown,
+  SchemaKey extends string = Extract<keyof Row | keyof FilterValues, string>,
+  ValuePaths extends Partial<Record<SchemaKey, ListFilterValuePath>> = {},
+  Capabilities extends object = object,
+  ActionKey extends string = string,
+>(
+  props: ProTableSunProps<Row, FilterValues, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>,
 ) {
   const { schema } = props;
   const columnWidthPersistenceKey = schema.table.resizableColumns
@@ -897,9 +936,13 @@ export function ProTableSun<
   const [query, setQuery] = useState<ListRequestParams<FilterValues>>(() => resolveInitialQuery(props));
   const queryRef = useRef(query);
   queryRef.current = query;
-  const [runtime, setRuntime] = useState<RuntimeState<Row, Summary>>({ data: [], total: 0, loading: false });
+  const [runtime, setRuntime] = useState<RuntimeState<Row, Summary, Capabilities>>({ data: [], total: 0, loading: false });
+  const runtimeRef = useRef(runtime);
+  runtimeRef.current = runtime;
   const [treeExpansionInitialized, setTreeExpansionInitialized] = useState(false);
-  const resultData = requestMode ? runtime.data : ('dataSource' in props ? props.dataSource : []);
+  const resultData: readonly Row[] = requestMode
+    ? runtime.data
+    : ('dataSource' in props ? props.dataSource ?? [] : []);
   const currentPageRowsRef = useRef<readonly Row[]>([]);
   currentPageRowsRef.current = resultData;
   const effectiveChildrenColumnName = schema.table.childrenColumnName ?? 'children';
@@ -975,19 +1018,77 @@ export function ProTableSun<
   const [columnSettingsOpen, setColumnSettingsOpen] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
-  const [busyActionKey, setBusyActionKey] = useState<string>();
-  const [pendingBatch, setPendingBatch] = useState<PendingBatchAction<Row, FilterValues>>();
+  const [busyActionKey, setBusyActionKey] = useState<ActionKey>();
+  const [pendingBatch, setPendingBatch] = useState<PendingBatchAction<Row, FilterValues, Capabilities, ActionKey>>();
   const [pendingBatchError, setPendingBatchError] = useState<string>();
   const [batchPreparationLoading, setBatchPreparationLoading] = useState(false);
   const [lastBatchResult, setLastBatchResult] = useState<{
-    action: BatchActionSchema;
+    action: BatchActionSchema<ActionKey>;
     items: readonly ListActionItemResult[];
     preparation?: BatchActionPreparation;
   }>();
   const rootRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
+  const tableWrapRef = useRef<HTMLDivElement>(null);
   const queryFieldId = useId().replaceAll(':', '');
+
+  useEffect(() => {
+    const container = tableWrapRef.current;
+    if (!container) return undefined;
+    const cleanOwnedAttributes = () => {
+      container.querySelectorAll<HTMLElement>('[data-sxw-list-scroll-region="true"]').forEach((node) => {
+        node.removeAttribute('role');
+        node.removeAttribute('aria-label');
+        node.removeAttribute('tabindex');
+        node.removeAttribute('data-sxw-list-scroll-region');
+        node.classList.remove('sxw-list-schema-workbench__table-scroll-region');
+      });
+    };
+    let resizeObserver: ResizeObserver | undefined;
+    const syncScrollableRegion = () => {
+      const candidates = [...container.querySelectorAll<HTMLElement>('.ant-table-content, .ant-table-body')];
+      const horizontal = candidates.find((node) => {
+        const overflow = getComputedStyle(node).overflowX;
+        return (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') &&
+          node.scrollWidth > node.clientWidth + 1;
+      });
+      const vertical = candidates.find((node) => {
+        const overflow = getComputedStyle(node).overflowY;
+        return (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') &&
+          node.scrollHeight > node.clientHeight + 1;
+      });
+      const target = horizontal ?? vertical;
+      for (const node of candidates) {
+        if (node !== target && node.dataset.sxwListScrollRegion === 'true') {
+          node.removeAttribute('role');
+          node.removeAttribute('aria-label');
+          node.removeAttribute('tabindex');
+          node.removeAttribute('data-sxw-list-scroll-region');
+          node.classList.remove('sxw-list-schema-workbench__table-scroll-region');
+        }
+        resizeObserver?.observe(node);
+      }
+      if (!target) return;
+      target.dataset.sxwListScrollRegion = 'true';
+      target.setAttribute('role', 'region');
+      target.setAttribute('aria-label', schema.table.ariaLabel);
+      target.tabIndex = 0;
+      target.classList.add('sxw-list-schema-workbench__table-scroll-region');
+    };
+    resizeObserver = typeof ResizeObserver === 'undefined'
+      ? undefined
+      : new ResizeObserver(syncScrollableRegion);
+    const mutationObserver = new MutationObserver(syncScrollableRegion);
+    mutationObserver.observe(container, { childList: true, subtree: true });
+    resizeObserver?.observe(container);
+    syncScrollableRegion();
+    return () => {
+      mutationObserver.disconnect();
+      resizeObserver?.disconnect();
+      cleanOwnedAttributes();
+    };
+  }, [schema.id, schema.schemaVersion, schema.table.ariaLabel]);
 
   useEffect(() => {
     const element = rootRef.current;
@@ -1285,7 +1386,7 @@ export function ProTableSun<
     if (schema.rowActions && !hasRowActionHandler) add('error', 'missing-row-action-handler', 'rowActions', '配置 rowActions 时必须提供 onRowAction。');
     if (schema.table.rowClickActionKey && !hasRowActionHandler) add('error', 'missing-row-click-handler', 'table.rowClickActionKey', '配置行点击动作时必须提供 onRowAction。');
     const rowClickAvailability = schema.table.rowClickActionKey ? actionAvailability?.[schema.table.rowClickActionKey] : undefined;
-    if (schema.table.rowClickActionKey && rowClickAvailability?.visible == null) add('warning', 'hidden-row-click-action', 'table.rowClickActionKey', '行点击动作没有明确提供 visible: true，将不会启用点击或键盘触发。');
+    if (schema.table.rowClickActionKey && rowClickAvailability?.visible == null && !rowClickAvailability?.visibleWhen) add('warning', 'hidden-row-click-action', 'table.rowClickActionKey', '行点击动作没有明确提供可见条件，将不会启用点击或键盘触发。');
     if (schema.states?.staleResult?.refreshActionKey && !hasActionHandler) add('error', 'missing-stale-refresh-handler', 'states.staleResult.refreshActionKey', '配置 refreshActionKey 时必须提供 onAction。');
     if (schema.toolbar && (schema.toolbar.primary || schema.toolbar.secondary?.length || schema.toolbar.overflow?.length) && !hasToolbarActionHandler) add('error', 'missing-toolbar-action-handler', 'toolbar', '配置工具栏业务动作时必须提供 onToolbarAction。');
     if (schema.toolbar?.controls?.includes('refresh') && !canRefresh) add('error', 'missing-refresh-handler', 'toolbar.controls', 'dataSource 模式的刷新按钮必须提供 onRetry 或 onQueryChange。');
@@ -1366,7 +1467,7 @@ export function ProTableSun<
     nextQuery: ListRequestParams<FilterValues>,
     reason: RequestReason,
     options?: { deferCommit?: boolean },
-  ): Promise<RequestOutcome<Row, Summary>> => {
+  ): Promise<RequestOutcome<Row, Summary, Capabilities>> => {
     const currentProps = propsRef.current;
     if (!isRequestMode(currentProps)) return { status: 'cancelled' };
     const schemaFields = [...currentProps.schema.fields, ...(currentProps.schema.dynamicFieldSets ?? []).flatMap((set) => set.fields)];
@@ -1426,7 +1527,11 @@ export function ProTableSun<
           }),
         },
       };
-      const result = await currentProps.request(requestQuery, { signal: controller.signal, reason });
+      const result = await currentProps.request(requestQuery, {
+        signal: controller.signal,
+        reason,
+        currentCapabilities: runtimeRef.current.capabilities,
+      });
       if (controller.signal.aborted || requestId !== requestSequenceRef.current || !mountedRef.current) return { status: 'cancelled' };
       if (!result || !Array.isArray(result.data)) throw new Error('列表请求结果必须包含 data 数组。');
       if (result.success === false) throw new Error('列表请求返回失败状态。');
@@ -1439,6 +1544,7 @@ export function ProTableSun<
           total: result.total ?? result.data?.length ?? 0,
           loading: false,
           summary: result.summary,
+          capabilities: result.capabilities,
           nextCursor: result.nextCursor,
           previousCursor: result.previousCursor,
           emptyKind: result.emptyKind,
@@ -1508,13 +1614,13 @@ export function ProTableSun<
   }, [props.viewController?.items]);
   useEffect(() => {
     if (!pendingBatch) return;
-    const availability = props.actionAvailability?.[pendingBatch.action.actionKey];
-    if (availability?.visible !== true || availability.disabled) {
+    const availability = resolveActionAvailability(props.actionAvailability?.[pendingBatch.action.actionKey], runtime.capabilities);
+    if (!availability.visible || availability.disabled) {
       setPendingBatchError(availability?.disabledReason ?? '此操作当前不可用，请刷新列表后重试。');
     } else {
       setPendingBatchError(undefined);
     }
-  }, [pendingBatch, props.actionAvailability]);
+  }, [pendingBatch, props.actionAvailability, runtime.capabilities]);
   const handlePreferenceChange = useCallback(async (patch: Partial<ListPreferenceState>) => {
     const next = { ...preferences, ...patch };
     setPreferences(next);
@@ -1551,7 +1657,7 @@ export function ProTableSun<
   const commitQuery = useCallback(async function commitQueryImpl(
     next: ListRequestParams<FilterValues>,
     source: QuerySource,
-    requestResult?: ListRequestResult<Row, Summary>,
+    requestResult?: ListRequestResult<Row, Summary, Capabilities>,
     cursorTransition?: CursorPageTransition,
     viewSequence?: number,
     viewSignal?: AbortSignal,
@@ -1620,6 +1726,7 @@ export function ProTableSun<
           total: requestResult.total ?? requestResult.data?.length ?? 0,
           loading: false,
           summary: requestResult.summary,
+          capabilities: requestResult.capabilities,
           nextCursor: requestResult.nextCursor,
           previousCursor: requestResult.previousCursor,
           emptyKind: requestResult.emptyKind,
@@ -1888,18 +1995,20 @@ export function ProTableSun<
     const stateByKey = new Map(effectiveColumnStates.map((item) => [item.fieldKey, item]));
     return allFields.filter((field) => field.table).map((field, index) => {
       const state = stateByKey.get(field.key);
+      const capabilityVisible = field.table?.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true;
       return {
         fieldKey: field.key,
         title: field.title,
         dataIndex: Array.isArray(field.dataIndex) ? field.dataIndex : field.dataIndex === undefined ? undefined : String(field.dataIndex),
-        visible: state?.visible ?? field.table?.visible ?? true,
+        visible: capabilityVisible && (state?.visible ?? field.table?.visible ?? true),
         order: state?.order ?? index,
         width: state?.width ?? field.table?.width,
         fixed: state?.fixed === false ? undefined : state?.fixed ?? field.table?.fixed,
-        exportable: field.table?.exportable !== false,
+        // Capability-hidden fields are never exportable, even in all-exportable mode.
+        exportable: capabilityVisible && field.table?.exportable !== false,
       };
     }).sort((left, right) => left.order - right.order);
-  }, [allFields, effectiveColumnStates]);
+  }, [allFields, effectiveColumnStates, runtime.capabilities]);
 
   const getSelectionState = useCallback((): SelectionState<Row> => {
     const selection = propsRef.current.selectionController;
@@ -1918,12 +2027,13 @@ export function ProTableSun<
     };
   }, []);
 
-  const getActionContext = useCallback((): ListActionContext<Row, FilterValues> => ({
+  const getActionContext = useCallback((): ListActionContext<Row, FilterValues, Capabilities> => ({
     applied: queryRef.current.applied,
     pagination: queryRef.current.pagination,
     selection: propsRef.current.selectionController ? getSelectionState() : undefined,
     columns: currentColumnsSnapshot,
-  }), [currentColumnsSnapshot, getSelectionState]);
+    capabilities: runtime.capabilities,
+  }), [currentColumnsSnapshot, getSelectionState, runtime.capabilities]);
 
   const handleActionResult = useCallback((result: void | ListActionResult) => {
     const nextNotice = displayActionResult(result);
@@ -1931,10 +2041,10 @@ export function ProTableSun<
     return result;
   }, []);
 
-  const runGenericAction = useCallback(async (actionKey: string) => {
+  const runGenericAction = useCallback(async (actionKey: ActionKey) => {
     const handler = propsRef.current.onAction;
-    const availability = propsRef.current.actionAvailability?.[actionKey];
-    if (!handler || actionBusy || availability?.visible !== true || availability.disabled) return;
+    const availability = resolveActionAvailability(propsRef.current.actionAvailability?.[actionKey], runtime.capabilities);
+    if (!handler || actionBusy || !availability.visible || availability.disabled) return;
     setActionBusy(true);
     setBusyActionKey(actionKey);
     setNotice(undefined);
@@ -1946,12 +2056,12 @@ export function ProTableSun<
       setActionBusy(false);
       setBusyActionKey(undefined);
     }
-  }, [actionBusy, getActionContext, handleActionResult]);
+  }, [actionBusy, getActionContext, handleActionResult, runtime.capabilities]);
 
-  const runToolbarAction = useCallback(async (actionKey: string) => {
+  const runToolbarAction = useCallback(async (actionKey: ActionKey) => {
     const handler = propsRef.current.onToolbarAction;
-    const availability = propsRef.current.actionAvailability?.[actionKey];
-    if (!handler || actionBusy || availability?.visible !== true || availability.disabled) return;
+    const availability = resolveActionAvailability(propsRef.current.actionAvailability?.[actionKey], runtime.capabilities);
+    if (!handler || actionBusy || !availability.visible || availability.disabled) return;
     setActionBusy(true);
     setBusyActionKey(actionKey);
     setNotice(undefined);
@@ -1963,12 +2073,13 @@ export function ProTableSun<
       setActionBusy(false);
       setBusyActionKey(undefined);
     }
-  }, [actionBusy, getActionContext, handleActionResult]);
+  }, [actionBusy, getActionContext, handleActionResult, runtime.capabilities]);
 
-  const runRowAction = useCallback(async (actionKey: string, row: Row, requireVisible = false) => {
+  const runRowAction = useCallback(async (actionKey: ActionKey, row: Row, requireVisible = false) => {
     const handler = propsRef.current.onRowAction;
-    const availability = propsRef.current.actionAvailability?.[actionKey];
-    if (!handler || actionBusy || (requireVisible ? availability?.visible !== true : availability?.visible === false) || availability?.disabled) return;
+    const configuredAvailability = propsRef.current.actionAvailability?.[actionKey];
+    const availability = resolveActionAvailability(configuredAvailability, runtime.capabilities);
+    if (!handler || actionBusy || (requireVisible ? !availability.visible : configuredAvailability?.visible === false || Boolean(configuredAvailability?.visibleWhen && !availability.visible)) || availability.disabled) return;
     setActionBusy(true);
     setBusyActionKey(actionKey);
     setNotice(undefined);
@@ -1980,7 +2091,7 @@ export function ProTableSun<
       setActionBusy(false);
       setBusyActionKey(undefined);
     }
-  }, [actionBusy, getActionContext, handleActionResult]);
+  }, [actionBusy, getActionContext, handleActionResult, runtime.capabilities]);
 
   const exportColumns = useCallback((scope: 'visible' | 'all-exportable') =>
     currentColumnsSnapshot.filter((column) => column.exportable && (scope === 'all-exportable' || column.visible)),
@@ -1989,13 +2100,13 @@ export function ProTableSun<
   const runExport = useCallback(async () => {
     const exportSchema = schema.toolbar?.export;
     const handler = propsRef.current.onExport;
-    const availability = exportSchema ? propsRef.current.actionAvailability?.[exportSchema.actionKey] : undefined;
-    if (!exportSchema || !handler || actionBusy || availability?.visible !== true || availability.disabled) return;
+    const availability = resolveActionAvailability(exportSchema ? propsRef.current.actionAvailability?.[exportSchema.actionKey] : undefined, runtime.capabilities);
+    if (!exportSchema || !handler || actionBusy || !availability.visible || availability.disabled) return;
     const selection = getSelectionState();
     if (exportSchema.scope === 'selected-rows' && selection.selectedRowKeys.length === 0) return;
-    const context: ExportActionContext<Row, FilterValues> = exportSchema.scope === 'selected-rows'
-      ? { scope: 'selected-rows', applied: queryRef.current.applied, columns: exportColumns(exportSchema.columns ?? 'visible'), selection }
-      : { scope: 'current-query', applied: queryRef.current.applied, columns: exportColumns(exportSchema.columns ?? 'visible') };
+    const context: ExportActionContext<Row, FilterValues, Capabilities> = exportSchema.scope === 'selected-rows'
+      ? { scope: 'selected-rows', applied: queryRef.current.applied, columns: exportColumns(exportSchema.columns ?? 'visible'), selection, capabilities: runtime.capabilities }
+      : { scope: 'current-query', applied: queryRef.current.applied, columns: exportColumns(exportSchema.columns ?? 'visible'), capabilities: runtime.capabilities };
     setActionBusy(true);
     setBusyActionKey(exportSchema.actionKey);
     setNotice(undefined);
@@ -2007,17 +2118,17 @@ export function ProTableSun<
       setActionBusy(false);
       setBusyActionKey(undefined);
     }
-  }, [actionBusy, exportColumns, getSelectionState, handleActionResult, schema.toolbar?.export]);
+  }, [actionBusy, exportColumns, getSelectionState, handleActionResult, runtime.capabilities, schema.toolbar?.export]);
 
   const executeBatchAction = useCallback(async (
-    action: BatchActionSchema,
-    context: BatchActionContext<Row, FilterValues>,
+    action: BatchActionSchema<ActionKey>,
+    context: BatchActionContext<Row, FilterValues, Capabilities>,
   ) => {
     const { selection, preparation } = context;
     const currentProps = propsRef.current;
     const handler = currentProps.onBatchAction;
-    const availability = currentProps.actionAvailability?.[action.actionKey];
-    if (!handler || actionBusy || availability?.visible !== true || availability?.disabled) {
+    const availability = resolveActionAvailability(currentProps.actionAvailability?.[action.actionKey], runtime.capabilities);
+    if (!handler || actionBusy || !availability.visible || availability.disabled) {
       const message = availability?.disabledReason ?? '此操作当前不可用，请刷新列表后重试。';
       if (pendingBatch?.action.actionKey === action.actionKey) setPendingBatchError(message);
       else setNotice({ type: 'warning', message });
@@ -2072,15 +2183,15 @@ export function ProTableSun<
       setActionBusy(false);
       setBusyActionKey(undefined);
     }
-  }, [actionBusy, getSelectionState, lastBatchResult, pendingBatch, schema]);
+  }, [actionBusy, getSelectionState, lastBatchResult, pendingBatch, runtime.capabilities, schema]);
 
   const prepareOrExecuteBatchAction = useCallback(async (
-    action: BatchActionSchema,
-    context: BatchActionContext<Row, FilterValues>,
+    action: BatchActionSchema<ActionKey>,
+    context: BatchActionContext<Row, FilterValues, Capabilities>,
   ) => {
     if (actionBusy || batchPreparationLoading || pendingBatch) return;
-    const availability = propsRef.current.actionAvailability?.[action.actionKey];
-    if (availability?.visible !== true || availability?.disabled) return;
+    const availability = resolveActionAvailability(propsRef.current.actionAvailability?.[action.actionKey], runtime.capabilities);
+    if (!availability.visible || availability.disabled) return;
     setPendingBatchError(undefined);
     if (context.attempt === 'initial') setLastBatchResult(undefined);
     if (action.preparation !== 'required') {
@@ -2100,9 +2211,9 @@ export function ProTableSun<
     } finally {
       setBatchPreparationLoading(false);
     }
-  }, [actionBusy, batchPreparationLoading, executeBatchAction, pendingBatch]);
+  }, [actionBusy, batchPreparationLoading, executeBatchAction, pendingBatch, runtime.capabilities]);
 
-  const beginBatchAction = useCallback(async (action: BatchActionSchema) => {
+  const beginBatchAction = useCallback(async (action: BatchActionSchema<ActionKey>) => {
     const selection = getSelectionState();
     if (!selection.selectedRowKeys.length) return;
     await prepareOrExecuteBatchAction(action, { ...getActionContext(), selection, attempt: 'initial' });
@@ -2394,7 +2505,8 @@ export function ProTableSun<
   }, [activeViewId, makeViewSnapshot, viewItems]);
 
   const fieldsForColumnSettings = useMemo(() => allFields.filter((field) =>
-    field.table && field.table.settingsVisible !== false && !isRowActionColumn(field),
+    field.table && field.table.settingsVisible !== false && !isActionField(field) &&
+      (field.table.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true),
   ).map((field) => {
     const current = effectiveColumnStates.find((item) => item.fieldKey === field.key);
     const locked = schema.table.columnState?.lockedKeys?.includes(field.key) ?? false;
@@ -2409,7 +2521,7 @@ export function ProTableSun<
       minWidth: field.table?.minWidth,
       maxWidth: field.table?.maxWidth,
     };
-  }), [allFields, effectiveColumnStates, schema.table.columnState?.lockedKeys]);
+  }), [allFields, effectiveColumnStates, runtime.capabilities, schema.table.columnState?.lockedKeys]);
 
   const resetColumnPreferences = useCallback(async () => {
     const reset = propsRef.current.preferences?.onReset;
@@ -2466,8 +2578,8 @@ export function ProTableSun<
 
   const fieldColumnMap = useMemo(() => new Map(effectiveColumnStates.map((item) => [item.fieldKey, item])), [effectiveColumnStates]);
   const orderedTableFields = useMemo(() => allFields.filter((field) => field.table).slice().sort((left, right) => {
-    const leftIsActionColumn = isRowActionColumn(left);
-    const rightIsActionColumn = isRowActionColumn(right);
+    const leftIsActionColumn = isActionField(left);
+    const rightIsActionColumn = isActionField(right);
     if (leftIsActionColumn !== rightIsActionColumn) return leftIsActionColumn ? 1 : -1;
     return (fieldColumnMap.get(left.key)?.order ?? 0) - (fieldColumnMap.get(right.key)?.order ?? 0);
   }), [allFields, fieldColumnMap]);
@@ -2495,7 +2607,7 @@ export function ProTableSun<
     if (width !== undefined) persistColumnWidth(column, width);
     const fieldKey = String(column.key ?? '');
     if (!fieldKey || fieldKey === ROW_INDEX_KEY || fieldKey === ROW_ACTIONS_KEY || width === undefined) return;
-    if (allFields.some((field) => field.key === fieldKey && isRowActionColumn(field))) return;
+    if (allFields.some((field) => field.key === fieldKey && isActionField(field))) return;
     handleColumnsChange(effectiveColumnStates.map((item) => item.fieldKey === fieldKey ? { ...item, width } : item));
   }, [allFields, effectiveColumnStates, handleColumnsChange, persistColumnWidth]);
 
@@ -2522,18 +2634,19 @@ export function ProTableSun<
     const fieldColumns = new Map<string, any>();
     for (const field of orderedTableFields) {
       const tableConfig = field.table!;
-      const isActionColumn = isRowActionColumn(field);
+      const isActionColumn = isActionField(field);
       const state = fieldColumnMap.get(field.key);
-      if (!isActionColumn && !(state?.visible ?? tableConfig.visible ?? true)) continue;
+      const capabilityVisible = tableConfig.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true;
+      if (!capabilityVisible || (!isActionColumn && !(state?.visible ?? tableConfig.visible ?? true))) continue;
       const sort = queryRef.current.applied.sort.find((item) => item.fieldKey === field.key);
       const options = tableConfig.valueMap;
       const column: any = {
         key: field.key,
         title: field.title,
         dataIndex: field.dataIndex as any,
-        width: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : state?.width ?? tableConfig.width,
+        width: state?.width ?? tableConfig.width,
         fixed: isActionColumn ? 'right' : antFixed(state?.fixed ?? tableConfig.fixed),
-        align: isActionColumn ? 'right' : tableConfig.align,
+        align: isActionColumn ? tableConfig.align ?? 'right' : tableConfig.align,
         ellipsis: tableConfig.ellipsis,
         className: tableConfig.wrap ? 'sxw-list-schema-table__cell--wrap' : undefined,
         sorter: tableConfig.sortable === 'remote'
@@ -2547,15 +2660,14 @@ export function ProTableSun<
         sortOrder: sort?.direction,
         sortDirections: schema.table.sortDirections ?? ['ascend', 'descend'],
         resizable: !isActionColumn && Boolean(schema.table.resizableColumns && (state?.width ?? tableConfig.width) && tableConfig.resizable !== false),
-        minConstraints: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : tableConfig.minWidth,
-        maxConstraints: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : tableConfig.maxWidth,
+        ...getFieldColumnWidthConstraints(tableConfig),
         render: (_value: unknown, row: Row, index: number) => {
           const sourceRow = getOriginalRow(row);
           const value = buildFieldValue(field, sourceRow, index);
           if (tableConfig.rendererKey) {
             const renderer = propsRef.current.renderers?.cells?.[tableConfig.rendererKey];
             if (renderer) {
-              const rendered = renderer({ value, row: sourceRow, index });
+              const rendered = renderer({ value, row: sourceRow, index, capabilities: runtime.capabilities });
               return isActionColumn ? renderRowActionCell(rendered) : rendered;
             }
           }
@@ -2567,7 +2679,8 @@ export function ProTableSun<
     const groups = schema.table.columnGroups ?? [];
     const emittedGroups = new Set<string>();
     for (const field of orderedTableFields) {
-      if (!field.table || !(fieldColumnMap.get(field.key)?.visible ?? field.table.visible ?? true)) continue;
+      if (!field.table || !(field.table.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true) ||
+        !(fieldColumnMap.get(field.key)?.visible ?? field.table.visible ?? true)) continue;
       const group = groups.find((candidate) => candidate.fieldKeys.includes(field.key));
       if (!group) {
         columns.push(fieldColumns.get(field.key));
@@ -2577,7 +2690,9 @@ export function ProTableSun<
       emittedGroups.add(group.key);
       const groupFieldKeys = new Set(group.fieldKeys);
       const children = orderedTableFields
-        .filter((candidate) => groupFieldKeys.has(candidate.key))
+        .filter((candidate) => groupFieldKeys.has(candidate.key) &&
+          (candidate.table?.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true) &&
+          (fieldColumnMap.get(candidate.key)?.visible ?? candidate.table?.visible ?? true))
         .map((candidate) => fieldColumns.get(candidate.key))
         .filter(Boolean);
       if (children.length) columns.push({ key: group.key, title: group.title, children });
@@ -2593,15 +2708,16 @@ export function ProTableSun<
           const sourceRow = getOriginalRow(row);
           const actionItems = schema.rowActions?.getActions(sourceRow) ?? [];
           const mapped: DisplayRowActionItem[] = actionItems.flatMap((action) => {
-            const availability = propsRef.current.actionAvailability?.[action.actionKey];
-            if (availability?.visible === false) return [];
+            const configuredAvailability = propsRef.current.actionAvailability?.[action.actionKey];
+            const availability = resolveActionAvailability(configuredAvailability, runtime.capabilities);
+            if (configuredAvailability && !availability.visible) return [];
             return [{
               key: action.key,
               label: action.label,
               icon: action.iconKey ? propsRef.current.renderers?.icons?.[action.iconKey] : undefined,
               danger: action.tone === 'danger',
-              disabled: action.disabled || availability?.disabled || actionBusy,
-              disabledReason: action.disabledReason ?? availability?.disabledReason,
+              disabled: action.disabled || availability.disabled || actionBusy,
+              disabledReason: action.disabledReason ?? availability.disabledReason,
               group: action.group,
               onClick: () => void runRowAction(action.actionKey, sourceRow),
             }];
@@ -2611,7 +2727,7 @@ export function ProTableSun<
       });
     }
     return columns;
-  }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, runRowAction, schema]);
+  }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, runRowAction, runtime.capabilities, schema]);
 
   const persistedTableColumns = useMemo(
     () => applyPersistedColumnWidths(tableColumns, persistedColumnWidths),
@@ -2632,7 +2748,10 @@ export function ProTableSun<
     onResizeEnd: onResizeEnd as any,
   });
   const finalColumns = schema.table.resizableColumns ? resizable.resizableColumns as TableColumnsType<Row> : tableColumns;
-  const scrollX = schema.table.scroll?.x ?? (schema.table.resizableColumns ? resizable.tableWidth : undefined);
+  const configuredScrollX = schema.table.scroll?.x;
+  const scrollX = (typeof configuredScrollX === 'function'
+    ? configuredScrollX({ capabilities: runtime.capabilities })
+    : configuredScrollX) ?? (schema.table.resizableColumns ? resizable.tableWidth : undefined);
   const fillTableHeight = useFillTableHeight(
     schema.height === 'fill',
     paginationEnabled && schema.pagination?.position !== 'top',
@@ -2778,6 +2897,7 @@ export function ProTableSun<
                   return [String(dependency), dependencyField ? getFilterPath(dependencyField) : [String(dependency)]];
                 }))}
                 renderers={propsRef.current.renderers?.filters}
+                capabilities={runtime.capabilities}
                 id={id}
                 errorId={errorId}
                 disabled={disabled}
@@ -2858,13 +2978,15 @@ export function ProTableSun<
     />
   ) : null;
 
-  const availableAction = (actionKey: string) => props.actionAvailability?.[actionKey]?.visible === true;
-  const actionDisabled = (actionKey: string) => props.actionAvailability?.[actionKey]?.disabled === true;
-  const actionReason = (actionKey: string) => props.actionAvailability?.[actionKey]?.disabledReason;
+  const actionAvailabilityFor = (actionKey: ActionKey) =>
+    resolveActionAvailability(props.actionAvailability?.[actionKey], runtime.capabilities);
+  const availableAction = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).visible;
+  const actionDisabled = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).disabled;
+  const actionReason = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).disabledReason;
   const iconNode = (iconKey?: string) => iconKey ? props.renderers?.icons?.[iconKey] : undefined;
 
   const renderToolbarAction = (
-    action: NonNullable<ListSchema<Row, FilterValues, Summary, any, any>['toolbar']>['primary'],
+    action: NonNullable<ListSchema<Row, FilterValues, Summary, any, any, any, ActionKey>['toolbar']>['primary'],
     primary = false,
   ) => {
     if (!action || !availableAction(action.actionKey) || !props.onToolbarAction) return null;
@@ -2991,7 +3113,7 @@ export function ProTableSun<
               disabled: actionDisabled(action.actionKey) || actionBusy,
               title: actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined,
             })),
-            onClick: ({ key }) => void runToolbarAction(String(key)),
+            onClick: ({ key }) => void runToolbarAction(key as ActionKey),
           }}
         >
           <Button icon={<MoreOutlined aria-hidden="true" />} disabled={actionBusy}>更多操作</Button>
@@ -3229,7 +3351,9 @@ export function ProTableSun<
   } : undefined;
 
   const currentPageRows = resultData;
-  const summaryFields = schema.table.summary?.currentPage?.fields ?? [];
+  const summaryFields = (schema.table.summary?.currentPage?.fields ?? []).filter(
+    (field) => field.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true,
+  );
   const summaryValues = summaryFields.map((field) => {
     const values = currentPageRows.map((row) => getPathValue(row, field.valueKey));
     let value: unknown;
@@ -3243,8 +3367,10 @@ export function ProTableSun<
     }
     return { ...field, value };
   });
-  const resultSummaryFields = schema.table.summary?.result?.fields ?? [];
-  const renderedSummary = schema.table.summary?.rendererKey ? props.renderers?.summaries?.[schema.table.summary.rendererKey]?.({ rows: currentPageRows, result: resultSummary as Summary | undefined }) : null;
+  const resultSummaryFields = (schema.table.summary?.result?.fields ?? []).filter(
+    (field) => field.visibleWhen?.({ capabilities: runtime.capabilities }) ?? true,
+  );
+  const renderedSummary = schema.table.summary?.rendererKey ? props.renderers?.summaries?.[schema.table.summary.rendererKey]?.({ rows: currentPageRows, result: resultSummary as Summary | undefined, capabilities: runtime.capabilities }) : null;
 
   const paginationProps = query.pagination.mode === 'offset' ? {
     current: query.pagination.current,
@@ -3318,8 +3444,8 @@ export function ProTableSun<
   };
 
   const rowClickActionKey = schema.table.rowClickActionKey;
-  const rowClickAvailability = rowClickActionKey ? props.actionAvailability?.[rowClickActionKey] : undefined;
-  const rowClickCanRender = Boolean(rowClickActionKey && props.onRowAction && rowClickAvailability?.visible === true);
+  const rowClickAvailability = rowClickActionKey ? actionAvailabilityFor(rowClickActionKey) : undefined;
+  const rowClickCanRender = Boolean(rowClickActionKey && props.onRowAction && rowClickAvailability?.visible);
   const rowClickDisabled = Boolean(rowClickAvailability?.disabled || actionBusy);
   const rowClickDisabledReason = actionBusy
     ? '列表操作处理中。'
@@ -3361,7 +3487,7 @@ export function ProTableSun<
       expandedRowRender: (row: Row, index: number) => {
         const sourceRow = getOriginalRow(row);
         const rendererKey = schema.table.expandable?.rendererKey;
-        if (rendererKey) return props.renderers?.expandedRows?.[rendererKey]?.(sourceRow, index) ?? null;
+        if (rendererKey) return props.renderers?.expandedRows?.[rendererKey]?.({ row: sourceRow, index, capabilities: runtime.capabilities }) ?? null;
         const path = schema.table.expandable?.childrenField;
         const children = path ? getPathValue(sourceRow, String(path)) : undefined;
         return Array.isArray(children) ? <pre>{JSON.stringify(children, null, 2)}</pre> : null;
@@ -3372,7 +3498,7 @@ export function ProTableSun<
     ? 'tree-expansion-disabled'
     : treeExpansionInitialized ? 'tree-expanded-ready' : 'tree-expanded-pending';
 
-  const emptyActionAvailability = emptySchema.actionKey ? props.actionAvailability?.[emptySchema.actionKey] : undefined;
+  const emptyActionAvailability = emptySchema.actionKey ? actionAvailabilityFor(emptySchema.actionKey) : undefined;
   const emptyActionDisabledReason = emptyActionAvailability?.disabled ? emptyActionAvailability.disabledReason ?? '此操作当前不可用。' : undefined;
   const emptyAction = emptySchema.actionKey && emptySchema.actionLabel?.trim() && props.onAction && emptyActionAvailability?.visible === true ? (
     emptyActionDisabledReason ? (
@@ -3460,7 +3586,8 @@ export function ProTableSun<
   const refreshActionKey = resultQueryIsStale ? schema.states?.staleResult?.refreshActionKey : undefined;
   const retryActionKey = refreshActionKey ?? schema.states?.requestError?.retryActionKey;
   const pendingCursorRetry = Boolean(pendingCursorPageRequestRef.current);
-  const retryActionAvailability = retryActionKey ? props.actionAvailability?.[retryActionKey] : undefined;
+  const retryActionAvailability = retryActionKey ? actionAvailabilityFor(retryActionKey) : undefined;
+  const pendingBatchAvailability = pendingBatch ? actionAvailabilityFor(pendingBatch.action.actionKey) : undefined;
   const canRenderStateAction = pendingCursorRetry
     ? canRefresh
     : retryActionKey
@@ -3538,10 +3665,8 @@ export function ProTableSun<
   ) : (
     <>
       <div
+        ref={tableWrapRef}
         className="sxw-list-schema-workbench__table-wrap"
-        role="region"
-        tabIndex={0}
-        aria-label={schema.table.ariaLabel ?? '列表结果'}
       >
         <Table<Row>
           key={tableExpansionKey}
@@ -3575,7 +3700,7 @@ export function ProTableSun<
       </div>
       {summaryValues.length || resultSummaryFields.length || renderedSummary ? (
         <div className="sxw-list-schema-workbench__summary" role="group" aria-label="列表汇总">
-          {schema.table.summary?.currentPage ? <Typography.Text type="secondary">{schema.table.summary.currentPage.label ?? (query.pagination.mode === 'none' ? '结果合计' : '当前页合计')}</Typography.Text> : null}
+          {summaryValues.length ? <Typography.Text type="secondary">{schema.table.summary?.currentPage?.label ?? (query.pagination.mode === 'none' ? '结果合计' : '当前页合计')}</Typography.Text> : null}
           {summaryValues.map((item) => (
             <span key={item.key}>
               <Typography.Text type="secondary">{item.label}：</Typography.Text>
@@ -3584,7 +3709,7 @@ export function ProTableSun<
                 : formatCellValue(item.value, currentPageRows[0] ?? ({} as Row), item.format, item.formatOptions)}
             </span>
           ))}
-          {schema.table.summary?.result?.label ? <Typography.Text type="secondary">{schema.table.summary.result.label}</Typography.Text> : null}
+          {resultSummaryFields.length && schema.table.summary?.result?.label ? <Typography.Text type="secondary">{schema.table.summary.result.label}</Typography.Text> : null}
           {resultSummaryFields.map((field) => {
             const value = getPathValue(resultSummary, field.valueKey);
             return (
@@ -3723,7 +3848,7 @@ export function ProTableSun<
         confirmLoading={actionBusy}
         onOk={() => pendingBatch && void executeBatchAction(pendingBatch.action, pendingBatch.context)}
         okButtonProps={{
-          disabled: !pendingBatch || props.actionAvailability?.[pendingBatch.action.actionKey]?.visible !== true || Boolean(props.actionAvailability?.[pendingBatch.action.actionKey]?.disabled),
+          disabled: !pendingBatch || pendingBatchAvailability?.visible !== true || Boolean(pendingBatchAvailability?.disabled),
         }}
         okText="确认执行"
         cancelText="取消"
@@ -3739,6 +3864,6 @@ export function ProTableSun<
   );
 }
 
-function getRowKey<Row extends object, Values extends object, Summary>(schema: ListSchema<Row, Values, Summary, any, any>, row: Row): Key {
+function getRowKey<Row extends object, Values extends object, Summary>(schema: ListSchema<Row, Values, Summary, any, any, any>, row: Row): Key {
   return typeof schema.rowKey === 'function' ? schema.rowKey(row) : getPathValue(row, String(schema.rowKey)) as Key;
 }
