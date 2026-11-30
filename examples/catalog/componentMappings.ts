@@ -21,7 +21,7 @@ export const componentMappings: ComponentMapping[] = [
   { source: '来源业务系统 · patterns/OrderItemEditor', target: 'sunxu-web/business OrderItemEditor', status: 'ADAPTED', note: '共享物料行编辑 UI；物料候选、BOM、价格权限、字典、自定义字段与提交由宿主注入。' },
   { source: '来源业务系统 · PurchaseRequisitionItemColumns', target: 'sunxu-web/business PurchaseRequisitionItemsTable', status: 'ADAPTED', note: '保留采购申请展开行的物料优先列序和数量/日期呈现；格式化由宿主注入。' },
   { source: '来源业务系统 · enhanced/ExportButton', target: 'sunxu-web/business ExportButton / ExportDropdownButton', status: 'ADAPTED', note: '复用导出按钮与下拉 UI；导出权限、布局、请求、文件名和下载策略由宿主提供。' },
-  { source: '来源业务系统 · document-view/*', target: 'sunxu-web/business DocumentFilterDrawer / DocumentViewBar / DetailLedgerFilterDrawer / DocumentViewSwitch / ProTableSun', status: 'ADAPTED', note: '复用筛选、视图和台账交互；业务字段、权限、请求、持久化、导航和副作用仍由宿主负责。' },
+  { source: '来源业务系统 · document-view/*', target: 'ProTableSun / SavedViewController / DocumentViewSwitch', status: 'ADAPTED', note: '复用筛选、视图和台账交互；业务字段、权限、请求、持久化、导航和副作用仍由宿主负责。' },
   { source: '来源业务系统 · enhanced/MaterialFilteredSelect', target: 'sunxu-web/business MaterialFilteredSelect / MaterialSelectField / MaterialMultiSelectField', status: 'ADAPTED', note: '复用远程物料选择、扫码、筛选和候选摘要；服务、字典、配置入口与扫码设备由宿主注入。' },
   { source: '来源业务系统 · enhanced/PermissionButton', target: 'sunxu-web/business PermissionButton', status: 'ADAPTED', note: '复用按钮确认、loading 和结果反馈；权限判定与消息服务由宿主注入。' },
   { source: '宿主状态字典 + StatusTag', target: 'sunxu-web StatusDisplay', status: 'ADAPTED', note: '宿主提供状态和值，统一组件呈现标签、徽标或文本。' },
