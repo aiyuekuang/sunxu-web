@@ -28,7 +28,7 @@
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件与响应式栅格 | AntD `Form` / `Form.Item` 与基础输入控件；表单容器与提交流程由宿主提供 |
 | `ListKeywordSearch` | 统一单一关键词列表查询的输入、清空、提交和可选折叠呈现；查询字段、草稿与请求由宿主提供 | AntD 6.7 `Input.Search` + `Button` |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的筛选结果摘要 | AntD `Pagination.showTotal`；统计口径由宿主提供 |
-| `SavedViewBar` | 选择和管理受控的系统/个人列表视图；可选下拉、选择框或横向滚动，滚动模式保留全部视图并维持单行 | AntD Tabs / Button / Dropdown / Modal；滚动容器和视图数据/持久化分别由组件与宿主提供 |
+| `SavedViewBar` | 选择和管理受控的系统/个人列表视图；全部视图始终位于单行横向滚动区 | AntD Button / Dropdown / Modal；滚动容器和视图数据/持久化分别由组件与宿主提供 |
 | `DocumentKeywordSearch` | 提供单据搜索文案和临时草稿语义；复用通用列表关键词呈现 | `ListKeywordSearch`；单据字段和查询由宿主提供 |
 | `FormScreenContainer` | 分离可滚动表单内容和固定 footer | `ScreenContainer` + `StickyActionBar`；ProForm 归宿主 |
 | `DetailScreenContainer` | 组织详情内容和固定操作区 | `ScreenContainer` + `PageHeader` |
@@ -249,11 +249,11 @@
 ### `SavedViewBar`
 
 - **职责**：提供受控系统/个人视图切换、另存为、个人视图重命名/删除、设默认、相邻排序；未保存修改时提供保存并切换、放弃并切换、继续编辑。
-- **API**：`views: { id, name, scope: system | personal, isDefault? }[]`、`onChange` 必填；`activeViewId`、`dirty`、`loading` 受控；`overflow?: 'menu' | 'select' | 'scroll'` 选择溢出呈现方式，`maxVisible` 控制 menu/select 模式的可见数量；滚动模式呈现全部视图。`onSave`、`onSaveAs`、`onRename`、`onDelete`、`onSetDefault`、`onReorder` 可选；`trailingActions` 可插入与排序、保存相邻的宿主操作。操作回调可以同步或返回 Promise；返回 `false` 或 reject 表示未成功。
+- **API**：`views: { id, name, scope: system | personal, isDefault? }[]`、`onChange` 必填；`activeViewId`、`dirty`、`loading` 受控。布局由组件统一管理：全部视图始终显示在同一条横向滚动列表中，不提供菜单/选择框溢出模式，也不由宿主配置可见数量。`onSave`、`onSaveAs`、`onRename`、`onDelete`、`onSetDefault`、`onReorder` 可选；`trailingActions` 可插入与排序、保存相邻的宿主操作。操作回调可以同步或返回 Promise；返回 `false` 或 reject 表示未成功。
 - **状态/恢复**：加载中有 Spin 并禁止重复变更；回调失败保留当前视图，显示通用恢复提示并把原错误传给 `onActionError`。删除个人视图要求二次确认；系统视图不可重命名/删除；仅个人视图可保存覆盖。
 - **持久化与快照**：不读写本地存储或调用 API。宿主提供系统/个人视图和访问权限，并只保存允许的筛选、排序、列可见性/顺序/固定状态；不保存授权决定、选择行、临时抽屉草稿或业务动作。
-- **布局与可访问性**：视图按基线业务的紧凑间距排列，选中项仅以文字颜色变化标识，不显示下划线；每个可管理视图有独立菜单按钮。`overflow="scroll"` 时全部视图按钮位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图。`menu` / `select` 模式按 `maxVisible` 显示视图，溢出入口与标签共同组成选择区。选择区与右侧操作共用底部分隔线，保存操作垂直居中并缩至 28 px，给分隔线留出间距；宽屏同一行，工作区窄于 900px 时操作区移到选择区下方。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
-- **证据**：本次选中视图只变文字颜色的截图和 DOM 几何见 [`docs/verification/saved-view-text-color-2026-11-30/README.md`](./verification/saved-view-text-color-2026-11-30/README.md)；筛选角标不裁切及保存按钮尺寸的 Catalog 桌面/响应式截图和 DOM 几何见 [`docs/verification/filter-badge-save-toolbar-2026-11-30/README.md`](./verification/filter-badge-save-toolbar-2026-11-30/README.md)；既有复杂视图桌面与窄工作区记录见 `docs/verification/work-order-saved-view-layout-2026-11-29/README.md`，标签与操作同行的布局见 `docs/verification/saved-view-bar-inline-2026-11-28/README.md`，共享分隔线与底边对齐的修复前后截图及 DOM 审计账本见 `docs/verification/saved-view-bar-alignment-2026-11-28/README.md`，管理菜单、排序、未保存、另存和切换确认的既有记录见 `docs/verification/saved-view-bar-mes-alignment-2026-11-16/`。MES `/production/work-orders` 宿主路由因本地认证服务不可用标为 `UNVERIFIED`；未覆盖的键盘读屏流程、深色主题和其他视口仍标 `UNVERIFIED`。
+- **布局与可访问性**：视图按基线业务的紧凑间距排列，选中项仅以文字颜色变化标识，不显示下划线；每个可管理视图有独立菜单按钮。所有视图按钮位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图。选择区与右侧操作共用底部分隔线，保存操作垂直居中并缩至 28 px，给分隔线留出间距；宽屏同一行，工作区窄于 900px 时操作区移到选择区下方。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
+- **证据**：本次视图超出可用宽度时仍留在单行滚动条中的 Catalog 截图和 DOM 几何见 [`docs/verification/saved-view-horizontal-scroll-2026-11-30/README.md`](./verification/saved-view-horizontal-scroll-2026-11-30/README.md)；选中视图只变文字颜色的既有截图和 DOM 几何见 [`docs/verification/saved-view-text-color-2026-11-30/README.md`](./verification/saved-view-text-color-2026-11-30/README.md)；筛选角标不裁切及保存按钮尺寸的 Catalog 桌面/响应式截图和 DOM 几何见 [`docs/verification/filter-badge-save-toolbar-2026-11-30/README.md`](./verification/filter-badge-save-toolbar-2026-11-30/README.md)；既有复杂视图桌面与窄工作区记录见 `docs/verification/work-order-saved-view-layout-2026-11-29/README.md`，标签与操作同行的布局见 `docs/verification/saved-view-bar-inline-2026-11-28/README.md`，共享分隔线与底边对齐的修复前后截图及 DOM 审计账本见 `docs/verification/saved-view-bar-alignment-2026-11-28/README.md`，管理菜单、排序、未保存、另存和切换确认的既有记录见 `docs/verification/saved-view-bar-mes-alignment-2026-11-16/`。MES `/production/work-orders` 宿主路由因本地认证服务不可用标为 `UNVERIFIED`；本次 MES 宿主路由也未运行，仍标 `UNVERIFIED`。未覆盖的键盘读屏流程、深色主题和其他视口仍标 `UNVERIFIED`。
 
 ### `SchemaForm`
 

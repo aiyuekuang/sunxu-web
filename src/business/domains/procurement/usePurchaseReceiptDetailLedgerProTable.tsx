@@ -623,7 +623,6 @@ export function usePurchaseReceiptDetailLedgerProTable(
         enabled: true,
         mode: 'system-and-personal',
         snapshot: ['filters', 'keyword', 'sort', 'columns', 'density', 'pageSize'],
-        overflow: 'menu',
       },
     };
   }, [c, initialDateRange, statusOptions]);

@@ -3062,8 +3062,6 @@ function ProTableSunInstance<
       loading={props.viewController.loading}
       error={viewError ?? (props.viewController.error == null ? undefined : getRequestErrorMessage(props.viewController.error))}
       onRetry={props.viewController.onRetry ? () => { setViewError(undefined); props.viewController?.onRetry?.(); } : undefined}
-      maxVisible={schema.views.maxVisible ?? 5}
-      overflow={schema.views.overflow ?? 'menu'}
       trailingActions={filterButton}
       onChange={handleViewChange}
       onSave={activeViewRecord?.scope === 'personal' ? () => handleViewMutation('save') : undefined}

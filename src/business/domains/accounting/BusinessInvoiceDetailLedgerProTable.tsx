@@ -449,8 +449,6 @@ export function createBusinessInvoiceDetailLedgerProTable<
       mode: 'personal-only',
       // The host codec maps these snapshot parts into the selected resource payload.
       snapshot: ['filters', 'sort', 'columns'],
-      maxVisible: 4,
-      overflow: 'menu',
     },
     states: {
       requestError: { title: `${invoiceName}明细加载失败`, retryLabel: '重试' },

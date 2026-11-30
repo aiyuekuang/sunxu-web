@@ -17,8 +17,6 @@ import {
   Modal,
   Space,
   Spin,
-  Select,
-  Tabs,
   Tag,
   Tooltip,
   Typography,
@@ -48,8 +46,6 @@ export type SavedViewBarProps = {
   loading?: boolean;
   error?: string;
   onRetry?: () => void;
-  maxVisible?: number;
-  overflow?: 'menu' | 'select' | 'scroll';
   onChange: SavedViewChangeAction;
   onSave?: SavedViewAction;
   onSaveAs?: (name: string) => void | boolean | Promise<void | boolean>;
@@ -102,8 +98,6 @@ export function SavedViewBar({
   loading = false,
   error: externalError,
   onRetry,
-  maxVisible = 5,
-  overflow = 'menu',
   onChange,
   onSave,
   onSaveAs,
@@ -124,26 +118,11 @@ export function SavedViewBar({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [scrollPosition, setScrollPosition] = useState<'only' | 'start' | 'middle' | 'end'>('only');
-  const tabsRef = useRef<HTMLDivElement>(null);
   const busyRef = useRef(false);
   const sortBaseViewIdsRef = useRef<string[]>([]);
   const scrollTabsRef = useRef<HTMLDivElement>(null);
 
   const activeView = views.find((view) => view.id === activeViewId);
-  const visibleLimit = Math.max(1, Math.floor(maxVisible));
-  const visibleViews = overflow === 'scroll'
-    ? [...views]
-    : views.length <= visibleLimit
-    ? [...views]
-    : (() => {
-        const activeIndex = views.findIndex((view) => view.id === activeViewId);
-        if (activeIndex < visibleLimit) return views.slice(0, visibleLimit);
-        return [...views.slice(0, visibleLimit - 1), views[activeIndex]];
-      })();
-  const visibleViewIds = new Set(visibleViews.map((view) => view.id));
-  const overflowViews = overflow === 'scroll'
-    ? []
-    : views.filter((view) => !visibleViewIds.has(view.id));
   const displayedError = externalError ?? error;
   const viewLayoutKey = JSON.stringify(views.map(({ id, name }) => [id, name]));
 
@@ -176,30 +155,17 @@ export function SavedViewBar({
 
   useEffect(() => {
     const scrollToActiveTab = () => {
-      if (overflow === 'scroll') {
-        const container = scrollTabsRef.current;
-        const activeTab = container?.querySelector<HTMLElement>(
-          '[aria-pressed="true"]',
-        );
-        if (container && activeTab) scrollSavedViewIntoViewport(container, activeTab);
-        updateScrollPosition();
-        return;
-      }
-
-      const activeTab = tabsRef.current?.querySelector<HTMLElement>(
-        '[role="tab"][aria-selected="true"]',
+      const container = scrollTabsRef.current;
+      const activeTab = container?.querySelector<HTMLElement>(
+        '[aria-pressed="true"]',
       );
-      activeTab?.scrollIntoView({
-        block: 'nearest',
-        inline: window.matchMedia('(max-width: 768px)').matches
-          ? 'start'
-          : 'nearest',
-      });
+      if (container && activeTab) scrollSavedViewIntoViewport(container, activeTab);
+      updateScrollPosition();
     };
     scrollToActiveTab();
     window.addEventListener('resize', scrollToActiveTab);
     const resizeObserver =
-      overflow === 'scroll' && scrollTabsRef.current && typeof ResizeObserver !== 'undefined'
+      scrollTabsRef.current && typeof ResizeObserver !== 'undefined'
         ? new ResizeObserver(() => {
             scrollToActiveTab();
             updateScrollPosition();
@@ -210,7 +176,7 @@ export function SavedViewBar({
       window.removeEventListener('resize', scrollToActiveTab);
       resizeObserver?.disconnect();
     };
-  }, [activeViewId, overflow, viewLayoutKey, updateScrollPosition]);
+  }, [activeViewId, viewLayoutKey, updateScrollPosition]);
 
   const handleScrollTabsKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const target = event.target;
@@ -416,9 +382,9 @@ export function SavedViewBar({
     );
   };
 
-  const renderViewLabel = (view: SavedViewItem, scrollable = false) => (
+  const renderViewLabel = (view: SavedViewItem) => (
     <span
-      className={`sxw-saved-view-bar__tab-label${scrollable ? ' sxw-saved-view-bar__tab-label--scroll' : ''}`}
+      className="sxw-saved-view-bar__tab-label"
     >
       <span className="sxw-saved-view-bar__tab-text">{view.name}</span>
       {view.isDefault ? (
@@ -429,19 +395,6 @@ export function SavedViewBar({
     </span>
   );
 
-  const tabItems =
-    overflow === 'scroll'
-      ? []
-      : visibleViews.map((view) => ({
-          key: view.id,
-          label: (
-            <span className="sxw-saved-view-bar__tab-content">
-              {renderViewLabel(view)}
-              {renderViewMenuAction(view)}
-            </span>
-          ),
-          children: null,
-        }));
   const sortAction = onReorder ? (
     <Tooltip title="调整视图栏顺序">
       <Button
@@ -461,9 +414,8 @@ export function SavedViewBar({
       <div className="sxw-saved-view-bar__row">
         <div className="sxw-saved-view-bar__views">
           <div
-            className={`sxw-saved-view-bar__tabs${overflow === 'scroll' ? ' sxw-saved-view-bar__tabs--scroll' : ''}`}
+            className="sxw-saved-view-bar__tabs"
             aria-busy={loading}
-            ref={tabsRef}
           >
             <Spin
               classNames={{
@@ -473,83 +425,39 @@ export function SavedViewBar({
               spinning={loading}
               size="small"
             >
-              {overflow === 'scroll' ? (
-                <div
-                  aria-label="视图选择"
-                  className="sxw-saved-view-bar__scroll-tabs"
-                  data-scroll-position={scrollPosition}
-                  ref={scrollTabsRef}
-                  role="group"
-                  onKeyDown={handleScrollTabsKeyDown}
-                  onScroll={updateScrollPosition}
-                  onFocusCapture={(event) => {
-                    const target = event.target;
-                    if (target instanceof HTMLButtonElement && target.hasAttribute('aria-pressed')) {
-                      scrollSavedViewIntoViewport(event.currentTarget, target);
-                    }
-                  }}
-                >
-                  {views.map((view) => (
-                    <div className="sxw-saved-view-bar__scroll-view" key={view.id}>
-                      <Button
-                        aria-pressed={view.id === activeViewId}
-                        className="sxw-saved-view-bar__scroll-tab"
-                        disabled={loading || busy}
-                        onClick={() => requestChange(view.id)}
-                        size="small"
-                        type="text"
-                      >
-                        {renderViewLabel(view, true)}
-                      </Button>
-                      {renderViewMenuAction(view)}
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <Tabs
-                  activeKey={activeViewId}
-                  animated={false}
-                  classNames={{
-                    root: 'sxw-saved-view-bar__tabs-root',
-                    item: 'sxw-saved-view-bar__tabs-item',
-                    indicator: 'sxw-saved-view-bar__tabs-indicator',
-                    header: 'sxw-saved-view-bar__tabs-header',
-                  }}
-                  styles={{ header: { marginBlockEnd: 0 } }}
-                  items={tabItems}
-                  onChange={requestChange}
-                  size="small"
-                  tabBarGutter={12}
-                />
-              )}
-            </Spin>
-          </div>
-          {overflowViews.length ? (
-            overflow === 'select' ? (
-              <Select
-                aria-label="其他列表视图"
-                className="sxw-saved-view-bar__overflow-select"
-                placeholder="更多视图"
-                options={overflowViews.map((view) => ({ value: view.id, label: view.name }))}
-                onChange={requestChange}
-                disabled={loading || busy}
-                showSearch
-                optionFilterProp="label"
-              />
-            ) : (
-              <Dropdown
-                trigger={['click']}
-                menu={{
-                  items: overflowViews.map((view) => ({ key: view.id, label: view.name })),
-                  onClick: ({ key }) => requestChange(String(key)),
+              <div
+                aria-label="视图选择"
+                className="sxw-saved-view-bar__scroll-tabs"
+                data-scroll-position={scrollPosition}
+                ref={scrollTabsRef}
+                role="group"
+                onKeyDown={handleScrollTabsKeyDown}
+                onScroll={updateScrollPosition}
+                onFocusCapture={(event) => {
+                  const target = event.target;
+                  if (target instanceof HTMLButtonElement && target.hasAttribute('aria-pressed')) {
+                    scrollSavedViewIntoViewport(event.currentTarget, target);
+                  }
                 }}
               >
-                <Button aria-label="更多列表视图" disabled={loading || busy} size="small">
-                  更多视图 <DownOutlined aria-hidden="true" />
-                </Button>
-              </Dropdown>
-            )
-          ) : null}
+                {views.map((view) => (
+                  <div className="sxw-saved-view-bar__scroll-view" key={view.id}>
+                    <Button
+                      aria-pressed={view.id === activeViewId}
+                      className="sxw-saved-view-bar__scroll-tab"
+                      disabled={loading || busy}
+                      onClick={() => requestChange(view.id)}
+                      size="small"
+                      type="text"
+                    >
+                      {renderViewLabel(view)}
+                    </Button>
+                    {renderViewMenuAction(view)}
+                  </div>
+                ))}
+              </div>
+            </Spin>
+          </div>
         </div>
         <Space size={6} className="sxw-saved-view-bar__actions">
           {sortAction}

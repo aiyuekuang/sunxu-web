@@ -233,7 +233,7 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 | 变更提示 | 编辑草稿不标记视图已修改；提交查询、改变排序或列状态后只比较 snapshot 中包含的状态。未保存为视图字段的关键词变化不标记视图脏。切换脏视图时提供保存、放弃、取消；保存冲突/失败时保留当前筛选、列状态和待切换目标 |
 | 默认视图 | 通用模式按 host default → system default → schema defaults 决定。MES 的个人视图模式按显式路由视图 → 用户默认个人视图 → schema defaults 决定，不设置隐藏的 system fallback |
 | 版本升级 | 快照包含 schema/version 标识；字段改名或删除由宿主迁移旧快照或移除失效 key，不把不认识的字段静默提交 |
-| 视图很多 | 1–5 个视图可直接作为标签；更多视图进入“更多视图”菜单/选择器，管理入口里可搜索；窄屏采用横向滚动或选择器，不撑宽页面 |
+| 视图很多 | 全部视图始终留在同一行的横向滚动列表中；组件不提供“更多视图”菜单或选择框，也不由页面配置可见数量。视图名称完整保留，列表超出可用宽度时在组件内滚动 |
 
 视图不只为字段很多时使用。若用户经常重复一组条件、不同岗位有固定工作队列，少量字段也值得保存；字段多但查询组合不重复时，不应为了“有视图”强行启用管理入口。启用与否是 schema 的明确能力项，视图值始终由宿主注入。
 
@@ -1011,8 +1011,6 @@ type SavedViewsSchema = {
   mode?: 'personal-only' | 'system-and-personal';
   // 默认快照不含 keyword；columns 包含顺序、显隐、宽度和非锁定列固定位置，不包含 schema 锁定约束
   snapshot: readonly ('scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize')[];
-  maxVisible?: number;            // 默认 5；超出项进入视图选择器
-  overflow?: 'menu' | 'select';
 };
 
 type SavedViewSnapshot<FilterValues> = {
@@ -1368,8 +1366,6 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
     enabled: true,
     mode: 'personal-only',
     snapshot: ['scope', 'filters', 'sort', 'columns', 'density'],
-    maxVisible: 5,
-    overflow: 'menu',
   },
   toolbar: {
     controls: ['refresh', 'density', 'columnSettings'],
