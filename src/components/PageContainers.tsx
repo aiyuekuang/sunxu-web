@@ -55,6 +55,8 @@ export function ScreenContainer({
 }
 
 export type ListScreenContainerProps = Omit<ScreenContainerProps, 'children'> & {
+  /** Use the standard horizontal inset inside the list surface. Defaults to true. */
+  inlineInset?: boolean;
   title?: string;
   headingLevel?: PageHeaderProps['headingLevel'];
   description?: ReactNode;
@@ -76,6 +78,7 @@ export function ListScreenContainer({
   as,
   frame,
   fill,
+  inlineInset = true,
   style,
 }: ListScreenContainerProps) {
   const { token } = antdTheme.useToken();
@@ -86,7 +89,11 @@ export function ListScreenContainer({
       frame={frame}
       fill={fill}
       style={{ backgroundColor: token.colorBgContainer, ...style }}
-      className={['sxw-list-screen', className].filter(Boolean).join(' ')}
+      className={[
+        'sxw-list-screen',
+        inlineInset ? 'sxw-list-screen--inline-inset' : null,
+        className,
+      ].filter(Boolean).join(' ')}
     >
       {title || description || breadcrumbs?.length || actions ? (
         <PageHeader

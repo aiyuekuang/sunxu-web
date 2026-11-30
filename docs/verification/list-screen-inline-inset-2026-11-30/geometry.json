@@ -1,0 +1,113 @@
+{
+  "target": "http://127.0.0.1:5173/",
+  "route": "Sunxu Web catalog → 页面容器",
+  "pageErrors": [],
+  "observations": [
+    {
+      "heading": "页面容器",
+      "inlineInsetClass": true,
+      "container": {
+        "x": 273,
+        "y": 220.28125,
+        "width": 1118,
+        "height": 413,
+        "top": 220.28125,
+        "right": 1391,
+        "bottom": 633.28125,
+        "left": 273
+      },
+      "containerPaddingInline": {
+        "left": "24px",
+        "right": "24px"
+      },
+      "table": {
+        "x": 297,
+        "y": 324.28125,
+        "width": 1070,
+        "height": 285,
+        "top": 324.28125,
+        "right": 1367,
+        "bottom": 609.28125,
+        "left": 297
+      },
+      "tableOverflow": {
+        "clientWidth": 1070,
+        "scrollWidth": 1070,
+        "overflows": false
+      },
+      "pageOverflow": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "overflows": false
+      },
+      "surface": {
+        "x": 273,
+        "y": 220.28125,
+        "width": 1118,
+        "height": 413,
+        "top": 220.28125,
+        "right": 1391,
+        "bottom": 633.28125,
+        "left": 273
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 960
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/list-screen-inline-inset-2026-11-30/desktop-1440x960.png"
+    },
+    {
+      "heading": "页面容器",
+      "inlineInsetClass": true,
+      "container": {
+        "x": 33,
+        "y": 256.28125,
+        "width": 324,
+        "height": 485,
+        "top": 256.28125,
+        "right": 357,
+        "bottom": 741.28125,
+        "left": 33
+      },
+      "containerPaddingInline": {
+        "left": "16px",
+        "right": "16px"
+      },
+      "table": {
+        "x": 49,
+        "y": 440.28125,
+        "width": 292,
+        "height": 285,
+        "top": 440.28125,
+        "right": 341,
+        "bottom": 725.28125,
+        "left": 49
+      },
+      "tableOverflow": {
+        "clientWidth": 292,
+        "scrollWidth": 292,
+        "overflows": false
+      },
+      "pageOverflow": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "overflows": false
+      },
+      "surface": {
+        "x": 33,
+        "y": 256.28125,
+        "width": 324,
+        "height": 485,
+        "top": 256.28125,
+        "right": 357,
+        "bottom": 741.28125,
+        "left": 33
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/list-screen-inline-inset-2026-11-30/narrow-390x844.png"
+    }
+  ]
+}

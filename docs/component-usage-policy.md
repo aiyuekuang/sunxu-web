@@ -29,7 +29,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 单列表视口页（整页只有一张列表） | `ProTableSun` + `schema.height="fill"` | 分页和表头必须保持可见；工作台统一拥有表体纵向滚动高度；父级提供确定高度。不得用页面级 `:has()` CSS、`table-viewport-page` 类或外部高度测量控制标准工作台表体 |
 | 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；不得再包一层页面容器 |
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
-| 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | `children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
+| 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
 | 列表筛选 | `ProTableSun` 的 `ListSchema.query` 和字段 `filter` | 通过 `inline` / `hybrid` / `advanced` 选择筛选模式；字段通过 `surface`、`frequency`、`groups`、`columns` 和 `searchable` 配置呈现、优先级、分组、响应式列数及大量字段检索。请求和候选数据源由宿主提供 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
@@ -59,7 +59,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 标准 CRUD 列表统一使用 `ProTableSun` 与 `ListSchema`。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
 
-字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；其 `placement` 默认是 `query`，设为 `toolbar` 时显示在结果工具栏左侧。`schema.title` 仅为兼容保留，不由 `ProTableSun` 渲染；页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表顺序为主范围/分类、视图栏、关键词与快捷筛选行、状态 Tab、结果区；有高级筛选抽屉时，已应用条件标签与清空操作放在抽屉内容顶部，不再单独占列表工具栏一行。没有抽屉的轻量列表保留紧邻结果区的已应用条件摘要；没有主范围时不显示占位。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
+字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；其 `placement` 默认是 `query`，设为 `toolbar` 时显示在结果工具栏左侧。页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表顺序为主范围/分类、视图栏、关键词与快捷筛选行、状态 Tab、结果区；有高级筛选抽屉时，已应用条件标签与清空操作放在抽屉内容顶部，不再单独占列表工具栏一行。没有抽屉的轻量列表保留紧邻结果区的已应用条件摘要；没有主范围时不显示占位。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
 
 筛选行按工作区宽度以栅格自动换行。`hybrid` 模式在没有保存视图时，1–3 个结构化字段全部显示为快捷筛选；超过 3 个时按 `frequency` 优先级保留最多 3 个快捷字段，其余放入筛选抽屉。保存视图启用且注入 `viewController` 时，所有结构化字段都只在抽屉中呈现；筛选入口放到视图栏操作区并只显示图标，关键词放到结果工具栏。`inline` 和 `advanced` 模式不受此自适应规则影响。
 
@@ -209,4 +209,4 @@ export default [
 
 ## 列表行操作呈现
 
-`ProTableSun` 的行操作统一放在最右侧 48px 操作列的三点菜单中；schema `rowActions` 的 `placement`、`priority`、`maxInline` 和 `columnWidth` 仅为旧配置兼容保留，不改变呈现。自定义操作单元格返回的普通按钮也会由工作台收纳，已经使用完整共享菜单的 renderer 保留其现有菜单。
+`ProTableSun` 的行操作统一放在最右侧 48px 操作列的三点菜单中；自定义操作列必须显式设置 `table.kind: 'actions'`，不从字段名或 renderer key 推断。普通交互节点会由工作台收纳，已经使用完整共享菜单的 renderer 保留其现有菜单。

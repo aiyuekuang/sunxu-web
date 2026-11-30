@@ -241,6 +241,11 @@
   padding: 0;
 }
 
+/* A list surface can inset its content without taking ownership of the outer frame. */
+.sxw-list-screen--inline-inset {
+  padding-inline: var(--sxw-page-surface-inset, var(--sxw-workspace-gutter, 24px));
+}
+
 /*
  * Viewport page contract: the screen owns a definite height, and its direct
  * children may hand the remaining space to the result area.
@@ -450,7 +455,7 @@
 /* A page-level list is one content surface; embedded lists inherit their parent surface. */
 .sxw-crud-list-workbench--page-surface {
   /* A page surface owns its content inset even when the host owns the outer frame. */
-  padding: var(--sxw-workspace-gutter, 24px);
+  padding: var(--sxw-page-surface-inset, var(--sxw-workspace-gutter, 24px));
   background-color: var(--sxw-surface);
   border-radius: var(--ant-border-radius-lg, 10px);
 }
@@ -909,14 +914,24 @@
   box-shadow: none;
 }
 
-.sxw-list-schema-workbench__filter-trigger.ant-btn:hover:not(:disabled) {
+.sxw-list-schema-workbench__filter-trigger.ant-btn.ant-btn-color-default.ant-btn-variant-text:hover:not(:disabled) {
   border-color: transparent;
-  background: var(--ant-color-fill-tertiary, rgb(0 0 0 / 6%));
+  color: var(--ant-color-primary-hover, var(--sxw-primary, #007d35));
+  background: transparent;
+  box-shadow: none;
 }
 
-.sxw-list-schema-workbench__filter-trigger.ant-btn:active:not(:disabled) {
+.sxw-list-schema-workbench__filter-trigger.ant-btn.ant-btn-color-default.ant-btn-variant-text:active:not(:disabled) {
   border-color: transparent;
-  background: var(--ant-color-fill-secondary, rgb(0 0 0 / 8%));
+  color: var(--ant-color-primary-active, var(--sxw-primary, #007d35));
+  background: transparent;
+  box-shadow: none;
+}
+
+.sxw-list-schema-workbench__filter-trigger.ant-btn:focus-visible {
+  outline: 2px solid var(--ant-color-primary, var(--sxw-primary, #007d35));
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 @media (pointer: coarse) {

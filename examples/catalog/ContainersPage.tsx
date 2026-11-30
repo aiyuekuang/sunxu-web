@@ -41,49 +41,47 @@ export function ContainersPage({ onMessage }: { onMessage: (text: string) => voi
 
   return (
     <div className="sxw-docs-page-content">
-      <SectionCard title="列表容器" subtitle="工具栏紧邻一个结果区">
-        <ListScreenContainer
-          as="section"
-          title="示例记录"
-          headingLevel={2}
-          toolbar={
-            <FilterBar
-              ariaLabel="示例记录筛选"
-              actions={<Button type="primary" onClick={() => onMessage('操作由宿主项目提供')}>新建示例</Button>}
-            >
-              <Input.Search
-                aria-label="搜索示例记录"
-                placeholder="编号或名称"
-                allowClear
-                value={filter}
-                onChange={(event) => setFilter(event.target.value)}
-              />
-              <StatusTabs
-                ariaLabel="按状态筛选"
-                value={status}
-                onChange={setStatus}
-                items={[
-                  { key: '全部', label: '全部', count: demoRows.length },
-                  { key: '进行中', label: '进行中' },
-                  { key: '待处理', label: '待处理' },
-                  { key: '已完成', label: '已完成' },
-                ]}
-              />
-            </FilterBar>
-          }
-        >
-          <ProTable
-            rowKey="code"
-            columns={demoColumns}
-            dataSource={visibleRows}
-            search={false}
-            options={false}
-            toolBarRender={false}
-            scroll={{ x: 620 }}
-            pagination={{ pageSize: 5, showSizeChanger: false }}
-          />
-        </ListScreenContainer>
-      </SectionCard>
+      <ListScreenContainer
+        as="section"
+        title="示例记录"
+        headingLevel={2}
+        toolbar={
+          <FilterBar
+            ariaLabel="示例记录筛选"
+            actions={<Button type="primary" onClick={() => onMessage('操作由宿主项目提供')}>新建示例</Button>}
+          >
+            <Input.Search
+              aria-label="搜索示例记录"
+              placeholder="编号或名称"
+              allowClear
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+            <StatusTabs
+              ariaLabel="按状态筛选"
+              value={status}
+              onChange={setStatus}
+              items={[
+                { key: '全部', label: '全部', count: demoRows.length },
+                { key: '进行中', label: '进行中' },
+                { key: '待处理', label: '待处理' },
+                { key: '已完成', label: '已完成' },
+              ]}
+            />
+          </FilterBar>
+        }
+      >
+        <ProTable
+          rowKey="code"
+          columns={demoColumns}
+          dataSource={visibleRows}
+          search={false}
+          options={false}
+          toolBarRender={false}
+          scroll={{ x: 620 }}
+          pagination={{ pageSize: 5, showSizeChanger: false }}
+        />
+      </ListScreenContainer>
 
       <ScreenContainer as="section" frame="none">
         <Typography.Text type="secondary">

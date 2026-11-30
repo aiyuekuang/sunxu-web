@@ -357,8 +357,8 @@ body {
   color: var(--docs-secondary);
 }
 
-/* Keep the docs canvas flush, while a page-level workbench owns its own content inset. */
-.sxw-docs-page-content .sxw-list-screen:not(.sxw-crud-list-workbench--page-surface),
+/* Keep the docs canvas flush only when the list container explicitly has no inset. */
+.sxw-docs-page-content .sxw-list-screen:not(.sxw-crud-list-workbench--page-surface):not(.sxw-list-screen--inline-inset),
 .sxw-docs-page-content .sxw-form-screen {
   box-sizing: border-box;
   width: 100%;

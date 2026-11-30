@@ -1,0 +1,83 @@
+{
+  "target": "http://127.0.0.1:5173/",
+  "route": "Sunxu Web catalog → CRUD 列表工作台 → 高级筛选",
+  "pageErrors": [],
+  "states": [
+    {
+      "name": "default",
+      "ariaLabel": "全部筛选",
+      "rect": {
+        "x": 334,
+        "y": 457.421875,
+        "width": 36,
+        "height": 36
+      },
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "color": "rgb(26, 26, 26)",
+      "outline": "3px none rgb(26, 26, 26)",
+      "boxShadow": "none",
+      "focused": false,
+      "focusVisible": false,
+      "hovered": false,
+      "active": false,
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-trigger-states-2026-11-30/desktop-default-1440x960.png"
+    },
+    {
+      "name": "hover",
+      "ariaLabel": "全部筛选",
+      "rect": {
+        "x": 334,
+        "y": 457.421875,
+        "width": 36,
+        "height": 36
+      },
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "color": "rgb(22, 138, 66)",
+      "outline": "3px none rgb(22, 138, 66)",
+      "boxShadow": "none",
+      "focused": false,
+      "focusVisible": false,
+      "hovered": true,
+      "active": false,
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-trigger-states-2026-11-30/desktop-hover-1440x960.png"
+    },
+    {
+      "name": "pressed",
+      "ariaLabel": "全部筛选",
+      "rect": {
+        "x": 334,
+        "y": 457.421875,
+        "width": 36,
+        "height": 36
+      },
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "color": "rgb(19, 121, 59)",
+      "outline": "3px none rgb(19, 121, 59)",
+      "boxShadow": "none",
+      "focused": true,
+      "focusVisible": false,
+      "hovered": true,
+      "active": true,
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-trigger-states-2026-11-30/desktop-pressed-1440x960.png"
+    },
+    {
+      "name": "keyboard-focus",
+      "ariaLabel": "全部筛选",
+      "rect": {
+        "x": 334,
+        "y": 457.421875,
+        "width": 36,
+        "height": 36
+      },
+      "backgroundColor": "rgba(0, 0, 0, 0)",
+      "color": "rgb(26, 26, 26)",
+      "outline": "2px solid rgb(0, 125, 53)",
+      "boxShadow": "none",
+      "focused": true,
+      "focusVisible": true,
+      "hovered": false,
+      "active": false,
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-trigger-states-2026-11-30/desktop-focus-1440x960.png"
+    }
+  ]
+}
