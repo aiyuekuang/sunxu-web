@@ -1181,8 +1181,8 @@
   overflow: hidden;
 }
 
-.sxw-saved-view-bar__tabs--scroll .sxw-saved-view-bar__tabs-spin,
-.sxw-saved-view-bar__tabs--scroll .sxw-saved-view-bar__tabs-spin-container {
+.sxw-saved-view-bar__tabs .sxw-saved-view-bar__tabs-spin,
+.sxw-saved-view-bar__tabs .sxw-saved-view-bar__tabs-spin-container {
   width: 100%;
 }
 
@@ -1267,49 +1267,6 @@
   color: var(--ant-color-primary, #1677ff);
 }
 
-.sxw-saved-view-bar__tab-label--scroll {
-  max-width: none;
-  flex: 0 0 auto;
-}
-
-.sxw-saved-view-bar__tab-label--scroll .sxw-saved-view-bar__tab-text {
-  overflow: visible;
-  text-overflow: clip;
-}
-
-.sxw-saved-view-bar__tabs-header::before {
-  display: none;
-}
-
-.sxw-saved-view-bar__tabs-item {
-  flex-shrink: 0;
-  padding-block: 2px;
-}
-
-.sxw-saved-view-bar__tabs-item[aria-selected='true'] {
-  font-weight: 500;
-}
-
-.sxw-saved-view-bar__tabs-indicator {
-  display: none;
-}
-
-.sxw-saved-view-bar__tabs-item .sxw-saved-view-bar__tab-label {
-  min-width: 0;
-}
-
-.sxw-saved-view-bar__tab-content {
-  display: inline-flex;
-  max-width: 220px;
-  min-width: 0;
-  align-items: center;
-  gap: 2px;
-}
-
-.sxw-saved-view-bar__tabs-item[aria-selected='true'] .sxw-saved-view-bar__tab-text {
-  color: var(--ant-color-primary, #007d35);
-}
-
 .sxw-saved-view-bar__actions {
   flex: 0 0 auto;
   justify-content: flex-end;
@@ -1318,22 +1275,19 @@
   white-space: nowrap;
 }
 
-.sxw-saved-view-bar__overflow-select {
-  flex: 0 0 auto;
-}
-
 .sxw-saved-view-bar__tab-label {
   display: inline-flex;
-  max-width: 200px;
+  max-width: none;
   min-width: 0;
+  flex: 0 0 auto;
   align-items: center;
   gap: 2px;
 }
 
 .sxw-saved-view-bar__tab-text {
   position: relative;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow: visible;
+  text-overflow: clip;
   white-space: nowrap;
 }
 
@@ -1602,9 +1556,7 @@
 
   .sxw-saved-view-bar__tabs,
   .sxw-saved-view-bar__tabs-spin,
-  .sxw-saved-view-bar__tabs-spin-container,
-  .sxw-saved-view-bar__tabs-root,
-  .sxw-saved-view-bar__tabs-header {
+  .sxw-saved-view-bar__tabs-spin-container {
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;
@@ -1688,9 +1640,7 @@
 
   .sxw-saved-view-bar__tabs,
   .sxw-saved-view-bar__tabs-spin,
-  .sxw-saved-view-bar__tabs-spin-container,
-  .sxw-saved-view-bar__tabs-root,
-  .sxw-saved-view-bar__tabs-header {
+  .sxw-saved-view-bar__tabs-spin-container {
     box-sizing: border-box;
     width: 100%;
     max-width: 100%;

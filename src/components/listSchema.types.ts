@@ -870,8 +870,6 @@ export type SavedViewsSchema = {
     | 'density'
     | 'pageSize'
   )[];
-  maxVisible?: number;
-  overflow?: 'menu' | 'select' | 'scroll';
 };
 
 export type SavedViewSnapshot<FilterValues extends object> = {

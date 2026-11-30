@@ -777,8 +777,6 @@ export function ProTableSunPage() {
         snapshot: isNoPaginationExport
           ? ['scope', 'filters', 'keyword', 'sort', 'columns', 'density'] as const
           : ['scope', 'filters', 'keyword', 'sort', 'columns', 'density', 'pageSize'] as const,
-        maxVisible: 4,
-        overflow: 'scroll' as const,
       },
     } : {}),
     states: {

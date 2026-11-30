@@ -1,0 +1,89 @@
+{
+  "target": "http://127.0.0.1:5173/",
+  "desktop": {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "bar": {
+      "x": 310,
+      "y": 453.421875,
+      "width": 1044,
+      "height": 37,
+      "right": 1354
+    },
+    "strip": {
+      "x": 310,
+      "y": 455.421875,
+      "width": 854,
+      "height": 32,
+      "clientWidth": 854,
+      "scrollWidth": 854,
+      "scrollLeft": 0,
+      "overflowX": "auto",
+      "scrollbarWidth": "thin"
+    },
+    "viewCount": 8,
+    "labels": [
+      "启用产品\n默认",
+      "全部产品",
+      "待补规格",
+      "成品核对",
+      "近期变更",
+      "原料检查",
+      "停用复核",
+      "产品规格复核"
+    ],
+    "lastViewRight": 1126,
+    "pageScrollWidth": 1440,
+    "hasMoreViewsEntry": false
+  },
+  "narrow": {
+    "viewport": {
+      "width": 900,
+      "height": 900
+    },
+    "bar": {
+      "x": 282,
+      "y": 511.421875,
+      "width": 544,
+      "height": 77,
+      "right": 826
+    },
+    "strip": {
+      "x": 282,
+      "y": 511.421875,
+      "width": 544,
+      "height": 32,
+      "clientWidth": 544,
+      "scrollWidth": 842,
+      "scrollLeft": 0,
+      "overflowX": "auto",
+      "scrollbarWidth": "thin"
+    },
+    "viewCount": 8,
+    "labels": [
+      "启用产品\n默认",
+      "全部产品",
+      "待补规格",
+      "成品核对",
+      "近期变更",
+      "原料检查",
+      "停用复核",
+      "产品规格复核"
+    ],
+    "lastViewRight": 1098,
+    "pageScrollWidth": 900,
+    "hasMoreViewsEntry": false
+  },
+  "narrowAtEnd": {
+    "scrollLeft": 298,
+    "scrollWidth": 842,
+    "clientWidth": 544,
+    "lastViewLeft": 700,
+    "lastViewRight": 800,
+    "stripLeft": 282,
+    "stripRight": 826
+  },
+  "browserErrors": []
+}
