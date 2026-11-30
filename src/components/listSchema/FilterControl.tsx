@@ -878,9 +878,11 @@ export function ListFilterControl<
         />
       );
     case 'dateRange': {
-      const presets = controlProps?.presets?.map(({ label, value: range }) => ({
+      const toPickerRange = (range: readonly [string, string]): [Dayjs, Dayjs] =>
+        [dayjs(range[0]), dayjs(range[1])];
+      const presets = controlProps?.presets?.map(({ label, value }) => ({
         label,
-        value: [dayjs(range[0]), dayjs(range[1])] as [Dayjs, Dayjs],
+        value: typeof value === 'function' ? () => toPickerRange(value()) : toPickerRange(value),
       }));
       const rangePlaceholder = filter?.placeholder;
       const placeholder: [string, string] = rangePlaceholder

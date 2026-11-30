@@ -92,7 +92,8 @@ export type SafeFilterControlProps = {
   filterOption?: boolean;
   min?: number;
   precision?: number;
-  presets?: readonly { label: string; value: DateRangeValue }[];
+  /** Callback values are evaluated when the user picks a relative range. */
+  presets?: readonly { label: string; value: DateRangeValue | (() => DateRangeValue) }[];
 };
 
 export type FilterFormItemSchema = {
