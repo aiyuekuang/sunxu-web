@@ -875,6 +875,7 @@
     ],
     "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && TARGET_URL=http://127.0.0.1:8000/sales/orders node run.js /tmp/playwright-mes-admin-filter-host.js",
     "screenshot": "./docs/verification/filter-tooltip-edge-2026-11-30/mes-admin-host-unverified.png",
-    "screenshot_sha256": "11c65be8621548249d7515ef8dbba61003a8ca9520bd221f6208ccacd9772aa2"
+    "screenshot_sha256": "11c65be8621548249d7515ef8dbba61003a8ca9520bd221f6208ccacd9772aa2",
+    "backend_api_error": "Dev server log: GET http://127.0.0.1:6033/api-docs-json failed with ECONNREFUSED."
   }
 }

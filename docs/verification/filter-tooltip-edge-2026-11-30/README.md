@@ -36,9 +36,9 @@ The 900px and 390px states both retained `aria-label="全部筛选，已应用 1
 
 - `npm run typecheck` in an isolated worktree: exit 0.
 - `npm run build:lib` in the same worktree: exit 0.
-- Playwright command: `cd /Users/suconnect/.codex/skills/playwright-skill && TARGET_URL=http://127.0.0.1:4174/ node run.js /tmp/playwright-sunxu-tooltip-after2.js` — exit 0, four viewport states captured.
+- Playwright command: `cd /Users/suconnect/.codex/skills/playwright-skill && TARGET_URL=http://127.0.0.1:4175/ node run.js /tmp/playwright-sunxu-tooltip-after2.js` — exit 0, four viewport states captured.
 - Seam validator: `python3 /Users/suconnect/.codex/skills/ui-ux-pro-max/scripts/validate_spacing_audit.py ./docs/verification/filter-tooltip-edge-2026-11-30/geometry.json` — `PASS`, 2 seams.
 
 ## Scope limit
 
-The shared component Catalog route is verified. The MES Admin host route `/sales/orders` remains **UNVERIFIED**. Its dev server returned HTTP 200, but the page stayed blank with zero filter triggers because Umi/MFSU failed to load `/mf-va_remoteEntry.js` (404) while loading `strip-ansi/index.js`. The captured host result is [here](./mes-admin-host-unverified.png). The Catalog result does not claim a host-route pass.
+The shared component Catalog route is verified. The MES Admin host route `/sales/orders` remains **UNVERIFIED**. Its dev server returned HTTP 200, but the page stayed blank with zero filter triggers because Umi/MFSU failed to load `/mf-va_remoteEntry.js` (404) while loading `strip-ansi/index.js`. The same dev run also logged `ECONNREFUSED` for the configured API at `127.0.0.1:6033`. The captured host result is [here](./mes-admin-host-unverified.png). The Catalog result does not claim a host-route pass.
