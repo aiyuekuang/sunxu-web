@@ -1,0 +1,49 @@
+{
+  "route": "http://127.0.0.1:5173/",
+  "screen": "CRUD 列表工作台 / 轻量列表",
+  "state": "单位多选已应用 1 项；触发器获得焦点，清除入口覆盖箭头位置",
+  "viewport": {
+    "width": 1440,
+    "height": 1000,
+    "devicePixelRatio": 1
+  },
+  "queryBar": {
+    "x": 310,
+    "width": 1044,
+    "scrollWidth": 1044,
+    "clientWidth": 1044
+  },
+  "trigger": {
+    "x": 758.5546875,
+    "y": 337.421875,
+    "width": 91,
+    "height": 36,
+    "text": "单位 1",
+    "ariaLabel": "单位，已选 1 项",
+    "padding": "0px 10px",
+    "maximumWidth": "min(220px, 100%)"
+  },
+  "countBadge": {
+    "x": 801.5546875,
+    "y": 346.421875,
+    "width": 18,
+    "height": 18,
+    "text": "1"
+  },
+  "arrow": {
+    "x": 827.5546875,
+    "y": 349.921875,
+    "width": 11,
+    "height": 11,
+    "rightGapToTriggerEdge": 11
+  },
+  "clearButton": {
+    "x": 821.5546875,
+    "y": 343.421875,
+    "width": 24,
+    "height": 24,
+    "opacity": 1
+  },
+  "pageHorizontalOverflow": false,
+  "visualScreenshot": "Captured during browser review in this Codex task; full-page baseline screenshots wide-1440.png and narrow-560.png remain alongside this post-feedback DOM measurement."
+}
