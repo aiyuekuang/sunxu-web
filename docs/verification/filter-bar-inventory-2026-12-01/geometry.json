@@ -1,0 +1,797 @@
+{
+  "targetUrl": "http://127.0.0.1:4173/",
+  "command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+  "browser": "Playwright Chromium, headless=false",
+  "captures": [
+    {
+      "name": "form-category-desktop",
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "分类和状态范围 + 查询字段",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-category-desktop.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 1000,
+          "scrollHeight": 2325
+        },
+        "workspace": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2301.2,
+          "width": 1168,
+          "height": 2221.2
+        },
+        "content": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2325.2,
+          "width": 1216,
+          "height": 2269.2
+        },
+        "pageFilter": null,
+        "pageFilterLabels": [],
+        "pageTabs": null,
+        "savedViews": null,
+        "filter": {
+          "left": 310,
+          "top": 413.4,
+          "right": 1354,
+          "bottom": 605.4,
+          "width": 1044,
+          "height": 192
+        },
+        "filterFields": {
+          "left": 310,
+          "top": 491.4,
+          "right": 1354,
+          "bottom": 557.4,
+          "width": 1044,
+          "height": 66
+        },
+        "filterActions": {
+          "left": 310,
+          "top": 569.4,
+          "right": 1354,
+          "bottom": 605.4,
+          "width": 1044,
+          "height": 36
+        },
+        "formScopeCount": 2,
+        "scopes": [
+          {
+            "label": "产品分类",
+            "rect": {
+              "left": 310,
+              "top": 413.4,
+              "right": 550,
+              "bottom": 479.4,
+              "width": 240,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 322,
+              "top": 450.4,
+              "right": 520,
+              "bottom": 472.4,
+              "width": 198,
+              "height": 22
+            }
+          },
+          {
+            "label": "产品状态",
+            "rect": {
+              "left": 562,
+              "top": 413.4,
+              "right": 802,
+              "bottom": 479.4,
+              "width": 240,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 574,
+              "top": 450.4,
+              "right": 772,
+              "bottom": 472.4,
+              "width": 198,
+              "height": 22
+            }
+          }
+        ],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": null,
+        "lightStatusScope": null,
+        "resultToolbar": {
+          "left": 310,
+          "top": 613.4,
+          "right": 1354,
+          "bottom": 665.4,
+          "width": 1044,
+          "height": 52
+        },
+        "tableRegion": {
+          "left": 310,
+          "top": 673.4,
+          "right": 1354,
+          "bottom": 1000.2,
+          "width": 1044,
+          "height": 326.8
+        }
+      }
+    },
+    {
+      "name": "form-saved-views-desktop",
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "已保存视图 + 表单范围和查询字段",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-saved-views-desktop.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 1000,
+          "scrollHeight": 2407
+        },
+        "workspace": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2383.7,
+          "width": 1168,
+          "height": 2303.7
+        },
+        "content": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2407.7,
+          "width": 1216,
+          "height": 2351.7
+        },
+        "pageFilter": null,
+        "pageFilterLabels": [],
+        "pageTabs": null,
+        "savedViews": {
+          "left": 310,
+          "top": 413.4,
+          "right": 1354,
+          "bottom": 450.4,
+          "width": 1044,
+          "height": 37
+        },
+        "filter": {
+          "left": 310,
+          "top": 458.4,
+          "right": 1354,
+          "bottom": 524.4,
+          "width": 1044,
+          "height": 66
+        },
+        "filterFields": null,
+        "filterActions": null,
+        "formScopeCount": 2,
+        "scopes": [
+          {
+            "label": "产品分类",
+            "rect": {
+              "left": 310,
+              "top": 458.4,
+              "right": 550,
+              "bottom": 524.4,
+              "width": 240,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 322,
+              "top": 495.4,
+              "right": 520,
+              "bottom": 517.4,
+              "width": 198,
+              "height": 22
+            }
+          },
+          {
+            "label": "产品状态",
+            "rect": {
+              "left": 562,
+              "top": 458.4,
+              "right": 802,
+              "bottom": 524.4,
+              "width": 240,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 574,
+              "top": 495.4,
+              "right": 772,
+              "bottom": 517.4,
+              "width": 198,
+              "height": 22
+            }
+          }
+        ],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": null,
+        "lightStatusScope": null,
+        "resultToolbar": {
+          "left": 310,
+          "top": 532.4,
+          "right": 1354,
+          "bottom": 584.4,
+          "width": 1044,
+          "height": 52
+        },
+        "tableRegion": {
+          "left": 558,
+          "top": 592.4,
+          "right": 1354,
+          "bottom": 1082.7,
+          "width": 796,
+          "height": 490.3
+        }
+      }
+    },
+    {
+      "name": "form-scope-only-desktop",
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "已保存视图 + 仅范围筛选，无字段/表单操作",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-scope-only-desktop.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 1000,
+          "scrollHeight": 2403
+        },
+        "workspace": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2379.7,
+          "width": 1168,
+          "height": 2299.7
+        },
+        "content": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2403.7,
+          "width": 1216,
+          "height": 2347.7
+        },
+        "pageFilter": null,
+        "pageFilterLabels": [],
+        "pageTabs": null,
+        "savedViews": {
+          "left": 310,
+          "top": 413.4,
+          "right": 1354,
+          "bottom": 446.4,
+          "width": 1044,
+          "height": 33
+        },
+        "filter": {
+          "left": 310,
+          "top": 454.4,
+          "right": 1354,
+          "bottom": 520.4,
+          "width": 1044,
+          "height": 66
+        },
+        "filterFields": null,
+        "filterActions": null,
+        "formScopeCount": 2,
+        "scopes": [
+          {
+            "label": "产品分类",
+            "rect": {
+              "left": 310,
+              "top": 454.4,
+              "right": 550,
+              "bottom": 520.4,
+              "width": 240,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 322,
+              "top": 491.4,
+              "right": 520,
+              "bottom": 513.4,
+              "width": 198,
+              "height": 22
+            }
+          },
+          {
+            "label": "产品状态",
+            "rect": {
+              "left": 562,
+              "top": 454.4,
+              "right": 802,
+              "bottom": 520.4,
+              "width": 240,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 574,
+              "top": 491.4,
+              "right": 772,
+              "bottom": 513.4,
+              "width": 198,
+              "height": 22
+            }
+          }
+        ],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": null,
+        "lightStatusScope": null,
+        "resultToolbar": {
+          "left": 310,
+          "top": 528.4,
+          "right": 1354,
+          "bottom": 580.4,
+          "width": 1044,
+          "height": 52
+        },
+        "tableRegion": {
+          "left": 558,
+          "top": 588.4,
+          "right": 1354,
+          "bottom": 1078.7,
+          "width": 796,
+          "height": 490.3
+        }
+      }
+    },
+    {
+      "name": "form-scope-only-mobile",
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "已保存视图 + 仅范围筛选，无字段/表单操作",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-scope-only-mobile.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 844,
+          "scrollHeight": 3097
+        },
+        "workspace": {
+          "left": 16,
+          "top": 72,
+          "right": 374,
+          "bottom": 3081.5,
+          "width": 358,
+          "height": 3009.5
+        },
+        "content": {
+          "left": 0,
+          "top": 56,
+          "right": 390,
+          "bottom": 3097.5,
+          "width": 390,
+          "height": 3041.5
+        },
+        "pageFilter": null,
+        "pageFilterLabels": [],
+        "pageTabs": null,
+        "savedViews": {
+          "left": 58,
+          "top": 569.4,
+          "right": 332,
+          "bottom": 642.4,
+          "width": 274,
+          "height": 73
+        },
+        "filter": {
+          "left": 58,
+          "top": 650.4,
+          "right": 332,
+          "bottom": 794.4,
+          "width": 274,
+          "height": 144
+        },
+        "filterFields": null,
+        "filterActions": null,
+        "formScopeCount": 2,
+        "scopes": [
+          {
+            "label": "产品分类",
+            "rect": {
+              "left": 58,
+              "top": 650.4,
+              "right": 332,
+              "bottom": 716.4,
+              "width": 274,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 70,
+              "top": 687.4,
+              "right": 302,
+              "bottom": 709.4,
+              "width": 232,
+              "height": 22
+            }
+          },
+          {
+            "label": "产品状态",
+            "rect": {
+              "left": 58,
+              "top": 728.4,
+              "right": 332,
+              "bottom": 794.4,
+              "width": 274,
+              "height": 66
+            },
+            "controlRect": {
+              "left": 70,
+              "top": 765.4,
+              "right": 302,
+              "bottom": 787.4,
+              "width": 232,
+              "height": 22
+            }
+          }
+        ],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": null,
+        "lightStatusScope": null,
+        "resultToolbar": {
+          "left": 58,
+          "top": 802.4,
+          "right": 332,
+          "bottom": 988.4,
+          "width": 274,
+          "height": 186
+        },
+        "tableRegion": {
+          "left": 58,
+          "top": 996.4,
+          "right": 332,
+          "bottom": 1546.4,
+          "width": 274,
+          "height": 550
+        }
+      }
+    },
+    {
+      "name": "light-quick-desktop",
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "轻量快捷筛选含内联状态范围",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/light-quick-desktop.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 1000,
+          "scrollHeight": 2173
+        },
+        "workspace": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2149.2,
+          "width": 1168,
+          "height": 2069.2
+        },
+        "content": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2173.2,
+          "width": 1216,
+          "height": 2117.2
+        },
+        "pageFilter": null,
+        "pageFilterLabels": [],
+        "pageTabs": null,
+        "savedViews": null,
+        "filter": null,
+        "filterFields": null,
+        "filterActions": null,
+        "formScopeCount": 0,
+        "scopes": [],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": {
+          "left": 310,
+          "top": 469.4,
+          "right": 1028,
+          "bottom": 505.4,
+          "width": 718,
+          "height": 36
+        },
+        "lightStatusScope": {
+          "left": 566.6,
+          "top": 471.4,
+          "right": 752.6,
+          "bottom": 503.4,
+          "width": 186,
+          "height": 32
+        },
+        "resultToolbar": {
+          "left": 310,
+          "top": 461.4,
+          "right": 1354,
+          "bottom": 513.4,
+          "width": 1044,
+          "height": 52
+        },
+        "tableRegion": {
+          "left": 310,
+          "top": 521.4,
+          "right": 1354,
+          "bottom": 848.2,
+          "width": 1044,
+          "height": 326.8
+        }
+      }
+    },
+    {
+      "name": "light-quick-mobile",
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "轻量快捷筛选含内联状态范围",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/light-quick-mobile.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 844,
+          "scrollHeight": 2665
+        },
+        "workspace": {
+          "left": 16,
+          "top": 72,
+          "right": 374,
+          "bottom": 2649,
+          "width": 358,
+          "height": 2577
+        },
+        "content": {
+          "left": 0,
+          "top": 56,
+          "right": 390,
+          "bottom": 2665,
+          "width": 390,
+          "height": 2609
+        },
+        "pageFilter": null,
+        "pageFilterLabels": [],
+        "pageTabs": null,
+        "savedViews": null,
+        "filter": null,
+        "filterFields": null,
+        "filterActions": null,
+        "formScopeCount": 0,
+        "scopes": [],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": {
+          "left": 58,
+          "top": 635.4,
+          "right": 332,
+          "bottom": 671.4,
+          "width": 274,
+          "height": 36
+        },
+        "lightStatusScope": {
+          "left": 58,
+          "top": 635.4,
+          "right": 244,
+          "bottom": 635.4,
+          "width": 186,
+          "height": 0
+        },
+        "resultToolbar": {
+          "left": 58,
+          "top": 627.4,
+          "right": 332,
+          "bottom": 771.4,
+          "width": 274,
+          "height": 144
+        },
+        "tableRegion": {
+          "left": 58,
+          "top": 779.4,
+          "right": 332,
+          "bottom": 1113.9,
+          "width": 274,
+          "height": 334.5
+        }
+      }
+    },
+    {
+      "name": "page-filter-desktop",
+      "route": "Catalog / 页面级筛选",
+      "state": "页面筛选 schema 位于 Tabs 上方",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/page-filter-desktop.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 1440,
+          "scrollWidth": 1440,
+          "clientHeight": 1000,
+          "scrollHeight": 1000
+        },
+        "workspace": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 976,
+          "width": 1168,
+          "height": 896
+        },
+        "content": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 1000,
+          "width": 1216,
+          "height": 944
+        },
+        "pageFilter": {
+          "left": 273,
+          "top": 220.3,
+          "right": 1391,
+          "bottom": 281.3,
+          "width": 1118,
+          "height": 61
+        },
+        "pageFilterLabels": [
+          {
+            "text": "选择员工：",
+            "rect": {
+              "left": 273,
+              "top": 227.3,
+              "right": 343,
+              "bottom": 249.3,
+              "width": 70,
+              "height": 22
+            }
+          },
+          {
+            "text": "报工业务日期：",
+            "rect": {
+              "left": 615,
+              "top": 227.3,
+              "right": 713,
+              "bottom": 249.3,
+              "width": 98,
+              "height": 22
+            }
+          }
+        ],
+        "pageTabs": {
+          "left": 273,
+          "top": 297.3,
+          "right": 1391,
+          "bottom": 343.3,
+          "width": 1118,
+          "height": 46
+        },
+        "savedViews": null,
+        "filter": null,
+        "filterFields": null,
+        "filterActions": null,
+        "formScopeCount": 0,
+        "scopes": [],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": null,
+        "lightStatusScope": null,
+        "resultToolbar": null,
+        "tableRegion": null
+      }
+    },
+    {
+      "name": "page-filter-mobile",
+      "route": "Catalog / 页面级筛选",
+      "state": "页面筛选 schema 位于 Tabs 上方",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/page-filter-mobile.png",
+      "geometry": {
+        "document": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "clientHeight": 844,
+          "scrollHeight": 844
+        },
+        "workspace": {
+          "left": 16,
+          "top": 72,
+          "right": 374,
+          "bottom": 828,
+          "width": 358,
+          "height": 756
+        },
+        "content": {
+          "left": 0,
+          "top": 56,
+          "right": 390,
+          "bottom": 844,
+          "width": 390,
+          "height": 788
+        },
+        "pageFilter": {
+          "left": 33,
+          "top": 256.3,
+          "right": 357,
+          "bottom": 438.3,
+          "width": 324,
+          "height": 182
+        },
+        "pageFilterLabels": [
+          {
+            "text": "选择员工：",
+            "rect": {
+              "left": 33,
+              "top": 256.3,
+              "right": 357,
+              "bottom": 278.3,
+              "width": 324,
+              "height": 22
+            }
+          },
+          {
+            "text": "报工业务日期：",
+            "rect": {
+              "left": 33,
+              "top": 330.3,
+              "right": 357,
+              "bottom": 352.3,
+              "width": 324,
+              "height": 22
+            }
+          }
+        ],
+        "pageTabs": {
+          "left": 33,
+          "top": 454.3,
+          "right": 357,
+          "bottom": 500.3,
+          "width": 324,
+          "height": 46
+        },
+        "savedViews": null,
+        "filter": null,
+        "filterFields": null,
+        "filterActions": null,
+        "formScopeCount": 0,
+        "scopes": [],
+        "segmentControlsInFormFilter": 0,
+        "lightQueryBar": null,
+        "lightStatusScope": null,
+        "resultToolbar": null,
+        "tableRegion": null
+      }
+    }
+  ],
+  "browserErrors": []
+}

@@ -38,7 +38,7 @@ type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
 type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
-type DemoStateScenario = 'normal' | 'tree-expanded' | 'single-sort' | 'empty' | 'empty-stale-error' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race';
+type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race';
 
 type DemoProduct = {
   id: string;
@@ -553,6 +553,7 @@ export function ProTableSunPage() {
     if (layoutMode === 'light') {
       return (['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'] as const).slice(0, lightFilterCount);
     }
+    if (stateScenario === 'scope-only') return [];
     if (stateScenario === 'filter-contract') {
       return ['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'];
     }
@@ -1149,6 +1150,7 @@ export function ProTableSunPage() {
   const stateScenarioOptions = [
     { value: 'normal', label: '正常列表' },
     { value: 'tree-expanded', label: '树形行默认全展开' },
+    { value: 'scope-only', label: '仅范围筛选（含视图）' },
     { value: 'single-sort', label: '单列排序与视图规范化' },
     { value: 'empty', label: '无记录' },
     { value: 'empty-stale-error', label: '空结果后查询失败' },
@@ -1171,6 +1173,7 @@ export function ProTableSunPage() {
   const stateScenarioHint: Record<DemoStateScenario, string> = {
     normal: '展示常规列表；下拉选择其他状态可检查请求、筛选和操作反馈。',
     'tree-expanded': '展示按产品大类分组的树形行；异步请求返回后全部展开，之后仍可逐级收起。',
+    'scope-only': '仅保留分类和状态范围下拉；查询字段为空，并带已保存视图。',
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
     'empty-stale-error': '先成功返回 0 行，再输入不同关键词并查询；错误面板保留过期提示，当前场景隐藏刷新动作以检查权限不会回退。',
@@ -1191,7 +1194,7 @@ export function ProTableSunPage() {
     'view-race': '选择“停用复核”后，在宿主视图回调延迟的 2.5 秒内切换状态并翻到第 2 页；新筛选完成后，旧回调迟到返回也不得恢复旧查询或错误状态。',
   };
   const changeStateScenario = (next: DemoStateScenario) => {
-    const needsComplexLayout = ['slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'custom-action-column', 'empty-stale-error'].includes(next);
+    const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'custom-action-column', 'empty-stale-error'].includes(next);
     const targetLayout: LayoutMode = next === 'filter-contract' ? 'advanced' : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
     if (targetLayout !== layoutMode) setLayoutMode(targetLayout);
     if (next === 'empty-stale-error' || stateScenario === 'empty-stale-error') emptyStaleInitialQueryKeyRef.current = undefined;

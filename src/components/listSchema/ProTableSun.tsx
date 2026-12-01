@@ -2946,6 +2946,30 @@ function ProTableSunInstance<
     : undefined;
   const statusScopeInDrawer = Boolean(lightFilterPresentation && statusScope && !visibleLightStatusScope);
   const activeStatusDrawerFilterCount = statusScopeInDrawer && !Object.is(currentStatusScopeValue, statusScopeDefaultValue) ? 1 : 0;
+  const formScopeFields: ListFilterScopeField[] = [];
+  const appendFormScope = (scope: ListScopeSchema) => {
+    formScopeFields.push({
+      key: scope.key,
+      label: scope.label ?? scope.ariaLabel,
+      value: optionKey(
+        scope.items,
+        scopeValue(scope.key, scope.defaultValue ?? scope.items[0]?.value),
+      ),
+      options: scope.items.map((item, index) => ({
+        label: item.count === undefined ? item.label : `${item.label} (${item.count})`,
+        value: String(index),
+        disabled: item.disabled,
+      })),
+      onChange: (index) => {
+        const selected = scope.items[Number(index)];
+        if (selected) onScopeChange(scope.key, selected.value);
+      },
+    });
+  };
+  if (formFilterPresentation) {
+    if (primaryScope) appendFormScope(primaryScope);
+    if (statusScope) appendFormScope(statusScope);
+  }
   const hybridAllInline = queryMode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
   const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
   const frequencyRank = { high: 0, medium: 1, low: 2 };
@@ -3591,7 +3615,7 @@ function ProTableSunInstance<
   ) : null;
   const shouldRenderFilterBar = Boolean(
     schema.query && (
-      lightFilterPresentation || (!hasSavedViews && (
+      lightFilterPresentation || formScopeFields.length > 0 || (!hasSavedViews && (
         (keywordSchema && keywordPlacement === 'query') || quickFields.length > 0 || shouldShowDrawer
       ))
     ),
@@ -3729,31 +3753,6 @@ function ProTableSunInstance<
     </div>
   ) : null;
 
-  const formScopeFields: ListFilterScopeField[] = [];
-  const appendFormScope = (scope: ListScopeSchema) => {
-    formScopeFields.push({
-      key: scope.key,
-      label: scope.label ?? scope.ariaLabel,
-      value: optionKey(
-        scope.items,
-        scopeValue(scope.key, scope.defaultValue ?? scope.items[0]?.value),
-      ),
-      options: scope.items.map((item, index) => ({
-        label: item.count === undefined ? item.label : `${item.label} (${item.count})`,
-        value: String(index),
-        disabled: item.disabled,
-      })),
-      onChange: (index) => {
-        const selected = scope.items[Number(index)];
-        if (selected) onScopeChange(scope.key, selected.value);
-      },
-    });
-  };
-  if (formFilterPresentation) {
-    if (primaryScope) appendFormScope(primaryScope);
-    if (statusScope) appendFormScope(statusScope);
-  }
-
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
       {(!formFilterPresentation && primaryScope) || (!lightFilterPresentation && !formFilterPresentation && statusScope) || (facet && (facetCompact || facet.placement === 'drawer')) ? (
@@ -3788,17 +3787,17 @@ function ProTableSunInstance<
           renderField={(field) => getFilterElement(field, 'quick')}
           keyword={keywordPlacement === 'query' ? keywordSearch : null}
           landmark={keywordPlacement === 'toolbar' || !schema.query.keyword}
-          actions={(
+          actions={(!hasSavedViews && filterButton) || quickFields.length > 0 || (!shouldShowDrawer && (queryFields.length > 0 || (keywordSchema && keywordPlacement === 'query'))) ? (
             <Space size={4} wrap className="sxw-list-schema-workbench__filter-actions">
-              {filterButton}
-              {quickFields.length > 0 || !shouldShowDrawer ? (
+              {!hasSavedViews ? filterButton : null}
+              {quickFields.length > 0 || (!shouldShowDrawer && (queryFields.length > 0 || (keywordSchema && keywordPlacement === 'query'))) ? (
                 <>
                   {schema.query.applyMode !== 'change' ? <Button type="primary" aria-label={schema.query.applyMode === 'submit' ? '查询' : '应用'} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'quick')}>{schema.query.applyMode === 'submit' ? '查询' : '应用'}</Button> : null}
                   <Button aria-label="重置" disabled={!queryInteractionsEnabled} onClick={() => void resetQuery()}>重置</Button>
                 </>
               ) : null}
             </Space>
-          )}
+          ) : null}
         />
       ) : null}
       {!lightFilterPresentation && !shouldShowDrawer && keywordPlacement === 'query' ? appliedFiltersSummary : null}

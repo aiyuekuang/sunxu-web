@@ -32,7 +32,7 @@ export type ListFilterBarProps<
   fields: readonly Field[];
   renderField: (field: Field) => ReactNode;
   keyword?: ReactNode;
-  actions: ReactNode;
+  actions?: ReactNode;
   landmark?: boolean;
 };
 
@@ -81,11 +81,13 @@ export function ListFilterBar<
           })}
         </div>
       ) : null}
-      <div className="sxw-list-filter-bar__fields">
-        {keyword}
-        {fields.map(renderField)}
-      </div>
-      <div className="sxw-list-filter-bar__actions">{actions}</div>
+      {keyword || fields.length > 0 ? (
+        <div className="sxw-list-filter-bar__fields">
+          {keyword}
+          {fields.map(renderField)}
+        </div>
+      ) : null}
+      {actions ? <div className="sxw-list-filter-bar__actions">{actions}</div> : null}
     </div>
   );
 }

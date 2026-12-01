@@ -1,0 +1,588 @@
+{
+  "schema_version": 1,
+  "audit_status": "PASS WITH UNVERIFIED",
+  "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+  "route_coverage": {
+    "static_inventory": "PASS",
+    "visually_verified_routes": [
+      "Catalog / CRUD 列表工作台",
+      "Catalog / 页面级筛选"
+    ],
+    "protected_mes_admin_routes": {
+      "status": "BLOCKED",
+      "reason": "The audited MES Admin routes require authentication, and no user-confirmed authenticated test session is available. No protected route was opened.",
+      "modules": [
+        "accounting",
+        "announcement",
+        "business-invoices",
+        "cost-analysis",
+        "equipment",
+        "finance",
+        "funds",
+        "integration",
+        "material",
+        "production",
+        "purchase",
+        "quality",
+        "reports",
+        "sales",
+        "system",
+        "todo",
+        "warehouse"
+      ]
+    }
+  },
+  "assertions": [
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "form-category-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "status": "PASS",
+      "detail": "2 labelled scope Selects; no Segmented within the form filter; no horizontal overflow."
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "form-saved-views-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "status": "PASS",
+      "detail": "Saved-view row owns the filter trigger; form scope Selects remain visible; no empty fields/actions rows."
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "form-scope-only-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "status": "PASS",
+      "detail": "Two scope Selects render with no query fields or empty action rows."
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "form-scope-only-mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": "PASS",
+      "detail": "Scope Selects stack vertically; document scrollWidth equals clientWidth."
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "light-quick-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "status": "PASS",
+      "detail": "Status quick filter remains inline with the result toolbar."
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "light-quick-mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": "PASS",
+      "detail": "Compact quick filter adapts to the drawer; document scrollWidth equals clientWidth."
+    },
+    {
+      "route": "Catalog / 页面级筛选",
+      "state": "page-filter-desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "status": "PASS",
+      "detail": "Borderless PageFilterBar remains above Tabs."
+    },
+    {
+      "route": "Catalog / 页面级筛选",
+      "state": "page-filter-mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "status": "PASS",
+      "detail": "PageFilterBar fields stack above Tabs; document scrollWidth equals clientWidth."
+    },
+    {
+      "route": "All MES Admin protected routes",
+      "state": "authenticated visual inspection",
+      "status": "BLOCKED",
+      "detail": "No authorized test session was provided."
+    }
+  ],
+  "surface_frame_gate": {
+    "status": "PASS",
+    "rows": [
+      {
+        "route": "Catalog / CRUD 列表工作台",
+        "state": "已保存视图 + 表单范围和查询字段",
+        "viewport": {
+          "width": 1440,
+          "height": 1000
+        },
+        "workspace": ".sxw-docs-main",
+        "workspace_rect": {
+          "left": 224,
+          "top": 56,
+          "right": 1440,
+          "bottom": 2407.7,
+          "width": 1216,
+          "height": 2351.7
+        },
+        "content": ".sxw-docs-surface",
+        "content_rect": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2383.7,
+          "width": 1168,
+          "height": 2303.7
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 24,
+          "right": 24,
+          "bottom": 24,
+          "left": 24
+        },
+        "expected": {
+          "kind": "library",
+          "value": "24px main gutter and inset surface frame",
+          "source": "examples/catalog/catalog.css:145-159"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "settled screenshot inspection; white bordered surface visibly separated from workspace background",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-saved-views-desktop.png",
+        "screenshot_sha256": "d9f69998e4dd64f63d1e169109fda7af433515725742c2707603743ed73b6062",
+        "status": "PASS"
+      },
+      {
+        "route": "Catalog / 页面级筛选",
+        "state": "页面筛选 schema 位于 Tabs 上方",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "workspace": ".sxw-docs-main",
+        "workspace_rect": {
+          "left": 0,
+          "top": 56,
+          "right": 390,
+          "bottom": 844,
+          "width": 390,
+          "height": 788
+        },
+        "content": ".sxw-docs-surface",
+        "content_rect": {
+          "left": 16,
+          "top": 72,
+          "right": 374,
+          "bottom": 828,
+          "width": 358,
+          "height": 756
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 16,
+          "right": 16,
+          "bottom": 16,
+          "left": 16
+        },
+        "expected": {
+          "kind": "library",
+          "value": "16px main gutter and inset surface frame",
+          "source": "examples/catalog/catalog.css:568-575"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "settled screenshot inspection; white bordered surface visibly separated from workspace background",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/page-filter-mobile.png",
+        "screenshot_sha256": "45ac39d7d35f4328f37c22046ec08b20b26b4ebb72b2367062462a5ac1df131a",
+        "status": "PASS"
+      }
+    ]
+  },
+  "seams": [
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "分类和状态范围 + 查询字段",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "axis": "vertical",
+      "previous": "final scope Select field",
+      "next": "query field grid",
+      "previous_rect": {
+        "left": 562,
+        "top": 413.4,
+        "right": 802,
+        "bottom": 479.4,
+        "width": 240,
+        "height": 66
+      },
+      "next_rect": {
+        "left": 310,
+        "top": 491.4,
+        "right": 1354,
+        "bottom": 557.4,
+        "width": 1044,
+        "height": 66
+      },
+      "gap_px": 12,
+      "expected": {
+        "kind": "library",
+        "value": "12px grid gap between scope controls and query fields",
+        "source": "src/styles.css:848-883"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-category-desktop.png",
+      "screenshot_sha256": "8490db69b4916e1d8bd142b42e131f6def0648e08a6997966a56161b69ca266d",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 12
+      }
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "已保存视图 + 表单范围和查询字段",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "axis": "vertical",
+      "previous": "saved-view toolbar",
+      "next": "schema-driven scope form",
+      "previous_rect": {
+        "left": 310,
+        "top": 413.4,
+        "right": 1354,
+        "bottom": 450.4,
+        "width": 1044,
+        "height": 37
+      },
+      "next_rect": {
+        "left": 310,
+        "top": 458.4,
+        "right": 1354,
+        "bottom": 524.4,
+        "width": 1044,
+        "height": 66
+      },
+      "gap_px": 8,
+      "expected": {
+        "kind": "library",
+        "value": "8px shared list-toolbar grid gap",
+        "source": "src/styles.css:834-838"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-saved-views-desktop.png",
+      "screenshot_sha256": "d9f69998e4dd64f63d1e169109fda7af433515725742c2707603743ed73b6062",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 8
+      }
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "已保存视图 + 表单范围和查询字段",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "axis": "vertical",
+      "previous": "schema-driven scope form",
+      "next": "result toolbar",
+      "previous_rect": {
+        "left": 310,
+        "top": 458.4,
+        "right": 1354,
+        "bottom": 524.4,
+        "width": 1044,
+        "height": 66
+      },
+      "next_rect": {
+        "left": 310,
+        "top": 532.4,
+        "right": 1354,
+        "bottom": 584.4,
+        "width": 1044,
+        "height": 52
+      },
+      "gap_px": 8,
+      "expected": {
+        "kind": "library",
+        "value": "8px shared list-toolbar grid gap",
+        "source": "src/styles.css:834-838"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-saved-views-desktop.png",
+      "screenshot_sha256": "d9f69998e4dd64f63d1e169109fda7af433515725742c2707603743ed73b6062",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 8
+      }
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "已保存视图 + 仅范围筛选，无字段/表单操作",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "axis": "vertical",
+      "previous": "first scope Select field",
+      "next": "second scope Select field",
+      "previous_rect": {
+        "left": 58,
+        "top": 650.4,
+        "right": 332,
+        "bottom": 716.4,
+        "width": 274,
+        "height": 66
+      },
+      "next_rect": {
+        "left": 58,
+        "top": 728.4,
+        "right": 332,
+        "bottom": 794.4,
+        "width": 274,
+        "height": 66
+      },
+      "gap_px": 12,
+      "expected": {
+        "kind": "library",
+        "value": "12px scope-field gap after responsive stacking",
+        "source": "src/styles.css:855-860, 1987-1993"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-scope-only-mobile.png",
+      "screenshot_sha256": "28bfe68d6ae1367130f1b36c5b88a30ac533e518f0ff637693afccdb1ed522d8",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 12
+      }
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "已保存视图 + 仅范围筛选，无字段/表单操作",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "axis": "vertical",
+      "previous": "scope-only form",
+      "next": "result toolbar",
+      "previous_rect": {
+        "left": 58,
+        "top": 650.4,
+        "right": 332,
+        "bottom": 794.4,
+        "width": 274,
+        "height": 144
+      },
+      "next_rect": {
+        "left": 58,
+        "top": 802.4,
+        "right": 332,
+        "bottom": 988.4,
+        "width": 274,
+        "height": 186
+      },
+      "gap_px": 8,
+      "expected": {
+        "kind": "library",
+        "value": "8px shared list-toolbar grid gap",
+        "source": "src/styles.css:834-838"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/form-scope-only-mobile.png",
+      "screenshot_sha256": "28bfe68d6ae1367130f1b36c5b88a30ac533e518f0ff637693afccdb1ed522d8",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 8
+      }
+    },
+    {
+      "route": "Catalog / CRUD 列表工作台",
+      "state": "轻量快捷筛选含内联状态范围",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "axis": "vertical",
+      "previous": "compact query and result toolbar",
+      "next": "table result region",
+      "previous_rect": {
+        "left": 310,
+        "top": 461.4,
+        "right": 1354,
+        "bottom": 513.4,
+        "width": 1044,
+        "height": 52
+      },
+      "next_rect": {
+        "left": 310,
+        "top": 521.4,
+        "right": 1354,
+        "bottom": 848.2,
+        "width": 1044,
+        "height": 326.8
+      },
+      "gap_px": 8,
+      "expected": {
+        "kind": "contract",
+        "value": "result controls remain immediately before their owned result region (8px measured)",
+        "source": "src/components/PageContainers.tsx:113-128 and MES Admin list-toolbar placement rules"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/light-quick-desktop.png",
+      "screenshot_sha256": "45c41ae470a132ba02d76461a87e808dd6c0fbc537f5b76dd8cd7e9261b8b14a",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 8
+      }
+    },
+    {
+      "route": "Catalog / 页面级筛选",
+      "state": "页面筛选 schema 位于 Tabs 上方",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "axis": "vertical",
+      "previous": "PageFilterBar",
+      "next": "Tabs navigation",
+      "previous_rect": {
+        "left": 273,
+        "top": 220.3,
+        "right": 1391,
+        "bottom": 281.3,
+        "width": 1118,
+        "height": 61
+      },
+      "next_rect": {
+        "left": 273,
+        "top": 297.3,
+        "right": 1391,
+        "bottom": 343.3,
+        "width": 1118,
+        "height": 46
+      },
+      "gap_px": 16,
+      "expected": {
+        "kind": "contract",
+        "value": "16px vertical stack spacing; page-level filters precede Tabs",
+        "source": "examples/catalog/PageFilterBarPage.tsx:73-93"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/page-filter-desktop.png",
+      "screenshot_sha256": "d21a6ba090919392dbf26a4262248730f370d87cdf0ebdee18c21f48c076a8a6",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 16
+      }
+    },
+    {
+      "route": "Catalog / 页面级筛选",
+      "state": "页面筛选 schema 位于 Tabs 上方",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "axis": "vertical",
+      "previous": "PageFilterBar",
+      "next": "Tabs navigation",
+      "previous_rect": {
+        "left": 33,
+        "top": 256.3,
+        "right": 357,
+        "bottom": 438.3,
+        "width": 324,
+        "height": 182
+      },
+      "next_rect": {
+        "left": 33,
+        "top": 454.3,
+        "right": 357,
+        "bottom": 500.3,
+        "width": 324,
+        "height": 46
+      },
+      "gap_px": 16,
+      "expected": {
+        "kind": "contract",
+        "value": "16px vertical stack spacing; page-level filters precede Tabs",
+        "source": "examples/catalog/PageFilterBarPage.tsx:73-93"
+      },
+      "executed_command": "cd /Users/suconnect/.codex/skills/playwright-skill && node run.js /tmp/playwright-test-filterbar-inventory.js",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/filter-bar-inventory-2026-12-01/page-filter-mobile.png",
+      "screenshot_sha256": "45ac39d7d35f4328f37c22046ec08b20b26b4ebb72b2367062462a5ac1df131a",
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "settled full-page screenshot inspection with Playwright DOM rectangles",
+        "observed_clear_band_px": 16
+      }
+    }
+  ]
+}
