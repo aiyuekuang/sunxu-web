@@ -2899,17 +2899,22 @@ function ProTableSunInstance<
       autoAdjustOverflow
       title={viewportWidth >= 576 ? filterDrawerActionLabel : undefined}
     >
-      <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
-        <Button
-          aria-label={`${filterDrawerActionLabel}${activeDrawerFilterCount ? `，已应用 ${activeDrawerFilterCount} 项` : ''}`}
-          className="sxw-list-schema-workbench__filter-trigger"
-          disabled={!queryInteractionsEnabled}
-          icon={<FilterOutlined aria-hidden="true" />}
-          onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
-          shape="circle"
-          type="text"
-        />
-      </Badge>
+      <span
+        className="sxw-list-schema-workbench__filter-action-slot"
+        data-has-badge={activeDrawerFilterCount > 0 ? 'true' : undefined}
+      >
+        <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
+          <Button
+            aria-label={`${filterDrawerActionLabel}${activeDrawerFilterCount ? `，已应用 ${activeDrawerFilterCount} 项` : ''}`}
+            className="sxw-list-schema-workbench__filter-trigger"
+            disabled={!queryInteractionsEnabled}
+            icon={<FilterOutlined aria-hidden="true" />}
+            onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
+            shape="circle"
+            type="text"
+          />
+        </Badge>
+      </span>
     </Tooltip>
   ) : null;
   const filteredDrawerFields = drawerFields.filter((field) => {

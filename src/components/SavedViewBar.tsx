@@ -459,7 +459,7 @@ export function SavedViewBar({
             </Spin>
           </div>
         </div>
-        <Space size={6} className="sxw-saved-view-bar__actions">
+        <Space size={6} wrap className="sxw-saved-view-bar__actions">
           {sortAction}
           {trailingActions}
           {dirty ? <Tag color="orange">未保存</Tag> : null}

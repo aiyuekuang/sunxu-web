@@ -903,6 +903,16 @@
   gap: 4px;
 }
 
+.sxw-list-schema-workbench__filter-action-slot {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.sxw-list-schema-workbench__filter-action-slot[data-has-badge='true'] {
+  padding-inline-end: 10px;
+}
+
 .sxw-list-schema-workbench__filter-trigger {
   min-block-size: 32px;
   min-inline-size: 32px;
