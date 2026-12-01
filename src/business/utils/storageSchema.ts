@@ -3,6 +3,7 @@ export const TABLE_SORT_STORAGE_PREFIX = 'sunxu-web:table-sort:';
 export const TABLE_WIDTH_KEY_PREFIX = 'sunxu-web:table-width:';
 export const TABLE_SORT_KEY_PREFIX = 'sunxu-web:table-sort:';
 export const TABLE_COLUMN_KEY_PREFIX = 'sunxu-web:table-columns:';
+export const TABLE_PREFERENCES_STORAGE_PREFIX = 'sunxu-web:table-preferences:';
 export const DOCUMENT_LINE_TABLE_WIDTH_PREFIX =
   `${TABLE_WIDTH_KEY_PREFIX}document-line:`;
 
@@ -11,6 +12,7 @@ export const TABLE_CACHE_KEY_PREFIXES = [
   TABLE_WIDTH_KEY_PREFIX,
   TABLE_SORT_KEY_PREFIX,
   TABLE_COLUMN_KEY_PREFIX,
+  TABLE_PREFERENCES_STORAGE_PREFIX,
 ] as const;
 
 export const TABLE_CACHE_CAPACITY_PROBE_KEY =

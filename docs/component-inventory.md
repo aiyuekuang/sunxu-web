@@ -13,7 +13,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 有条件渲染的页面标题、说明、面包屑和操作插槽 |
 | `ListScreenContainer` | 语义标题默认保留但隐藏独立视觉页头（需要独立标题时可设 `titleVisuallyHidden={false}`）→ 紧邻列表工具栏 → 结果区；默认提供响应式横向内距，父级已留白或需全宽时可关闭 |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询（轻量多选项只显示已选数量角标）、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；表格默认显示行列分隔线，`table.bordered: false` 可关闭；页面布局使用标准横向内距，嵌入布局关闭内部横向内距并继承父容器留白；request capabilities 原子驱动列、汇总、renderer 和动作门控；视图快照的列配置和排序也遵循字段的能力门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；`toolbar.export.labelMode` 默认为 `icon-only`，用 `HeaderActionButton` 展示下载图标，并将解析后的导出名称用于 Tooltip 与 `aria-label`；需要可见标签时显式设为 `visible`；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；行操作固定在最右侧 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可选 `table.columnWidthPersistenceKey` 将拖动宽度写入本地并覆盖视图宽度；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消；查询加载使用 Table 自带 loading，不叠加独立过期提示 |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询（轻量多选项只显示已选数量角标）、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；表格默认显示行列分隔线，`table.bordered: false` 可关闭；页面布局使用标准横向内距，嵌入布局关闭内部横向内距并继承父容器留白；request capabilities 原子驱动列、汇总、renderer 和动作门控；视图快照的列配置和排序也遵循字段的能力门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；`toolbar.export.labelMode` 默认为 `icon-only`，用 `HeaderActionButton` 展示下载图标，并将解析后的导出名称用于 Tooltip 与 `aria-label`；需要可见标签时显式设为 `visible`；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；行操作固定在最右侧 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可调整列宽的表格默认按 `schema.id` 将拖动宽度写入本地，显式保存列布局的活动视图优先于本地宽度；`columnWidthPersistenceKey` 可指定 key 或设为 false 关闭；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消；查询加载使用 Table 自带 loading，不叠加独立过期提示 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
 | `SavedViewBar` | 受控系统/个人视图切换和管理操作；选中视图仅改变文字颜色，不显示下划线；全部视图标签在选择区单行横向滚动；选择区与操作共用全宽底部分隔线，保存操作缩至 28px 并留有底边间距；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
@@ -209,6 +209,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`query.keyword.placement` 默认 `query`，也可设为 `toolbar` 将唯一关键词控件移入结果工具栏标题区。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 
 标准工具栏动作在 `ListSchema.toolbar` 声明，由宿主通过 `onToolbarAction` 执行；行操作由 `ListSchema.rowActions` 声明并通过 `onRowAction` 执行。操作可见性和禁用状态由宿主提供，业务标签、权限、确认与副作用留在宿主。
+
+操作列宽度由 ProTableSun 统一定为 48px。schema、视图快照和本地保存宽度不能覆盖组件宽度；业务字段只声明 table.kind: actions，宽度和列行为由组件负责。
 
 ### 依赖服务端结果的显示和操作
 

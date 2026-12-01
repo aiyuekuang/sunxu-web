@@ -102,7 +102,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 请求模式由 `request(params, { signal, reason })` 管理异步数据；本地受控模式使用 `dataSource` 和 `queryController`。两种模式都使用标准化的 applied query：筛选值、关键词、固定上下文、范围、排序与分页。只读一次性明细、可编辑行项目或有专属布局/交互的表格应继续使用对应领域组件；不为它们添加工作台结果插槽。
 
-视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。列宽默认跟随当前视图或宿主偏好；需要跨刷新、跨视图保留本地拖动宽度时，在 `table.columnWidthPersistenceKey` 提供稳定的 `sunxu-web:table-width:*` key。启用后，本地宽度覆盖当前视图和 schema 宽度；若没有可自适应的可见列，运行时会加入不可配置、不可拖动的内部弹性占位列，保证表格继续适应容器。省略 `columnWidthPersistenceKey` 时，列宽仍由视图快照或宿主偏好控制。
+视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。宿主未提供 `preferences` controller 时，组件按 `schema.id` 在本地保存列显隐/顺序/固定、密度和每页条数；筛选、范围和排序仍由视图管理或保持当前会话状态。可调整列宽的表格默认按 `schema.id` 本地保存宽度；`table.columnWidthPersistenceKey` 可提供兼容 key，设为 `false` 可关闭。没有活动视图明确保存列布局时，个人本地偏好优先于 schema 默认；活动视图明确包含列布局时，视图快照优先于个人本地偏好。筛选、范围和排序不进入通用本地偏好；如果没有可自适应的可见列，运行时会加入不可配置、不可拖动的内部弹性占位列。
 
 `ProTableSun`、`ResizableProTable` 和 `ResizableTable` 默认显示表头与数据行的列分隔线。`ListSchema.table.bordered` 或表格组件的 `bordered` 属性显式设为 `false` 时关闭边线。
 

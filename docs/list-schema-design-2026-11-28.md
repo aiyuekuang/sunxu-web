@@ -110,7 +110,7 @@
 | 查询请求、排序与过滤 | ProTable `request(params, sort, filter)`、`params`、`beforeSearchSubmit`、`postData`、`defaultData`、`onDataSourceChange`、本地/远程 `sorter` 与 `filters` | 定义规范化 `ListRequestParams`；一个 adapter 接收已应用表单筛选、范围、关键词、排序和分页，再转换成后端合同；结果归一化放在 adapter，不再用另一份 page state | **Schema + 宿主**；列头 `filters` 经 MES AST 未发现稳定用量，不进入当前 P0/P1 API，待跨页面复用证据后评估；远程和本地算法互斥；不得让导出/汇总另建查询映射 |
 | 请求生命周期与操作句柄 | `manualRequest`、`polling`、`revalidateOnFocus`、`debounceTime`、`onLoad`、`onLoadingChange`、`onRequestError`、`ErrorBoundary`、`actionRef`、`formRef` | Workbench request 模式统一加载、错误、重试、手动刷新和最新响应保护；公开窄 `ref` 方法如 `refresh/reset/focus`。首版不提供轮询或窗口聚焦自动刷新；刷新节奏由宿主按业务控制 | **AntD + 宿主**；后台轮询/聚焦刷新暂不纳入，避免与宿主缓存和页面生命周期形成第二个刷新 owner |
 | 分页和游标 | 服务端 offset 分页、页大小、总数；当前类型还包含 `nextToken` / cursor 模式 | `pagination` 声明 offset 或 cursor、默认页大小和选项；结果类型携带 `total` 或 `nextCursor` | **Schema + 宿主**；MES 默认迁移 `DEFAULT_PAGINATION` 与用户页大小偏好；游标能力单独验收 |
-| 列状态和持久化 | `columnsState.value/defaultValue/onChange`、local/session storage persistence key、列排序与显示控制 | schema 默认值 + 宿主 `preferenceStore` + 可选视图快照；统一由工作台合并并强制 locked columns | **Schema + 宿主**；不直接采用 Pro 的 storage key；优先级见 5.5 |
+| 列状态和持久化 | `columnsState.value/defaultValue/onChange`、local/session storage persistence key、列排序与显示控制 | schema 默认值 + 个人偏好 + 可选视图快照；宿主 `preferences` controller 优先，缺省时组件按 `schema.id` 使用版本化 localStorage；统一由工作台合并并强制 locked columns | **Schema + 宿主 + 组件回退**；不复用 Pro 的 storage key；优先级见 5.5 |
 | 行选择与批量操作 | AntD/ProTable `rowSelection`、ProTable `tableAlertRender/tableAlertOptionRender` | **采纳**选择反馈与批量动作关联展示的成熟模式；用 schema 声明选择范围、禁选项、跨页策略和动作，选择 keys 与业务行为由宿主管理 | **直接采纳 + 业务扩展**；沿用 MES 已验证的位置关系，并遵守列表操作紧邻结果区的规范 |
 | 行编辑 | 列 `editable`、表级 `editable`、编辑键、保存/取消和校验错误呈现 | 归入独立 `FormSchema` / 编辑表格契约；ListSchema 只用明确 actionKey 打开宿主编辑流程 | **独立契约**；MES 有可编辑明细/行编辑表格，但它们不构成一般只读列表的共同能力 |
 | 行结构与数据呈现 | 树形 children、展开行、固定列、滚动、虚拟列表、`summary`、表格密度和边框；Pro `mergeFields/autoMerge` 单独评估 | 已有且有明确语义的能力进入 `TableSchema`；特殊展开内容只能用命名的行内容 renderer，不能用 slot 接管 Table 布局。首版不提供通用合并单元格 API | **Schema + AntD**；虚拟化、树/展开/固定列交叉组合列为 P2 验证项；`mergeFields/autoMerge` 暂不纳入，避免把行分组规则、rowSpan 和可访问结构变成无业务边界的通用配置 |
@@ -170,7 +170,7 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 | 当前页、页大小、总数 | request 模式由 Workbench 管，受控模式由宿主管 | 搜索/排序/筛选/视图变化重置到第一页；服务端总数由 request 结果回传 |
 | 当前排序与表单筛选 | request 模式由 Workbench 管，受控模式由宿主管 | 远程列表发给 request adapter；受控数据模式由宿主处理；没有首期本地筛选算法与表头过滤状态 |
 | 行选择 | 宿主 | 支持跨页保留与清理策略；批量操作基于选择回调 |
-| 列宽、顺序、可见列、密度 | schema 默认值 + 当前视图快照 + 宿主持久化适配器 | 归属优先级见第 5.5 节；库不擅自选择 localStorage 键或产品专属存储 |
+| 列宽、顺序、可见列、密度 | schema 默认值 + 当前视图快照 + 个人偏好 | 归属优先级见第 5.5 节；宿主可用 `preferences` controller 接入账号同步或产品存储，未提供时组件用 `schema.id` 隔离的 localStorage 回退；宽度 key 可显式覆盖或关闭 |
 | 保存视图及其业务范围 | 宿主 | 组件只渲染操作并回调；查询快照格式由公共 schema 稳定定义 |
 | 权限结果与业务动作 | 宿主 | 宿主只将当前可执行动作传给共享组件；后端仍为最终校验权威 |
 
@@ -246,13 +246,13 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 列显隐、顺序、宽度和固定位置既可能来自 schema 默认值、个人列偏好，也可能包含在当前视图快照中。按以下顺序生成**一份当前生效列状态**：
 
 1. schema `locked/required` 约束最后应用，锁定列不可由用户偏好或视图隐藏、重排到非法位置或解除固定；锁定列的位置始终取 schema 定义。
-2. 若当前视图快照包含 `columns`，以快照作为本次列表列状态；否则使用宿主列偏好存储中的个人状态。
-3. 没有快照/个人偏好时按 `ListSchema.fields` 的声明顺序和各字段 `table.width/visible/fixed` 默认值呈现。非锁定列快照/偏好可用 `fixed: false` 明确清除 schema 默认固定；宽度拖拽以有效列宽为准，来源可为视图、宿主偏好或 schema，建议至少保留一列自适应宽度；该建议由宿主/schema 配置遵循，运行时不强制。
+2. 个人偏好先用宿主 `preferences` controller；宿主未提供时由组件按 `schema.id` 保存在浏览器本地。活动视图快照明确包含 `columns` 时，视图布局覆盖个人偏好；快照未包含时仍使用个人偏好。
+3. 没有视图布局或个人偏好时按 `ListSchema.fields` 的声明顺序和各字段 `table.width/visible/fixed` 默认值呈现。非锁定列快照/偏好可用 `fixed: false` 明确清除 schema 默认固定；宽度拖拽以有效列宽为准，来源可为视图、个人偏好或 schema，建议至少保留一列自适应宽度；该建议由宿主/schema 配置遵循，运行时不强制。
 4. 丢弃未知或已废弃的 field key；消费端升级迁移失效偏好，不把未识别的列提交回服务端。
 
-当前视图包含列状态时，用户改列状态令该视图变脏；视图不包含列状态时，用户改动只更新个人列偏好，不误报视图未保存。设置 Drawer 提供列显隐、顺序、宽度和固定位置；恢复操作回到当前视图快照，或通过宿主 `preferences.onReset` 清理个人列/密度偏好。密度本身只在结果工具栏提供入口，不在 Drawer 重复显示。页大小按相同原则只产生一个生效值：视图包含 `pageSize` 时使用视图值，否则使用宿主偏好，最后回退到 `pagination.defaultPageSize`。MES 的分页条数由宿主统一存储，不能再同时由 Table、视图、页面 state 各自维护。
+当前活动视图明确包含列状态时，用户改列状态令该视图变脏；否则改动更新个人列偏好。列宽按同一优先级处理：活动视图显式保存的宽度优先，本地 `schema.id` 宽度缓存作为个人偏好回退；`table.columnWidthPersistenceKey` 可用于兼容既有稳定 key。宿主未提供 `preferences` controller 时，组件统一保存列显隐、顺序、固定位置、密度和页大小；宿主提供时仍由宿主 controller 保存。设置 Drawer 提供列显隐、顺序、宽度和固定位置；恢复操作回到当前视图快照，或清理个人列/密度偏好。密度本身只在结果工具栏提供入口，不在 Drawer 重复显示。页大小按相同原则只产生一个生效值：活动视图明确包含 `pageSize` 时使用视图值，否则使用个人偏好，最后回退到 `pagination.defaultPageSize`。MES 的分页条数由宿主统一存储，不能再同时由 Table、视图、页面 state 各自维护。
 
-密度沿用同一优先级：当前视图快照 → 宿主个人偏好 → `table.density` 默认值。排序与筛选是 query 状态，不进入 `preferences`；当前视图快照允许时以视图值恢复，否则用 `initialQuery`（仅首次）或 `table.defaultSort`。`fixedContext` 始终由宿主提供，既不被个人视图覆盖，也不因清空筛选而清除。
+密度沿用同一优先级：活动视图显式保存的快照 → 个人偏好（宿主 controller 或组件本地）→ `table.density` 默认值。排序与筛选是 query 状态，不进入 `preferences`；当前视图快照允许时以视图值恢复，否则用 `initialQuery`（仅首次）或 `table.defaultSort`。`fixedContext` 始终由宿主提供，既不被个人视图覆盖，也不因清空筛选而清除。
 
 ### 5.6 列呈现、设置与汇总的实现核验
 
@@ -263,7 +263,7 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 | formatter 使用缺失值与有限数值规则；局部 renderer 只提供单元格内容 | `ListFieldSchema.display/displayFormat`、`CellDisplayFormat`、`ListFieldTableSchema.rendererKey`、`ListRendererRegistry.cells` | `utils.tsx` 统一判断 null/undefined/空白和 finite number；`ProTableSun` 将 `{ value, row, index }` 交给命名 renderer | `docs/verification/protable-sun-domain-2026-11-28/`：null、空白、零金额、renderer 入参 |
 | 列组声明成员；首个有效可见成员决定组位置，成员顺序跟随有效列顺序 | `TableSchema.columnGroups.fieldKeys` | `ProTableSun` 基于有效列顺序构造表头组；sort priority 仍由字段 schema 独立控制 | 同目录 `browser-observations.json`：改序后组头与字段顺序 |
 | 默认保留多列排序；宿主可明确启用单列排序，且切换列时清除上一列 | `TableSchema.sortMode`、`TableSchema.defaultSort`、`ListFieldTableSchema.sortPriority` | `normalizeListSort` 在初始查询、视图应用、查询提交、回调和快照边界统一保留单列模式的最高优先级项；默认 `multiple` 不变 | 同目录 `single-sort-observations.json`：两列视图归一为价格降序；点击状态列后旧列清除，表头方向与回调一致，保存快照含一个状态排序项 |
-| 列偏好/视图快照管理显隐、顺序、宽度和固定；锁定字段服从 schema | `ListPreferenceState.columns`、`SavedViewSnapshot.columns`、`TableSchema.columnState` | `resolveColumnPreferences` 以视图快照覆盖宿主偏好，再按 schema 默认补齐；`fixed:false` 清除未锁定列固定；宽度拖拽使用有效宽度 | 同目录 `desktop-column-settings-edited.png`、`desktop-host-preferences-1440x900.png` |
+| 列偏好/视图快照管理显隐、顺序、宽度和固定；锁定字段服从 schema | `ListPreferenceState.columns`、`SavedViewSnapshot.columns`、`TableSchema.columnState` | `resolveColumnPreferences` 以活动视图快照覆盖个人偏好，再按 schema 默认补齐；无视图布局时按 `schema.id` 读取本地偏好；`fixed:false` 清除未锁定列固定 | 同目录 `desktop-column-settings-edited.png`、`desktop-host-preferences-1440x900.png` |
 | 列设置与密度入口各有唯一职责；视图恢复不依赖可选 host reset | `ColumnSettingsDrawer`、`ToolbarSchema.controls`、`ListPreferenceController.onReset?` | Drawer 管列状态；密度在结果工具栏；当前视图有 columns/density 快照即可恢复视图局部覆盖 | 同目录 `desktop-column-settings-reset.png`、桌面/手机 Drawer |
 | 当前页摘要和服务端筛选结果摘要来源分离 | `SummarySchema`、`SummaryField`、`ListRequestResult.summary` | 当前页聚合仅计算实际返回行；`count` 数非缺失值，sum/min/max 忽略非有限数，零有效；result 摘要只读取请求返回对象 | 同目录 `browser-observations.json`：空值、零值、当前页与服务端计数/金额 |
 | 树形行默认全部展开与详情展开分开配置 | `TableSchema.childrenColumnName/defaultExpandAllRows`、`TableSchema.expandable` | 树数据由宿主提供，`defaultExpandAllRows` 交给 AntD Table 初始展开所有子行；详情行 renderer 仍走 `expandable` | `docs/verification/protable-sun-domain-2026-11-28/tree-expanded-observations.json`：根节点、全部子行及收起操作 |
@@ -1153,7 +1153,7 @@ Pro `readonly`、`hidden`、`formWidth`、`colSize` 不作为兼容字段：条�
 | API | 完整配置项 | 规则 |
 |---|---|---|
 | `table` | 密度、边框、表头、固定表头、横/纵滚动、`auto/fixed` 布局、虚拟化开关、列宽拖拽/列设置、简单列分组、默认排序、树形行及默认展开、详情展开行、行状态、汇总；默认列顺序来自 `fields` 声明顺序，每列的显隐/宽度/固定来自 `fields[].table`，`table.columnState` 只声明用户可否调序和锁定列 | 运行时列组按有效顺序定位和排列成员；树行以 `childrenColumnName` 指定子字段（默认 `children`），`defaultExpandAllRows` 控制初始展开，详情内容单独由 `expandable` 配置；列偏好覆盖非锁定字段并支持 `fixed:false`；拖拽用视图/宿主/schema 有效宽度；密度入口只在结果工具栏，Drawer 提供列显隐/顺序/宽度/固定位置。虚拟化/树/展开/固定列交叉组合仍为 **UNVERIFIED**；不把 `TableProps` 任意透传 |
-| `pagination` | `none` / offset / cursor、默认页大小/选项、位置、页数跳转、总数、单页隐藏 | `mode:'none'` 一次请求返回完整数据且隐藏分页控件；offset 请求返回 `total`；cursor 请求返回 `nextCursor` / `previousCursor`。游标页码/历史仅在请求成功后移动，失败重试重放原请求；`showSizeChanger:false` 在两种分页控件都生效。MES 首期以已有 offset 分页为默认；页大小持久化只由宿主 `preferences.pageSize` 或显式视图快照管理 |
+| `pagination` | `none` / offset / cursor、默认页大小/选项、位置、页数跳转、总数、单页隐藏 | `mode:'none'` 一次请求返回完整数据且隐藏分页控件；offset 请求返回 `total`；cursor 请求返回 `nextCursor` / `previousCursor`。游标页码/历史仅在请求成功后移动，失败重试重放原请求；`showSizeChanger:false` 在两种分页控件都生效。MES 首期以已有 offset 分页为默认；页大小优先由显式视图快照、宿主 `preferences.pageSize` 或组件的 `schema.id` 本地回退管理 |
 | `query` | keyword、inline/advanced/hybrid、字段清单、字段分组和顺序、提交/变更模式、初值、重置目标/范围、依赖、表单规则、字段数自适应 | 草稿和已应用值分开；表单筛选、排序、scope 和分页只形成一份规范化 `ListRequestParams`；列头筛选不属首期 |
 | `request` | `(params, {signal, reason}) => Promise<{data,total?,nextCursor?,previousCursor?,emptyKind?,summary?}>` | 结果必须包含 `data` 数组；offset 分页必须返回非负整数 `total`，不允许用本页长度推断总数；cursor 使用 `nextCursor` / `previousCursor`。仅空结果可通过 `emptyKind:'not-configured'` 明确标记缺少上游配置/数据，文案与动作由 `states.empty['not-configured']` 提供。服务端请求由 Workbench 管唯一生命周期；取消/忽略旧响应，错误通过 `states` 和可用 retry 入口处理；宿主把 MES `createListRequest` 与 Service 映射接到此处 |
 | `selection` | 单选/多选、当前页选择、跨页 key 保留、禁选行、失效选择策略、选择列宽、批量动作、宿主已知选择行覆盖范围 | `selectionController` 提供 keys、已知 rows/覆盖范围和逐行可选状态；P0 支持显式 row keys 跨页保留。“选择全部符合查询结果”没有基线后端 token 证据，先不公开 |

@@ -124,6 +124,18 @@ export function safeLocalStorageSetItem(key: string, value: string): boolean {
   }
 }
 
+/** Remove a rebuildable UI preference without letting browser storage errors escape. */
+export function safeLocalStorageRemoveItem(key: string): boolean {
+  const storage = getLocalStorage();
+  if (!storage) return false;
+  try {
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * 在表格组件挂载时预检 localStorage 容量。
  *

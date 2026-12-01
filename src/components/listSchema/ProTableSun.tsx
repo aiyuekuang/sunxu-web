@@ -51,6 +51,15 @@ import {
   useState,
 } from 'react';
 import type { Key, ReactNode, RefObject } from 'react';
+import {
+  safeLocalStorageGetItem,
+  safeLocalStorageRemoveItem,
+  safeLocalStorageSetItem,
+} from '../../business/utils/safeStorage';
+import {
+  TABLE_PREFERENCES_STORAGE_PREFIX,
+  TABLE_WIDTH_KEY_PREFIX,
+} from '../../business/utils/storageSchema';
 import { ListFilterBar, ListQuickFilterBar } from '../ListFilterBar';
 import type { ListFilterScopeField } from '../ListFilterBar';
 import { HeaderActionButton } from '../HeaderActionButton';
@@ -210,6 +219,15 @@ function getFieldColumnWidthConstraints(table: { minWidth?: number; maxWidth?: n
   };
 }
 
+function getColumnWidthConstraints(
+  table: { minWidth?: number; maxWidth?: number },
+  isActionColumn: boolean,
+): ColumnWidthConstraints {
+  return isActionColumn
+    ? { minConstraints: ROW_ACTION_COLUMN_WIDTH, maxConstraints: ROW_ACTION_COLUMN_WIDTH }
+    : getFieldColumnWidthConstraints(table);
+}
+
 function getColumnWidthIdentity(column: { key?: unknown; dataIndex?: unknown }): string | undefined {
   const identity = column.key ?? column.dataIndex;
   if (Array.isArray(identity)) return identity.map((part) => String(part)).join('.');
@@ -217,9 +235,11 @@ function getColumnWidthIdentity(column: { key?: unknown; dataIndex?: unknown }):
 }
 
 function readPersistedColumnWidths(storageKey?: string): Record<string, number> {
-  if (!storageKey || typeof window === 'undefined') return {};
+  if (!storageKey) return {};
+  const raw = safeLocalStorageGetItem(storageKey);
+  if (!raw) return {};
   try {
-    const saved = JSON.parse(window.localStorage.getItem(storageKey) || '{}') as {
+    const saved = JSON.parse(raw) as {
       version?: unknown;
       widths?: Record<string, unknown>;
     };
@@ -234,6 +254,46 @@ function readPersistedColumnWidths(storageKey?: string): Record<string, number> 
   } catch {
     return {};
   }
+}
+
+function isStorageRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+function readPersistedListPreferences(storageKey: string): ListPreferenceState {
+  const raw = safeLocalStorageGetItem(storageKey);
+  if (!raw) return {};
+  try {
+    const saved: unknown = JSON.parse(raw);
+    if (!isStorageRecord(saved) || saved.version !== 1 || !isStorageRecord(saved.preferences)) return {};
+    const stored = saved.preferences;
+    const columns: ColumnPreference[] = [];
+    if (Array.isArray(stored.columns)) {
+      for (const item of stored.columns) {
+        if (!isStorageRecord(item) || typeof item.fieldKey !== 'string' || !item.fieldKey.trim()) continue;
+        columns.push({
+          fieldKey: item.fieldKey,
+          ...(typeof item.visible === 'boolean' ? { visible: item.visible } : {}),
+          ...(typeof item.order === 'number' && Number.isFinite(item.order) ? { order: item.order } : {}),
+          ...(typeof item.width === 'number' && Number.isFinite(item.width) && item.width > 0 ? { width: item.width } : {}),
+          ...(item.fixed === 'start' || item.fixed === 'end' || item.fixed === false ? { fixed: item.fixed } : {}),
+        });
+      }
+    }
+    const pageSize = stored.pageSize;
+    const density = stored.density;
+    return {
+      ...(columns.length ? { columns } : {}),
+      ...(typeof pageSize === 'number' && Number.isInteger(pageSize) && pageSize > 0 ? { pageSize } : {}),
+      ...(density === 'compact' || density === 'middle' || density === 'comfortable' ? { density } : {}),
+    };
+  } catch {
+    return {};
+  }
+}
+
+function writePersistedListPreferences(storageKey: string, preferences: ListPreferenceState): void {
+  safeLocalStorageSetItem(storageKey, JSON.stringify({ version: 1, preferences }));
 }
 
 function applyPersistedColumnWidths(
@@ -687,7 +747,9 @@ function resolveInitialQuery<
     : props.initialQuery?.sort ?? schema.table.defaultSort ?? [];
   const projectedSort = resolveCapabilitySort(schema, sort, false).sort;
   const pageSize = (activeView && viewIncludes('pageSize') ? snapshot?.pageSize : undefined) ??
-    props.preferences?.value.pageSize ?? schema.pagination?.defaultPageSize ?? DEFAULT_PAGE_SIZE;
+    props.preferences?.value.pageSize ??
+    readPersistedListPreferences(`${TABLE_PREFERENCES_STORAGE_PREFIX}${schema.id}`).pageSize ??
+    schema.pagination?.defaultPageSize ?? DEFAULT_PAGE_SIZE;
   const pagination: ListPaginationParams = schema.pagination?.mode === 'none'
     ? { mode: 'none' }
     : schema.pagination?.mode === 'cursor'
@@ -716,12 +778,12 @@ function resolveColumnPreferences<Row, Values extends object, Summary>(
     const saved = byKey.get(field.key);
     const isActionColumn = isActionField(field);
     const locked = isActionColumn || (schema.table.columnState?.lockedKeys?.includes(field.key) ?? false);
-    const rawWidth = saved?.width ?? field.table?.width;
+    const rawWidth = isActionColumn
+      ? ROW_ACTION_COLUMN_WIDTH
+      : saved?.width ?? field.table?.width;
     const width = rawWidth === undefined || !Number.isFinite(rawWidth)
       ? undefined
-      : clampColumnWidth(rawWidth, {
-          ...getFieldColumnWidthConstraints(field.table!),
-        });
+      : clampColumnWidth(rawWidth, getColumnWidthConstraints(field.table!, isActionColumn));
     return {
       fieldKey: field.key,
       visible: locked || (saved?.visible ?? field.table?.visible ?? true),
@@ -905,8 +967,11 @@ function ProTableSunInstance<
   const { token } = theme.useToken();
   const listActionIconStyle = { fontSize: token.fontSize };
   const columnWidthPersistenceKey = schema.table.resizableColumns
-    ? schema.table.columnWidthPersistenceKey
+    ? schema.table.columnWidthPersistenceKey === false
+      ? undefined
+      : schema.table.columnWidthPersistenceKey ?? `${TABLE_WIDTH_KEY_PREFIX}${schema.id}`
     : undefined;
+  const preferencePersistenceKey = `${TABLE_PREFERENCES_STORAGE_PREFIX}${schema.id}`;
   const [persistedColumnWidths, setPersistedColumnWidths] = useState<Readonly<Record<string, number>>>(
     () => readPersistedColumnWidths(columnWidthPersistenceKey),
   );
@@ -1009,12 +1074,16 @@ function ProTableSunInstance<
     viewApplyControllerRef.current?.abort();
   }, []);
   const [viewItems, setViewItems] = useState<readonly SavedViewRecord<FilterValues>[]>(props.viewController?.items ?? []);
-  const [preferences, setPreferences] = useState<ListPreferenceState>(props.preferences?.value ?? {});
+  const [preferences, setPreferences] = useState<ListPreferenceState>(
+    () => props.preferences?.value ?? readPersistedListPreferences(preferencePersistenceKey),
+  );
+  const preferencesRef = useRef(preferences);
+  preferencesRef.current = preferences;
   const initialView = getDefaultView(schema, props.viewController?.items, activeViewId);
   const [columnStates, setColumnStates] = useState<ColumnPreference[]>(() =>
     resolveColumnPreferences(
       schema,
-      props.preferences?.value.columns,
+      preferences.columns,
       schema.views?.snapshot.includes('columns') ? initialView?.snapshot.columns : undefined,
     ),
   );
@@ -1144,8 +1213,9 @@ function ProTableSunInstance<
   );
   const viewSnapshotsColumns = Boolean(schema.views?.snapshot.includes('columns'));
   const viewSnapshotsDensity = Boolean(schema.views?.snapshot.includes('density'));
-  const viewSnapshotsPageSize = Boolean(schema.views?.snapshot.includes('pageSize'));
-  const activeViewOwnsPageSize = viewSnapshotsPageSize && activeViewRecord?.snapshot.pageSize !== undefined;
+  const activeViewOwnsColumns = activeViewRecord?.snapshot.columns !== undefined;
+  const activeViewOwnsDensity = activeViewRecord?.snapshot.density !== undefined;
+  const activeViewOwnsPageSize = activeViewRecord?.snapshot.pageSize !== undefined;
   const viewColumns = viewSnapshotsColumns ? viewColumnOverride ?? activeViewRecord?.snapshot.columns : undefined;
   const effectiveColumnStates = useMemo(() => viewColumns
     ? resolveColumnPreferences(schema, undefined, viewColumns)
@@ -1636,7 +1706,7 @@ function ProTableSunInstance<
         }
       }
       const useViewColumns = Boolean(view && schema.views?.snapshot.includes('columns'));
-      setColumnStates(resolveColumnPreferences(schema, props.preferences?.value.columns, useViewColumns ? view?.snapshot.columns : undefined));
+      setColumnStates(resolveColumnPreferences(schema, preferencesRef.current.columns, useViewColumns ? view?.snapshot.columns : undefined));
       void requestList(initial, 'initial');
       propsRef.current.onQueryChange?.(initial, 'initial');
     }, 0);
@@ -1672,14 +1742,20 @@ function ProTableSunInstance<
     }
   }, [pendingBatch, props.actionAvailability, runtime.capabilities]);
   const handlePreferenceChange = useCallback(async (patch: Partial<ListPreferenceState>) => {
-    const next = { ...preferences, ...patch };
+    const next = { ...preferencesRef.current, ...patch };
+    preferencesRef.current = next;
     setPreferences(next);
     try {
-      await propsRef.current.preferences?.onChange(patch);
+      const preferenceController = propsRef.current.preferences;
+      if (preferenceController) {
+        await preferenceController.onChange(patch);
+      } else {
+        writePersistedListPreferences(preferencePersistenceKey, next);
+      }
     } catch {
       setNotice({ type: 'error', message: '列表偏好未保存，当前页面将继续使用本次设置。' });
     }
-  }, [preferences]);
+  }, [preferencePersistenceKey]);
 
   const clearSelectionForScopeChange = useCallback((
     previous: ListRequestParams<FilterValues>,
@@ -1797,7 +1873,7 @@ function ProTableSunInstance<
           }
           if (source === 'pagination') clearSelectionForPageChange();
           if (source === 'scope' || source === 'reset' || source === 'refresh') clearSelectionForScopeChange(previousQuery, next);
-          if (transition.kind === 'reset' && transition.persistPageSize && !viewSnapshotsPageSize) {
+          if (transition.kind === 'reset' && transition.persistPageSize && !activeViewOwnsPageSize) {
             void handlePreferenceChange({ pageSize: next.pagination.pageSize });
           }
           if (pendingCursorPageRequestRef.current && stableSerialize(pendingCursorPageRequestRef.current.query) === stableSerialize(next)) {
@@ -1811,7 +1887,7 @@ function ProTableSunInstance<
       return outcome.status === 'success' && (source !== 'view' || (viewSequence !== undefined && viewApplySequenceRef.current.isCurrent(viewSequence, viewSignal)));
     }
     return true;
-  }, [allFields, clearSelectionForPageChange, clearSelectionForScopeChange, fieldsByKey, form, handlePreferenceChange, invalidatePendingViewApply, queryFieldsConfigured, requestList, requestMode, restoreFilterValues, schema, viewSnapshotsPageSize]);
+  }, [activeViewOwnsPageSize, allFields, clearSelectionForPageChange, clearSelectionForScopeChange, fieldsByKey, form, handlePreferenceChange, invalidatePendingViewApply, queryFieldsConfigured, requestList, requestMode, restoreFilterValues, schema]);
 
   useEffect(() => {
     const pending = pendingCapabilitySortRestoreRef.current;
@@ -1839,14 +1915,10 @@ function ProTableSunInstance<
   }, [activeViewId, commitQuery, requestList, requestMode, runtime.capabilities, runtime.loadedQueryKey, schema]);
 
   useEffect(() => {
-    const nextPreferences = props.preferences?.value;
-    if (nextPreferences) {
-      setPreferences((current) => stableSerialize(current) === stableSerialize(nextPreferences) ? current : nextPreferences);
-      const nextColumns = resolveColumnPreferences(schema, nextPreferences.columns);
-      setColumnStates((current) => stableSerialize(current) === stableSerialize(nextColumns) ? current : nextColumns);
-    } else {
-      setPreferences((current) => Object.keys(current).length ? {} : current);
-    }
+    const nextPreferences = props.preferences?.value ?? readPersistedListPreferences(preferencePersistenceKey);
+    setPreferences((current) => stableSerialize(current) === stableSerialize(nextPreferences) ? current : nextPreferences);
+    const nextColumns = resolveColumnPreferences(schema, nextPreferences.columns);
+    setColumnStates((current) => stableSerialize(current) === stableSerialize(nextColumns) ? current : nextColumns);
     const current = queryRef.current;
     if (
       nextPreferences?.pageSize !== undefined &&
@@ -1857,7 +1929,7 @@ function ProTableSunInstance<
     ) {
       void commitQuery({ ...current, pagination: changePageSize(current.pagination, nextPreferences.pageSize) }, 'pagination');
     }
-  }, [activeViewOwnsPageSize, commitQuery, props.preferences?.value, requestMode, schema]);
+  }, [activeViewOwnsPageSize, commitQuery, preferencePersistenceKey, props.preferences?.value, requestMode, schema]);
 
   useEffect(() => {
     if (fixedContextKeyRef.current === fixedContextKey) return;
@@ -2695,7 +2767,8 @@ function ProTableSunInstance<
   }), [allFields, effectiveColumnStates, runtime.capabilities, schema.table.columnState?.lockedKeys]);
 
   const resetColumnPreferences = useCallback(async () => {
-    const reset = propsRef.current.preferences?.onReset;
+    const preferenceController = propsRef.current.preferences;
+    const reset = preferenceController?.onReset;
     if (reset) {
       try {
         await reset(['columns', 'density']);
@@ -2704,33 +2777,46 @@ function ProTableSunInstance<
         return;
       }
     }
-    if (viewSnapshotsColumns) setViewColumnOverride(undefined);
-    if (viewSnapshotsDensity) setDensityOverride(undefined);
-    if (reset) {
+    if (activeViewOwnsColumns) setViewColumnOverride(undefined);
+    if (activeViewOwnsDensity) setDensityOverride(undefined);
+    if (reset || !preferenceController) {
       setColumnStates(resolveColumnPreferences(schema));
-      setPreferences((current) => {
-        const next = { ...current };
-        delete next.columns;
-        delete next.density;
-        return next;
-      });
+      const nextPreferences = { ...preferencesRef.current };
+      delete nextPreferences.columns;
+      delete nextPreferences.density;
+      preferencesRef.current = nextPreferences;
+      setPreferences(nextPreferences);
+      if (!preferenceController) {
+        writePersistedListPreferences(preferencePersistenceKey, nextPreferences);
+      }
+    }
+    if (columnWidthPersistenceKey) {
+      safeLocalStorageRemoveItem(columnWidthPersistenceKey);
+      persistedColumnWidthsRef.current = {};
+      setPersistedColumnWidths({});
     }
     setNotice(undefined);
-  }, [schema, viewSnapshotsColumns, viewSnapshotsDensity]);
+  }, [activeViewOwnsColumns, activeViewOwnsDensity, columnWidthPersistenceKey, preferencePersistenceKey, schema]);
 
   const handleColumnsChange = useCallback((next: readonly (ColumnPreference | { key: string; visible: boolean; order: number; width?: number; fixed?: 'start' | 'end' | false })[]) => {
     const normalized = resolveColumnPreferences(schema, undefined, next.map((item) => 'fieldKey' in item
       ? item
       : { fieldKey: item.key, visible: item.visible, order: item.order, width: item.width, fixed: item.fixed }));
     setColumnStates(normalized);
-    if (viewSnapshotsColumns) setViewColumnOverride(normalized);
-    else void handlePreferenceChange({ columns: normalized });
-  }, [handlePreferenceChange, schema, viewSnapshotsColumns]);
+    if (activeViewOwnsColumns) setViewColumnOverride(normalized);
+    else {
+      const persistLocalWidth = propsRef.current.preferences || schema.table.columnWidthPersistenceKey !== false;
+      const preferenceColumns = persistLocalWidth
+        ? normalized
+        : normalized.map(({ fieldKey, visible, order, fixed }) => ({ fieldKey, visible, order, fixed }));
+      void handlePreferenceChange({ columns: preferenceColumns });
+    }
+  }, [activeViewOwnsColumns, handlePreferenceChange, schema]);
 
   const handleDensityChange = useCallback((density: NonNullable<ListPreferenceState['density']>) => {
-    if (viewSnapshotsDensity) setDensityOverride(density);
+    if (activeViewOwnsDensity) setDensityOverride(density);
     else void handlePreferenceChange({ density });
-  }, [handlePreferenceChange, viewSnapshotsDensity]);
+  }, [activeViewOwnsDensity, handlePreferenceChange]);
 
   const handlePageSizeChange = useCallback((pageSize: number) => {
     const current = queryRef.current;
@@ -2742,10 +2828,10 @@ function ProTableSunInstance<
       void commitQuery(next, 'pagination', undefined, { kind: 'reset', persistPageSize: true });
       return;
     }
-    if (!viewSnapshotsPageSize) void handlePreferenceChange({ pageSize });
+    if (!activeViewOwnsPageSize) void handlePreferenceChange({ pageSize });
     clearSelectionForPageChange();
     void commitQuery(next, 'pagination');
-  }, [clearSelectionForPageChange, commitQuery, handlePreferenceChange, viewSnapshotsPageSize]);
+  }, [activeViewOwnsPageSize, clearSelectionForPageChange, commitQuery, handlePreferenceChange]);
 
   const fieldColumnMap = useMemo(() => new Map(effectiveColumnStates.map((item) => [item.fieldKey, item])), [effectiveColumnStates]);
   const orderedTableFields = useMemo(() => allFields.filter((field) => field.table).slice().sort((left, right) => {
@@ -2762,11 +2848,7 @@ function ProTableSunInstance<
     const next = { ...persistedColumnWidthsRef.current, [key]: clampColumnWidth(width, column) };
     persistedColumnWidthsRef.current = next;
     setPersistedColumnWidths(next);
-    try {
-      window.localStorage.setItem(columnWidthPersistenceKey, JSON.stringify({ version: 1, widths: next }));
-    } catch {
-      // Keep the current session usable when browser storage is unavailable.
-    }
+    safeLocalStorageSetItem(columnWidthPersistenceKey, JSON.stringify({ version: 1, widths: next }));
   }, [columnWidthPersistenceKey]);
 
   const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; dataIndex?: unknown; width?: number }) => {
@@ -2815,7 +2897,7 @@ function ProTableSunInstance<
         key: field.key,
         title: field.title,
         dataIndex: field.dataIndex as any,
-        width: state?.width ?? tableConfig.width,
+        width: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : state?.width ?? tableConfig.width,
         fixed: isActionColumn ? 'right' : antFixed(state?.fixed ?? tableConfig.fixed),
         align: isActionColumn ? tableConfig.align ?? 'right' : tableConfig.align,
         ellipsis: tableConfig.ellipsis,
@@ -2831,7 +2913,7 @@ function ProTableSunInstance<
         sortOrder: sort?.direction,
         sortDirections: schema.table.sortDirections ?? ['ascend', 'descend'],
         resizable: !isActionColumn && Boolean(schema.table.resizableColumns && (state?.width ?? tableConfig.width) && tableConfig.resizable !== false),
-        ...getFieldColumnWidthConstraints(tableConfig),
+        ...getColumnWidthConstraints(tableConfig, isActionColumn),
         render: (_value: unknown, row: Row, index: number) => {
           const sourceRow = getOriginalRow(row);
           const value = buildFieldValue(field, sourceRow, index);
@@ -2900,8 +2982,10 @@ function ProTableSunInstance<
   }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, runRowAction, runtime.capabilities, schema]);
 
   const persistedTableColumns = useMemo(
-    () => applyPersistedColumnWidths(tableColumns, persistedColumnWidths),
-    [persistedColumnWidths, tableColumns],
+    () => viewColumns === undefined
+      ? applyPersistedColumnWidths(tableColumns, persistedColumnWidths)
+      : tableColumns,
+    [persistedColumnWidths, tableColumns, viewColumns],
   );
   const hookColumns = useMemo(
     () => schema.table.resizableColumns
@@ -3641,7 +3725,7 @@ function ProTableSunInstance<
             </span>
           );
         })}
-        <span className="sxw-list-schema-workbench__filter-action-slot" data-has-badge={activeDrawerFilterCount > 0 ? 'true' : undefined}>
+        <span className="sxw-list-schema-workbench__filter-action-slot" data-has-badge="true">
           <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
             <Button
               ref={lightOverflowMeasureRef}
@@ -3658,7 +3742,7 @@ function ProTableSunInstance<
           aria-label="重置筛选"
           className="sxw-list-schema-workbench__light-reset"
           icon={<ClearOutlined aria-hidden="true" />}
-        style={listActionIconStyle}
+          style={listActionIconStyle}
           tabIndex={-1}
         />
         </div>
@@ -4501,8 +4585,8 @@ function ProTableSunInstance<
           orderable={schema.table.columnState?.orderable ?? false}
           onClose={() => setColumnSettingsOpen(false)}
           onColumnsChange={handleColumnsChange}
-          onReset={props.preferences?.onReset || (activeViewRecord && (viewSnapshotsColumns || viewSnapshotsDensity)) ? () => void resetColumnPreferences() : undefined}
-          resetLabel={activeViewRecord && (viewSnapshotsColumns || viewSnapshotsDensity) ? '恢复当前视图默认' : '恢复列与密度默认'}
+          onReset={!props.preferences || props.preferences.onReset || activeViewOwnsColumns || activeViewOwnsDensity ? () => void resetColumnPreferences() : undefined}
+          resetLabel={activeViewOwnsColumns || activeViewOwnsDensity ? '恢复当前视图默认' : '恢复列与密度默认'}
         />
       ) : null}
 

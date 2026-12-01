@@ -983,9 +983,10 @@
 
 .sxw-list-schema-workbench__light-filter-trigger.ant-btn {
   flex: 0 0 auto;
-  max-width: 220px;
+  width: max-content;
+  max-width: min(220px, 100%);
   min-width: 72px;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
   padding-inline: 10px;
   overflow: hidden;
@@ -1078,7 +1079,6 @@
 .sxw-list-schema-workbench__light-filter-trigger.ant-btn[data-active='true'] {
   color: var(--ant-color-primary, var(--sxw-primary, #007d35));
   background: var(--ant-color-primary-bg, #f0f9f3);
-  padding-inline-end: 32px;
 }
 
 .sxw-list-schema-workbench__light-filter-trigger.ant-btn[data-dirty='true'] .sxw-list-schema-workbench__light-filter-trigger-label {

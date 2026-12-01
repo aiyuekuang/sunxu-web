@@ -665,6 +665,7 @@ export type ProTableSunProps<
   renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key, Capabilities>;
   viewController?: SavedViewController<FilterValues>;
   selectionController?: SelectionController<Row>;
+  /** Optional host-owned preference persistence. When omitted, display preferences persist locally by schema.id. */
   preferences?: ListPreferenceController;
   actionAvailability?: Readonly<Partial<Record<ActionKey, ListActionAvailability<Capabilities>>>>;
   onAction?: (
@@ -723,8 +724,8 @@ export type TableSchema<
   rowIndex?: boolean;
   /** Enables drag resizing; the runtime adds an internal flexible spacer when no visible column can adapt. */
   resizableColumns?: boolean;
-  /** Stable localStorage key for manually resized widths; local widths take precedence over view and schema widths. */
-  columnWidthPersistenceKey?: string;
+  /** Stable localStorage key for manually resized widths; defaults to schema.id. An active view's explicit column snapshot takes precedence; otherwise local widths override schema defaults. Set false to disable. */
+  columnWidthPersistenceKey?: string | false;
   columnSettings?: boolean;
   columnState?: {
     orderable?: boolean;

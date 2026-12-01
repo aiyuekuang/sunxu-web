@@ -591,7 +591,7 @@ export function ProTableSunPage() {
         key: 'actions',
         title: '操作',
         getValue: () => undefined,
-        table: { kind: 'actions', width: 180, exportable: false, rendererKey: 'product-actions' },
+        table: { kind: 'actions', exportable: false, rendererKey: 'product-actions' },
       },
     ] : fields) as ProductSummarySchema['fields'];
   }, [isComplex, isCustomActionColumn, layoutMode, stateScenario]);
@@ -706,9 +706,6 @@ export function ProTableSunPage() {
       tableLayout: 'fixed',
       scroll: { x: 'max-content' },
       resizableColumns: isComplex,
-      columnWidthPersistenceKey: isComplex
-        ? 'sunxu-web:table-width:catalog-products-complex'
-        : undefined,
       columnSettings: isComplex || layoutMode === 'light',
       columnState: { orderable: true, lockedKeys: ['name'] },
       ...(isComplex ? {
@@ -1177,7 +1174,7 @@ export function ProTableSunPage() {
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
     'empty-stale-error': '先成功返回 0 行，再输入不同关键词并查询；错误面板保留过期提示，当前场景隐藏刷新动作以检查权限不会回退。',
-    'custom-action-column': '自定义 renderer 的“操作”字段声明 180px；该列固定在最右侧、宽度遵循字段声明，列设置中不提供该字段。',
+    'custom-action-column': '业务字段只标记 kind: actions；组件统一将“操作”列固定在最右侧 48px，忽略 schema、视图和本地保存的列宽。',
     'not-configured': '请求明确标记上游配置缺失；空态动作由宿主 action handler 执行。',
     error: '首个请求模拟失败；错误动作由宿主 onAction 再调用列表刷新。',
     'error-retry-disabled': '首个请求模拟失败；宿主禁用重试并提供原因，组件不会改走内部刷新。',
@@ -1223,7 +1220,15 @@ export function ProTableSunPage() {
     height: 'fill',
     rowKey: 'id',
     fields: tableFields.filter((field) => field.key !== 'missingSpecification') as ListSchema<DemoProduct, Record<never, never>>['fields'],
-    table: { ariaLabel: '产品填充布局结果', rowIndex: true, stickyHeader: true, tableLayout: 'fixed', scroll: { x: 980 } },
+    table: {
+      ariaLabel: '产品填充布局结果',
+      rowIndex: true,
+      stickyHeader: true,
+      tableLayout: 'fixed',
+      resizableColumns: true,
+      columnSettings: true,
+      scroll: { x: 980 },
+    },
     pagination: { mode: 'offset', defaultPageSize: 5, showSizeChanger: false },
     states: { empty: { 'no-data': { kind: 'no-data', title: '暂无产品' } } },
   };
