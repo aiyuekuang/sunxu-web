@@ -548,6 +548,7 @@ export function ProTableSunPage() {
   const isTreeExpanded = stateScenario === 'tree-expanded';
   const isSingleSortMode = stateScenario === 'single-sort';
   const showCategoryScopes = !isTreeExpanded && (layoutMode === 'category' || isComplex || stateScenario === 'filter-contract');
+  const showStatusScope = !isTreeExpanded && (showCategoryScopes || layoutMode === 'light');
   const queryFields = useMemo<Array<keyof ProductFilters>>(() => {
     if (layoutMode === 'light') {
       return (['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'] as const).slice(0, lightFilterCount);
@@ -667,7 +668,8 @@ export function ProTableSunPage() {
           persistence: 'view',
           items: baseTypeOptions,
         },
-        // The workbench places status tabs immediately after the query/filter row.
+      } : {}),
+      ...(showStatusScope ? {
         statusFilters: {
           key: 'status',
           ariaLabel: '按产品状态筛选',
@@ -819,7 +821,7 @@ export function ProTableSunPage() {
         'not-configured': { kind: 'not-configured', title: '产品目录尚未配置', description: '先维护分类与单位字典，再导入产品。', actionKey: 'products.dictionary', actionLabel: '维护产品字典' },
       },
     },
-  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, stateScenario]);
+  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, showStatusScope, stateScenario]);
 
   const requestProducts = async (
     params: ListRequestParams<ProductFilters>,

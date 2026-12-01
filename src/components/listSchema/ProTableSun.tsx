@@ -901,6 +901,12 @@ function ProTableSunInstance<
   const [query, setQuery] = useState<ListRequestParams<FilterValues>>(() => resolveInitialQuery(props));
   const queryRef = useRef(query);
   queryRef.current = query;
+  const primaryScope = schema.scopes?.primaryTabs;
+  const statusScope = schema.scopes?.statusFilters;
+  const scopeTabItems = primaryScope?.items ?? [];
+  const statusTabItems = statusScope?.items ?? [];
+  const optionKey = (items: readonly { value: unknown }[], selected: unknown) => String(Math.max(0, items.findIndex((item) => Object.is(item.value, selected))));
+  const scopeValue = (key: string, fallback: unknown) => query.applied.scopes[key] ?? fallback;
   const [runtime, setRuntime] = useState<RuntimeState<Row, Summary, Capabilities>>({ data: [], total: 0, loading: false });
   const runtimeRef = useRef(runtime);
   runtimeRef.current = runtime;
@@ -933,7 +939,7 @@ function ProTableSunInstance<
   propsRef.current = props;
   const controllerRef = useRef<AbortController | undefined>(undefined);
   const filterChangeTimerRef = useRef<number | undefined>(undefined);
-  const submitFilterValuesRef = useRef<(values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string) => Promise<void>>(async () => {});
+  const submitFilterValuesRef = useRef<(values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string, statusScopeValue?: unknown) => Promise<void>>(async () => {});
   const requestSequenceRef = useRef(0);
   const viewApplySequenceRef = useRef(new ViewApplySequence());
   const viewApplyControllerRef = useRef<AbortController | undefined>(undefined);
@@ -946,8 +952,18 @@ function ProTableSunInstance<
   const initialViewApplyClaimedRef = useRef(false);
   const [keywordDraft, setKeywordDraft] = useState(query.applied.keyword ?? '');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [statusScopeDraft, setStatusScopeDraft] = useState<unknown>();
+  const filterWasOpenRef = useRef(false);
+  useEffect(() => {
+    if (filterOpen && !filterWasOpenRef.current && statusScope) {
+      const fallback = statusScope.defaultValue ?? statusScope.items[0]?.value;
+      setStatusScopeDraft(queryRef.current.applied.scopes[statusScope.key] ?? fallback);
+    }
+    filterWasOpenRef.current = filterOpen;
+  }, [filterOpen, query.applied.scopes, statusScope]);
   const [openLightFilterKey, setOpenLightFilterKey] = useState<string>();
   const [visibleLightFilterKeys, setVisibleLightFilterKeys] = useState<readonly string[]>([]);
+  const [visibleLightStatusScope, setVisibleLightStatusScope] = useState(false);
   const [facetOpen, setFacetOpen] = useState(false);
   const [facetCompact, setFacetCompact] = useState(false);
   const [facetSearch, setFacetSearch] = useState('');
@@ -1005,6 +1021,7 @@ function ProTableSunInstance<
   const lightFilterBarRef = useRef<HTMLDivElement>(null);
   const lightKeywordRef = useRef<HTMLDivElement>(null);
   const lightFilterMeasureRef = useRef<HTMLDivElement>(null);
+  const lightStatusMeasureRef = useRef<HTMLDivElement>(null);
   const lightOverflowMeasureRef = useRef<HTMLButtonElement>(null);
   const lightResetMeasureRef = useRef<HTMLButtonElement>(null);
   const lightApplyMeasureRef = useRef<HTMLButtonElement>(null);
@@ -1876,7 +1893,7 @@ function ProTableSunInstance<
     }
   }, [clearDependentFilterValues, clearFilterChangeTimer, queryInteractionsEnabled, schema.query?.applyMode]);
 
-  const submitFilterValues = useCallback(async (values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string) => {
+  const submitFilterValues = useCallback(async (values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string, statusScopeValue?: unknown) => {
     clearFilterChangeTimer();
     const current = queryRef.current;
     if (values) {
@@ -1936,18 +1953,30 @@ function ProTableSunInstance<
       return;
     }
     const normalized = (normalizeFilterValues(raw) ?? {}) as FilterValues;
+    const currentStatusValue = statusScope
+      ? current.applied.scopes[statusScope.key] ?? statusScope.defaultValue ?? statusScope.items[0]?.value
+      : undefined;
+    const updatesStatusScope = Boolean(statusScope && statusScopeValue !== undefined && !Object.is(currentStatusValue, statusScopeValue));
+    const currentPrimaryTabValue = primaryScope
+      ? current.applied.scopes[primaryScope.key] ?? primaryScope.defaultValue ?? primaryScope.items[0]?.value
+      : undefined;
+    const scopeTransition = updatesStatusScope && statusScope
+      ? buildScopeTransition(current, statusScope.key, statusScopeValue, primaryScope, currentPrimaryTabValue, new Map())
+      : undefined;
+    const queryBase = scopeTransition?.query ?? current;
     const next: ListRequestParams<FilterValues> = {
       applied: {
-        ...current.applied,
+        ...queryBase.applied,
         values: pickFilterValues(schema, normalized),
         ...(keywordValue !== undefined ? { keyword: keywordValue.trim() || undefined } : {}),
       },
-      pagination: resetPagination(current.pagination),
+      pagination: resetPagination(queryBase.pagination),
     };
     const committed = await commitQuery(next, keywordValue !== undefined ? 'keyword' : 'filter');
+    if (updatesStatusScope && committed) clearSelectionForScopeChange(current, next);
     const explicitlySubmittedLightQuery = Boolean(schema.query && schema.query.filterPresentation !== 'form') && (submitSurface !== undefined || keywordValue !== undefined);
     if ((schema.query?.applyMode !== 'change' || explicitlySubmittedLightQuery) && (current.pagination.mode !== 'cursor' || committed)) setFilterOpen(false);
-  }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, commitQuery, form, hasSavedViews, queryFieldId, queryFields, schema]);
+  }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, form, hasSavedViews, queryFieldId, queryFields, schema, statusScope]);
   submitFilterValuesRef.current = submitFilterValues;
   useEffect(() => () => {
     if (filterChangeTimerRef.current !== undefined) window.clearTimeout(filterChangeTimerRef.current);
@@ -2897,6 +2926,12 @@ function ProTableSunInstance<
   }), [query.applied.values, queryFields]);
   const queryMode = schema.query?.mode;
   const lightFilterPresentation = Boolean(schema.query && schema.query.filterPresentation !== 'form');
+  const statusScopeDefaultValue = statusScope?.defaultValue ?? statusScope?.items[0]?.value;
+  const currentStatusScopeValue = statusScope
+    ? scopeValue(statusScope.key, statusScopeDefaultValue)
+    : undefined;
+  const statusScopeInDrawer = Boolean(lightFilterPresentation && statusScope && !visibleLightStatusScope);
+  const activeStatusDrawerFilterCount = statusScopeInDrawer && !Object.is(currentStatusScopeValue, statusScopeDefaultValue) ? 1 : 0;
   const hybridAllInline = queryMode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
   const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
   const frequencyRank = { high: 0, medium: 1, low: 2 };
@@ -2946,16 +2981,16 @@ function ProTableSunInstance<
   const drawerFields = lightFilterPresentation
     ? advancedFields
     : hasSavedViews ? queryFields : useFilterSearch && advancedFields.length > 0 ? queryFields : advancedFields;
-  const shouldShowDrawer = drawerFields.length > 0;
+  const shouldShowDrawer = drawerFields.length > 0 || statusScopeInDrawer;
   const drawerFieldKeys = new Set(drawerFields.map((field) => field.key));
   const filterDrawerActionLabel = lightFilterPresentation ? '筛选条件' : useFilterSearch ? '全部筛选' : '高级筛选';
-  const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length;
+  const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length + activeStatusDrawerFilterCount;
   const hasLightQueryKeyword = Boolean(schema.query?.keyword);
   const showLightApplyButton = lightFilterPresentation && !hasLightQueryKeyword && schema.query?.applyMode !== 'change';
   const lightFieldMeasureKey = lightQuickCandidates.map((field) => {
     const value = getPathValue(query.applied.values, getFilterPath(field));
     return `${field.key}:${hasFilterValue(value) ? valueLabel(value, field) : ''}`;
-  }).join('|');
+  }).join('|') + `|status:${String(currentStatusScopeValue ?? '')}`;
   const lightCandidateSignature = lightQuickCandidates.map((field) => field.key).join('|');
   const availableLightOverflowFields = queryFields.filter((field) => !lightQuickCandidateKeys.has(field.key));
 
@@ -2972,6 +3007,7 @@ function ProTableSunInstance<
       const resetWidth = lightResetMeasureRef.current?.getBoundingClientRect().width ?? 0;
       const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
       const overflowWidth = lightOverflowMeasureRef.current?.closest<HTMLElement>('.sxw-list-schema-workbench__filter-action-slot')?.getBoundingClientRect().width ?? 0;
+      const statusWidth = lightStatusMeasureRef.current?.getBoundingClientRect().width ?? 0;
       const candidateWidths = new Map<string, number>();
       for (const trigger of measure.querySelectorAll<HTMLElement>('[data-light-filter-key]')) {
         const key = trigger.dataset.lightFilterKey;
@@ -2986,28 +3022,33 @@ function ProTableSunInstance<
         const available = width - keywordWidth - fixedWidth - (reserveOverflow ? overflowWidth : 0) -
           gap * (outerGapCount + Math.max(actionCount - 1, 0));
         const fitted: string[] = [];
-        let used = 0;
+        const showStatus = Boolean(statusScope && statusWidth > 0 && statusWidth <= available + 1);
+        let used = showStatus ? statusWidth : 0;
         for (const field of lightQuickCandidates) {
           const fieldWidth = candidateWidths.get(field.key) ?? 0;
           const nextWidth = used + (fitted.length ? gap : 0) + fieldWidth;
-          if (nextWidth > available + 1) break;
+          const requiredWidth = nextWidth + (showStatus && !fitted.length ? gap : 0);
+          if (requiredWidth > available + 1) continue;
           fitted.push(field.key);
-          used = nextWidth;
+          used = requiredWidth;
         }
-        return fitted;
+        return { fitted, showStatus };
       };
 
-      let fitted = fitCandidates(availableLightOverflowFields.length > 0);
-      if (!availableLightOverflowFields.length && fitted.length < lightQuickCandidates.length) {
-        fitted = fitCandidates(true);
+      let fit = fitCandidates(availableLightOverflowFields.length > 0);
+      if (!availableLightOverflowFields.length && (
+        fit.fitted.length < lightQuickCandidates.length || (statusScope && !fit.showStatus)
+      )) {
+        fit = fitCandidates(true);
       }
-      if (openLightFilterKey && !fitted.includes(openLightFilterKey)) {
+      if (openLightFilterKey && !fit.fitted.includes(openLightFilterKey)) {
         setOpenLightFilterKey(undefined);
         setFilterSearch('');
         setPendingFilterFocus({ fieldKey: openLightFilterKey, placement: 'advanced' });
         setFilterOpen(true);
       }
-      setVisibleLightFilterKeys((current) => current.join('\u0000') === fitted.join('\u0000') ? current : fitted);
+      setVisibleLightFilterKeys((current) => current.join('\u0000') === fit.fitted.join('\u0000') ? current : fit.fitted);
+      setVisibleLightStatusScope((current) => current === fit.showStatus ? current : fit.showStatus);
     };
 
     syncVisibleFields();
@@ -3024,6 +3065,7 @@ function ProTableSunInstance<
     lightQuickCandidates,
     openLightFilterKey,
     showLightApplyButton,
+    statusScope,
   ]);
 
   const filterButton = shouldShowDrawer ? (
@@ -3453,6 +3495,17 @@ function ProTableSunInstance<
     >
       {keywordSearch ? <div ref={lightKeywordRef} className="sxw-list-schema-workbench__light-keyword-slot">{keywordSearch}</div> : null}
       <div className="sxw-list-schema-workbench__light-filter-track">
+        {statusScope && visibleLightStatusScope ? (
+          <div className="sxw-list-schema-workbench__light-status-scope">
+            <StatusTabs
+              ariaLabel={statusScope.ariaLabel}
+              items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
+              value={optionKey(statusTabItems, currentStatusScopeValue)}
+              onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
+              size="small"
+            />
+          </div>
+        ) : null}
         {quickFields.map((field) => getLightFilterElement(field))}
       </div>
       <div className="sxw-list-schema-workbench__light-query-actions">
@@ -3461,6 +3514,17 @@ function ProTableSunInstance<
         {lightResetButton}
       </div>
       <div ref={lightFilterMeasureRef} className="sxw-list-schema-workbench__light-measure" aria-hidden="true">
+        {statusScope ? (
+          <div ref={lightStatusMeasureRef} data-light-status-scope="true" className="sxw-list-schema-workbench__light-status-scope">
+            <StatusTabs
+              ariaLabel={statusScope.ariaLabel}
+              items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
+              value={optionKey(statusTabItems, currentStatusScopeValue)}
+              onChange={() => {}}
+              size="small"
+            />
+          </div>
+        ) : null}
         {lightQuickCandidates.map((field) => {
           const value = getPathValue(query.applied.values, getFilterPath(field));
           const label = field.filter?.label ?? field.title;
@@ -3575,12 +3639,6 @@ function ProTableSunInstance<
     </Space>
   );
 
-  const primaryScope = schema.scopes?.primaryTabs;
-  const statusScope = schema.scopes?.statusFilters;
-  const scopeTabItems = primaryScope?.items ?? [];
-  const statusTabItems = statusScope?.items ?? [];
-  const optionKey = (items: readonly { value: unknown }[], selected: unknown) => String(Math.max(0, items.findIndex((item) => Object.is(item.value, selected))));
-  const scopeValue = (key: string, fallback: unknown) => query.applied.scopes[key] ?? fallback;
   const facet = schema.scopes?.facet;
   const flatFacet = facet ? flattenFacet(facet.items) : [];
   const facetValue = facet ? query.applied.scopes[facet.key] ?? facet.defaultValue : undefined;
@@ -3675,7 +3733,7 @@ function ProTableSunInstance<
           </FilterBar>
         </div>
       ) : null}
-      {statusScope ? (
+      {statusScope && !lightFilterPresentation ? (
         <div className="sxw-list-schema-workbench__status-row">
           <StatusTabs
             ariaLabel={statusScope.ariaLabel}
@@ -4250,17 +4308,32 @@ function ProTableSunInstance<
 
       {shouldShowDrawer ? (
         <Drawer
-          title={<Space><span>{filterDrawerActionLabel}</span>{activeFilters.length ? <Tag color="blue">已应用 {activeFilters.length} 项</Tag> : null}</Space>}
+          title={<Space><span>{filterDrawerActionLabel}</span>{activeDrawerFilterCount ? <Tag color="blue">已应用 {activeDrawerFilterCount} 项</Tag> : null}</Space>}
           size={`min(${filterDrawerWidth}px, 100dvw)`}
           className="sxw-list-schema-workbench__filter-drawer"
           open={filterOpen}
           forceRender
           onClose={closeFilterDrawer}
           destroyOnHidden={false}
-          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery()}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>{lightFilterPresentation ? '应用' : '查询'}</Button></Space></div>}
+          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={async () => {
+            await resetQuery();
+            if (statusScope) setStatusScopeDraft(queryRef.current.applied.scopes[statusScope.key] ?? statusScopeDefaultValue);
+          }}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced', undefined, statusScopeInDrawer ? statusScopeDraft ?? currentStatusScopeValue : undefined)}>{lightFilterPresentation ? '应用' : '查询'}</Button></Space></div>}
         >
           <div className="sxw-list-schema-workbench__drawer-content">
             {appliedFiltersSummary}
+            {statusScopeInDrawer && statusScope ? (
+              <div className="sxw-list-schema-workbench__drawer-status-scope" role="group" aria-label={statusScope.ariaLabel}>
+                <Typography.Text strong>状态</Typography.Text>
+                <StatusTabs
+                  ariaLabel={statusScope.ariaLabel}
+                  items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled || !queryInteractionsEnabled }))}
+                  value={optionKey(statusTabItems, statusScopeDraft ?? currentStatusScopeValue)}
+                  onChange={(index) => setStatusScopeDraft(statusTabItems[Number(index)]?.value)}
+                  size="middle"
+                />
+              </div>
+            ) : null}
             {useFilterSearch ? (
               <div className="sxw-list-schema-workbench__filter-search">
                 <ListKeywordSearch
@@ -4288,7 +4361,7 @@ function ProTableSunInstance<
                   {group.fields.map((field) => getFilterElement(field, 'advanced'))}
                 </div>
               </section>
-            )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" />}
+            )) : statusScopeInDrawer ? null : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" />}
           </div>
         </Drawer>
       ) : null}

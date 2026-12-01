@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "scope": "Sunxu Web CRUD 列表工作台的轻量筛选状态范围布局；不代表 MES Admin 业务路由验收。",
+  "overall_status": "PASS",
+  "route_matrix": [
+    {
+      "route": "http://127.0.0.1:4173/ — CRUD 列表工作台 / 轻量列表",
+      "viewport": { "width": 1280, "height": 720 },
+      "state": "6 项筛选字段，宽容器，默认启用中状态；状态与关键词同处工具栏",
+      "status": "PASS"
+    },
+    {
+      "route": "http://127.0.0.1:4173/ — CRUD 列表工作台 / 轻量列表",
+      "viewport": { "width": 1280, "height": 720 },
+      "state": "6 项筛选字段，窄容器；状态范围折叠到筛选抽屉，工具栏保留单位筛选",
+      "status": "PASS"
+    }
+  ],
+  "surface_frame_gate": {
+    "status": "PASS",
+    "rows": [
+      {
+        "route": "http://127.0.0.1:4173/ — CRUD 列表工作台 / 轻量列表",
+        "state": "宽容器列表工作面；顶部和底部由两张未标注截图共同覆盖",
+        "viewport": { "width": 1280, "height": 720 },
+        "workspace": ".sxw-crud-workbench-example__surface-host",
+        "workspace_rect": { "left": 273, "top": 410.921875, "right": 1231, "bottom": 879.671875, "width": 958, "height": 468.75 },
+        "content": ".sxw-crud-workbench-example__surface",
+        "content_rect": { "left": 285, "top": 422.921875, "right": 1219, "bottom": 867.671875, "width": 934, "height": 444.75 },
+        "relationship": "separate",
+        "required_sides": ["top", "right", "bottom", "left"],
+        "insets_px": { "top": 12, "right": 12, "bottom": 12, "left": 12 },
+        "expected": {
+          "kind": "token",
+          "value": "--sxw-background / --sxw-surface with 12px host padding",
+          "source": "examples/catalog/catalog.css:249-264"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Inspect the unannotated CUA screenshots at the top and scrolled lower edge of the same rendered state; gray workspace paint remains visible around the white surface on all four sides.",
+          "painted_frame_sides": ["top", "right", "bottom", "left"]
+        },
+        "screenshot": "CUA inline screenshots in this task transcript: wide layout and scrolled lower edge",
+        "status": "PASS"
+      }
+    ]
+  },
+  "seams": [
+    {
+      "route": "http://127.0.0.1:4173/ — CRUD 列表工作台 / 轻量列表",
+      "state": "1280×720，宽容器，关键词与状态范围可见",
+      "previous": "结果区工具栏",
+      "next": "表格表头",
+      "executed_command": "mcp__cua_repl: browserTab.playwright.evaluate(DOM rectangles and scroll metrics); tab.getScreenshot()",
+      "screenshot": "CUA inline wide-layout screenshot in this task transcript",
+      "viewport": { "width": 1280, "height": 720 },
+      "axis": "vertical",
+      "previous_rect": { "left": 310, "top": 447.921875, "right": 1194, "bottom": 499.921875, "width": 884, "height": 52 },
+      "next_rect": { "left": 310, "top": 507.921875, "right": 1194, "bottom": 554.921875, "width": 884, "height": 47 },
+      "gap_px": 8,
+      "expected": { "kind": "library", "value": "ProTableSun result-toolbar padding-block: 8px", "source": "src/styles.css:1208-1215" },
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Inspect the unannotated CUA screenshot at 1280×720; the toolbar is visually distinct and directly adjacent to its table result.",
+        "observed_clear_band_px": 8
+      }
+    },
+    {
+      "route": "http://127.0.0.1:4173/ — CRUD 列表工作台 / 轻量列表",
+      "state": "1280×720，窄容器，状态范围折叠到筛选抽屉",
+      "previous": "结果区工具栏",
+      "next": "表格表头",
+      "executed_command": "mcp__cua_repl: browserTab.playwright.evaluate(DOM rectangles and scroll metrics); tab.getScreenshot()",
+      "screenshot": "CUA inline narrow-layout screenshot in this task transcript",
+      "viewport": { "width": 1280, "height": 720 },
+      "axis": "vertical",
+      "previous_rect": { "left": 310, "top": 447.921875, "right": 820, "bottom": 543.921875, "width": 510, "height": 96 },
+      "next_rect": { "left": 310, "top": 551.921875, "right": 820, "bottom": 598.921875, "width": 510, "height": 47 },
+      "gap_px": 8,
+      "expected": { "kind": "library", "value": "ProTableSun result-toolbar padding-block: 8px", "source": "src/styles.css:1208-1215" },
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Inspect the unannotated CUA screenshot at 1280×720; visible query controls stay inside the narrow workspace and the table follows the wrapped toolbar.",
+        "observed_clear_band_px": 8
+      }
+    }
+  ],
+  "interaction": {
+    "cancel": "Open the filter drawer after a canceled status draft; 启用中 remained selected.",
+    "apply": "Select 已停用 and apply; the list showed two inactive rows and the drawer trigger reported one applied hidden condition.",
+    "reset": "Reset restored the schema default status 启用中 and the unfiltered sample result.",
+    "status_drawer_accessibility": "Drawer exposed a labeled 按产品状态筛选 group with radios 全部状态、启用中、已停用."
+  },
+  "overflow": {
+    "wide": { "document_scroll_width": 1280, "document_client_width": 1280, "status_scope_visible": true, "status_scope_width": 186 },
+    "narrow": {
+      "document_scroll_width": 1280,
+      "document_client_width": 1280,
+      "status_scope_visible": false,
+      "query_bar_client_width": 510,
+      "table_region_client_width": 510,
+      "table_region_scroll_width": 1075,
+      "table_horizontal_scroll_is_internal": true,
+      "note": "Hidden light-filter measuring controls contribute to workbench scrollWidth; they are visibility:hidden and do not appear in the screenshot. Visible controls remain within the workspace, and the document itself has no horizontal overflow."
+    }
+  },
+  "integration_limit": {
+    "status": "UNVERIFIED",
+    "reason": "MES Admin business routes were not rendered in this component audit; a previously opened business route redirected to login. The shared component catalog is not a substitute for route-specific verification."
+  },
+  "validator": {
+    "command": "python3 /Users/suconnect/.codex/skills/ui-ux-pro-max/scripts/validate_spacing_audit.py docs/verification/list-status-scope-overflow-2026-12-01/geometry.json",
+    "result": "PASS; exit code 0; 2 spacing seams"
+  }
+}
