@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "intent": "筛选入口仅显示漏斗图标；保留活动条件角标和读屏名称。",
+  "overall_status": "PASS WITH UNVERIFIED",
+  "route_matrix": [
+    {
+      "route": "http://127.0.0.1:4173/ → CRUD 列表工作台",
+      "viewport": { "width": 1440, "height": 900 },
+      "state": "轻量列表；宽工作面；无活动筛选",
+      "status": "PASS"
+    },
+    {
+      "route": "http://127.0.0.1:4173/ → CRUD 列表工作台",
+      "viewport": { "width": 1440, "height": 900 },
+      "state": "轻量列表；560px 窄工作面；无活动筛选",
+      "status": "PASS"
+    },
+    {
+      "route": "MES Admin 宿主业务页（实际路由未提供）",
+      "viewport": { "width": 1440, "height": 900 },
+      "state": "未获准的受保护运行时；未导航",
+      "status": "BLOCKED"
+    },
+    {
+      "route": "http://127.0.0.1:4173/ → CRUD 列表工作台",
+      "viewport": { "width": 1440, "height": 900 },
+      "state": "一个已应用筛选的角标状态；目录本轮未设活动筛选",
+      "status": "UNVERIFIED"
+    }
+  ],
+  "observations": {
+    "source": {
+      "button": "src/components/listSchema/ProTableSun.tsx:3087-3095",
+      "measure_clone": "src/components/listSchema/ProTableSun.tsx:3559-3566",
+      "preserved": ["FilterOutlined", "Badge count", "aria-label", "onClick"]
+    },
+    "wide": {
+      "button_text": "",
+      "aria_label": "筛选",
+      "visible_label_nodes": 0,
+      "button_rect": { "left": 950, "top": 469.42, "right": 986, "bottom": 505.42, "width": 36, "height": 36 },
+      "icon_rect": { "left": 961, "top": 480.42, "right": 975, "bottom": 494.42, "width": 14, "height": 14 },
+      "document_width": { "client": 1440, "scroll": 1440 },
+      "query_bar_width": { "client": 718, "scroll": 919 }
+    },
+    "narrow": {
+      "button_text": "",
+      "aria_label": "筛选",
+      "visible_label_nodes": 0,
+      "button_rect": { "left": 742, "top": 440.42, "right": 778, "bottom": 476.42, "width": 36, "height": 36 },
+      "icon_rect": { "left": 753, "top": 451.42, "right": 767, "bottom": 465.42, "width": 14, "height": 14 },
+      "document_width": { "client": 1440, "scroll": 1440 },
+      "query_bar_width": { "client": 510, "scroll": 919 }
+    },
+    "overflow_note": "The query bar scrollWidth includes the visibility:hidden measurement clone. The visible query action group ends at the query bar's right edge, and the document has no horizontal overflow."
+  },
+  "global_first_screen_gate": {
+    "status": "PASS",
+    "reason": "The label removal does not change module order or add a toolbar row; the icon remains in the light query bar."
+  },
+  "space_efficiency": {
+    "status": "PASS",
+    "result": "The trigger is 36px wide in both layouts with a 14px icon and no visible label node."
+  },
+  "surface_frame_gate": {
+    "status": "NOT APPLICABLE",
+    "reason": "Only a visible text node and its hidden measurement counterpart were removed; workspace backgrounds, frame hierarchy, and container spacing were not changed.",
+    "rows": []
+  },
+  "seams": [
+    {
+      "route": "http://127.0.0.1:4173/ → CRUD 列表工作台",
+      "state": "轻量列表；宽工作面；无活动筛选",
+      "previous": ".sxw-list-schema-workbench__light-filter-track",
+      "next": ".sxw-list-schema-workbench__light-query-actions",
+      "executed_command": "TARGET_URL=http://127.0.0.1:4173/ node run.js /tmp/playwright-filter-icon-only.js",
+      "viewport": { "width": 1440, "height": 900 },
+      "axis": "horizontal",
+      "previous_rect": { "left": 566.55, "top": 469.42, "right": 944, "bottom": 505.42, "width": 377.45, "height": 36 },
+      "next_rect": { "left": 950, "top": 469.42, "right": 1028, "bottom": 505.42, "width": 78, "height": 36 },
+      "gap_px": 6,
+      "expected": { "kind": "library", "value": "6px", "source": "src/styles.css:908-916 .sxw-list-schema-workbench__light-query-bar gap" },
+      "visual": { "relationship": "separate", "status": "PASS", "method": "Settled unannotated component screenshot inspected with DOM rectangles.", "observed_clear_band_px": 6 },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/list-filter-icon-only-2026-12-01/filter-icon-wide-1440x900.png",
+      "screenshot_sha256": "68a63d036b39c00e598160815cde6ba4ed1d74cf85276dfde0d3412bb8f7d336",
+      "status": "PASS"
+    },
+    {
+      "route": "http://127.0.0.1:4173/ → CRUD 列表工作台",
+      "state": "轻量列表；560px 窄工作面；无活动筛选",
+      "previous": ".sxw-list-schema-workbench__light-filter-track",
+      "next": ".sxw-list-schema-workbench__light-query-actions",
+      "executed_command": "TARGET_URL=http://127.0.0.1:4173/ node run.js /tmp/playwright-filter-icon-only.js",
+      "viewport": { "width": 1440, "height": 900 },
+      "axis": "horizontal",
+      "previous_rect": { "left": 547, "top": 442.42, "right": 736, "bottom": 474.42, "width": 189, "height": 32 },
+      "next_rect": { "left": 742, "top": 440.42, "right": 820, "bottom": 476.42, "width": 78, "height": 36 },
+      "gap_px": 6,
+      "expected": { "kind": "library", "value": "6px", "source": "src/styles.css:908-916 .sxw-list-schema-workbench__light-query-bar gap" },
+      "visual": { "relationship": "separate", "status": "PASS", "method": "Settled unannotated component screenshot inspected with DOM rectangles.", "observed_clear_band_px": 6 },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/list-filter-icon-only-2026-12-01/filter-icon-narrow-1440x900.png",
+      "screenshot_sha256": "a9403f0c6aceda022608285e77051f8f8c5cf4771bff7937e9f92e6db26dec4a",
+      "status": "PASS"
+    }
+  ],
+  "unverified": [
+    {
+      "state": "Filter drawer open / apply interaction",
+      "reason": "The local catalog did not confirm the drawer state in the attempted setup; this change leaves the trigger callback unchanged and no interaction claim is made."
+    },
+    {
+      "state": "One applied filter displayed in the trigger badge",
+      "reason": "The rendered catalog rows had no active filters; badge rendering remains source-confirmed but not captured with a nonzero count."
+    }
+  ],
+  "scope_limit": {
+    "mes_admin_host_route": "BLOCKED",
+    "reason": "The actual business route was not specified and no user-confirmed authenticated test session was available; browser access preflight prevented navigation."
+  },
+  "validator": {
+    "command": "python3 /Users/suconnect/.codex/skills/ui-ux-pro-max/scripts/validate_spacing_audit.py docs/verification/list-filter-icon-only-2026-12-01/ui-audit.json",
+    "result": "PASS; exit code 0; 2 seams"
+  }
+}

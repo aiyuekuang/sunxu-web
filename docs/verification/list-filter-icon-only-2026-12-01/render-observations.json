@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "target": "Sunxu Web component catalog; public local route",
+  "route": "/",
+  "page_errors": [],
+  "rows": [
+    {
+      "state": "轻量列表；宽度=宽；默认无活动筛选",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/list-filter-icon-only-2026-12-01/filter-icon-wide-1440x900.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440
+      },
+      "queryBar": {
+        "rect": {
+          "left": 310,
+          "top": 469.42,
+          "right": 1028,
+          "bottom": 505.42,
+          "width": 718,
+          "height": 36
+        },
+        "clientWidth": 718,
+        "scrollWidth": 919
+      },
+      "visibleFilterTriggerCount": 1,
+      "trigger": {
+        "rect": {
+          "left": 950,
+          "top": 469.42,
+          "right": 986,
+          "bottom": 505.42,
+          "width": 36,
+          "height": 36
+        },
+        "text": "",
+        "ariaLabel": "筛选",
+        "visibleTextLabelNodes": 0,
+        "iconRect": {
+          "left": 961,
+          "top": 480.42,
+          "right": 975,
+          "bottom": 494.42,
+          "width": 14,
+          "height": 14
+        },
+        "badgeText": null,
+        "badgeRect": null
+      },
+      "previousControl": {
+        "className": "sxw-list-schema-workbench__light-filter-track",
+        "rect": {
+          "left": 566.55,
+          "top": 469.42,
+          "right": 944,
+          "bottom": 505.42,
+          "width": 377.45,
+          "height": 36
+        }
+      },
+      "seamOwner": {
+        "className": "sxw-list-schema-workbench__light-query-actions",
+        "rect": {
+          "left": 950,
+          "top": 469.42,
+          "right": 1028,
+          "bottom": 505.42,
+          "width": 78,
+          "height": 36
+        }
+      },
+      "workspace": {
+        "rect": {
+          "left": 273,
+          "top": 424.42,
+          "right": 1391,
+          "bottom": 885.17,
+          "width": 1118,
+          "height": 460.75
+        },
+        "surfaceRect": {
+          "left": 285,
+          "top": 436.42,
+          "right": 1379,
+          "bottom": 873.17,
+          "width": 1094,
+          "height": 436.75
+        },
+        "inset": {
+          "top": 12,
+          "right": 12,
+          "bottom": 12,
+          "left": 12
+        }
+      }
+    },
+    {
+      "state": "轻量列表；宽度=窄；默认无活动筛选",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/list-filter-icon-only-2026-12-01/filter-icon-narrow-1440x900.png",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440
+      },
+      "queryBar": {
+        "rect": {
+          "left": 310,
+          "top": 440.42,
+          "right": 820,
+          "bottom": 476.42,
+          "width": 510,
+          "height": 36
+        },
+        "clientWidth": 510,
+        "scrollWidth": 919
+      },
+      "visibleFilterTriggerCount": 1,
+      "trigger": {
+        "rect": {
+          "left": 742,
+          "top": 440.42,
+          "right": 778,
+          "bottom": 476.42,
+          "width": 36,
+          "height": 36
+        },
+        "text": "",
+        "ariaLabel": "筛选",
+        "visibleTextLabelNodes": 0,
+        "iconRect": {
+          "left": 753,
+          "top": 451.42,
+          "right": 767,
+          "bottom": 465.42,
+          "width": 14,
+          "height": 14
+        },
+        "badgeText": null,
+        "badgeRect": null
+      },
+      "previousControl": {
+        "className": "sxw-list-schema-workbench__light-filter-track",
+        "rect": {
+          "left": 547,
+          "top": 442.42,
+          "right": 736,
+          "bottom": 474.42,
+          "width": 189,
+          "height": 32
+        }
+      },
+      "seamOwner": {
+        "className": "sxw-list-schema-workbench__light-query-actions",
+        "rect": {
+          "left": 742,
+          "top": 440.42,
+          "right": 820,
+          "bottom": 476.42,
+          "width": 78,
+          "height": 36
+        }
+      },
+      "workspace": {
+        "rect": {
+          "left": 273,
+          "top": 395.42,
+          "right": 1391,
+          "bottom": 900.17,
+          "width": 1118,
+          "height": 504.75
+        },
+        "surfaceRect": {
+          "left": 285,
+          "top": 407.42,
+          "right": 845,
+          "bottom": 888.17,
+          "width": 560,
+          "height": 480.75
+        },
+        "inset": {
+          "top": 12,
+          "right": 546,
+          "bottom": 12,
+          "left": 12
+        }
+      }
+    }
+  ]
+}

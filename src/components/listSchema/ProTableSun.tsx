@@ -3087,9 +3087,7 @@ function ProTableSunInstance<
             onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
             shape={lightFilterPresentation ? 'default' : 'circle'}
             type="text"
-          >
-            {lightFilterPresentation ? <span className="sxw-list-schema-workbench__light-filter-button-label">筛选</span> : null}
-          </Button>
+          />
         </Badge>
       </span>
     </Tooltip>
@@ -3559,9 +3557,7 @@ function ProTableSunInstance<
               icon={<FilterOutlined aria-hidden="true" />}
               tabIndex={-1}
               type="text"
-            >
-              <span className="sxw-list-schema-workbench__light-filter-button-label">筛选</span>
-            </Button>
+            />
           </Badge>
         </span>
         {lightApplyButton ? <Button ref={lightApplyMeasureRef} size="small" tabIndex={-1}>查询</Button> : null}
