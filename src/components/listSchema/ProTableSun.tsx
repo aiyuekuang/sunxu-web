@@ -1998,7 +1998,10 @@ function ProTableSunInstance<
     void submitFilterValuesRef.current(undefined, 'quick', value);
   }, []);
 
-  const resetQuery = useCallback(async (scope: 'allQuery' | 'formOnly' = schema.query?.resetScope ?? 'allQuery') => {
+  const resetQuery = useCallback(async (
+    scope: 'allQuery' | 'formOnly' = schema.query?.resetScope ?? 'allQuery',
+    clearAll = false,
+  ) => {
     clearFilterChangeTimer();
     if (!queryInteractionsEnabled) return;
     const current = queryRef.current;
@@ -2006,9 +2009,11 @@ function ProTableSunInstance<
     const viewFilters = resetTarget === 'activeView' && schema.views?.snapshot.includes('filters')
       ? activeViewRecord?.snapshot.filters
       : undefined;
-    const resetValues = resetTarget === 'activeView' || resetTarget === 'initialValues'
-      ? resolveInitialFilterValues(schema, [schema.query?.initialValues, viewFilters])
-      : {} as Readonly<FilterValues>;
+    const resetValues = clearAll
+      ? ({} as Readonly<FilterValues>)
+      : resetTarget === 'activeView' || resetTarget === 'initialValues'
+        ? resolveInitialFilterValues(schema, [schema.query?.initialValues, viewFilters])
+        : ({} as Readonly<FilterValues>);
     const applied = {
       ...current.applied,
       values: resetValues,
@@ -2025,7 +2030,7 @@ function ProTableSunInstance<
       pagination: resetPagination(current.pagination),
     };
     if (scope === 'allQuery' && current.pagination.mode !== 'cursor') setKeywordDraft('');
-    const committed = await commitQuery(next, 'reset');
+    const committed = await commitQuery(next, clearAll ? 'filter' : 'reset');
     if (current.pagination.mode === 'cursor') {
       if (scope === 'allQuery' && committed) setKeywordDraft('');
     } else {
@@ -3690,7 +3695,7 @@ function ProTableSunInstance<
           void commitQuery(next, 'filter');
         }}>{field.filter?.label ?? field.title}：{valueLabel(value, field)}</Tag>
       ))}
-      <Button type="link" size="small" onClick={() => void resetQuery('allQuery')}>清空全部</Button>
+      <Button type="link" size="small" onClick={() => void resetQuery('allQuery', true)}>清空全部</Button>
     </div>
   ) : null;
 

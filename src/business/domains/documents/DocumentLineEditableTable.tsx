@@ -505,11 +505,9 @@ export function DocumentLineEditableTable<T extends DocumentLineRow>({
             </Tooltip>
             <Tooltip
               title={
-                rows.length <= minRows
-                  ? `至少保留 ${minRows} 行`
-                  : batchOperations?.canRemoveRows?.([row], rows) === false
-                    ? '当前来源明细至少保留一行'
-                    : '删除行'
+                batchOperations?.canRemoveRows?.([row], rows) === false
+                  ? '当前来源明细至少保留一行'
+                  : '删除行'
               }
             >
               <Button
@@ -519,7 +517,6 @@ export function DocumentLineEditableTable<T extends DocumentLineRow>({
                 icon={<DeleteOutlined />}
                 aria-label="删除行"
                 disabled={
-                  rows.length <= minRows ||
                   batchOperations?.canRemoveRows?.([row], rows) === false
                 }
                 onClick={() => removeRow(row._key)}

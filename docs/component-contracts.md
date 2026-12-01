@@ -245,6 +245,7 @@
 - **布局与交互**：`schema.layout="page"` 绘制页面级工作面并应用标准横向内距；`schema.layout="embedded"` 使用透明、无内部横向内距的根节点继承父级内容面和内距，由宿主负责可见工作面与唯一一层内容留白；`schema.height="fill"` 适用于父级明确提供高度的单列表视口页，分页与表头可见、表体内部滚动。密度只在结果工具栏提供入口，设置 Drawer 管理列显隐、顺序、宽度和固定位置。快捷筛选使用响应式栅格；筛选图标只在有抽屉字段时显示，保存视图启用时与视图管理操作同行。范围/状态、Facet、视图和列表操作按工作区宽度组织，结果区操作紧邻结果区；宿主注入的 `toolbarLeadingContent` 与 schema 动作共享结果工具栏，按主操作、插入内容、次要动作的顺序排列；大量筛选字段提供检索和分组定位。控件使用上游语义、键盘和无障碍行为，查询提交失败聚焦首个无效字段。
 - **使用示例与证据**：完整可运行的 schema、服务端请求、保存视图、列偏好、选择和表单编辑示例见 `examples/catalog/ProTableSunPage.tsx`。当前代码公开 API 以 `src/components/listSchema.types.ts` 为准；能力显隐、汇总联动及桌面/手机溢出证据见 [`docs/verification/protable-sun-capabilities-2026-11-30/README.md`](./verification/protable-sun-capabilities-2026-11-30/README.md)；发票台账桌面/移动布局、键盘横向滚动与单元格导航证据见 [`docs/verification/business-invoice-detail-ledger-2026-11-30/README.md`](./verification/business-invoice-detail-ledger-2026-11-30/README.md)；目录根路由的桌面/手机、Drawer、Facet、复杂视图和 fill 几何证据见 [`docs/verification/list-schema-2026-11-28/README.md`](./verification/list-schema-2026-11-28/README.md)；ProTableSun 列、呈现、摘要与密度专项证据见 [`docs/verification/protable-sun-domain-2026-11-28/README.md`](./verification/protable-sun-domain-2026-11-28/README.md)；自适应筛选、保存视图模式及桌面/移动布局证据见 [`docs/verification/protable-sun-adaptive-filter-2026-11-29/README.md`](./verification/protable-sun-adaptive-filter-2026-11-29/README.md)；筛选角标与保存操作布局见 [`docs/verification/filter-badge-save-toolbar-2026-11-30/README.md`](./verification/filter-badge-save-toolbar-2026-11-30/README.md)；嵌入式列表单层横向内距与桌面/窄屏 DOM 几何见 [`docs/verification/protable-embedded-inset-2026-11-30/README.md`](./verification/protable-embedded-inset-2026-11-30/README.md)。真实 MES 业务路由、读屏器、深色主题和未覆盖的交叉组合标记为 `UNVERIFIED`。
 
+- **清空与重置**：结果摘要中的“清空全部”清除关键词、筛选字段、非默认范围并回到第一页；筛选区“重置”按 `resetScope` 与 `resetTo` 恢复表单初值或当前视图基线。两者分别以筛选变更和重置来源通知宿主，保存视图宿主应将清空状态记为当前视图的空筛选条件。
 - **主范围筛选清除**：`scopes.primaryTabs.clearFilterKeys` 只能引用已配置于 `query.fields` 的筛选字段。用户切换主范围时，范围变化、指定筛选清除和分页重置作为一次查询提交；重复点击当前主范围无操作。查询成功提交后才同步清空对应表单值；状态筛选、初始化和保存视图应用不触发此规则。request 模式中该范围变化只发起一次列表请求，`onQueryChange` 仅通知宿主查询快照，不应重复请求列表。
 
 - **列宽边界**：`width` 声明默认像素宽度；未设 `width` 的列允许参与剩余空间自适应。需要稳定显示边界的长文本列应同时声明 `width` 与 `ellipsis`，并按内容设置 `minWidth/maxWidth`。拖拽和 `columnWidthPersistenceKey` 恢复的宽度都受该范围约束；完整文本保留在单元格内容中。启用列宽拖动且没有可见的自适应列时，运行时会在末尾或最右固定列之前加入不可配置、不可拖动的内部空白列，让表格继续适应容器。
@@ -358,7 +359,7 @@
 - **输入**：受控 `rows` / `onRowsChange`、`rowKey`、列 `render(row, index, update)` 和 `createRow` 必填；`cloneRow` 决定复制时如何生成新行身份。`minRows` 缺省 `0`，只在删除后补足，不因初始空数据自动创建行。
 - **批量状态**：仅传入 `batchOperations` 才开启选择。`fields` 支持 text / number / date / select；每个字段须由用户单独勾选后才会覆盖。勾选后留空代表清空该字段；`required` 字段不能留空。可选 `autoSelectNewRows` 在新增行后选择新行。行顺序以 `rows` 为准，不以勾选顺序重排。
 - **宿主边界**：`mapRowPatch` 可按行转换同一批量 patch；`onBatchApplied` 用于通知上层已应用行和 patch。组件不做请求、权限、业务校验、字段联动或保存。
-- **删除/复制**：单行删除及批量删除都会遵守 `minRows`；`canRemoveRows` 由宿主提供额外约束。批量删除在 ProTable 选择操作区确认，批量复制需提供 `cloneRow`。操作结果仍只更新受控草稿，不自动提交。
+- **删除/复制**：单行和批量删除都遵守宿主 `canRemoveRows`；删除后若低于 `minRows`，补回空白行，`minRows` 不会禁用最后一行删除。批量删除在 ProTable 选择操作区确认，批量复制需提供 `cloneRow`。操作结果仍只更新受控草稿，不自动提交。
 - **布局与响应式**：使用 ProTable 原生行选择提示和 `tableAlertOptionRender`，批量操作在表格选择提示区；新增明细在紧邻表格的工具栏。列宽超过可视区时由表格局部横向滚动，并显示“左右滚动查看其余列”提示；溢出检测通过 Ant Design Table 的公开 `classNames.content` 语义槽标记滚动容器，不查询内部类名；页面本身不横向溢出。
 - **批量设置弹层**：Modal 垂直居中；标题和操作区固定可见，字段区最大高度为 `calc(100dvh - 200px)` 并在内部滚动，滚动边界不传递到背景页。短视口下仍可到达全部字段和底部操作。
 - **可访问性**：列编辑控件按宿主提供的 AntD 控件名称呈现；行操作图标按钮带可读 `aria-label`。Modal 的焦点和键盘行为由 AntD 管理；其字段区使用原生滚动容器。组件须放在 `SunxuWebProvider` 或其他 AntD `App` 上下文内。
@@ -791,7 +792,7 @@
 
 - **布局与行行为**：保留 inline/card/table 三种布局，新增行、最小行数、复制/删除门控、临时件/档案物料切换、数量错误提示、物料选择后的联动回调、展开内容插槽、紧凑密度、列宽记忆与汇总行。表格新增、插入、复制和删除等操作基于最新行状态提交，保留操作前刚编辑的单元格值。
 - **业务字段**：保留单价/币种、商业金额折扣与税率、含税/未税口径、物料字段摘要、单据行自定义字段与公式预览、批量复制/删除和批量字段覆盖。
-- **`DocumentLineEditableTable`**：共享表格能力不足以覆盖业务列宽 key、展开行、Summary、compact 样式及来源行删除校验，因此在业务组件套件增加适配器；仍复用 Sunxu `ResizableTable` / `ResizableProTable`、`DocumentLineBatchSettingsButton` 和 `BatchFieldSettingsButton`。
+- **`DocumentLineEditableTable`**：共享表格能力不足以覆盖业务列宽 key、展开行、Summary、compact 样式及来源行删除校验，因此在业务组件套件增加适配器；仍复用 Sunxu `ResizableTable` / `ResizableProTable`、`DocumentLineBatchSettingsButton` 和 `BatchFieldSettingsButton`。`minRows` 仅在删除后补齐空白行，单行删除仍可用，来源业务的 `canRemoveRows` 是删除限制的权威入口。
 - **宿主能力**：物料/币种服务、字典与配置入口、客户/单据字段 schema、公式预览、金额策略试算与可选字段帮助通过 `BusinessUiProvider.orderItemEditorCapabilities` 注入。组件不直接访问 host API 或权限码。
 - **目录和证据**：`OrderItemEditorDemo` 可切换三种布局，使用确定性物料/币种/金额 mock。当前 UV 暂停期间未执行真实浏览器视口、键盘表格滚动和业务 API 对接验收，状态为 `UNVERIFIED`。
 

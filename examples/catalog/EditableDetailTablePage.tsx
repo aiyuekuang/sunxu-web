@@ -6,6 +6,11 @@ import {
   type EditableDetailBatchOperations,
   type EditableDetailColumn,
 } from '../../src';
+import {
+  DocumentLineEditableTable,
+  type DocumentLineBatchOperations,
+  type DocumentLineColumn,
+} from '../../src/business/domains/documents/DocumentLineEditableTable';
 
 type DemoLine = {
   key: string;
@@ -13,6 +18,12 @@ type DemoLine = {
   category: '标准' | '可选';
   quantity: number;
   note: string;
+};
+
+type DocumentDemoLine = {
+  _key: string;
+  description: string;
+  quantity: number;
 };
 
 const categoryOptions = [
@@ -40,6 +51,10 @@ const initialRows: DemoLine[] = [
 export function EditableDetailTablePage() {
   const [rows, setRows] = useState(initialRows);
   const nextId = useRef(3);
+  const [documentRows, setDocumentRows] = useState<DocumentDemoLine[]>([
+    { _key: 'document-line-1', description: '唯一明细行', quantity: 1 },
+  ]);
+  const nextDocumentId = useRef(2);
 
   const createRow = useCallback((): DemoLine => {
     const key = `line-${nextId.current++}`;
@@ -146,6 +161,66 @@ export function EditableDetailTablePage() {
     [],
   );
 
+  const createDocumentRow = useCallback((): DocumentDemoLine => {
+    const id = nextDocumentId.current++;
+    return { _key: `document-line-${id}`, description: '', quantity: 1 };
+  }, []);
+  const documentColumns = useMemo<DocumentLineColumn<DocumentDemoLine>[]>(
+    () => [
+      {
+        key: 'description',
+        title: '明细名称',
+        required: true,
+        width: 260,
+        render: (row, _index, update) => (
+          <Input
+            aria-label="单据明细名称"
+            value={row.description}
+            placeholder="填写名称"
+            onChange={(event) => update({ description: event.target.value })}
+          />
+        ),
+      },
+      {
+        key: 'quantity',
+        title: '数量',
+        width: 150,
+        align: 'right',
+        render: (row, _index, update) => (
+          <InputNumber
+            aria-label="单据明细数量"
+            min={0}
+            precision={0}
+            value={row.quantity}
+            style={{ width: '100%' }}
+            onChange={(quantity) =>
+              update({ quantity: typeof quantity === 'number' ? quantity : 0 })
+            }
+          />
+        ),
+      },
+    ],
+    [],
+  );
+  const documentBatchOperations = useMemo<
+    DocumentLineBatchOperations<DocumentDemoLine>
+  >(
+    () => ({
+      enabled: true,
+      fields: [
+        {
+          key: 'quantity',
+          label: '数量',
+          type: 'number',
+          min: 0,
+          precision: 0,
+          patch: (quantity) => ({ quantity: quantity ?? 1 }),
+        },
+      ],
+    }),
+    [],
+  );
+
   return (
     <div className="sxw-docs-page-content">
       <SectionCard
@@ -161,6 +236,19 @@ export function EditableDetailTablePage() {
           cloneRow={cloneRow}
           minRows={1}
           batchOperations={batchOperations}
+        />
+      </SectionCard>
+      <SectionCard
+        title="单据明细行删除"
+        subtitle="仅剩一行时也可单独删除；删除后按最小行数补回空行。来源业务限制仍由宿主校验。"
+      >
+        <DocumentLineEditableTable
+          rows={documentRows}
+          onRowsChange={setDocumentRows}
+          columns={documentColumns}
+          createRow={createDocumentRow}
+          minRows={1}
+          batchOperations={documentBatchOperations}
         />
       </SectionCard>
     </div>

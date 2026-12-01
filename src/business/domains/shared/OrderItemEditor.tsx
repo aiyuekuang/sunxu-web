@@ -1378,6 +1378,7 @@ export function OrderItemEditor({
     return {
       enabled: batchOperations?.enabled ?? true,
       allowCopy: batchOperations?.allowCopy,
+      canRemoveRows: batchOperations?.canRemoveRows,
       autoSelectNewRows: batchOperations?.autoSelectNewRows,
       fields: Array.from(fieldsByKey.values()),
       mapBatchPatch: (item, patch) => {
@@ -1503,12 +1504,23 @@ export function OrderItemEditor({
 
   const removeItem = useCallback(
     (index: number) => {
-      onChange(itemsRef.current.filter((_, i) => i !== index));
+      const currentItems = itemsRef.current;
+      const item = currentItems[index];
+      if (
+        !item ||
+        batchOperations?.canRemoveRows?.([item], currentItems) === false
+      ) {
+        return;
+      }
+      const nextItems = currentItems.filter((_, i) => i !== index);
+      while (nextItems.length < minRows) {
+        nextItems.push(createDefaultOrderItem());
+      }
+      onChange(nextItems);
     },
-    [onChange],
+    [batchOperations, minRows, onChange],
   );
 
-  const canDelete = items.length > minRows;
   const resolveDraftAmounts = useCallback(
     (item: OrderItemDraft) => {
       if (!commercialAmountPreviewDocumentType) {
@@ -2066,7 +2078,9 @@ export function OrderItemEditor({
               : disableQtyInput
           }
           qtyError={qtyErrors?.[item._key]}
-          canDelete={canDelete}
+          canDelete={
+            batchOperations?.canRemoveRows?.([item], items) !== false
+          }
           currencyOptions={currencyOptions}
           currencyLoading={currencyLoading}
           currencyError={currencyError}

@@ -150,7 +150,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `AllowedEquipmentPriorityField`（`sunxu-web/business`） | 保留允许设备范围、设备优先级排序、默认/班次单件工时配置和工序默认工时继承；设备/班次请求、设备类型字典与分页策略由 `BusinessUiProvider` 注入 |
 | `DocumentBomOpenButton`、`DocumentBomDrawer`（`sunxu-web/business`） | 提供单据 BOM 权限降级、查看/编辑/导入、层级明细、文件/物料交互、校验与保存；API、字典、字段 schema、路线策略及选择器由宿主注入 |
 | `InfoCard`、`DetailHeader`、`DetailTable`、`TabsPanel`、`BatchSelectionSummary`、`FormDrawer`（`sunxu-web/business`） | 保留信息字段权限与格式、详情标题/状态/操作槽、明细表默认、页签内容、批量单据摘要，以及新增/编辑表单的消息和弹窗生命周期 |
-| `OrderItemEditor`、`DocumentLineEditableTable`（`sunxu-web/business`） | 保留物料/临时件、数量/价格/税率/折扣、金额与自定义字段预览、三种布局、列宽与密度、展开行和批量明细操作；服务与策略由宿主注入 |
+| `OrderItemEditor`、`DocumentLineEditableTable`（`sunxu-web/business`） | 保留物料/临时件、数量/价格/税率/折扣、金额与自定义字段预览、三种布局、列宽与密度、展开行和批量明细操作；最小行数在单行删除后补空白行，来源删除策略由宿主注入 |
 | `DocumentLineCustomFieldFormItems`（`sunxu-web/business`） | 按单据行 schema 排序并渲染启用、可见的输入字段；字段值路径由宿主指定，表单/行布局由调用方提供 |
 | `documentLineCustomFieldColumns`（`sunxu-web/business`） | 统一单据行 schema 显隐/排序/宽度、编辑与只读列、payload、预览投影及聚合；API 数据、权限、业务计算与持久化由宿主负责 |
 | `PrintLayout`、`DotMatrixLayout`、`LabelLayout`（`sunxu-web/business`） | 保留 A4、针式连续纸、标签纸三种业务打印根布局；打印模板样式导出供打印宿主注入，标签纸方向由宿主当前设置提供 |

@@ -1,0 +1,134 @@
+{
+  "route": "Sunxu Web catalog / CRUD 列表工作台 / 复杂视图 / 列设置",
+  "url": "http://127.0.0.1:5177/",
+  "viewport": {
+    "width": 1440,
+    "height": 1000
+  },
+  "menuMetrics": {
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "document": {
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "scrollHeight": 2413
+    },
+    "drawer": {
+      "rect": {
+        "x": 920,
+        "y": 0,
+        "width": 520,
+        "height": 1000,
+        "right": 1440,
+        "bottom": 1000
+      },
+      "clientWidth": 520,
+      "scrollWidth": 520,
+      "clientHeight": 1000,
+      "scrollHeight": 1000
+    },
+    "drawerBody": {
+      "rect": {
+        "x": 920,
+        "y": 57,
+        "width": 520,
+        "height": 890,
+        "right": 1440,
+        "bottom": 947
+      },
+      "clientWidth": 520,
+      "scrollWidth": 520,
+      "clientHeight": 890,
+      "scrollHeight": 890
+    },
+    "fixedPositionSelect": {
+      "rect": {
+        "x": 1133,
+        "y": 173,
+        "width": 42,
+        "height": 22,
+        "right": 1175,
+        "bottom": 195
+      },
+      "clientWidth": 42,
+      "scrollWidth": 42,
+      "clientHeight": 22,
+      "scrollHeight": 22
+    },
+    "dropdown": {
+      "x": 1120,
+      "y": 206,
+      "width": 84,
+      "height": 113,
+      "right": 1204,
+      "bottom": 319
+    },
+    "visibleOptions": [
+      {
+        "text": "不固定",
+        "aria": null,
+        "rect": {
+          "x": 1124,
+          "y": 210,
+          "width": 76,
+          "height": 35
+        }
+      },
+      {
+        "text": "左侧",
+        "aria": null,
+        "rect": {
+          "x": 1124,
+          "y": 245,
+          "width": 76,
+          "height": 35
+        }
+      },
+      {
+        "text": "右侧",
+        "aria": null,
+        "rect": {
+          "x": 1124,
+          "y": 280,
+          "width": 76,
+          "height": 35
+        }
+      }
+    ]
+  },
+  "selectedText": "右侧",
+  "pageErrors": [],
+  "detailDelete": {
+    "route": "Sunxu Web catalog / 可编辑明细",
+    "viewport": {
+      "width": 1440,
+      "height": 1000
+    },
+    "beforeRows": 1,
+    "afterRows": 1,
+    "afterDeleteInputValue": "",
+    "document": {
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "scrollHeight": 1000
+    },
+    "table": {
+      "x": 306,
+      "y": 670,
+      "width": 1052,
+      "height": 73,
+      "clientWidth": 1052,
+      "scrollWidth": 1052
+    },
+    "card": {
+      "x": 290,
+      "y": 606,
+      "width": 1084,
+      "height": 147
+    },
+    "pageErrors": [],
+    "failedRequests": []
+  }
+}

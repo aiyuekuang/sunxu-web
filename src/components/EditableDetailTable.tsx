@@ -285,14 +285,22 @@ export function EditableDetailTable<T>({
                 onClick={() => copyAfter(row)}
               />
             </Tooltip>
-            <Tooltip title={rows.length <= minRows ? `至少保留 ${minRows} 行` : '删除行'}>
+            <Tooltip
+              title={
+                batchOperations?.canRemoveRows?.([row], rows) === false
+                  ? '当前来源明细至少保留一行'
+                  : '删除行'
+              }
+            >
               <Button
                 danger
                 type="text"
                 size="small"
                 icon={<DeleteOutlined />}
                 aria-label="删除行"
-                disabled={rows.length <= minRows}
+                disabled={
+                  batchOperations?.canRemoveRows?.([row], rows) === false
+                }
                 onClick={() => removeRows([row])}
               />
             </Tooltip>
