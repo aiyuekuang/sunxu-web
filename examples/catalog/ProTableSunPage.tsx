@@ -635,7 +635,7 @@ export function ProTableSunPage() {
     fields: schemaFields,
     ...(!isTreeExpanded ? { query: {
       mode: layoutMode === 'advanced' ? 'advanced' : 'hybrid',
-      ...(layoutMode === 'light' ? { filterPresentation: 'light' as const } : {}),
+      ...(layoutMode === 'light' ? {} : { filterPresentation: 'form' as const }),
       ariaLabel: '产品筛选',
       fields: queryFields,
       groups: [

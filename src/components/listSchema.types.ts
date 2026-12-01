@@ -353,7 +353,7 @@ export type FilterFormSchema<
   Key extends string = FieldKey<FilterValues>,
 > = {
   mode: 'inline' | 'advanced' | 'hybrid';
-  /** Presents frequent query fields as compact, width-adaptive controls beside the keyword search. */
+  /** Defaults to compact, width-adaptive query controls beside keyword search; use `form` to keep the separate filter form. */
   filterPresentation?: 'form' | 'light';
   ariaLabel: string;
   fields: readonly (Key | DynamicFieldKey)[];

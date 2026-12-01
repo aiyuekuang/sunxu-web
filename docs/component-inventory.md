@@ -196,11 +196,11 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`query.keyword.placement` 默认放在筛选行，也可将同一受控关键词输入放在结果工具栏；页面级标题由宿主页面容器承载。`schema.id/schemaVersion` 标识列表定义并控制内部状态生命周期；request response capabilities 与数据、summary 一起原子提交，可由列/汇总 predicate、renderer 和 action availability 读取。`ActionKey` 泛型贯穿 schema、权限可见性和动作回调。`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，位于 schema 主操作之前、次要动作之前。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
 
-设 `query.filterPresentation: 'light'` 时，关键词与高频筛选项移入结果工具栏，筛选项数量按实际工作区宽度自适应；所有未显示字段集中在同一个筛选抽屉。筛选字段、草稿、验证、请求及保存视图仍沿用原 `ListSchema` 契约；重置为带可访问名称和 Tooltip 的图标按钮。该呈现默认不启用，未配置时保留现有表单筛选布局。
+`ProTableSun` 默认使用轻量筛选：关键词与高频筛选项位于结果工具栏，筛选项数量按实际工作区宽度自适应；所有未显示字段集中在同一个筛选抽屉。筛选字段、草稿、验证、请求及保存视图仍沿用原 `ListSchema` 契约；重置为带可访问名称和 Tooltip 的图标按钮。设置 `query.filterPresentation: 'form'` 可保留分开的表单式筛选布局。
 
 `query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩；筛选表单列数由 `query.columns` 控制。数字输入控件默认填满所在网格列。
 
-筛选呈现按数量自适应：没有保存视图时，`hybrid` 模式的 1–3 个字段全部在快捷区，超过 3 个按频率保留最多 3 个，其他字段进入抽屉；启用保存视图和 controller 时字段全部留在抽屉，图标筛选入口进入 `SavedViewBar.trailingActions`，关键词放在结果工具栏。快捷区用响应式栅格排列，不显示“展开/收起”。
+表单式呈现（`filterPresentation: 'form'`）按字段语义管理快捷区：没有保存视图时，`hybrid` 模式的 1–3 个字段全部在快捷区，超过 3 个按频率保留最多 3 个，其他字段进入抽屉；启用保存视图和 controller 时字段全部留在抽屉，图标筛选入口进入 `SavedViewBar.trailingActions`，关键词放在结果工具栏。默认轻量呈现按容器宽度自适应字段数量，剩余条件集中在筛选抽屉；快捷区不显示“展开/收起”。
 
 主范围切换可通过 `scopes.primaryTabs.clearFilterKeys` 原子清除指定查询筛选，并与分页重置合并为一次查询提交；重复点击当前主范围不提交，筛选表单值在请求成功后清空。`onQueryChange` 只通知宿主查询快照，不应重复请求。
 

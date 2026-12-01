@@ -30,7 +30,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；不得再包一层页面容器 |
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
 | 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
-| 列表筛选 | `ProTableSun` 的 `ListSchema.query` 和字段 `filter` | 通过 `inline` / `hybrid` / `advanced` 选择字段范围；需要关键词后的轻量筛选栏时设 `filterPresentation: 'light'`，组件按实际工作区宽度展示字段，并把所有未显示条件放进同一个筛选抽屉。`frequency`、`surface`、`groups`、`columns` 和 `searchable` 继续配置优先级、字段面、分组和大量字段检索；请求和候选数据源由宿主提供 |
+| 列表筛选 | `ProTableSun` 的 `ListSchema.query` 和字段 `filter` | 默认使用关键词后的轻量筛选栏，组件按实际工作区宽度展示字段，并把所有未显示条件放进同一个筛选抽屉；设 `filterPresentation: 'form'` 保留分开的表单式布局。`inline` / `hybrid` / `advanced` 仍选择字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 继续配置优先级、字段面、分组和大量字段检索；请求和候选数据源由宿主提供 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
 | 宿主状态字典映射成标签、徽标或文本 | `StatusDisplay`（`sunxu-web`） | 同一状态字典和呈现模式复用该组件；状态值、文案、权限和状态变更由宿主管理 |

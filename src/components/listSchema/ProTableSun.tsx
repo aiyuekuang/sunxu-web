@@ -1898,7 +1898,7 @@ function ProTableSunInstance<
       const errorField = allFields.find((field) => field.key === fieldKey || stableSerialize(getFilterPath(field)) === stableSerialize(firstName));
       const surface = errorField?.filter?.surface ?? 'advanced';
       const mode = schema.query?.mode;
-      const lightPresentation = schema.query?.filterPresentation === 'light';
+      const lightPresentation = Boolean(schema.query && schema.query.filterPresentation !== 'form');
       const inlineHybrid = mode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
       const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
       const frequencyRank = { high: 0, medium: 1, low: 2 };
@@ -1943,7 +1943,7 @@ function ProTableSunInstance<
       pagination: resetPagination(current.pagination),
     };
     const committed = await commitQuery(next, keywordValue !== undefined ? 'keyword' : 'filter');
-    const explicitlySubmittedLightQuery = schema.query?.filterPresentation === 'light' && (submitSurface !== undefined || keywordValue !== undefined);
+    const explicitlySubmittedLightQuery = Boolean(schema.query && schema.query.filterPresentation !== 'form') && (submitSurface !== undefined || keywordValue !== undefined);
     if ((schema.query?.applyMode !== 'change' || explicitlySubmittedLightQuery) && (current.pagination.mode !== 'cursor' || committed)) setFilterOpen(false);
   }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, commitQuery, form, hasSavedViews, queryFieldId, queryFields, schema]);
   submitFilterValuesRef.current = submitFilterValues;
@@ -2894,7 +2894,7 @@ function ProTableSunInstance<
     return [{ field, value }];
   }), [query.applied.values, queryFields]);
   const queryMode = schema.query?.mode;
-  const lightFilterPresentation = schema.query?.filterPresentation === 'light';
+  const lightFilterPresentation = Boolean(schema.query && schema.query.filterPresentation !== 'form');
   const hybridAllInline = queryMode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
   const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
   const frequencyRank = { high: 0, medium: 1, low: 2 };
