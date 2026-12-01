@@ -4147,16 +4147,6 @@ function ProTableSunInstance<
       ) : undefined}
     />
   ) : null;
-  const staleResultNotice = resultQueryIsStale && runtime.loading ? (
-    <Alert
-      className="sxw-list-schema-workbench__stale-result"
-      type="info"
-      showIcon
-      role="status"
-      title="正在更新列表"
-      description={staleResultLabel}
-    />
-  ) : null;
   const batchResultSummary = lastBatchResult ? {
     succeeded: lastBatchResult.items.filter((item) => item.outcome === 'succeeded').length,
     failed: lastBatchResult.items.filter((item) => item.outcome === 'failed').length,
@@ -4276,7 +4266,6 @@ function ProTableSunInstance<
           <div ref={resultRef} className="sxw-crud-list-workbench__results">
             {schemaErrors.length ? <Alert type="error" showIcon role="alert" title="列表配置存在问题" description={schemaErrors.map((issue) => `${issue.path}：${issue.message}`).join('；')} /> : null}
             {schemaWarnings.length ? <Alert type="warning" showIcon role="status" title="列表配置提醒" description={schemaWarnings.map((issue) => `${issue.path}：${issue.message}`).join('；')} /> : null}
-            {staleResultNotice}
             {requestError}
             {notice ? <Alert type={notice.type} role={notice.type === 'error' ? 'alert' : 'status'} aria-live={notice.type === 'error' ? 'assertive' : 'polite'} showIcon closable onClose={() => setNotice(undefined)} title={notice.message} /> : null}
             {lastBatchResult && batchResultSummary ? (

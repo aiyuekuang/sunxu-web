@@ -1301,7 +1301,6 @@
 }
 
 .sxw-list-schema-workbench__request-error,
-.sxw-list-schema-workbench__stale-result,
 .sxw-list-schema-workbench__batch-preparation {
   margin-block-end: 8px;
 }

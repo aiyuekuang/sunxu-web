@@ -213,6 +213,8 @@
 
 ### `ProTableSun`
 
+- **加载反馈**：首次请求和查询切换使用 Ant Design Table 自带的 `loading` 状态；切换查询时保留最近一次成功结果，不再额外渲染过期结果提示。请求失败仍使用 `requestError` 展示错误与重试入口，且可用 `staleResult.label` 说明当前保留的数据来自上一次成功请求。
+
 - **默认轻量筛选呈现**：`ProTableSun` 默认将关键词、当前容器能容纳的高频筛选项、剩余筛选入口和图标重置放在结果工具栏同一行，顺序为关键词 → 可见筛选项 →“筛选”→ 重置 → 列表工具。`query.filterPresentation: 'form'` 用于保留分开的表单式筛选布局。`query.keyword.size` 可选 `adaptive | compact | standard`，轻量呈现默认 `adaptive`。轻量模式按实际组件容器宽度和控件宽度排序显示筛选项；有任一未显示条件时，所有未显示字段（包括 `surface: 'advanced'` 和空间不足的快捷字段）都进入同一个筛选抽屉，不继续折叠。`inline` 将全部字段作为候选，`hybrid` 按字段 `surface` 选择候选，`advanced` 将全部字段放入抽屉。筛选按钮角标只统计已应用的隐藏条件。可见筛选项采用 ProTable LightFilter 风格的紧凑字段标签：未选时显示字段名，已选时显示字段名和值，并保留展开箭头与单项清除入口；点击字段名和值区域后，按字段 `control` 显示对应的文本、数字、单选、多选、日期、远程选择或注册的自定义控件。弹层字段标签只显示一次，并支持取消/应用；查询会将关键词与全部筛选草稿作为一次查询提交。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。图标重置仍按 `resetScope/resetTo` 清理查询状态，并有 Tooltip 与 `aria-label`。
 
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。

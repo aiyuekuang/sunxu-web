@@ -1,0 +1,35 @@
+{
+  "route": "http://127.0.0.1:4174/ → CRUD 列表工作台 → 慢请求与取消",
+  "verification": "Rendered in the local component catalog; captured while a changed status query was pending.",
+  "pageErrors": [],
+  "viewports": [
+    {
+      "name": "desktop-1440x900",
+      "viewport": { "width": 1440, "height": 900 },
+      "document": { "width": 1440, "height": 2091 },
+      "horizontalOverflow": false,
+      "staleNoticeCount": 0,
+      "infoAlertCount": 0,
+      "loadingSpinnerCount": 1,
+      "rowCount": 10,
+      "toolbar": { "x": 310, "y": 413.421875, "width": 1044, "height": 177, "bottom": 590.421875 },
+      "tableRegion": { "x": 558, "y": 598.421875, "width": 796, "height": 168, "bottom": 766.421875 },
+      "table": { "x": 558, "y": 598.421875, "width": 796, "height": 126, "bottom": 724.421875 },
+      "spinner": { "x": 558, "y": 598.421875, "width": 796, "height": 126, "bottom": 724.421875 }
+    },
+    {
+      "name": "narrow-390x844",
+      "viewport": { "width": 390, "height": 844 },
+      "document": { "width": 390, "height": 2858 },
+      "horizontalOverflow": false,
+      "staleNoticeCount": 0,
+      "infoAlertCount": 0,
+      "loadingSpinnerCount": 1,
+      "rowCount": 12,
+      "toolbar": { "x": 58, "y": 525.421875, "width": 274, "height": 395, "bottom": 920.421875 },
+      "tableRegion": { "x": 58, "y": 928.421875, "width": 274, "height": 379, "bottom": 1307.421875 },
+      "table": { "x": 58, "y": 928.421875, "width": 274, "height": 208, "bottom": 1136.421875 },
+      "spinner": { "x": 58, "y": 928.421875, "width": 274, "height": 208, "bottom": 1136.421875 }
+    }
+  ]
+}
