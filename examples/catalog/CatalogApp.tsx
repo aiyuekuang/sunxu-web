@@ -36,6 +36,11 @@ const FormSchemaPage = lazy(() =>
     default: module.FormSchemaPage,
   })),
 );
+const PageFilterBarPage = lazy(() =>
+  import('./PageFilterBarPage').then((module) => ({
+    default: module.PageFilterBarPage,
+  })),
+);
 const EditableDetailTablePage = lazy(() =>
   import('./EditableDetailTablePage').then((module) => ({
     default: module.EditableDetailTablePage,
@@ -71,7 +76,7 @@ const ContainersPage = lazy(() => import('./ContainersPage').then((module) => ({
 const MappingsPage = lazy(() => import('./MappingsPage').then((module) => ({ default: module.MappingsPage })));
 const StatesPage = lazy(() => import('./StatesPage').then((module) => ({ default: module.StatesPage })));
 
-type PageKey = 'overview' | 'tokens' | 'containers' | 'mappings' | 'states' | 'text-controls' | 'editable-table' | 'crud-workbench' | 'form-schema' | 'table-summary' | 'business-suite' | 'host-controls' | 'resizable-table';
+type PageKey = 'overview' | 'tokens' | 'containers' | 'mappings' | 'states' | 'text-controls' | 'editable-table' | 'crud-workbench' | 'form-schema' | 'page-filter' | 'table-summary' | 'business-suite' | 'host-controls' | 'resizable-table';
 
 const navItems: MenuProps['items'] = [
   { key: 'overview', icon: <AppstoreOutlined aria-hidden="true" />, label: '组件总览' },
@@ -85,6 +90,7 @@ const navItems: MenuProps['items'] = [
     { key: 'editable-table', icon: <BarsOutlined aria-hidden="true" />, label: '可编辑明细' },
     { key: 'crud-workbench', icon: <BarsOutlined aria-hidden="true" />, label: 'CRUD 列表工作台' },
     { key: 'form-schema', icon: <BarsOutlined aria-hidden="true" />, label: 'Schema 表单' },
+    { key: 'page-filter', icon: <BarsOutlined aria-hidden="true" />, label: '页面级筛选' },
     { key: 'table-summary', icon: <BarsOutlined aria-hidden="true" />, label: '表格合计与结果摘要' },
     { key: 'business-suite', icon: <AppstoreOutlined aria-hidden="true" />, label: '业务复合组件' },
     { key: 'host-controls', icon: <AppstoreOutlined aria-hidden="true" />, label: '宿主注入能力' },
@@ -137,6 +143,7 @@ function CatalogWorkspace({
     'editable-table': '可编辑明细',
     'crud-workbench': 'CRUD 列表工作台',
     'form-schema': 'Schema 表单',
+    'page-filter': '页面级筛选',
     'table-summary': '表格合计与结果摘要',
     'business-suite': '业务复合组件',
     'host-controls': '宿主注入能力',
@@ -206,6 +213,8 @@ function CatalogWorkspace({
                                 ? '由 ListSchema 驱动分类、筛选、视图、工具栏、分页与 Ant Design Table；查询和业务动作由宿主注入。'
                                 : page === 'form-schema'
                                   ? '由 FormSchema 描述可复用表单字段与布局；表单容器、数据请求和业务提交仍由宿主选择与注入。'
+                                : page === 'page-filter'
+                                  ? '展示页面级筛选 schema 如何放在 Tab 上方，并与 ProTableSun 列表查询 schema 保持独立。'
                                 : page === 'table-summary'
                                   ? '查看列合计、跟随结果行的多单位汇总和简短分页摘要。'
                                 : page === 'business-suite'
@@ -238,6 +247,8 @@ function CatalogWorkspace({
                 <ProTableSunPage />
               ) : page === 'form-schema' ? (
                 <FormSchemaPage />
+              ) : page === 'page-filter' ? (
+                <PageFilterBarPage />
               ) : page === 'table-summary' ? (
                 <TableSummaryPage />
               ) : page === 'business-suite' ? (

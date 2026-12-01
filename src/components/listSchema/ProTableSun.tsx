@@ -50,7 +50,8 @@ import {
   useState,
 } from 'react';
 import type { Key, ReactNode, RefObject } from 'react';
-import { FilterBar } from '../FilterBar';
+import { ListFilterBar, ListQuickFilterBar } from '../ListFilterBar';
+import type { ListFilterScopeField } from '../ListFilterBar';
 import { HeaderActionButton } from '../HeaderActionButton';
 import { ListKeywordSearch } from '../ListKeywordSearch';
 import { ListScreenContainer } from '../PageContainers';
@@ -100,6 +101,7 @@ import type {
   ListRequestResult,
   ListSchema,
   ListSchemaDiagnostic,
+  ListScopeSchema,
   ListSort,
   SavedViewMutationResult,
   SavedViewRecord,
@@ -1017,7 +1019,6 @@ function ProTableSunInstance<
   }>();
   const rootRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  const filterBarRef = useRef<HTMLDivElement>(null);
   const lightFilterBarRef = useRef<HTMLDivElement>(null);
   const lightKeywordRef = useRef<HTMLDivElement>(null);
   const lightFilterMeasureRef = useRef<HTMLDivElement>(null);
@@ -2931,6 +2932,7 @@ function ProTableSunInstance<
   }), [query.applied.values, queryFields]);
   const queryMode = schema.query?.mode;
   const lightFilterPresentation = Boolean(schema.query && schema.query.filterPresentation !== 'form');
+  const formFilterPresentation = Boolean(schema.query && schema.query.filterPresentation === 'form');
   const statusScopeDefaultValue = statusScope?.defaultValue ?? statusScope?.items[0]?.value;
   const currentStatusScopeValue = statusScope
     ? scopeValue(statusScope.key, statusScopeDefaultValue)
@@ -3455,7 +3457,7 @@ function ProTableSunInstance<
         placeholder={keywordSchema.placeholder}
         size={lightFilterPresentation ? 'middle' : undefined}
         value={keywordDraft}
-        mode={lightFilterPresentation || keywordPlacement === 'toolbar' ? 'expanded' : keywordSchema.mode ?? 'expanded'}
+        mode="expanded"
         hasCommittedQuery={Boolean(query.applied.keyword)}
         disabled={!queryInteractionsEnabled}
         onChange={(event) => setKeywordDraft(event.target.value)}
@@ -3491,14 +3493,12 @@ function ProTableSunInstance<
     </Tooltip>
   ) : null;
   const lightQueryBar = lightFilterPresentation && schema.query ? (
-    <div
+    <ListQuickFilterBar
       ref={lightFilterBarRef}
-      className="sxw-list-schema-workbench__light-query-bar"
-      role="group"
-      aria-label={schema.query.ariaLabel}
-    >
-      {keywordSearch ? <div ref={lightKeywordRef} className="sxw-list-schema-workbench__light-keyword-slot">{keywordSearch}</div> : null}
-      <div className="sxw-list-schema-workbench__light-filter-track">
+      schema={schema.query}
+      keyword={keywordSearch ? <div ref={lightKeywordRef} className="sxw-list-schema-workbench__light-keyword-slot">{keywordSearch}</div> : null}
+      filters={(
+        <>
         {statusScope && visibleLightStatusScope ? (
           <div className="sxw-list-schema-workbench__light-status-scope">
             <StatusTabs
@@ -3511,13 +3511,17 @@ function ProTableSunInstance<
           </div>
         ) : null}
         {quickFields.map((field) => getLightFilterElement(field))}
-      </div>
-      <div className="sxw-list-schema-workbench__light-query-actions">
+        </>
+      )}
+      actions={(
+        <>
         {filterButton}
         {lightApplyButton}
         {lightResetButton}
-      </div>
-      <div ref={lightFilterMeasureRef} className="sxw-list-schema-workbench__light-measure" aria-hidden="true">
+        </>
+      )}
+      measurement={(
+        <div ref={lightFilterMeasureRef} className="sxw-list-schema-workbench__light-measure" aria-hidden="true">
         {statusScope ? (
           <div ref={lightStatusMeasureRef} data-light-status-scope="true" className="sxw-list-schema-workbench__light-status-scope">
             <StatusTabs
@@ -3574,8 +3578,9 @@ function ProTableSunInstance<
           icon={<ClearOutlined aria-hidden="true" />}
           tabIndex={-1}
         />
-      </div>
-    </div>
+        </div>
+      )}
+    />
   ) : null;
   const shouldRenderFilterBar = Boolean(
     schema.query && (
@@ -3699,11 +3704,36 @@ function ProTableSunInstance<
     </div>
   ) : null;
 
+  const formScopeFields: ListFilterScopeField[] = [];
+  const appendFormScope = (scope: ListScopeSchema) => {
+    formScopeFields.push({
+      key: scope.key,
+      label: scope.label ?? scope.ariaLabel,
+      value: optionKey(
+        scope.items,
+        scopeValue(scope.key, scope.defaultValue ?? scope.items[0]?.value),
+      ),
+      options: scope.items.map((item, index) => ({
+        label: item.count === undefined ? item.label : `${item.label} (${item.count})`,
+        value: String(index),
+        disabled: item.disabled,
+      })),
+      onChange: (index) => {
+        const selected = scope.items[Number(index)];
+        if (selected) onScopeChange(scope.key, selected.value);
+      },
+    });
+  };
+  if (formFilterPresentation) {
+    if (primaryScope) appendFormScope(primaryScope);
+    if (statusScope) appendFormScope(statusScope);
+  }
+
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
-      {primaryScope || (facet && (facetCompact || facet.placement === 'drawer')) ? (
+      {(!formFilterPresentation && primaryScope) || (!lightFilterPresentation && !formFilterPresentation && statusScope) || (facet && (facetCompact || facet.placement === 'drawer')) ? (
         <div className="sxw-list-schema-workbench__scope-row">
-          {primaryScope ? (
+          {!formFilterPresentation && primaryScope ? (
             <StatusTabs
               ariaLabel={primaryScope.ariaLabel}
               items={scopeTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
@@ -3712,17 +3742,28 @@ function ProTableSunInstance<
               size="small"
             />
           ) : null}
+          {!lightFilterPresentation && !formFilterPresentation && statusScope ? (
+            <StatusTabs
+              ariaLabel={statusScope.ariaLabel}
+              items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
+              value={optionKey(statusTabItems, scopeValue(statusScope.key, statusScope.defaultValue ?? statusTabItems[0]?.value))}
+              onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
+              size="small"
+            />
+          ) : null}
           {facet && (facetCompact || facet.placement === 'drawer') ? <Button aria-label={facet.ariaLabel} icon={<FilterOutlined aria-hidden="true" />} onClick={() => setFacetOpen(true)}>{facet.label}</Button> : null}
         </div>
       ) : null}
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
       {schema.query && shouldRenderFilterBar && !lightFilterPresentation ? (
-        <div ref={filterBarRef} className="sxw-list-schema-workbench__filter-row">
-          <FilterBar ariaLabel={schema.query.ariaLabel} landmark={keywordPlacement === 'toolbar' || !schema.query.keyword} className="sxw-list-schema-workbench__filter-bar">
-            <div className="sxw-list-schema-workbench__filter-fields">
-              {keywordPlacement === 'query' ? keywordSearch : null}
-              {quickFields.map((field) => getFilterElement(field, 'quick'))}
-            </div>
+        <ListFilterBar
+          schema={schema.query}
+          scopeFields={formScopeFields}
+          fields={quickFields}
+          renderField={(field) => getFilterElement(field, 'quick')}
+          keyword={keywordPlacement === 'query' ? keywordSearch : null}
+          landmark={keywordPlacement === 'toolbar' || !schema.query.keyword}
+          actions={(
             <Space size={4} wrap className="sxw-list-schema-workbench__filter-actions">
               {filterButton}
               {quickFields.length > 0 || !shouldShowDrawer ? (
@@ -3732,19 +3773,8 @@ function ProTableSunInstance<
                 </>
               ) : null}
             </Space>
-          </FilterBar>
-        </div>
-      ) : null}
-      {statusScope && !lightFilterPresentation ? (
-        <div className="sxw-list-schema-workbench__status-row">
-          <StatusTabs
-            ariaLabel={statusScope.ariaLabel}
-            items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
-            value={optionKey(statusTabItems, scopeValue(statusScope.key, statusScope.defaultValue ?? statusTabItems[0]?.value))}
-            onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
-            size="small"
-          />
-        </div>
+          )}
+        />
       ) : null}
       {!lightFilterPresentation && !shouldShowDrawer && keywordPlacement === 'query' ? appliedFiltersSummary : null}
       <div className="sxw-list-schema-workbench__result-toolbar">

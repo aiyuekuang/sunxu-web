@@ -407,7 +407,6 @@ export function createBusinessInvoiceDetailLedgerProTable<
       keyword: {
         ariaLabel: `${invoiceName}明细关键词搜索`,
         placeholder: '发票号、往来单位、物料或开票项目',
-        mode: 'expanded',
       },
       fields: [partnerKey, 'materialId', 'status', 'itemCode', 'category', 'matchStatus', 'dateRange'],
       groups: [

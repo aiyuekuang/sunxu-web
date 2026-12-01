@@ -52,7 +52,9 @@
 | `DictionaryProFormSelect` / `DictionaryFormItem` | 将宿主字典加载/错误/重试状态接入 ProForm 或原生 Form Select | Pro Components `ProFormSelect` / AntD `Form.Item` + `Select`；字典服务由宿主传入 |
 | `ExportButton` / `ExportDropdownButton` | 保留单项/多项导出 loading、布局准备回调和下载结果回调 | AntD `Button` / `Dropdown`；权限、导出请求、布局与下载由宿主传入 |
 | `QuickDateRangePicker` / `QuickProFormDateRangePicker` / `QuickProFormDateTimeRangePicker` | 给 AntD 和 ProForm 日期范围字段保留调用方快捷范围，并补齐通用快捷日期 | AntD `RangePicker` / Pro Components 日期范围字段；窄屏日历面板由公开语义样式限宽并支持横向滚动 |
-| `FilterBar` | 收纳查询条件和其右侧同级操作 | HTML `role=search` + 宿主控件 |
+| `FilterBar` | 通用、低阶的筛选布局壳；收纳查询条件和其右侧同级操作，不解释字段 schema 或持有筛选状态 | HTML `role=search` + 宿主控件 |
+| `PageFilterBar` | 以页面专属 `PageFilterSchema` 渲染受控页面筛选；值、远程候选和业务查询由宿主提供 | `FilterBar` + AntD `Input` / `Select` / `DatePicker.RangePicker` |
+| `ListFilterBar` / `ListQuickFilterBar`（ProTableSun 内部） | 分别呈现 `ListSchema.query` 的表单式字段网格和轻量列表查询栏；筛选状态、控件规则与请求仍由 ProTableSun 管理 | ProTableSun query schema + `ListFilterControl` / `ListKeywordSearch` |
 | `MetricCard` | 显示一个可读的关键数值 | AntD `Statistic` + Pro `ProCard` |
 | `DetailCard` | 将属性按标签和值组成信息组 | AntD `Descriptions` + Pro `ProCard` |
 | `SettingsRow` | 显示设置、链接或单一行操作 | 语义 `<a>` / `<button>` / `<div>` + AntD icon |
@@ -215,7 +217,7 @@
 
 - **加载反馈**：首次请求和查询切换使用 Ant Design Table 自带的 `loading` 状态；切换查询时保留最近一次成功结果，不再额外渲染过期结果提示。请求失败仍使用 `requestError` 展示错误与重试入口，且可用 `staleResult.label` 说明当前保留的数据来自上一次成功请求。
 
-- **默认轻量筛选呈现**：`ProTableSun` 默认将关键词、当前容器能容纳的高频筛选项、剩余筛选入口和图标重置放在结果工具栏同一行，顺序为关键词 → 可见筛选项 →“筛选”→ 重置 → 列表工具。`query.filterPresentation: 'form'` 用于保留分开的表单式筛选布局。`query.keyword.size` 可选 `adaptive | compact | standard`，轻量呈现默认 `adaptive`。轻量模式按实际组件容器宽度和控件宽度排序显示筛选项；有任一未显示条件时，所有未显示字段（包括 `surface: 'advanced'` 和空间不足的快捷字段）都进入同一个筛选抽屉，不继续折叠。`inline` 将全部字段作为候选，`hybrid` 按字段 `surface` 选择候选，`advanced` 将全部字段放入抽屉。筛选按钮角标只统计已应用的隐藏条件。可见筛选项采用 ProTable LightFilter 风格的紧凑字段标签：未选时显示字段名，已选时显示字段名和值，并保留展开箭头与单项清除入口；点击字段名和值区域后，按字段 `control` 显示对应的文本、数字、单选、多选、日期、远程选择或注册的自定义控件。弹层字段标签只显示一次，并支持取消/应用；查询会将关键词与全部筛选草稿作为一次查询提交。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。图标重置仍按 `resetScope/resetTo` 清理查询状态，并有 Tooltip 与 `aria-label`。
+- **默认轻量筛选呈现**：`ProTableSun` 默认将关键词、当前容器能容纳的状态范围和高频筛选项、剩余筛选入口和图标重置放在结果工具栏同一行，顺序为关键词 → 可见状态范围/筛选项 →“筛选”→ 重置 → 列表工具。`query.filterPresentation: 'form'` 时，分类与状态范围作为下拉字段放在表单上方，关键词与可见字段使用响应式网格，查询操作在独立行靠右。`query.keyword.size` 可选 `adaptive | compact | standard`，轻量呈现默认 `adaptive`。轻量模式按实际组件容器宽度和控件宽度排序显示筛选项；有任一未显示条件时，所有未显示字段（包括 `surface: 'advanced'` 和空间不足的快捷字段）都进入同一个筛选抽屉，不继续折叠。`inline` 将全部字段作为候选，`hybrid` 按字段 `surface` 选择候选，`advanced` 将全部字段放入抽屉。轻量 `statusFilters` 参与容器宽度测量：空间足够时与关键词和快捷字段同处结果工具栏，空间不足时与隐藏字段一起进入筛选抽屉，并暂存到“应用”后再提交。筛选按钮角标统计已应用的隐藏字段及非默认隐藏状态范围。可见筛选项采用 ProTable LightFilter 风格的紧凑字段标签：未选时显示字段名，已选时显示字段名和值，并保留展开箭头与单项清除入口；点击字段名和值区域后，按字段 `control` 显示对应的文本、数字、单选、多选、日期、远程选择或注册的自定义控件。弹层字段标签只显示一次，并支持取消/应用；查询会将关键词与全部筛选草稿作为一次查询提交。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。图标重置仍按 `resetScope/resetTo` 清理查询状态，并有 Tooltip 与 `aria-label`。
 
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。
 - **首次表头**：启用 `states.loading.deferHeaderUntilFirstResult` 后，请求模式的表头与列设置等待首次成功响应。适合按响应决定金额列等结构的台账。首次失败仍显示错误和重试，后续刷新保留已加载表头。
@@ -223,8 +225,9 @@
 - **工具栏溢出菜单入口**：当 `toolbar.overflow` 存在可见动作时，以无边框三点图标按钮打开菜单；按钮的 Tooltip 与 `aria-label` 均为“更多操作”，菜单项继续显示宿主提供的动作名称，并沿用 `onToolbarAction`、可见性、禁用态和加载反馈。
 
 - **职责**：标准业务列表的 schema 驱动复合组件。它固定工作区结构和交互，用 Ant Design `Form`、`Table`、`Input`、`Select`、`DatePicker`、`Drawer` 等基础控件渲染；不请求宿主服务、不判定权限、不承载业务增删改副作用。ProTable、ProForm 的 schema 和交互设计用于参考，不复制其源码或封装其运行时。
-- **公开 props 与配置入口**：props 类型为 `ProTableSunProps<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>`；`schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>` 是唯一的列表 UI 描述入口。顶层包括 `id/schemaVersion/layout/height/rowKey/fields/dynamicFieldSets/query/scopes/table/pagination/selection/rowActions/toolbar/views/states`。`id` 与 `schemaVersion` 标识当前列表定义；任一变化都会结束旧实例、取消未完成请求并重置内部查询、选择、临时列与视图状态，单纯刷新数据调用 `ref.refresh()`。模式化列表由宿主传入当前 schema 和对应视图 controller。`query.keyword.placement` 默认是 `query`，也可设为 `toolbar`，关键词仍由工作台管理草稿、已应用值和提交，并直接显示在结果工具栏。`layout="embedded"` 可省略页面级边界以继承宿主画布。字段目录用稳定 `key/title`，字段可独立声明 `table`、`filter`、`display/displayFormat`、`dataIndex` 或 `getValue`；`ValuePaths` 为字段 key 标注 `FilterValues` 的嵌套路径类型，字段的 `filter.valuePath` 声明运行时路径，两者配合让 `valueCodec` 按路径值类型检查并让运行时读写同一路径。`Capabilities` 显式描述宿主/领域已合成的响应能力；未声明时使用 `object`，要读取具体能力必须传入结构化类型。`ActionKey` 为行点击、行操作、工具栏、批量、重试和导出的动作键提供统一类型。默认不接受 `tableProps`、其他 JSX 结果插槽或 Pro schema 转换入口；唯一 JSX 组合缝为可选 `toolbarLeadingContent`：宿主通过它提供结果呈现控件，组件把它置于结果工具栏主操作之后、次要动作之前，控件值、权限和回调由宿主管理，列表结构和命令仍使用 schema。
-- **筛选 API**：`query.mode` 为 `inline | advanced | hybrid`，`query.fields` 选择启用的字段；`query.groups`、`keyword`、`searchable`、`columns`、`applyMode`、`resetTo/resetScope` 和 `initialValues` 配置抽屉检索、分组、排版及提交/重置行为。快捷区和抽屉读取同一重置范围。`resetTo: 'activeView'` 以当前视图快照叠加 schema 初值。字段的 `filter` 支持 text、number、select、multiSelect、treeSelect、date、dateRange、dateTime、boolean 和有注册 renderer 的 custom；选项为 `options` 或 `optionSourceKey` 二选一。`valuePath` 支持非空嵌套路径；初始化按字段路径合并 `query.initialValues`、启用视图的筛选快照和 `initialQuery.values`，后者优先。依赖变更会递归清除下游查询值，`clearOnDependencyChange: false` 可保留指定值；空值会在提交时归一化移除。远程候选按字段、依赖、筛选上下文和固定上下文隔离；重复值更新标签等元数据，新搜索保留当前已选标签，并支持共享请求取消。字段数默认达到 21 项时启用筛选字段查找和分组跳转，可通过 `searchable` 调整。
+- **公开 props 与配置入口**：props 类型为 `ProTableSunProps<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>`；`schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>` 是唯一的列表 UI 描述入口。顶层包括 `id/schemaVersion/layout/height/rowKey/fields/dynamicFieldSets/query/scopes/table/pagination/selection/rowActions/toolbar/views/states`。`id` 与 `schemaVersion` 标识当前列表定义；任一变化都会结束旧实例、取消未完成请求并重置内部查询、选择、临时列与视图状态，单纯刷新数据调用 `ref.refresh()`。模式化列表由宿主传入当前 schema 和对应视图 controller。`query.keyword.placement` 默认是 `query`，也可设为 `toolbar`，关键词仍由工作台管理草稿、已应用值和提交，并直接显示在结果工具栏。`layout="embedded"` 可省略页面级边界以继承宿主画布。字段目录用稳定 `key/title`，字段可独立声明 `table`、`filter`、`display/displayFormat`、`dataIndex` 或 `getValue`；`ValuePaths` 为字段 key 标注 `FilterValues` 的嵌套路径类型，字段的 `filter.valuePath` 声明运行时路径，两者配合让 `valueCodec` 按路径值类型检查并让运行时读写同一路径。`Capabilities` 显式描述宿主/领域已合成的响应能力；未声明时使用 `object`，要读取具体能力必须传入结构化类型。`ActionKey` 为行点击、行操作、工具栏、批量、重试和导出的动作键提供统一类型。默认不接受 `tableProps`、其他 JSX 结果插槽或 Pro schema 转换入口；唯一 JSX 组合缝为可选 `toolbarLeadingContent`：宿主通过它提供结果呈现控件，组件把它置于结果工具栏主操作之前、次要动作之前，控件值、权限和回调由宿主管理，列表结构和命令仍使用 schema。
+- **筛选 API**：`query.mode` 为 `inline | advanced | hybrid`，`query.fields` 选择启用的字段；`query.groups`、`keyword`、`searchable`、`columns`、`applyMode`、`resetTo/resetScope` 和 `initialValues` 配置抽屉检索、分组、排版及提交/重置行为。快捷区和抽屉读取同一重置范围。`resetTo: 'activeView'` 以当前视图快照叠加 schema 初值。字段的 `filter` 支持 text、number、select、multiSelect、treeSelect、date、dateRange、dateTime、boolean 和有注册 renderer 的 custom；选项为 `options` 或 `optionSourceKey` 二选一。`valuePath` 支持非空嵌套路径；初始化按字段路径合并 `query.initialValues`、启用视图的筛选快照和 `initialQuery.values`，后者优先。依赖变更会递归清除下游查询值，`clearOnDependencyChange: false` 可保留指定值；空值会在提交时归一化移除。远程候选按字段、依赖、筛选上下文和固定上下文隔离；重复值更新标签等元数据，新搜索保留当前已选标签，并支持共享请求取消。`scopes.primaryTabs/statusFilters.label` 用作表单场景下拉字段的可见标签，`ariaLabel` 仍命名各自筛选范围。字段数默认达到 21 项时启用筛选字段查找和分组跳转，可通过 `searchable` 调整。
+- **场景组件边界**：列表内筛选由 `ListSchema.query`、字段 `filter` 和 `scopes` 描述；`ProTableSun` 根据 `filterPresentation` 使用内部 `ListFilterBar` 或 `ListQuickFilterBar` 渲染。表单场景把分类/状态范围作为带可见标签的下拉字段放在查询网格之前；轻量场景把状态筛选放入结果工具栏快捷行，主分类范围保留为独立范围选择。页面级条件使用独立的 `PageFilterBar` / `PageFilterSchema`，宿主持有其值与候选，并把相关值映射到各列表的 `fixedContext`。两类 schema、值状态和提交边界互不耦合；字段控件继续复用 `RemoteSelect`、`QuickDateRangePicker`、`ListFilterControl` 等原子控件。
 - **自适应筛选呈现**：`mode="hybrid"` 且没有启用的保存视图时，1–3 个结构化筛选字段全部显示在快捷区；字段更多时，按 `frequency`（high、medium、low）选出最多 3 个快捷字段，其余进入筛选抽屉，`both` 字段同时保留两处入口。`mode="inline"` 和 `mode="advanced"` 保持显式覆盖。启用保存视图且宿主提供 `viewController` 时，结构化筛选字段全部收进抽屉；筛选图标进入视图操作栏，关键词移至结果工具栏。筛选入口为无边框图标按钮，提供 Tooltip、无障碍名称和已应用字段数量徽标；角标在按钮行内下移，避开 fill 列表工作面上沿的裁切边界。快捷字段按工作区宽度栅格换行，不出现展开/收起入口。
 - **筛选入口状态**：默认文字色；hover/pressed 只改变图标颜色，不出现底色、边框或阴影；键盘 `focus-visible` 显示清晰焦点环。组件目录真实渲染截图与 DOM 状态记录见 [`filter-trigger-states-2026-11-30`](./verification/filter-trigger-states-2026-11-30/README.md)。
 - **已应用条件呈现**：存在高级筛选抽屉时，已应用筛选标签与“清空全部”操作显示在抽屉正文顶部，不额外占用列表工具栏的纵向空间；逐项移除仍会立即更新已应用查询。没有高级筛选抽屉的轻量列表继续在工具栏显示摘要。
@@ -322,8 +325,16 @@
 
 - **API**：`children` 提供筛选控件，`actions` 提供同级操作，`ariaLabel` 必填。
 - **可访问性**：使用 `role=search` 并有可读标签；字段继续使用 AntD 原生 label/aria 契约。
-- **状态与布局**：筛选值、提交、重置和查询请求都由宿主管理；字段区域可换行，操作区域保持在工具栏内。
-- **上游选择**：复杂查询表单优先使用 Pro Components `QueryFilter`；本组件只服务于已有控件组合的轻量筛选工具栏。
+- **状态与布局**：筛选值、提交、重置和查询请求都由宿主管理；字段区域可换行，操作区域保持在工具栏内。本组件只负责通用布局，不是字段 schema 渲染器。
+- **上游选择**：需要自行组合少量字段时用低阶 `FilterBar`；页面筛选 schema 使用 `PageFilterBar`；标准列表查询交给 `ProTableSun`，由其内部 `ListFilterBar` / `ListQuickFilterBar` 按 `ListSchema.query` 处理场景布局。复杂记录表单优先使用 `SchemaForm` 或 Pro Components `QueryFilter`。
+
+### `PageFilterBar`
+
+- **职责与 API**：接收 `PageFilterSchema<Values>`、受控 `value`、完整值变更回调 `onChange(nextValue)` 和可选 `optionSources`。Schema 通过 `fields[]` 声明稳定 `key`、可见 `label`、`control`、宽度、占位提示和清空/禁用状态；内置 text、select、remoteSelect 与 dateRange。远程字段用 `optionSourceKey` 绑定宿主传入的候选项、加载态和搜索回调。
+- **状态与业务边界**：组件不请求数据、不保存筛选值，也不推断哪些字段影响哪些列表。宿主持有表单值、候选请求与日期业务规则，并将本场景相关值映射到一个或多个列表的 `fixedContext`；每个列表自身的 `ListSchema.query` 保持独立。
+- **布局与响应式**：保持轻量、无边框布局，字段标签和控件在宽容器横向对齐并自动换行；说明文本占单独一行；窄容器字段纵向排列。页面容器决定该筛选区的位置，放在 Tabs 上方时由宿主直接置于 Tabs 前。
+- **可访问性**：以 `ariaLabel` 命名 search landmark；schema 中的可见标签关联到各自控件，控件保留 AntD 键盘与焦点行为。schema 字段顺序同时决定 DOM 和 Tab 顺序。
+- **目录与证据**：可运行示例位于 Catalog“页面级筛选”。适用视口、交互状态和 ProTableSun 列表查询区对照证据记录在 [`docs/verification/filter-bar-schemas-2026-12-01/README.md`](./verification/filter-bar-schemas-2026-12-01/README.md)；未覆盖的读屏器流程和真实 MES 登录路由保留 `UNVERIFIED`。
 
 ### `RowActions`
 

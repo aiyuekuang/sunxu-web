@@ -331,6 +331,8 @@ export type FacetSchema<Value = string> = {
 
 export type ListScopeSchema<Value extends ListQueryScalar = ListQueryScalar> = {
   key: string;
+  /** Visible form label when the scope is rendered as a select field. */
+  label?: string;
   ariaLabel: string;
   items: readonly ListOption<Value>[];
   defaultValue?: Value;
@@ -362,7 +364,6 @@ export type FilterFormSchema<
     initialValue?: string;
     placeholder?: string;
     ariaLabel: string;
-    mode?: 'expanded' | 'collapsible';
     /** Width profile used by the shared list query bar. Light presentation defaults to adaptive. */
     size?: 'adaptive' | 'compact' | 'standard';
     /** Placement in the query row or result toolbar. Defaults to the current query-row placement. */

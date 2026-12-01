@@ -646,7 +646,6 @@ export function ProTableSunPage() {
       keyword: {
         ariaLabel: '搜索产品名称、编码或规格',
         placeholder: '产品名称、编码或规格',
-        mode: 'collapsible',
         placement: isComplex ? 'toolbar' : 'query',
         ...(layoutMode === 'light' ? { size: 'adaptive' as const } : {}),
       },
@@ -662,6 +661,7 @@ export function ProTableSunPage() {
       ...(showCategoryScopes ? {
         primaryTabs: {
           key: 'baseType',
+          label: '产品分类',
           ariaLabel: '按产品分类筛选',
           defaultValue: 'all',
           ...(stateScenario === 'filter-contract' ? { clearFilterKeys: ['nestedCategory'] as const } : {}),
@@ -672,6 +672,7 @@ export function ProTableSunPage() {
       ...(showStatusScope ? {
         statusFilters: {
           key: 'status',
+          label: '产品状态',
           ariaLabel: '按产品状态筛选',
           defaultValue: 'active',
           persistence: 'view',

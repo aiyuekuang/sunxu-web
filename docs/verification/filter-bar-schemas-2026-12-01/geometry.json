@@ -1,0 +1,617 @@
+{
+  "targetUrl": "http://127.0.0.1:4173/",
+  "pageFilter": {
+    "desktop": {
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440
+      },
+      "filter": {
+        "tag": "DIV",
+        "role": "search",
+        "ariaLabel": "员工报工筛选",
+        "rect": {
+          "x": 273,
+          "y": 220,
+          "width": 1118,
+          "height": 61,
+          "right": 1391,
+          "bottom": 281
+        }
+      },
+      "fields": [
+        {
+          "label": "选择员工：",
+          "rect": {
+            "x": 273,
+            "y": 220,
+            "width": 318,
+            "height": 36,
+            "right": 591,
+            "bottom": 256
+          },
+          "labelRect": {
+            "x": 273,
+            "y": 227,
+            "width": 70,
+            "height": 22,
+            "right": 343,
+            "bottom": 249
+          },
+          "controlRect": {
+            "x": 351,
+            "y": 220,
+            "width": 240,
+            "height": 36,
+            "right": 591,
+            "bottom": 256
+          }
+        },
+        {
+          "label": "报工业务日期：",
+          "rect": {
+            "x": 615,
+            "y": 220,
+            "width": 626,
+            "height": 36,
+            "right": 1241,
+            "bottom": 256
+          },
+          "labelRect": {
+            "x": 615,
+            "y": 227,
+            "width": 98,
+            "height": 22,
+            "right": 713,
+            "bottom": 249
+          },
+          "controlRect": {
+            "x": 721,
+            "y": 220,
+            "width": 520,
+            "height": 36,
+            "right": 1241,
+            "bottom": 256
+          }
+        }
+      ],
+      "description": {
+        "x": 273,
+        "y": 260,
+        "width": 1118,
+        "height": 21,
+        "right": 1391,
+        "bottom": 281
+      },
+      "tabs": {
+        "x": 273,
+        "y": 297,
+        "width": 1118,
+        "height": 46,
+        "right": 1391,
+        "bottom": 343
+      }
+    },
+    "mobile": {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "document": {
+        "clientWidth": 390,
+        "scrollWidth": 390
+      },
+      "filter": {
+        "x": 33,
+        "y": 256,
+        "width": 324,
+        "height": 182,
+        "right": 357,
+        "bottom": 438
+      },
+      "fields": [
+        {
+          "rect": {
+            "x": 33,
+            "y": 256,
+            "width": 324,
+            "height": 62,
+            "right": 357,
+            "bottom": 318
+          },
+          "labelRect": {
+            "x": 33,
+            "y": 256,
+            "width": 324,
+            "height": 22,
+            "right": 357,
+            "bottom": 278
+          },
+          "controlRect": {
+            "x": 33,
+            "y": 282,
+            "width": 324,
+            "height": 36,
+            "right": 357,
+            "bottom": 318
+          }
+        },
+        {
+          "rect": {
+            "x": 33,
+            "y": 330,
+            "width": 324,
+            "height": 62,
+            "right": 357,
+            "bottom": 392
+          },
+          "labelRect": {
+            "x": 33,
+            "y": 330,
+            "width": 324,
+            "height": 22,
+            "right": 357,
+            "bottom": 352
+          },
+          "controlRect": {
+            "x": 33,
+            "y": 356,
+            "width": 324,
+            "height": 36,
+            "right": 357,
+            "bottom": 392
+          }
+        }
+      ],
+      "description": {
+        "x": 33,
+        "y": 396,
+        "width": 324,
+        "height": 42,
+        "right": 357,
+        "bottom": 438
+      },
+      "tabs": {
+        "x": 33,
+        "y": 454,
+        "width": 324,
+        "height": 46,
+        "right": 357,
+        "bottom": 500
+      }
+    }
+  },
+  "proTable": {
+    "routeTitle": "CRUD 列表工作台",
+    "form": {
+      "tag": "DIV",
+      "className": "sxw-list-filter-bar",
+      "role": "group",
+      "ariaLabel": null,
+      "childTags": [
+        {
+          "tag": "DIV",
+          "className": "sxw-list-filter-bar__scope-fields"
+        },
+        {
+          "tag": "DIV",
+          "className": "sxw-list-filter-bar__fields"
+        },
+        {
+          "tag": "DIV",
+          "className": "sxw-list-filter-bar__actions"
+        }
+      ],
+      "rect": {
+        "x": 310,
+        "y": 413,
+        "width": 1044,
+        "height": 192,
+        "right": 1354,
+        "bottom": 605
+      },
+      "style": {
+        "display": "grid",
+        "gridTemplateColumns": "1044px",
+        "gap": "12px",
+        "overflow": "visible"
+      },
+      "scroll": {
+        "clientWidth": 1044,
+        "scrollWidth": 1044,
+        "clientHeight": 192,
+        "scrollHeight": 192
+      },
+      "keyword": {
+        "container": {
+          "x": 310,
+          "y": 521,
+          "width": 252,
+          "height": 36,
+          "right": 562,
+          "bottom": 557
+        },
+        "search": {
+          "x": 310,
+          "y": 521,
+          "width": 252,
+          "height": 36,
+          "right": 562,
+          "bottom": 557
+        },
+        "input": {
+          "x": 322,
+          "y": 528,
+          "width": 177,
+          "height": 22,
+          "right": 499,
+          "bottom": 550
+        }
+      },
+      "fields": [
+        {
+          "label": "单位",
+          "rect": {
+            "x": 574,
+            "y": 491,
+            "width": 252,
+            "height": 66,
+            "right": 826,
+            "bottom": 557
+          },
+          "labelRect": {
+            "x": 574,
+            "y": 491,
+            "width": 252,
+            "height": 30,
+            "right": 826,
+            "bottom": 521
+          },
+          "controlRect": {
+            "x": 574,
+            "y": 521,
+            "width": 252,
+            "height": 36,
+            "right": 826,
+            "bottom": 557
+          }
+        },
+        {
+          "label": "产品编码",
+          "rect": {
+            "x": 838,
+            "y": 491,
+            "width": 252,
+            "height": 66,
+            "right": 1090,
+            "bottom": 557
+          },
+          "labelRect": {
+            "x": 838,
+            "y": 491,
+            "width": 252,
+            "height": 30,
+            "right": 1090,
+            "bottom": 521
+          },
+          "controlRect": {
+            "x": 838,
+            "y": 521,
+            "width": 252,
+            "height": 36,
+            "right": 1090,
+            "bottom": 557
+          }
+        },
+        {
+          "label": "规格完整度",
+          "rect": {
+            "x": 1102,
+            "y": 491,
+            "width": 252,
+            "height": 66,
+            "right": 1354,
+            "bottom": 557
+          },
+          "labelRect": {
+            "x": 1102,
+            "y": 491,
+            "width": 252,
+            "height": 30,
+            "right": 1354,
+            "bottom": 521
+          },
+          "controlRect": {
+            "x": 1102,
+            "y": 521,
+            "width": 252,
+            "height": 36,
+            "right": 1354,
+            "bottom": 557
+          }
+        }
+      ],
+      "actions": {
+        "x": 310,
+        "y": 569,
+        "width": 1044,
+        "height": 36,
+        "right": 1354,
+        "bottom": 605
+      },
+      "actionButtons": [
+        {
+          "label": "查询",
+          "rect": {
+            "x": 1222,
+            "y": 569,
+            "width": 64,
+            "height": 36,
+            "right": 1286,
+            "bottom": 605
+          }
+        },
+        {
+          "label": "重置",
+          "rect": {
+            "x": 1290,
+            "y": 569,
+            "width": 64,
+            "height": 36,
+            "right": 1354,
+            "bottom": 605
+          }
+        }
+      ],
+      "scopeFields": [
+        {
+          "label": "产品分类",
+          "rect": {
+            "x": 310,
+            "y": 413,
+            "width": 240,
+            "height": 66,
+            "right": 550,
+            "bottom": 479
+          },
+          "controlRect": {
+            "x": 310,
+            "y": 443,
+            "width": 240,
+            "height": 36,
+            "right": 550,
+            "bottom": 479
+          }
+        },
+        {
+          "label": "产品状态",
+          "rect": {
+            "x": 562,
+            "y": 413,
+            "width": 240,
+            "height": 66,
+            "right": 802,
+            "bottom": 479
+          },
+          "controlRect": {
+            "x": 562,
+            "y": 443,
+            "width": 240,
+            "height": 36,
+            "right": 802,
+            "bottom": 479
+          }
+        }
+      ],
+      "segmentedScopeCount": 0,
+      "scopeRow": null,
+      "resultToolbar": {
+        "x": 310,
+        "y": 613,
+        "width": 1044,
+        "height": 52,
+        "right": 1354,
+        "bottom": 665
+      },
+      "mobile": {
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "document": {
+          "clientWidth": 390,
+          "scrollWidth": 390,
+          "scrollHeight": 3001,
+          "scrollY": 0
+        },
+        "rect": {
+          "x": 58,
+          "y": 525,
+          "width": 274,
+          "height": 474,
+          "right": 332,
+          "bottom": 999
+        },
+        "fields": [
+          {
+            "rect": {
+              "x": 58,
+              "y": 729,
+              "width": 274,
+              "height": 66,
+              "right": 332,
+              "bottom": 795
+            },
+            "labelRect": {
+              "x": 58,
+              "y": 729,
+              "width": 274,
+              "height": 30,
+              "right": 332,
+              "bottom": 759
+            },
+            "controlRect": {
+              "x": 58,
+              "y": 759,
+              "width": 274,
+              "height": 36,
+              "right": 332,
+              "bottom": 795
+            }
+          },
+          {
+            "rect": {
+              "x": 58,
+              "y": 807,
+              "width": 274,
+              "height": 66,
+              "right": 332,
+              "bottom": 873
+            },
+            "labelRect": {
+              "x": 58,
+              "y": 807,
+              "width": 274,
+              "height": 30,
+              "right": 332,
+              "bottom": 837
+            },
+            "controlRect": {
+              "x": 58,
+              "y": 837,
+              "width": 274,
+              "height": 36,
+              "right": 332,
+              "bottom": 873
+            }
+          },
+          {
+            "rect": {
+              "x": 58,
+              "y": 885,
+              "width": 274,
+              "height": 66,
+              "right": 332,
+              "bottom": 951
+            },
+            "labelRect": {
+              "x": 58,
+              "y": 885,
+              "width": 274,
+              "height": 30,
+              "right": 332,
+              "bottom": 915
+            },
+            "controlRect": {
+              "x": 58,
+              "y": 915,
+              "width": 274,
+              "height": 36,
+              "right": 332,
+              "bottom": 951
+            }
+          }
+        ],
+        "actions": {
+          "x": 58,
+          "y": 963,
+          "width": 274,
+          "height": 36,
+          "right": 332,
+          "bottom": 999
+        },
+        "scopeFields": [
+          {
+            "label": "产品分类",
+            "rect": {
+              "x": 58,
+              "y": 525,
+              "width": 274,
+              "height": 66,
+              "right": 332,
+              "bottom": 591
+            },
+            "controlRect": {
+              "x": 58,
+              "y": 555,
+              "width": 274,
+              "height": 36,
+              "right": 332,
+              "bottom": 591
+            }
+          },
+          {
+            "label": "产品状态",
+            "rect": {
+              "x": 58,
+              "y": 603,
+              "width": 274,
+              "height": 66,
+              "right": 332,
+              "bottom": 669
+            },
+            "controlRect": {
+              "x": 58,
+              "y": 633,
+              "width": 274,
+              "height": 36,
+              "right": 332,
+              "bottom": 669
+            }
+          }
+        ],
+        "segmentedScopeCount": 0,
+        "scopeRow": null
+      }
+    },
+    "light": {
+      "tag": "DIV",
+      "className": "sxw-list-schema-workbench__light-query-bar",
+      "role": "group",
+      "ariaLabel": "产品筛选",
+      "childTags": [
+        {
+          "tag": "DIV",
+          "className": "sxw-list-schema-workbench__light-keyword-slot"
+        },
+        {
+          "tag": "DIV",
+          "className": "sxw-list-schema-workbench__light-filter-track"
+        },
+        {
+          "tag": "DIV",
+          "className": "sxw-list-schema-workbench__light-query-actions"
+        },
+        {
+          "tag": "DIV",
+          "className": "sxw-list-schema-workbench__light-measure"
+        }
+      ],
+      "rect": {
+        "x": 310,
+        "y": 469,
+        "width": 718,
+        "height": 36,
+        "right": 1028,
+        "bottom": 505
+      },
+      "style": {
+        "display": "flex",
+        "alignItems": "center",
+        "gap": "6px",
+        "overflow": "visible"
+      },
+      "scroll": {
+        "clientWidth": 718,
+        "scrollWidth": 919,
+        "clientHeight": 36,
+        "scrollHeight": 36
+      }
+    }
+  },
+  "pageErrors": []
+}

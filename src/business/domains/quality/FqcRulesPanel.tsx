@@ -420,7 +420,6 @@ export function FqcRulesPanel({
         keyword: {
           ariaLabel: '关键字搜索',
           placeholder: '规则编码或物料搜索',
-          mode: 'expanded',
         },
         fields: capabilities.familyManagementVisible
           ? ['materialId', 'familyId', 'lotFormationMode', 'receiptGateMode', 'isActive']

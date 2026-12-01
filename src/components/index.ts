@@ -13,6 +13,7 @@ export * from './ListKeywordSearch';
 export * from './MetricCard';
 export * from './PageContainers';
 export * from './PageHeader';
+export * from './PageFilterBar';
 export * from './PermissionGuard';
 export * from './ProfileIdentity';
 export * from './QuickDateRangePicker';
