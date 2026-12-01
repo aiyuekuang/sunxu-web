@@ -1,6 +1,8 @@
 import {
   ClearOutlined,
   ColumnHeightOutlined,
+  CloseCircleFilled,
+  DownOutlined,
   DownloadOutlined,
   FilterOutlined,
   FullscreenExitOutlined,
@@ -2971,7 +2973,7 @@ function ProTableSunInstance<
       const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
       const overflowWidth = lightOverflowMeasureRef.current?.closest<HTMLElement>('.sxw-list-schema-workbench__filter-action-slot')?.getBoundingClientRect().width ?? 0;
       const candidateWidths = new Map<string, number>();
-      for (const trigger of measure.querySelectorAll<HTMLButtonElement>('[data-light-filter-key]')) {
+      for (const trigger of measure.querySelectorAll<HTMLElement>('[data-light-filter-key]')) {
         const key = trigger.dataset.lightFilterKey;
         if (key) candidateWidths.set(key, trigger.getBoundingClientRect().width);
       }
@@ -3126,7 +3128,9 @@ function ProTableSunInstance<
           const values = formInstance.getFieldsValue(true) as Readonly<FilterValues>;
           const draftValue = getPathValue(values, path);
           const appliedValue = getPathValue(query.applied.values, path);
-          const appliedLabel = hasFilterValue(appliedValue) ? `${label}：${valueLabel(appliedValue, field)}` : label;
+          const hasAppliedValue = hasFilterValue(appliedValue);
+          const formattedAppliedValue = hasAppliedValue ? valueLabel(appliedValue, field) : undefined;
+          const appliedLabel = hasAppliedValue ? `${label}: ${formattedAppliedValue}` : label;
           const dirty = stableSerialize(draftValue) !== stableSerialize(appliedValue);
           const open = openLightFilterKey === field.key;
           const closeAndReturnFocus = () => {
@@ -3160,7 +3164,6 @@ function ProTableSunInstance<
                     closeAndReturnFocus();
                   }}
                 >
-                  <Typography.Text strong>{label}</Typography.Text>
                   {getFilterElement(field, 'quick')}
                   <div className="sxw-list-schema-workbench__light-filter-panel-actions">
                     <Button size="small" onClick={cancel}>取消</Button>
@@ -3170,23 +3173,51 @@ function ProTableSunInstance<
               )}
               onOpenChange={(nextOpen) => setOpenLightFilterKey((current) => nextOpen ? field.key : current === field.key ? undefined : current)}
             >
-              <Button
-                ref={(node) => {
-                  if (node) lightTriggerRefs.current.set(field.key, node);
-                  else lightTriggerRefs.current.delete(field.key);
-                }}
-                aria-controls={panelId}
-                aria-expanded={open}
-                aria-label={`${appliedLabel}${dirty ? '，有未应用修改' : ''}`}
-                className="sxw-list-schema-workbench__light-filter-trigger"
-                data-active={hasFilterValue(appliedValue) ? 'true' : undefined}
-                data-dirty={dirty ? 'true' : undefined}
-                disabled={!queryInteractionsEnabled}
-                size="small"
-                title={appliedLabel}
-              >
-                <span className="sxw-list-schema-workbench__light-filter-trigger-label">{appliedLabel}</span>
-              </Button>
+              <span className="sxw-list-schema-workbench__light-filter-item">
+                <Button
+                  ref={(node) => {
+                    if (node) lightTriggerRefs.current.set(field.key, node);
+                    else lightTriggerRefs.current.delete(field.key);
+                  }}
+                  aria-controls={panelId}
+                  aria-expanded={open}
+                  aria-label={`${appliedLabel}${dirty ? '，有未应用修改' : ''}`}
+                  className="sxw-list-schema-workbench__light-filter-trigger"
+                  data-active={hasAppliedValue ? 'true' : undefined}
+                  data-dirty={dirty ? 'true' : undefined}
+                  disabled={!queryInteractionsEnabled}
+                  size="middle"
+                  title={appliedLabel}
+                >
+                  <span className="sxw-list-schema-workbench__light-filter-trigger-label">
+                    <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
+                    {hasAppliedValue ? (
+                      <>
+                        <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
+                        <span className="sxw-list-schema-workbench__light-filter-trigger-value">{formattedAppliedValue}</span>
+                      </>
+                    ) : null}
+                  </span>
+                  <DownOutlined className="sxw-list-schema-workbench__light-filter-trigger-arrow" aria-hidden="true" />
+                </Button>
+                {hasAppliedValue ? (
+                  <Button
+                    aria-label={`清除${label}筛选`}
+                    className="sxw-list-schema-workbench__light-filter-clear"
+                    disabled={!queryInteractionsEnabled}
+                    icon={<CloseCircleFilled aria-hidden="true" />}
+                    size="small"
+                    title={`清除${label}筛选`}
+                    type="text"
+                    onClick={async (event) => {
+                      event.stopPropagation();
+                      setOpenLightFilterKey(undefined);
+                      form.setFieldValue(path as any, undefined);
+                      await submitFilterValues(undefined, 'quick');
+                    }}
+                  />
+                ) : null}
+              </span>
             </Popover>
           );
         }}
@@ -3432,17 +3463,28 @@ function ProTableSunInstance<
       <div ref={lightFilterMeasureRef} className="sxw-list-schema-workbench__light-measure" aria-hidden="true">
         {lightQuickCandidates.map((field) => {
           const value = getPathValue(query.applied.values, getFilterPath(field));
-          const label = hasFilterValue(value) ? `${field.filter?.label ?? field.title}：${valueLabel(value, field)}` : field.filter?.label ?? field.title;
+          const label = field.filter?.label ?? field.title;
+          const hasValue = hasFilterValue(value);
           return (
-            <Button
+            <span
               key={field.key}
               data-light-filter-key={field.key}
-              className="sxw-list-schema-workbench__light-filter-trigger"
-              size="small"
-              tabIndex={-1}
+              className="sxw-list-schema-workbench__light-filter-item"
             >
-              <span className="sxw-list-schema-workbench__light-filter-trigger-label">{label}</span>
-            </Button>
+              <Button className="sxw-list-schema-workbench__light-filter-trigger" size="middle" tabIndex={-1}>
+                <span className="sxw-list-schema-workbench__light-filter-trigger-label">
+                  <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
+                  {hasValue ? (
+                    <>
+                      <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
+                      <span className="sxw-list-schema-workbench__light-filter-trigger-value">{valueLabel(value, field)}</span>
+                    </>
+                  ) : null}
+                </span>
+                <DownOutlined className="sxw-list-schema-workbench__light-filter-trigger-arrow" aria-hidden="true" />
+              </Button>
+              {hasValue ? <Button className="sxw-list-schema-workbench__light-filter-clear" icon={<CloseCircleFilled aria-hidden="true" />} size="small" tabIndex={-1} type="text" /> : null}
+            </span>
           );
         })}
         <span className="sxw-list-schema-workbench__filter-action-slot" data-has-badge={activeDrawerFilterCount > 0 ? 'true' : undefined}>

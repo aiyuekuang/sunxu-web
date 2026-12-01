@@ -1,0 +1,113 @@
+{
+  "route": "http://localhost:4174/",
+  "verification": "Rendered from the local sunxu-web catalog route; visual inspection and DOM geometry only.",
+  "textPopoverVisible": true,
+  "pageErrors": [],
+  "viewports": [
+    {
+      "name": "desktop-1920",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      },
+      "document": {
+        "width": 1920,
+        "height": 2125
+      },
+      "noDocumentHorizontalOverflow": true,
+      "queryBar": {
+        "x": 310,
+        "y": 469.421875,
+        "width": 1198,
+        "height": 36
+      },
+      "keyword": {
+        "x": 310,
+        "y": 469.421875,
+        "width": 280,
+        "height": 36
+      },
+      "visibleFilters": [
+        {
+          "text": "单位 : 台",
+          "x": 596,
+          "y": 469.421875,
+          "width": 117.0078125,
+          "height": 36
+        },
+        {
+          "text": "嵌套分类",
+          "x": 719.0078125,
+          "y": 469.421875,
+          "width": 97,
+          "height": 36
+        },
+        {
+          "text": "产品编码",
+          "x": 822.0078125,
+          "y": 469.421875,
+          "width": 97,
+          "height": 36
+        },
+        {
+          "text": "规格完整度",
+          "x": 925.0078125,
+          "y": 469.421875,
+          "width": 111,
+          "height": 36
+        },
+        {
+          "text": "嵌套单位",
+          "x": 1042.0078125,
+          "y": 469.421875,
+          "width": 97,
+          "height": 36
+        },
+        {
+          "text": "嵌套规格关键字",
+          "x": 1145.0078125,
+          "y": 469.421875,
+          "width": 139,
+          "height": 36
+        }
+      ],
+      "filterActions": {
+        "x": 1384,
+        "y": 469.421875,
+        "width": 124,
+        "height": 36
+      }
+    },
+    {
+      "name": "narrow-390",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "document": {
+        "width": 390,
+        "height": 2617
+      },
+      "noDocumentHorizontalOverflow": true,
+      "queryBar": {
+        "x": 58,
+        "y": 635.421875,
+        "width": 274,
+        "height": 36
+      },
+      "keyword": {
+        "x": 58,
+        "y": 635.421875,
+        "width": 120,
+        "height": 36
+      },
+      "visibleFilters": [],
+      "filterActions": {
+        "x": 198,
+        "y": 635.421875,
+        "width": 134,
+        "height": 36
+      }
+    }
+  ]
+}

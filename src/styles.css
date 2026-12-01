@@ -934,29 +934,106 @@
   overflow: visible;
 }
 
+.sxw-list-schema-workbench__light-filter-item {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
 .sxw-list-schema-workbench__light-filter-trigger.ant-btn {
   flex: 0 0 auto;
-  max-width: 196px;
+  max-width: 220px;
   min-width: 72px;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 10px;
   overflow: hidden;
 }
 
 .sxw-list-schema-workbench__light-filter-trigger-label {
-  display: block;
+  display: inline-flex;
+  min-width: 0;
   max-width: 100%;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sxw-list-schema-workbench__light-filter-trigger-name,
+.sxw-list-schema-workbench__light-filter-trigger-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sxw-list-schema-workbench__light-filter-trigger-name {
+  flex: 0 1 auto;
+}
+
+.sxw-list-schema-workbench__light-filter-trigger-separator {
+  flex: 0 0 auto;
+}
+
+.sxw-list-schema-workbench__light-filter-trigger-value {
+  flex: 1 1 auto;
+  color: var(--ant-color-text-secondary, var(--sxw-text-secondary, #666666));
+}
+
+.sxw-list-schema-workbench__light-filter-trigger-arrow {
+  flex: 0 0 auto;
+  color: var(--ant-color-icon, #8c8c8c);
+  font-size: 11px;
+}
+
+.sxw-list-schema-workbench__light-filter-clear.ant-btn {
+  position: absolute;
+  inset-inline-end: 4px;
+  z-index: 1;
+  display: inline-flex;
+  width: 24px;
+  min-width: 24px;
+  height: 24px;
+  min-height: 24px;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--ant-color-text-tertiary, #8c8c8c);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sxw-list-schema-workbench__light-filter-item:hover .sxw-list-schema-workbench__light-filter-clear.ant-btn,
+.sxw-list-schema-workbench__light-filter-item:focus-within .sxw-list-schema-workbench__light-filter-clear.ant-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sxw-list-schema-workbench__light-filter-clear.ant-btn:not(:disabled):hover {
+  color: var(--ant-color-primary, var(--sxw-primary, #007d35));
+  background: var(--ant-color-primary-bg, #f0f9f3);
 }
 
 .sxw-list-schema-workbench__light-filter-trigger.ant-btn[data-active='true'] {
   border-color: var(--ant-color-primary-border, var(--sxw-primary, #007d35));
   color: var(--ant-color-primary, var(--sxw-primary, #007d35));
   background: var(--ant-color-primary-bg, #f0f9f3);
+  padding-inline-end: 32px;
 }
 
 .sxw-list-schema-workbench__light-filter-trigger.ant-btn[data-dirty='true'] {
   border-style: dashed;
+}
+
+.sxw-list-schema-workbench__light-filter-item:has(.sxw-list-schema-workbench__light-filter-clear):hover .sxw-list-schema-workbench__light-filter-trigger-arrow,
+.sxw-list-schema-workbench__light-filter-item:has(.sxw-list-schema-workbench__light-filter-clear):focus-within .sxw-list-schema-workbench__light-filter-trigger-arrow {
+  opacity: 0;
 }
 
 .sxw-list-schema-workbench__light-query-actions {
@@ -1061,10 +1138,30 @@
   }
 
   .sxw-list-schema-workbench__light-query-bar .sxw-list-schema-workbench__light-filter-trigger.ant-btn,
+  .sxw-list-schema-workbench__light-query-bar .sxw-list-schema-workbench__light-filter-clear.ant-btn,
   .sxw-list-schema-workbench__light-query-bar .sxw-list-schema-workbench__filter-trigger.ant-btn,
   .sxw-list-schema-workbench__light-reset.ant-btn {
     min-inline-size: 44px;
     min-block-size: 44px;
+  }
+
+  .sxw-list-schema-workbench__light-filter-item:has(.sxw-list-schema-workbench__light-filter-clear) .sxw-list-schema-workbench__light-filter-trigger.ant-btn {
+    padding-inline-end: 48px;
+  }
+
+  .sxw-list-schema-workbench__light-filter-item .sxw-list-schema-workbench__light-filter-clear.ant-btn {
+    inset-inline-end: 0;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex-basis: 44px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sxw-list-schema-workbench__light-filter-item:has(.sxw-list-schema-workbench__light-filter-clear) .sxw-list-schema-workbench__light-filter-trigger-arrow {
+    opacity: 0;
   }
 }
 
