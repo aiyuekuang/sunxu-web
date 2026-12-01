@@ -28,6 +28,7 @@ import {
   Space,
   Table,
   Tag,
+  theme,
   Tooltip,
   Tree,
   Typography,
@@ -901,6 +902,8 @@ function ProTableSunInstance<
   props: ProTableSunProps<Row, FilterValues, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>,
 ) {
   const { schema } = props;
+  const { token } = theme.useToken();
+  const listActionIconStyle = { fontSize: token.fontSize };
   const columnWidthPersistenceKey = schema.table.resizableColumns
     ? schema.table.columnWidthPersistenceKey
     : undefined;
@@ -3437,6 +3440,7 @@ function ProTableSunInstance<
         aria-label={label}
         aria-hidden={disabledReason ? true : undefined}
         icon={<span aria-hidden="true">{actionIcon}</span>}
+        style={listActionIconStyle}
         disabled={actionDisabled(action.actionKey) || (actionBusy && busyActionKey !== action.actionKey)}
         loading={busyActionKey === action.actionKey}
         onClick={() => void runToolbarAction(action.actionKey)}
@@ -3479,7 +3483,7 @@ function ProTableSunInstance<
     runtime.loadedQueryKey === undefined;
   const toolbarControls: ReactNode[] = [];
   if (schema.toolbar?.controls?.includes('refresh') && canRefresh) toolbarControls.push(
-    <Tooltip key="refresh" title="刷新列表"><HeaderActionButton aria-label="刷新列表" icon={<ReloadOutlined aria-hidden="true" />} disabled={actionBusy} loading={runtime.loading} onClick={() => void handleRefresh()} /></Tooltip>,
+    <Tooltip key="refresh" title="刷新列表"><HeaderActionButton aria-label="刷新列表" icon={<ReloadOutlined aria-hidden="true" />} style={listActionIconStyle} disabled={actionBusy} loading={runtime.loading} onClick={() => void handleRefresh()} /></Tooltip>,
   );
   if (schema.toolbar?.controls?.includes('density')) toolbarControls.push(
     <Dropdown key="density" menu={{
@@ -3492,14 +3496,14 @@ function ProTableSunInstance<
       ],
       onClick: ({ key }) => handleDensityChange(key as NonNullable<ListPreferenceState['density']>),
     }}>
-      <HeaderActionButton aria-label="表格密度" icon={<ColumnHeightOutlined aria-hidden="true" />} />
+      <HeaderActionButton aria-label="表格密度" icon={<ColumnHeightOutlined aria-hidden="true" />} style={listActionIconStyle} />
     </Dropdown>,
   );
   if (schema.toolbar?.controls?.includes('columnSettings') || schema.table.columnSettings) toolbarControls.push(
-    <Tooltip key="columns" title="列设置"><HeaderActionButton aria-label="列设置" icon={<SettingOutlined aria-hidden="true" />} disabled={awaitingFirstResult} onClick={() => setColumnSettingsOpen(true)} /></Tooltip>,
+    <Tooltip key="columns" title="列设置"><HeaderActionButton aria-label="列设置" icon={<SettingOutlined aria-hidden="true" />} style={listActionIconStyle} disabled={awaitingFirstResult} onClick={() => setColumnSettingsOpen(true)} /></Tooltip>,
   );
   if (schema.toolbar?.controls?.includes('fullscreen')) toolbarControls.push(
-    <Tooltip key="fullscreen" title={fullscreen ? '退出全屏' : '全屏显示列表'}><HeaderActionButton aria-label={fullscreen ? '退出全屏' : '全屏显示列表'} icon={fullscreen ? <FullscreenExitOutlined aria-hidden="true" /> : <FullscreenOutlined aria-hidden="true" />} onClick={() => {
+    <Tooltip key="fullscreen" title={fullscreen ? '退出全屏' : '全屏显示列表'}><HeaderActionButton aria-label={fullscreen ? '退出全屏' : '全屏显示列表'} icon={fullscreen ? <FullscreenExitOutlined aria-hidden="true" /> : <FullscreenOutlined aria-hidden="true" />} style={listActionIconStyle} onClick={() => {
       const element = rootRef.current;
       if (!element) return;
       const fullscreenRequest = !document.fullscreenElement
@@ -3552,6 +3556,7 @@ function ProTableSunInstance<
         aria-label="重置筛选"
         className="sxw-list-schema-workbench__light-reset"
         icon={<ClearOutlined aria-hidden="true" />}
+        style={listActionIconStyle}
         disabled={!queryInteractionsEnabled}
         onClick={() => {
           setOpenLightFilterKey(undefined);
@@ -3653,6 +3658,7 @@ function ProTableSunInstance<
           aria-label="重置筛选"
           className="sxw-list-schema-workbench__light-reset"
           icon={<ClearOutlined aria-hidden="true" />}
+        style={listActionIconStyle}
           tabIndex={-1}
         />
         </div>
@@ -3684,6 +3690,7 @@ function ProTableSunInstance<
         aria-label={exportLabel}
         aria-hidden={exportDisabledReason ? true : undefined}
         icon={<span aria-hidden="true">{iconNode(exportSchema.iconKey) ?? <DownloadOutlined />}</span>}
+        style={listActionIconStyle}
         disabled={exportDisabled}
         loading={busyActionKey === exportSchema.actionKey}
         onClick={() => void runExport()}
@@ -3740,6 +3747,7 @@ function ProTableSunInstance<
             <HeaderActionButton
               aria-label="更多操作"
               icon={<MoreOutlined aria-hidden="true" />}
+              style={listActionIconStyle}
               disabled={actionBusy}
             />
           </Tooltip>
