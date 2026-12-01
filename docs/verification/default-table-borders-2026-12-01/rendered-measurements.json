@@ -1,0 +1,1601 @@
+{
+  "target": "http://127.0.0.1:5173/",
+  "title": "榫序 Web 组件目录",
+  "stabilization": "document.fonts.ready, image.decode, and two requestAnimationFrame ticks; no running animations",
+  "failedRequests": [],
+  "captures": [
+    {
+      "name": "crud-wide-light",
+      "route": "CRUD 列表工作台",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-wide-light.png",
+      "screenshot_sha256": "c1d00b9c8d8e769499bdb8d64aac7d32e00d1f9dd33e0bfa264aa42b3d2b6a2f",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "CRUD 列表工作台",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "clientHeight": 900,
+        "scrollHeight": 2335
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 1440,
+        "bottom": 2335.234375,
+        "width": 1440,
+        "height": 2335.234375
+      },
+      "contentRect": {
+        "left": 248,
+        "top": 80,
+        "right": 1416,
+        "bottom": 2311.234375,
+        "width": 1168,
+        "height": 2231.234375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 310,
+            "top": 673.421875,
+            "right": 1354,
+            "bottom": 966.921875,
+            "width": 1044,
+            "height": 293.5
+          },
+          "tableRect": {
+            "left": 310,
+            "top": 673.421875,
+            "right": 1354,
+            "bottom": 966.921875,
+            "width": 1044,
+            "height": 293.5
+          },
+          "headerCellCount": 9,
+          "bodyCellCount": 9,
+          "firstHeaderCell": {
+            "left": 311,
+            "top": 674.421875,
+            "right": 369,
+            "bottom": 721.421875,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 369,
+            "top": 674.421875,
+            "right": 539,
+            "bottom": 721.421875,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 311,
+            "top": 721.421875,
+            "right": 369,
+            "bottom": 768.921875,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 369,
+            "top": 721.421875,
+            "right": 539,
+            "bottom": 768.921875,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1044,
+          "clientWidth": 1044
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-layout-fixed ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 1301.453125,
+            "right": 1374,
+            "bottom": 1579.453125,
+            "width": 1084,
+            "height": 278
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 1301.453125,
+            "right": 1374,
+            "bottom": 1562.453125,
+            "width": 1084,
+            "height": 261
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 1303.453125,
+            "right": 349,
+            "bottom": 1350.453125,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 349,
+            "top": 1303.453125,
+            "right": 519,
+            "bottom": 1350.453125,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 1349.453125,
+            "right": 349,
+            "bottom": 1396.953125,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 349,
+            "top": 1349.453125,
+            "right": 519,
+            "bottom": 1396.953125,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        },
+        {
+          "index": 2,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 1825.59375,
+            "right": 1374,
+            "bottom": 2111.09375,
+            "width": 1084,
+            "height": 285.5
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 1825.59375,
+            "right": 1374,
+            "bottom": 2111.09375,
+            "width": 1084,
+            "height": 285.5
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 1826.59375,
+            "right": 349,
+            "bottom": 1873.59375,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 349,
+            "top": 1826.59375,
+            "right": 519,
+            "bottom": 1873.59375,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 1873.59375,
+            "right": 349,
+            "bottom": 1921.09375,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 349,
+            "top": 1873.59375,
+            "right": 519,
+            "bottom": 1921.09375,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        }
+      ],
+      "runningFiniteAnimations": 0,
+      "runningInfiniteAnimationCount": 0
+    },
+    {
+      "name": "crud-wide-light-fullpage",
+      "route": "CRUD 列表工作台",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-wide-light-fullpage.png",
+      "screenshot_sha256": "4b48a4c39ed86f0f4e1fdf7a4bbe79bd52f6b6c2248f913d7a0837b40787d783",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "CRUD 列表工作台",
+      "theme": "light",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "clientHeight": 900,
+        "scrollHeight": 2335
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 1440,
+        "bottom": 2335.234375,
+        "width": 1440,
+        "height": 2335.234375
+      },
+      "contentRect": {
+        "left": 248,
+        "top": 80,
+        "right": 1416,
+        "bottom": 2311.234375,
+        "width": 1168,
+        "height": 2231.234375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 310,
+            "top": 673.421875,
+            "right": 1354,
+            "bottom": 966.921875,
+            "width": 1044,
+            "height": 293.5
+          },
+          "tableRect": {
+            "left": 310,
+            "top": 673.421875,
+            "right": 1354,
+            "bottom": 966.921875,
+            "width": 1044,
+            "height": 293.5
+          },
+          "headerCellCount": 9,
+          "bodyCellCount": 9,
+          "firstHeaderCell": {
+            "left": 311,
+            "top": 674.421875,
+            "right": 369,
+            "bottom": 721.421875,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 369,
+            "top": 674.421875,
+            "right": 539,
+            "bottom": 721.421875,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 311,
+            "top": 721.421875,
+            "right": 369,
+            "bottom": 768.921875,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 369,
+            "top": 721.421875,
+            "right": 539,
+            "bottom": 768.921875,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1044,
+          "clientWidth": 1044
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-layout-fixed ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 1301.453125,
+            "right": 1374,
+            "bottom": 1579.453125,
+            "width": 1084,
+            "height": 278
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 1301.453125,
+            "right": 1374,
+            "bottom": 1562.453125,
+            "width": 1084,
+            "height": 261
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 1303.453125,
+            "right": 349,
+            "bottom": 1350.453125,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 349,
+            "top": 1303.453125,
+            "right": 519,
+            "bottom": 1350.453125,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 1349.453125,
+            "right": 349,
+            "bottom": 1396.953125,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 349,
+            "top": 1349.453125,
+            "right": 519,
+            "bottom": 1396.953125,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        },
+        {
+          "index": 2,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 1825.59375,
+            "right": 1374,
+            "bottom": 2111.09375,
+            "width": 1084,
+            "height": 285.5
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 1825.59375,
+            "right": 1374,
+            "bottom": 2111.09375,
+            "width": 1084,
+            "height": 285.5
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 1826.59375,
+            "right": 349,
+            "bottom": 1873.59375,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 349,
+            "top": 1826.59375,
+            "right": 519,
+            "bottom": 1873.59375,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 1873.59375,
+            "right": 349,
+            "bottom": 1921.09375,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 349,
+            "top": 1873.59375,
+            "right": 519,
+            "bottom": 1921.09375,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        }
+      ],
+      "runningFiniteAnimations": 4,
+      "runningInfiniteAnimationCount": 0
+    },
+    {
+      "name": "crud-narrow-light",
+      "route": "CRUD 列表工作台",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-narrow-light.png",
+      "screenshot_sha256": "d6fd06c7b3c4845b55b56117c1b88c0ac0ee46ae2e9e8c18946e7f1a6b9f71cf",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "CRUD 列表工作台",
+      "theme": "light",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "document": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 844,
+        "scrollHeight": 3003
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 3002.984375,
+        "width": 390,
+        "height": 3002.984375
+      },
+      "contentRect": {
+        "left": 16,
+        "top": 72,
+        "right": 374,
+        "bottom": 2986.984375,
+        "width": 358,
+        "height": 2914.984375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 58,
+            "top": 1123.421875,
+            "right": 332,
+            "bottom": 1408.921875,
+            "width": 274,
+            "height": 285.5
+          },
+          "tableRect": {
+            "left": 58,
+            "top": 1123.421875,
+            "right": 332,
+            "bottom": 1408.921875,
+            "width": 274,
+            "height": 285.5
+          },
+          "headerCellCount": 9,
+          "bodyCellCount": 9,
+          "firstHeaderCell": {
+            "left": 59,
+            "top": 1124.421875,
+            "right": 117,
+            "bottom": 1171.421875,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 117,
+            "top": 1124.421875,
+            "right": 287,
+            "bottom": 1171.421875,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 59,
+            "top": 1171.421875,
+            "right": 117,
+            "bottom": 1218.921875,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 117,
+            "top": 1171.421875,
+            "right": 287,
+            "bottom": 1218.921875,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 274,
+          "clientWidth": 274
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 50,
+            "top": 1819.203125,
+            "right": 340,
+            "bottom": 2097.203125,
+            "width": 290,
+            "height": 278
+          },
+          "tableRect": {
+            "left": 50,
+            "top": 1819.203125,
+            "right": 340,
+            "bottom": 2080.203125,
+            "width": 290,
+            "height": 261
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 51,
+            "top": 1821.203125,
+            "right": 109,
+            "bottom": 1868.203125,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 109,
+            "top": 1821.203125,
+            "right": 279,
+            "bottom": 1868.203125,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 51,
+            "top": 1867.203125,
+            "right": 109,
+            "bottom": 1914.703125,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 109,
+            "top": 1867.203125,
+            "right": 279,
+            "bottom": 1914.703125,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 290,
+          "clientWidth": 290
+        },
+        {
+          "index": 2,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 50,
+            "top": 2437.34375,
+            "right": 340,
+            "bottom": 2722.84375,
+            "width": 290,
+            "height": 285.5
+          },
+          "tableRect": {
+            "left": 50,
+            "top": 2437.34375,
+            "right": 340,
+            "bottom": 2722.84375,
+            "width": 290,
+            "height": 285.5
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 51,
+            "top": 2438.34375,
+            "right": 109,
+            "bottom": 2485.34375,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 109,
+            "top": 2438.34375,
+            "right": 279,
+            "bottom": 2485.34375,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 51,
+            "top": 2485.34375,
+            "right": 109,
+            "bottom": 2532.84375,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 109,
+            "top": 2485.34375,
+            "right": 279,
+            "bottom": 2532.84375,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 290,
+          "clientWidth": 290
+        }
+      ],
+      "runningFiniteAnimations": 0,
+      "runningInfiniteAnimationCount": 0
+    },
+    {
+      "name": "crud-narrow-light-fullpage",
+      "route": "CRUD 列表工作台",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-narrow-light-fullpage.png",
+      "screenshot_sha256": "aef76a9d1d6e4c1669b98a9fb61776f40ede6ed5877c9e22d874a5b591e2455e",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "CRUD 列表工作台",
+      "theme": "light",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "document": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 844,
+        "scrollHeight": 3003
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 3002.984375,
+        "width": 390,
+        "height": 3002.984375
+      },
+      "contentRect": {
+        "left": 16,
+        "top": 72,
+        "right": 374,
+        "bottom": 2986.984375,
+        "width": 358,
+        "height": 2914.984375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 58,
+            "top": 1123.421875,
+            "right": 332,
+            "bottom": 1408.921875,
+            "width": 274,
+            "height": 285.5
+          },
+          "tableRect": {
+            "left": 58,
+            "top": 1123.421875,
+            "right": 332,
+            "bottom": 1408.921875,
+            "width": 274,
+            "height": 285.5
+          },
+          "headerCellCount": 9,
+          "bodyCellCount": 9,
+          "firstHeaderCell": {
+            "left": 59,
+            "top": 1124.421875,
+            "right": 117,
+            "bottom": 1171.421875,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 117,
+            "top": 1124.421875,
+            "right": 287,
+            "bottom": 1171.421875,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 59,
+            "top": 1171.421875,
+            "right": 117,
+            "bottom": 1218.921875,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 117,
+            "top": 1171.421875,
+            "right": 287,
+            "bottom": 1218.921875,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 274,
+          "clientWidth": 274
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 50,
+            "top": 1819.203125,
+            "right": 340,
+            "bottom": 2097.203125,
+            "width": 290,
+            "height": 278
+          },
+          "tableRect": {
+            "left": 50,
+            "top": 1819.203125,
+            "right": 340,
+            "bottom": 2080.203125,
+            "width": 290,
+            "height": 261
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 51,
+            "top": 1821.203125,
+            "right": 109,
+            "bottom": 1868.203125,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 109,
+            "top": 1821.203125,
+            "right": 279,
+            "bottom": 1868.203125,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 51,
+            "top": 1867.203125,
+            "right": 109,
+            "bottom": 1914.703125,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 109,
+            "top": 1867.203125,
+            "right": 279,
+            "bottom": 1914.703125,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 290,
+          "clientWidth": 290
+        },
+        {
+          "index": 2,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 50,
+            "top": 2437.34375,
+            "right": 340,
+            "bottom": 2722.84375,
+            "width": 290,
+            "height": 285.5
+          },
+          "tableRect": {
+            "left": 50,
+            "top": 2437.34375,
+            "right": 340,
+            "bottom": 2722.84375,
+            "width": 290,
+            "height": 285.5
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 51,
+            "top": 2438.34375,
+            "right": 109,
+            "bottom": 2485.34375,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 109,
+            "top": 2438.34375,
+            "right": 279,
+            "bottom": 2485.34375,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 51,
+            "top": 2485.34375,
+            "right": 109,
+            "bottom": 2532.84375,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 109,
+            "top": 2485.34375,
+            "right": 279,
+            "bottom": 2532.84375,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(235, 235, 235)",
+          "hasBorderedClass": true,
+          "scrollWidth": 290,
+          "clientWidth": 290
+        }
+      ],
+      "runningFiniteAnimations": 0,
+      "runningInfiniteAnimationCount": 0
+    },
+    {
+      "name": "crud-wide-dark",
+      "route": "CRUD 列表工作台",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-wide-dark.png",
+      "screenshot_sha256": "c66e9da08c4b48fd92771941273017362ddde9155729d90fb439eb2b8bda10d3",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "CRUD 列表工作台",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "clientHeight": 900,
+        "scrollHeight": 2335
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 1440,
+        "bottom": 2335.234375,
+        "width": 1440,
+        "height": 2335.234375
+      },
+      "contentRect": {
+        "left": 248,
+        "top": 80,
+        "right": 1416,
+        "bottom": 2311.234375,
+        "width": 1168,
+        "height": 2231.234375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 310,
+            "top": 673.421875,
+            "right": 1354,
+            "bottom": 966.921875,
+            "width": 1044,
+            "height": 293.5
+          },
+          "tableRect": {
+            "left": 310,
+            "top": 673.421875,
+            "right": 1354,
+            "bottom": 966.921875,
+            "width": 1044,
+            "height": 293.5
+          },
+          "headerCellCount": 9,
+          "bodyCellCount": 9,
+          "firstHeaderCell": {
+            "left": 311,
+            "top": 674.421875,
+            "right": 369,
+            "bottom": 721.421875,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 369,
+            "top": 674.421875,
+            "right": 539,
+            "bottom": 721.421875,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 311,
+            "top": 721.421875,
+            "right": 369,
+            "bottom": 768.921875,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 369,
+            "top": 721.421875,
+            "right": 539,
+            "bottom": 768.921875,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1044,
+          "clientWidth": 1044
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-layout-fixed ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 1301.453125,
+            "right": 1374,
+            "bottom": 1579.453125,
+            "width": 1084,
+            "height": 278
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 1301.453125,
+            "right": 1374,
+            "bottom": 1562.453125,
+            "width": 1084,
+            "height": 261
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 1303.453125,
+            "right": 349,
+            "bottom": 1350.453125,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 349,
+            "top": 1303.453125,
+            "right": 519,
+            "bottom": 1350.453125,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 1349.453125,
+            "right": 349,
+            "bottom": 1396.953125,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 349,
+            "top": 1349.453125,
+            "right": 519,
+            "bottom": 1396.953125,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        },
+        {
+          "index": 2,
+          "wrapperClass": "css-var-_r_0_ ant-table-css-var ant-table-wrapper sxw-list-schema-workbench__table sxw-crud-list-workbench__fill-table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-medium ant-table-bordered css-var-_r_0_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-layout-fixed ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 1825.59375,
+            "right": 1374,
+            "bottom": 2111.09375,
+            "width": 1084,
+            "height": 285.5
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 1825.59375,
+            "right": 1374,
+            "bottom": 2111.09375,
+            "width": 1084,
+            "height": 285.5
+          },
+          "headerCellCount": 8,
+          "bodyCellCount": 8,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 1826.59375,
+            "right": 349,
+            "bottom": 1873.59375,
+            "width": 58,
+            "height": 47
+          },
+          "secondHeaderCell": {
+            "left": 349,
+            "top": 1826.59375,
+            "right": 519,
+            "bottom": 1873.59375,
+            "width": 170,
+            "height": 47
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 1873.59375,
+            "right": 349,
+            "bottom": 1921.09375,
+            "width": 58,
+            "height": 47.5
+          },
+          "secondBodyCell": {
+            "left": 349,
+            "top": 1873.59375,
+            "right": 519,
+            "bottom": 1921.09375,
+            "width": 170,
+            "height": 47.5
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        }
+      ],
+      "runningFiniteAnimations": 8,
+      "runningInfiniteAnimationCount": 0
+    },
+    {
+      "name": "resizable-wide-dark",
+      "route": "扩展表格组件",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/resizable-wide-dark.png",
+      "screenshot_sha256": "1451b1c4f78598344f7e53507a1ececdafbf381daa31a1c5d25b14535ba50e0d",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "扩展表格组件",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "clientHeight": 900,
+        "scrollHeight": 1164
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1163.984375,
+        "width": 1440,
+        "height": 1163.984375
+      },
+      "contentRect": {
+        "left": 248,
+        "top": 80,
+        "right": 1416,
+        "bottom": 1139.984375,
+        "width": 1168,
+        "height": 1059.984375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_6g_ ant-table-css-var ant-table-wrapper sxw-fit-pro-table__table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-small ant-table-bordered css-var-_r_6g_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 306,
+            "top": 411.421875,
+            "right": 1358,
+            "bottom": 759.84375,
+            "width": 1052,
+            "height": 348.421875
+          },
+          "tableRect": {
+            "left": 306,
+            "top": 411.421875,
+            "right": 1358,
+            "bottom": 719.84375,
+            "width": 1052,
+            "height": 308.421875
+          },
+          "headerCellCount": 12,
+          "bodyCellCount": 12,
+          "firstHeaderCell": {
+            "left": 307,
+            "top": 412.421875,
+            "right": 371,
+            "bottom": 439.84375,
+            "width": 64,
+            "height": 27.421875
+          },
+          "secondHeaderCell": {
+            "left": 371,
+            "top": 412.421875,
+            "right": 471,
+            "bottom": 439.84375,
+            "width": 100,
+            "height": 27.421875
+          },
+          "firstBodyCell": {
+            "left": 307,
+            "top": 439.84375,
+            "right": 371,
+            "bottom": 486.84375,
+            "width": 64,
+            "height": 47
+          },
+          "secondBodyCell": {
+            "left": 371,
+            "top": 439.84375,
+            "right": 471,
+            "bottom": 486.84375,
+            "width": 100,
+            "height": 47
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1052,
+          "clientWidth": 1052
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_7k_ ant-table-css-var ant-table-wrapper css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-small ant-table-bordered css-var-_r_7k_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 889.5625,
+            "right": 1374,
+            "bottom": 1097.984375,
+            "width": 1084,
+            "height": 208.421875
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 889.5625,
+            "right": 1374,
+            "bottom": 1033.984375,
+            "width": 1084,
+            "height": 144.421875
+          },
+          "headerCellCount": 6,
+          "bodyCellCount": 6,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 890.5625,
+            "right": 391.15625,
+            "bottom": 917.984375,
+            "width": 100.15625,
+            "height": 27.421875
+          },
+          "secondHeaderCell": {
+            "left": 391.15625,
+            "top": 890.5625,
+            "right": 578.953125,
+            "bottom": 917.984375,
+            "width": 187.796875,
+            "height": 27.421875
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 917.984375,
+            "right": 391.15625,
+            "bottom": 946.984375,
+            "width": 100.15625,
+            "height": 29
+          },
+          "secondBodyCell": {
+            "left": 391.15625,
+            "top": 917.984375,
+            "right": 578.953125,
+            "bottom": 946.984375,
+            "width": 187.796875,
+            "height": 29
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        }
+      ],
+      "runningFiniteAnimations": 0,
+      "runningInfiniteAnimationCount": 0
+    },
+    {
+      "name": "resizable-wide-dark-fullpage",
+      "route": "扩展表格组件",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/resizable-wide-dark-fullpage.png",
+      "screenshot_sha256": "6b869ec773665a286f3185bb74413657c6f16fe81404ba9a0ff56ea76cd996cf",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "扩展表格组件",
+      "theme": "dark",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "document": {
+        "clientWidth": 1440,
+        "scrollWidth": 1440,
+        "clientHeight": 900,
+        "scrollHeight": 1164
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 1440,
+        "bottom": 1163.984375,
+        "width": 1440,
+        "height": 1163.984375
+      },
+      "contentRect": {
+        "left": 248,
+        "top": 80,
+        "right": 1416,
+        "bottom": 1139.984375,
+        "width": 1168,
+        "height": 1059.984375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_6g_ ant-table-css-var ant-table-wrapper sxw-fit-pro-table__table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-small ant-table-bordered css-var-_r_6g_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 306,
+            "top": 411.421875,
+            "right": 1358,
+            "bottom": 759.84375,
+            "width": 1052,
+            "height": 348.421875
+          },
+          "tableRect": {
+            "left": 306,
+            "top": 411.421875,
+            "right": 1358,
+            "bottom": 719.84375,
+            "width": 1052,
+            "height": 308.421875
+          },
+          "headerCellCount": 12,
+          "bodyCellCount": 12,
+          "firstHeaderCell": {
+            "left": 307,
+            "top": 412.421875,
+            "right": 371,
+            "bottom": 439.84375,
+            "width": 64,
+            "height": 27.421875
+          },
+          "secondHeaderCell": {
+            "left": 371,
+            "top": 412.421875,
+            "right": 471,
+            "bottom": 439.84375,
+            "width": 100,
+            "height": 27.421875
+          },
+          "firstBodyCell": {
+            "left": 307,
+            "top": 439.84375,
+            "right": 371,
+            "bottom": 486.84375,
+            "width": 64,
+            "height": 47
+          },
+          "secondBodyCell": {
+            "left": 371,
+            "top": 439.84375,
+            "right": 471,
+            "bottom": 486.84375,
+            "width": 100,
+            "height": 47
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1052,
+          "clientWidth": 1052
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_7k_ ant-table-css-var ant-table-wrapper css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-small ant-table-bordered css-var-_r_7k_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 290,
+            "top": 889.5625,
+            "right": 1374,
+            "bottom": 1097.984375,
+            "width": 1084,
+            "height": 208.421875
+          },
+          "tableRect": {
+            "left": 290,
+            "top": 889.5625,
+            "right": 1374,
+            "bottom": 1033.984375,
+            "width": 1084,
+            "height": 144.421875
+          },
+          "headerCellCount": 6,
+          "bodyCellCount": 6,
+          "firstHeaderCell": {
+            "left": 291,
+            "top": 890.5625,
+            "right": 391.15625,
+            "bottom": 917.984375,
+            "width": 100.15625,
+            "height": 27.421875
+          },
+          "secondHeaderCell": {
+            "left": 391.15625,
+            "top": 890.5625,
+            "right": 578.953125,
+            "bottom": 917.984375,
+            "width": 187.796875,
+            "height": 27.421875
+          },
+          "firstBodyCell": {
+            "left": 291,
+            "top": 917.984375,
+            "right": 391.15625,
+            "bottom": 946.984375,
+            "width": 100.15625,
+            "height": 29
+          },
+          "secondBodyCell": {
+            "left": 391.15625,
+            "top": 917.984375,
+            "right": 578.953125,
+            "bottom": 946.984375,
+            "width": 187.796875,
+            "height": 29
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 1084,
+          "clientWidth": 1084
+        }
+      ],
+      "runningFiniteAnimations": 0,
+      "runningInfiniteAnimationCount": 0
+    },
+    {
+      "name": "resizable-narrow-dark",
+      "route": "扩展表格组件",
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/resizable-narrow-dark.png",
+      "screenshot_sha256": "737530a00de7e2167239b29961410def5cadf7d7b706780b68da880c09fe1fbe",
+      "title": "榫序 Web 组件目录",
+      "routeHeading": "扩展表格组件",
+      "theme": "dark",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "document": {
+        "clientWidth": 390,
+        "scrollWidth": 390,
+        "clientHeight": 844,
+        "scrollHeight": 1358
+      },
+      "workspaceRect": {
+        "left": 0,
+        "top": 0,
+        "right": 390,
+        "bottom": 1357.984375,
+        "width": 390,
+        "height": 1357.984375
+      },
+      "contentRect": {
+        "left": 16,
+        "top": 72,
+        "right": 374,
+        "bottom": 1341.984375,
+        "width": 358,
+        "height": 1269.984375
+      },
+      "tables": [
+        {
+          "index": 0,
+          "wrapperClass": "css-var-_r_6g_ ant-table-css-var ant-table-wrapper sxw-fit-pro-table__table-root css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-small ant-table-bordered css-var-_r_6g_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-fixed-header ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 66,
+            "top": 667.421875,
+            "right": 324,
+            "bottom": 895.84375,
+            "width": 258,
+            "height": 228.421875
+          },
+          "tableRect": {
+            "left": 66,
+            "top": 667.421875,
+            "right": 324,
+            "bottom": 815.84375,
+            "width": 258,
+            "height": 148.421875
+          },
+          "headerCellCount": 12,
+          "bodyCellCount": 12,
+          "firstHeaderCell": {
+            "left": 67,
+            "top": 668.421875,
+            "right": 131,
+            "bottom": 695.84375,
+            "width": 64,
+            "height": 27.421875
+          },
+          "secondHeaderCell": {
+            "left": 131,
+            "top": 668.421875,
+            "right": 231,
+            "bottom": 695.84375,
+            "width": 100,
+            "height": 27.421875
+          },
+          "firstBodyCell": {
+            "left": 67,
+            "top": 695.84375,
+            "right": 131,
+            "bottom": 742.84375,
+            "width": 64,
+            "height": 47
+          },
+          "secondBodyCell": {
+            "left": 131,
+            "top": 695.84375,
+            "right": 231,
+            "bottom": 742.84375,
+            "width": 100,
+            "height": 47
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 258,
+          "clientWidth": 258
+        },
+        {
+          "index": 1,
+          "wrapperClass": "css-var-_r_7k_ ant-table-css-var ant-table-wrapper css-dev-only-do-not-override-i19pbt",
+          "tableClass": "ant-table ant-table-small ant-table-bordered css-var-_r_7k_ ant-table-css-var css-dev-only-do-not-override-i19pbt ant-table-fix-start-shadow ant-table-fix-end-shadow ant-table-fix-end-shadow-show ant-table-fixed-column ant-table-scroll-horizontal ant-table-has-fix-start",
+          "wrapperRect": {
+            "left": 50,
+            "top": 1099.5625,
+            "right": 340,
+            "bottom": 1307.984375,
+            "width": 290,
+            "height": 208.421875
+          },
+          "tableRect": {
+            "left": 50,
+            "top": 1099.5625,
+            "right": 340,
+            "bottom": 1243.984375,
+            "width": 290,
+            "height": 144.421875
+          },
+          "headerCellCount": 6,
+          "bodyCellCount": 6,
+          "firstHeaderCell": {
+            "left": 51,
+            "top": 1100.5625,
+            "right": 115,
+            "bottom": 1127.984375,
+            "width": 64,
+            "height": 27.421875
+          },
+          "secondHeaderCell": {
+            "left": 115,
+            "top": 1100.5625,
+            "right": 235,
+            "bottom": 1127.984375,
+            "width": 120,
+            "height": 27.421875
+          },
+          "firstBodyCell": {
+            "left": 51,
+            "top": 1127.984375,
+            "right": 115,
+            "bottom": 1156.984375,
+            "width": 64,
+            "height": 29
+          },
+          "secondBodyCell": {
+            "left": 115,
+            "top": 1127.984375,
+            "right": 235,
+            "bottom": 1156.984375,
+            "width": 120,
+            "height": 29
+          },
+          "cellBorderRightWidth": "1px",
+          "cellBorderRightStyle": "solid",
+          "cellBorderRightColor": "rgb(44, 44, 46)",
+          "hasBorderedClass": true,
+          "scrollWidth": 290,
+          "clientWidth": 290
+        }
+      ],
+      "runningFiniteAnimations": 0,
+      "runningInfiniteAnimationCount": 0
+    }
+  ]
+}

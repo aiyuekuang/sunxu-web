@@ -1,0 +1,405 @@
+{
+  "schema_version": 1,
+  "surface_frame_gate": {
+    "status": "PASS",
+    "rows": [
+      {
+        "route": "CRUD 列表工作台",
+        "state": "wide light theme; populated CRUD list",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "workspace": "component catalog page workspace (.sxw-docs-shell)",
+        "workspace_rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 2335.234375,
+          "width": 1440,
+          "height": 2335.234375
+        },
+        "content": "documented component surface (.sxw-docs-surface)",
+        "content_rect": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 2311.234375,
+          "width": 1168,
+          "height": 2231.234375
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 80,
+          "right": 24,
+          "bottom": 24.0,
+          "left": 248
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "1px framed component surface with visible shell gutters",
+          "source": "examples/catalog/catalog.css: .sxw-docs-surface"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Full-page Playwright screenshot visual review and DOMRect measurements",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-wide-light-fullpage.png",
+        "screenshot_sha256": "4b48a4c39ed86f0f4e1fdf7a4bbe79bd52f6b6c2248f913d7a0837b40787d783",
+        "status": "PASS"
+      },
+      {
+        "route": "CRUD 列表工作台",
+        "state": "narrow light theme; populated CRUD list",
+        "viewport": {
+          "width": 390,
+          "height": 844
+        },
+        "workspace": "component catalog page workspace (.sxw-docs-shell)",
+        "workspace_rect": {
+          "left": 0,
+          "top": 0,
+          "right": 390,
+          "bottom": 3002.984375,
+          "width": 390,
+          "height": 3002.984375
+        },
+        "content": "documented component surface (.sxw-docs-surface)",
+        "content_rect": {
+          "left": 16,
+          "top": 72,
+          "right": 374,
+          "bottom": 2986.984375,
+          "width": 358,
+          "height": 2914.984375
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 72,
+          "right": 16,
+          "bottom": 16.0,
+          "left": 16
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "1px framed component surface with visible shell gutters",
+          "source": "examples/catalog/catalog.css: .sxw-docs-surface"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Full-page Playwright screenshot visual review and DOMRect measurements",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-narrow-light-fullpage.png",
+        "screenshot_sha256": "aef76a9d1d6e4c1669b98a9fb61776f40ede6ed5877c9e22d874a5b591e2455e",
+        "status": "PASS"
+      },
+      {
+        "route": "扩展表格组件",
+        "state": "wide dark theme; populated ResizableProTable and ResizableTable",
+        "viewport": {
+          "width": 1440,
+          "height": 900
+        },
+        "workspace": "component catalog page workspace (.sxw-docs-shell)",
+        "workspace_rect": {
+          "left": 0,
+          "top": 0,
+          "right": 1440,
+          "bottom": 1163.984375,
+          "width": 1440,
+          "height": 1163.984375
+        },
+        "content": "documented component surface (.sxw-docs-surface)",
+        "content_rect": {
+          "left": 248,
+          "top": 80,
+          "right": 1416,
+          "bottom": 1139.984375,
+          "width": 1168,
+          "height": 1059.984375
+        },
+        "relationship": "separate",
+        "required_sides": [
+          "top",
+          "right",
+          "bottom",
+          "left"
+        ],
+        "insets_px": {
+          "top": 80,
+          "right": 24,
+          "bottom": 24.0,
+          "left": 248
+        },
+        "expected": {
+          "kind": "contract",
+          "value": "1px framed component surface with visible shell gutters",
+          "source": "examples/catalog/catalog.css: .sxw-docs-surface"
+        },
+        "visual": {
+          "status": "PASS",
+          "method": "Full-page Playwright screenshot visual review and DOMRect measurements",
+          "painted_frame_sides": [
+            "top",
+            "right",
+            "bottom",
+            "left"
+          ]
+        },
+        "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/resizable-wide-dark-fullpage.png",
+        "screenshot_sha256": "6b869ec773665a286f3185bb74413657c6f16fe81404ba9a0ff56ea76cd996cf",
+        "status": "PASS"
+      }
+    ]
+  },
+  "seams": [
+    {
+      "route": "CRUD 列表工作台",
+      "state": "light theme; populated ProTableSun; default border enabled",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "previous": "ProTableSun header column 1",
+      "next": "ProTableSun header column 2",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 311,
+        "top": 674.421875,
+        "right": 369,
+        "bottom": 721.421875,
+        "width": 58,
+        "height": 47
+      },
+      "next_rect": {
+        "left": 369,
+        "top": 674.421875,
+        "right": 539,
+        "bottom": 721.421875,
+        "width": 170,
+        "height": 47
+      },
+      "gap_px": 0,
+      "expected": {
+        "kind": "library",
+        "value": "1px solid vertical divider on bordered table cells",
+        "source": "ProTableSun and shared ResizableTable component defaults"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Playwright computed cell border: 1px solid rgb(235, 235, 235); ant-table-bordered class; screenshot visual review",
+        "exception": "Adjacent header cells are intentionally joined; Ant Design bordered table paints a 1px divider at the shared edge."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-wide-light-fullpage.png",
+      "screenshot_sha256": "4b48a4c39ed86f0f4e1fdf7a4bbe79bd52f6b6c2248f913d7a0837b40787d783",
+      "executed_command": "node run.js /tmp/playwright-table-defaults.js",
+      "status": "PASS",
+      "observed": {
+        "component": "ProTableSun",
+        "bordered_class": true,
+        "border_right_width": "1px",
+        "border_right_style": "solid",
+        "border_right_color": "rgb(235, 235, 235)",
+        "header_cell_count": 9,
+        "body_cell_count": 9,
+        "table_scroll_width": 1044,
+        "table_client_width": 1044,
+        "document_scroll_width": 1440,
+        "document_client_width": 1440
+      }
+    },
+    {
+      "route": "CRUD 列表工作台",
+      "state": "light theme; populated ProTableSun narrow viewport; default border enabled",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "previous": "ProTableSun narrow viewport header column 1",
+      "next": "ProTableSun narrow viewport header column 2",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 59,
+        "top": 1124.421875,
+        "right": 117,
+        "bottom": 1171.421875,
+        "width": 58,
+        "height": 47
+      },
+      "next_rect": {
+        "left": 117,
+        "top": 1124.421875,
+        "right": 287,
+        "bottom": 1171.421875,
+        "width": 170,
+        "height": 47
+      },
+      "gap_px": 0,
+      "expected": {
+        "kind": "library",
+        "value": "1px solid vertical divider on bordered table cells",
+        "source": "ProTableSun and shared ResizableTable component defaults"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Playwright computed cell border: 1px solid rgb(235, 235, 235); ant-table-bordered class; screenshot visual review",
+        "exception": "Adjacent header cells are intentionally joined; Ant Design bordered table paints a 1px divider at the shared edge."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/crud-narrow-light-fullpage.png",
+      "screenshot_sha256": "aef76a9d1d6e4c1669b98a9fb61776f40ede6ed5877c9e22d874a5b591e2455e",
+      "executed_command": "node run.js /tmp/playwright-table-defaults.js",
+      "status": "PASS",
+      "observed": {
+        "component": "ProTableSun narrow viewport",
+        "bordered_class": true,
+        "border_right_width": "1px",
+        "border_right_style": "solid",
+        "border_right_color": "rgb(235, 235, 235)",
+        "header_cell_count": 9,
+        "body_cell_count": 9,
+        "table_scroll_width": 274,
+        "table_client_width": 274,
+        "document_scroll_width": 390,
+        "document_client_width": 390
+      }
+    },
+    {
+      "route": "扩展表格组件",
+      "state": "dark theme; populated ResizableProTable; default border enabled",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "previous": "ResizableProTable header column 1",
+      "next": "ResizableProTable header column 2",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 307,
+        "top": 412.421875,
+        "right": 371,
+        "bottom": 439.84375,
+        "width": 64,
+        "height": 27.421875
+      },
+      "next_rect": {
+        "left": 371,
+        "top": 412.421875,
+        "right": 471,
+        "bottom": 439.84375,
+        "width": 100,
+        "height": 27.421875
+      },
+      "gap_px": 0,
+      "expected": {
+        "kind": "library",
+        "value": "1px solid vertical divider on bordered table cells",
+        "source": "ProTableSun and shared ResizableTable component defaults"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Playwright computed cell border: 1px solid rgb(44, 44, 46); ant-table-bordered class; screenshot visual review",
+        "exception": "Adjacent header cells are intentionally joined; Ant Design bordered table paints a 1px divider at the shared edge."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/resizable-wide-dark-fullpage.png",
+      "screenshot_sha256": "6b869ec773665a286f3185bb74413657c6f16fe81404ba9a0ff56ea76cd996cf",
+      "executed_command": "node run.js /tmp/playwright-table-defaults.js",
+      "status": "PASS",
+      "observed": {
+        "component": "ResizableProTable",
+        "bordered_class": true,
+        "border_right_width": "1px",
+        "border_right_style": "solid",
+        "border_right_color": "rgb(44, 44, 46)",
+        "header_cell_count": 12,
+        "body_cell_count": 12,
+        "table_scroll_width": 1052,
+        "table_client_width": 1052,
+        "document_scroll_width": 1440,
+        "document_client_width": 1440
+      }
+    },
+    {
+      "route": "扩展表格组件",
+      "state": "dark theme; populated ResizableTable; default border enabled",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "previous": "ResizableTable header column 1",
+      "next": "ResizableTable header column 2",
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 291,
+        "top": 890.5625,
+        "right": 391.15625,
+        "bottom": 917.984375,
+        "width": 100.15625,
+        "height": 27.421875
+      },
+      "next_rect": {
+        "left": 391.15625,
+        "top": 890.5625,
+        "right": 578.953125,
+        "bottom": 917.984375,
+        "width": 187.796875,
+        "height": 27.421875
+      },
+      "gap_px": 0.0,
+      "expected": {
+        "kind": "library",
+        "value": "1px solid vertical divider on bordered table cells",
+        "source": "ProTableSun and shared ResizableTable component defaults"
+      },
+      "visual": {
+        "relationship": "joined",
+        "status": "PASS",
+        "method": "Playwright computed cell border: 1px solid rgb(44, 44, 46); ant-table-bordered class; screenshot visual review",
+        "exception": "Adjacent header cells are intentionally joined; Ant Design bordered table paints a 1px divider at the shared edge."
+      },
+      "screenshot": "/Users/suconnect/Desktop/code/sunxu-web/docs/verification/default-table-borders-2026-12-01/resizable-wide-dark-fullpage.png",
+      "screenshot_sha256": "6b869ec773665a286f3185bb74413657c6f16fe81404ba9a0ff56ea76cd996cf",
+      "executed_command": "node run.js /tmp/playwright-table-defaults.js",
+      "status": "PASS",
+      "observed": {
+        "component": "ResizableTable",
+        "bordered_class": true,
+        "border_right_width": "1px",
+        "border_right_style": "solid",
+        "border_right_color": "rgb(44, 44, 46)",
+        "header_cell_count": 6,
+        "body_cell_count": 6,
+        "table_scroll_width": 1084,
+        "table_client_width": 1084,
+        "document_scroll_width": 1440,
+        "document_client_width": 1440
+      }
+    }
+  ]
+}
