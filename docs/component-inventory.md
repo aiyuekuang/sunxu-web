@@ -159,7 +159,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `PrintAction`、`PrintRecordsAction`（`sunxu-web/business`） | 保留打印设置、预览/打印、记录确认、PDF 与历史补打工作流；请求、权限、打印状态、消息、文件名和 HTML 净化由宿主能力注入 |
 | 业务打印选项适配器（`sunxu-web/business`） | 输出打印业务/模板/纸型选项与模板类型文案；打印业务、场景、已发布模板、纸型请求由宿主注入 |
 | 业务标签模板（物料、批次、设备、包装单元、工装、工单） | 保留模板字段和条码值映射；QR 绘制、单位字典与工单内部二维码编码由宿主提供 |
-| `AccountImportModal`、`OpeningBalanceImportModal`、`LedgerQueryContext`、`NarrativeSummaryTable`、`TrialBalanceButton`、`PurchaseAccrualDetailDrawer`、`PurchaseAccrualPreviewDrawer`（`sunxu-web/business`） | 保留会计导入、总账筛选/摘要/试算及采购暂估详情/冲销预览；科目导入支持 `open` / `onOpenChange` 和 `trigger={null}`；权限、请求、文件、分页、字典、导航和通知由宿主注入 |
+| `AccountImportModal`、`OpeningBalanceImportModal`、`LedgerQueryContext`、`NarrativeSummaryTable`、`TrialBalanceButton`、`PurchaseAccrualDetailDrawer`、`PurchaseAccrualPreviewDrawer`（`sunxu-web/business`） | 保留会计导入、总账筛选/摘要/试算及采购暂估详情/冲销预览；摘要台账使用 `ProTableSun` 混合筛选和关键词搜索；权限、请求、文件、分页、字典、导航和通知由宿主注入 |
 | `AccountingReconciliationModals`、`BookModal`、`AccountModal`、`ProductCostWipPanels`（`sunxu-web/business`） | 保留银行对账、账簿/科目表单及期初/期末在产品处理；账簿/科目支持 `open` / `onOpenChange` 和 `trigger={null}`；API、字典、权限、刷新和 WIP 表单宿主能力由调用方注入 |
 | `FundsTransactionModals`、`FinanceInvoiceCurrencyRepairModal`、`FinanceInvoiceCancelModal`、`CreditNoteRefundModal`（`sunxu-web/business`） | 保留资金流水导入/记账、币别修复、发票取消和贷项退款操作；新增/导入 Modal 支持成对受控 `open` / `onOpenChange`，省略时保留内置触发器；权限、API、日期和导航由宿主注入 |
 | `PaymentRequestActionModals`、`ExportTemplateModal`、`SendStatementModal`（`sunxu-web/business`） | 保留付款申请调整/执行、对账单导出模板配置与发送；付款账户/方式、权限、模板文件/上传/下载和通知由宿主注入 |

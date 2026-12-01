@@ -121,7 +121,7 @@
 | `DotMatrixLayout` | 针式连续纸根容器，含公司抬头、单据标题/编号/日期和内容 | `DOT_MATRIX_STYLES` 由宿主注入打印 iframe，组件不在主文档插入打印样式 |
 | `LabelLayout` | 小尺寸标签打印根容器，按宿主保存的纸张方向添加 `horizontal` / `vertical` 类 | `BusinessUiProvider.labelLayoutCapabilities` 提供当前方向；`LABEL_STYLES` 由宿主注入打印 iframe |
 | `AccountImportModal` / `OpeningBalanceImportModal` | 导入会计科目和期初余额文件，展示模板/校验及导入结果；`AccountImportModal` 支持 `open` / `onOpenChange` 和 `trigger={null}` | Pro `ModalForm` / AntD Upload；模板下载、权限、导入服务、反馈和受控打开状态由宿主注入 |
-| `LedgerQueryContext` / `NarrativeSummaryTable` / `TrialBalanceButton` | 共享总账筛选与导航上下文、分页摘要台账和试算动作 | host `ResizableProTable` / AntD；筛选字典、分页配置、试算请求、权限和导航由宿主注入 |
+| `LedgerQueryContext` / `NarrativeSummaryTable` / `TrialBalanceButton` | 共享总账筛选与导航上下文、关键词摘要台账和试算动作 | `NarrativeSummaryTable` 使用 `ProTableSun` 与混合筛选 schema；候选源、请求、分页策略、查询变更和导航由宿主注入 |
 | `PurchaseAccrualDetailDrawer` / `PurchaseAccrualPreviewDrawer` | 查看暂估单详情和冲销预览并承载冲销操作 | AntD Drawer / host `ResizableProTable`；权限、服务、状态/来源字典、暂估来源导航和通知由宿主注入 |
 | `ReverseLandedCostModal` | 说明采购附加费用冲销的承运商贷项和库存重估影响，录入必填原因/业务日期并回调成功 | Pro `ModalForm` / ProForm；冲销服务、日期规范化与完成后刷新由宿主注入 |
 | `LandedCostFormDrawer` / `LandedCostDetailDrawer` / `LandedCostReceiptContextCard` | 创建或编辑采购附加费用、查看分摊及会计来源、从采购入库查看相关费用 | AntD Drawer / ProForm / host `ResizableProTable`；费用/入库服务、权限、字典、金额/日期格式和通知由宿主注入 |
@@ -425,6 +425,13 @@
 - **使用边界**：用于日期默认值和纯日期业务比较。不要用 `new Date().toISOString().slice(0, 10)`，因为该结果按 UTC 切日。
 
 ### `sunxu-web/business` 业务组件
+
+#### `NarrativeSummaryTable`
+
+- 以 `ProTableSun` 和混合 `ListSchema` 展示摘要汇总；账簿和会计期间为必选快速筛选，币别为高级筛选，关键词覆盖摘要、科目编码和科目名称。
+- 宿主传入 `filters`、`onQueryChange`、`onViewEntries` 和 `capabilities.requestRows(params, { signal })`。请求能力返回行与总数；`AbortSignal` 由列表传入，宿主应传递到实际 API 请求。
+- `defaultPageSize`、`pageSizeOptions` 和 `onPageSizeChange` 由宿主管理，组件负责偏移分页、表格密度、列设置、金额单元格和“查看明细”行操作。筛选与重置通过 `onQueryChange` 回传已应用查询，分页大小变化只调用 `onPageSizeChange`。
+- 账簿、期间和币别候选由宿主的 `BusinessUiProvider.accountingSelectorCapabilities` 提供；组件不拥有 API、路由、权限或持久化策略。Catalog 示例覆盖关键词筛选与分页接入。
 
 #### `BusinessInvoiceDetailLedgerProTable`
 
