@@ -1035,14 +1035,16 @@
 }
 
 .sxw-list-schema-workbench__light-filter-trigger.ant-btn[data-active='true'] {
-  border-color: var(--ant-color-primary-border, var(--sxw-primary, #007d35));
   color: var(--ant-color-primary, var(--sxw-primary, #007d35));
   background: var(--ant-color-primary-bg, #f0f9f3);
   padding-inline-end: 32px;
 }
 
-.sxw-list-schema-workbench__light-filter-trigger.ant-btn[data-dirty='true'] {
-  border-style: dashed;
+.sxw-list-schema-workbench__light-filter-trigger.ant-btn[data-dirty='true'] .sxw-list-schema-workbench__light-filter-trigger-label {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-color: var(--ant-color-primary, var(--sxw-primary, #007d35));
+  text-underline-offset: 3px;
 }
 
 .sxw-list-schema-workbench__light-filter-item:has(.sxw-list-schema-workbench__light-filter-clear):hover .sxw-list-schema-workbench__light-filter-trigger-arrow,

@@ -3228,6 +3228,7 @@ function ProTableSunInstance<
                   disabled={!queryInteractionsEnabled}
                   size="middle"
                   title={appliedLabel}
+                  type="text"
                 >
                   <span className="sxw-list-schema-workbench__light-filter-trigger-label">
                     <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
@@ -3533,7 +3534,7 @@ function ProTableSunInstance<
               data-light-filter-key={field.key}
               className="sxw-list-schema-workbench__light-filter-item"
             >
-              <Button className="sxw-list-schema-workbench__light-filter-trigger" size="middle" tabIndex={-1}>
+              <Button className="sxw-list-schema-workbench__light-filter-trigger" size="middle" tabIndex={-1} type="text">
                 <span className="sxw-list-schema-workbench__light-filter-trigger-label">
                   <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
                   {hasValue ? (
