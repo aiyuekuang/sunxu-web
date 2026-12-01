@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "intent": "Place host-owned view or mode controls before the schema primary action in every ProTableSun result toolbar.",
+  "overall_status": "PASS WITH UNVERIFIED",
+  "route_matrix": [
+    {
+      "route": "http://127.0.0.1:4173/ — CRUD 列表工作台",
+      "viewport": { "width": 1280, "height": 720 },
+      "state": "默认列表场景，列表展示方式选中，新增主操作可见",
+      "status": "PASS"
+    },
+    {
+      "route": "MES Admin /sales/deliveries",
+      "viewport": { "width": 1280, "height": 720 },
+      "state": "受保护的业务路由；此前访问被重定向至 /user/login，本轮未重试",
+      "status": "BLOCKED"
+    }
+  ],
+  "surface_frame_gate": {
+    "status": "NOT APPLICABLE",
+    "reason": "本次只调整结果工具栏内部插槽与主操作的 DOM 顺序；目录示例的页面背景、列表表面和内距均未修改。",
+    "rows": []
+  },
+  "seams": [
+    {
+      "route": "http://127.0.0.1:4173/ — CRUD 列表工作台",
+      "state": "默认列表场景，列表/树形切换后接新增",
+      "previous": "产品列表展示方式 segmented control",
+      "next": "新增主操作",
+      "executed_command": "mcp__cua_repl: click CRUD 列表工作台; tab.playwright.evaluate(DOM rectangles); tab.getScreenshot()",
+      "screenshot": "CUA screenshot captured in this task at 1280x720 and displayed in the tool result",
+      "viewport": { "width": 1280, "height": 720 },
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 782,
+        "top": 333.421875,
+        "right": 886,
+        "bottom": 369.421875,
+        "width": 104,
+        "height": 36
+      },
+      "next_rect": {
+        "left": 892,
+        "top": 333.421875,
+        "right": 974,
+        "bottom": 369.421875,
+        "width": 82,
+        "height": 36
+      },
+      "gap_px": 6,
+      "expected": {
+        "kind": "library",
+        "value": "Ant Design Space size=6px",
+        "source": "src/components/listSchema/ProTableSun.tsx:3181"
+      },
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Unannotated CUA screenshot inspected at the declared viewport; the segmented control is visibly before 新增 with a clear 6px gap.",
+        "observed_clear_band_px": 6
+      }
+    },
+    {
+      "route": "http://127.0.0.1:4173/ — CRUD 列表工作台",
+      "state": "默认列表场景，新增主操作后接次要字典动作",
+      "previous": "新增主操作",
+      "next": "分类与单位字典次要操作",
+      "executed_command": "mcp__cua_repl: tab.playwright.evaluate(DOM rectangles); tab.getScreenshot()",
+      "screenshot": "CUA screenshot captured in this task at 1280x720 and displayed in the tool result",
+      "viewport": { "width": 1280, "height": 720 },
+      "axis": "horizontal",
+      "previous_rect": {
+        "left": 892,
+        "top": 333.421875,
+        "right": 974,
+        "bottom": 369.421875,
+        "width": 82,
+        "height": 36
+      },
+      "next_rect": {
+        "left": 980,
+        "top": 333.421875,
+        "right": 1110,
+        "bottom": 369.421875,
+        "width": 130,
+        "height": 36
+      },
+      "gap_px": 6,
+      "expected": {
+        "kind": "library",
+        "value": "Ant Design Space size=6px",
+        "source": "src/components/listSchema/ProTableSun.tsx:3181"
+      },
+      "status": "PASS",
+      "visual": {
+        "relationship": "separate",
+        "status": "PASS",
+        "method": "Unannotated CUA screenshot inspected at the declared viewport; the primary and secondary actions remain distinct with a clear 6px gap.",
+        "observed_clear_band_px": 6
+      }
+    }
+  ],
+  "overflow": {
+    "toolbar_client_width": 412,
+    "toolbar_scroll_width": 412,
+    "horizontal_overflow": false,
+    "toolbar_viewport_right_px": 1194,
+    "viewport_width_px": 1280
+  }
+}

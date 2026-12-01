@@ -654,7 +654,7 @@ export type ProTableSunProps<
   ActionKey extends string = string,
 > = {
   schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>;
-  /** Host-owned controls placed after the primary action and before secondary actions in the result toolbar. */
+  /** Host-owned controls placed before the primary action and secondary actions in the result toolbar. */
   toolbarLeadingContent?: ReactNode;
   /** Semantic container element; defaults to section. */
   as?: 'main' | 'section';

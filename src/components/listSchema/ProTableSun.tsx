@@ -3623,8 +3623,8 @@ function ProTableSunInstance<
 
   const toolbarActions = (
     <Space size={6} wrap className="sxw-list-schema-workbench__actions">
-      {schema.toolbar?.primary ? renderToolbarAction(schema.toolbar.primary, true) : null}
       {props.toolbarLeadingContent ?? null}
+      {schema.toolbar?.primary ? renderToolbarAction(schema.toolbar.primary, true) : null}
       {visibleSecondaryActions.map((action) => renderToolbarAction(action))}
       {visibleOverflowActions.length ? (
         <Dropdown
