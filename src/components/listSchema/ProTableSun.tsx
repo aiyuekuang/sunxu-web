@@ -2899,10 +2899,10 @@ function ProTableSunInstance<
         dataIndex: field.dataIndex as any,
         width: isActionColumn ? ROW_ACTION_COLUMN_WIDTH : state?.width ?? tableConfig.width,
         fixed: isActionColumn ? 'right' : antFixed(state?.fixed ?? tableConfig.fixed),
-        align: isActionColumn ? tableConfig.align ?? 'right' : tableConfig.align,
+        align: isActionColumn ? 'right' : tableConfig.align,
         ellipsis: tableConfig.ellipsis,
         className: tableConfig.wrap ? 'sxw-list-schema-table__cell--wrap' : undefined,
-        sorter: tableConfig.sortable === 'remote'
+        sorter: isActionColumn ? false : tableConfig.sortable === 'remote'
           ? schema.table.sortMode === 'single' ? true : { multiple: remoteSortPriorities.get(field.key) ?? 1 }
           : tableConfig.sortable === 'local' && !requestMode
             ? (left: Row, right: Row) => compareValues(
@@ -2910,7 +2910,7 @@ function ProTableSunInstance<
                 field.getSortValue?.(getOriginalRow(right)) ?? buildFieldValue(field, getOriginalRow(right), 0),
               )
             : false,
-        sortOrder: sort?.direction,
+        sortOrder: isActionColumn ? undefined : sort?.direction,
         sortDirections: schema.table.sortDirections ?? ['ascend', 'descend'],
         resizable: !isActionColumn && Boolean(schema.table.resizableColumns && (state?.width ?? tableConfig.width) && tableConfig.resizable !== false),
         ...getColumnWidthConstraints(tableConfig, isActionColumn),

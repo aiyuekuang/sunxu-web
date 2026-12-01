@@ -403,7 +403,7 @@ export function FqcRulesPanel({
         title: '操作',
         getValue: (record) => record.id,
         display: 'custom',
-        table: { kind: 'actions', width: 48, fixed: 'end', rendererKey: 'actions', settingsVisible: false },
+        table: { kind: 'actions', rendererKey: 'actions' },
       },
     ];
 
