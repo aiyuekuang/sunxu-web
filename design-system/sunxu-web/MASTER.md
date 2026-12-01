@@ -69,7 +69,7 @@
 - 圆角 `4 / 6 / 10 / 14px`；边线 1px；交互动效 `150 / 220 / 300ms`。
 - 父布局拥有组件间 gap，组件只拥有内部 padding。
 - 一个页面只能有一个工作区外框所有者：`SunxuWebProvider.workspaceFrame="container"` 时由 Sunxu 页面容器应用 `--sxw-workspace-gutter`（桌面 24 px / 窄屏 16 px）；`"host"` 时由宿主 shell 提供外框，页面容器不得重复添加工作区外框。独立绘制内容面的页面级复合组件仍按自身契约保留内部 padding；外框与内容面内边距是两层不同职责。
-- `ListScreenContainer` 默认使用 `colorBgContainer` 绘制列表内容面（浅色主题为白色），并默认提供标准左右内距；仅当父级已拥有内容内距或页面明确需要全宽时，才用 `inlineInset={false}` 关闭。工作区背景仍由宿主或外框提供，调用方可通过 `style` 显式覆盖内容面颜色。
+- `ListScreenContainer` 默认使用 `colorBgContainer` 绘制列表内容面（浅色主题为白色），并默认提供标准左右内距；仅当父级已拥有内容内距或页面明确需要全宽时，才用 `inlineInset={false}` 关闭。语义标题默认保留但隐藏独立视觉页头；仅当页面确实需要独立标题时才用 `titleVisuallyHidden={false}` 显示。工作区背景仍由宿主或外框提供，调用方可通过 `style` 显式覆盖内容面颜色。
 - 页面级 `ProTableSun` 绘制内容面并使用 `--sxw-page-surface-inset` 作为内容内边距（未设置时回退到 `--sxw-workspace-gutter`）；`layout="embedded"` 继承父级内容面，不绘制自己的内容面或内边距。
 - 页面内嵌列表使用 `layout="embedded"` / `frame="none"`，不重复页面外框和页头。
 - 单列表视口页使用 `ListSchema.height="fill"`：表头和分页保持可见，表格体内部滚动；长页面不得开启 `fill`。

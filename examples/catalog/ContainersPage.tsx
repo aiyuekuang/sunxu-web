@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Form, Input, Select, Space, Tag, Typography } from 'antd';
+import { Button, Form, Input, Select, Space, Switch, Tag, Typography } from 'antd';
 import { ProTable } from '@ant-design/pro-components';
 import type { ProColumns } from '@ant-design/pro-components';
 import {
@@ -33,6 +33,7 @@ const demoColumns: ProColumns<(typeof demoRows)[number]>[] = [
 export function ContainersPage({ onMessage }: { onMessage: (text: string) => void }) {
   const [status, setStatus] = useState('全部');
   const [filter, setFilter] = useState('');
+  const [showVisualTitle, setShowVisualTitle] = useState(false);
   const [form] = Form.useForm();
   const visibleRows = demoRows.filter((row) =>
     (status === '全部' || row.status === status) &&
@@ -45,10 +46,23 @@ export function ContainersPage({ onMessage }: { onMessage: (text: string) => voi
         as="section"
         title="示例记录"
         headingLevel={2}
+        titleVisuallyHidden={showVisualTitle ? false : undefined}
         toolbar={
           <FilterBar
             ariaLabel="示例记录筛选"
-            actions={<Button type="primary" onClick={() => onMessage('操作由宿主项目提供')}>新建示例</Button>}
+            actions={
+              <Space wrap>
+                <Space size={6}>
+                  <Switch
+                    aria-label="仅对屏幕阅读器显示列表标题"
+                    checked={!showVisualTitle}
+                    onChange={(screenReaderOnly) => setShowVisualTitle(!screenReaderOnly)}
+                  />
+                  <Typography.Text>读屏标题</Typography.Text>
+                </Space>
+                <Button type="primary" onClick={() => onMessage('操作由宿主项目提供')}>新建示例</Button>
+              </Space>
+            }
           >
             <Input.Search
               aria-label="搜索示例记录"

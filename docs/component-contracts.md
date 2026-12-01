@@ -199,17 +199,17 @@
 
 ### 页面容器
 
-- **API**：`ScreenContainer` 接收 `children`、`className`、`style`、语义根元素 `as`（`main | section`，默认 `main`）、`frame`（`inherit | page | none`，默认 `inherit`）和 `fill`（布尔，默认 `false`）。List/Form/Detail 容器同样接受 `frame` / `fill`，以及插槽 `toolbar` / `children` / `footer`；`ListScreenContainer` 额外支持 `inlineInset`（布尔，默认 `true`），默认使用标准横向内距；父级已拥有内距或明确需要全宽时设为 `false`；页级 `title`、`description`、`actions` 仅在有内容时渲染，`PageHeader` 也可只显示有业务价值的描述或面包屑；`headingLevel` 可用于嵌套预览，默认 `1`。
+- **API**：`ScreenContainer` 接收 `children`、`className`、`style`、语义根元素 `as`（`main | section`，默认 `main`）、`frame`（`inherit | page | none`，默认 `inherit`）和 `fill`（布尔，默认 `false`）。List/Form/Detail 容器同样接受 `frame` / `fill`，以及插槽 `toolbar` / `children` / `footer`；`ListScreenContainer` 额外支持 `inlineInset`（布尔，默认 `true`），默认使用标准横向内距；父级已拥有内距或明确需要全宽时设为 `false`；页级 `title` 默认保留语义标题但隐藏独立视觉页头，需显示独立标题时显式设 `titleVisuallyHidden={false}`；有业务价值的描述、面包屑和操作仍正常渲染。`PageHeader` 直接使用时标题默认可见。`headingLevel` 可用于嵌套预览，默认 `1`。
 - **内容面**：`ListScreenContainer` 默认以 Ant Design `colorBgContainer` 绘制内容面，浅色主题为白色；它不改变外围工作区底色，调用方可通过 `style.backgroundColor` 覆盖。`ScreenContainer`、Form 和 Detail 容器不默认绘制内容面。
 - **页面层级与间距**：`ScreenContainer` 是多模块页面的根容器，直接子模块按 DOM 顺序纵向排列，页面级间距由根容器的 `--sxw-page-gap` 统一拥有；默认回退为 `16px`，工作区宽度不超过 `767px` 时为 `12px`。`ListScreenContainer` 的根间距只分隔页头、紧邻工具栏和结果区；`children` 表示一个完整的结果内容，内部结果包装层不额外布局或添加间距。指标、对比、趋势、明细等多个并列页面模块应作为 `ScreenContainer` 的直接子项组合；不要把它们塞进 `ListScreenContainer` 后再给页面补局部 margin。若单一结果本身由多个子块组成，由该结果组件定义内部布局。
 - **外框与内距**：`frame="inherit"` 跟随 `SunxuWebProvider.workspaceFrame`；`frame="page"` 自己拥有外框；`frame="none"` 假定父级/宿主拥有外框。嵌套容器必须使用 `frame="none"` 或 `layout="embedded"`，不得叠加第二层工作区外框。`ListScreenContainer` 默认只在白色列表面内增加横向内距，不改变外框所有权或纵向间距；父级已拥有内容内距或明确需要全宽时设 `inlineInset={false}`。`ProTableSun` 的 `schema.layout="embedded"` 会关闭内部 `inlineInset`，由外层容器统一拥有内容横向内距。内距由 `--sxw-page-surface-inset` 控制，未设置时回退到 `--sxw-workspace-gutter`（桌面 24px、窄屏 16px）。
 - **填充高度**：`fill` 让容器成为确定高度的纵向 flex 容器（`height: 100%; min-height: 0; overflow: hidden`），`ListScreenContainer` 的 results 区同时成为可收缩的 flex 子项。仅在单列表视口页使用；长页面保持默认，由页面整体滚动。
 - **状态**：容器不管理请求、加载、空结果或表单提交；对应内容由宿主传入。Form/Detail 的 footer 单独固定，内容滚动区不得覆盖它。
 - **响应式**：外框由 `--sxw-workspace-gutter` 控制（桌面 24 px，窄屏 16 px）；内容面横向内距可独立由 `--sxw-page-surface-inset` 覆盖；列表工具栏在 768 px 以下换行并保持在结果区之前。
-- **可访问性**：页面根使用 `main`，标题保持单一主标题，页级操作由 AntD Button/Menu 提供语义和键盘行为。
+- **可访问性**：页面根使用 `main`，每页保留一个合适层级的语义标题；列表页的 `titleVisuallyHidden` 默认只隐藏视觉呈现，不从辅助技术树移除标题。页级操作由 AntD Button/Menu 提供语义和键盘行为。
 - **组合语义**：应用外壳已经提供唯一 `<main>` 时，内层容器使用 `as="section"`；同一页面不得嵌套多个 main landmark。
 - **邻接规则**：`ListScreenContainer` 的 `toolbar` 紧贴结果区，不接受独立远置的 list action header。
-- **渲染证据**：组件目录“页面容器”路由的桌面与窄屏截图、DOM 几何和溢出检查见 [`list-screen-inline-inset-2026-11-30`](./verification/list-screen-inline-inset-2026-11-30/README.md)。MES 报价业务路由的认证会话未提供，仍标记为 `UNVERIFIED`。
+- **渲染证据**：列表标题默认隐藏、显式显示的目录桌面与窄屏截图及 DOM 几何见 [`list-title-visibility-2026-12-01`](./verification/list-title-visibility-2026-12-01/README.md)；页面容器横向内距证据见 [`list-screen-inline-inset-2026-11-30`](./verification/list-screen-inline-inset-2026-11-30/README.md)。真实 MES Admin 业务路由的认证页面仍标记为 `UNVERIFIED`。
 
 ### `ProTableSun`
 

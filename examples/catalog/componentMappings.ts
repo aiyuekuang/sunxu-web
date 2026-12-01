@@ -68,7 +68,7 @@ export const componentMappings: ComponentMapping[] = [
   { source: 'IconActionButton', target: 'AntD Button aria-label', status: 'UPSTREAM', note: '纯图标控件提供可访问名称和原生 loading。' },
   { source: 'ImagePreviewModal', target: 'AntD Image.PreviewGroup', status: 'UPSTREAM', note: '图像数据和下载权限归宿主。' },
   { source: 'ListCard', target: 'ProTable / AntD Card', status: 'UPSTREAM', note: '数据列表优先表格；卡片只表达有意义的信息组。' },
-  { source: 'ListScreenContainer', target: 'ListScreenContainer', status: 'ADAPTED', note: '标题、紧邻工具栏、结果区的顺序固定。' },
+  { source: 'ListScreenContainer', target: 'ListScreenContainer', status: 'ADAPTED', note: '标题默认保留为屏幕阅读器可读标题并视觉隐藏；工具栏与结果区保持紧邻。' },
   { source: 'ListSortSheet', target: 'ProTable sorter', status: 'UPSTREAM', note: '排序由表头或 ProTable 工具控制。' },
   { source: 'LoadingView', target: 'AntD Spin / Skeleton', status: 'UPSTREAM', note: '按局部加载或结构占位选择。' },
   { source: 'MapScreenContainer', target: '宿主地图组合', status: 'HOST', note: 'Web 地图 SDK 和相机行为由宿主控制。' },

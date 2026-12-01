@@ -59,6 +59,8 @@ export type ListScreenContainerProps = Omit<ScreenContainerProps, 'children'> & 
   inlineInset?: boolean;
   title?: string;
   headingLevel?: PageHeaderProps['headingLevel'];
+  /** Hide the visual title but preserve its semantic heading. Defaults to true for list pages. */
+  titleVisuallyHidden?: boolean;
   description?: ReactNode;
   actions?: ReactNode;
   breadcrumbs?: PageHeaderProps['breadcrumbs'];
@@ -69,6 +71,7 @@ export type ListScreenContainerProps = Omit<ScreenContainerProps, 'children'> & 
 export function ListScreenContainer({
   title,
   headingLevel,
+  titleVisuallyHidden = true,
   description,
   actions,
   breadcrumbs,
@@ -99,6 +102,7 @@ export function ListScreenContainer({
         <PageHeader
           title={title}
           headingLevel={headingLevel}
+          titleVisuallyHidden={titleVisuallyHidden}
           description={description}
           actions={actions}
           breadcrumbs={breadcrumbs}
