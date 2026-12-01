@@ -788,6 +788,7 @@ export function ProTableSunPage() {
         export: {
           actionKey: 'products.export',
           label: '导出',
+          labelMode: 'icon-only',
           scope: isCrossPageSelection ? 'selected-rows' as const : 'current-query' as const,
           columns: 'visible' as const,
         },

@@ -846,6 +846,8 @@ export type ExportSchema<ActionKey extends string = string> = {
   actionKey: ActionKey;
   label?: string;
   iconKey?: string;
+  /** Standard exports are icon-only; label remains the tooltip and accessible name. */
+  labelMode?: 'visible' | 'icon-only';
   scope: 'current-query' | 'selected-rows';
   columns?: 'visible' | 'all-exportable';
 };

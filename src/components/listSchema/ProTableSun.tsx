@@ -3621,6 +3621,55 @@ function ProTableSunInstance<
     ),
   );
 
+  const renderExportAction = () => {
+    const exportSchema = schema.toolbar?.export;
+    if (!exportSchema || !availableAction(exportSchema.actionKey) || !props.onExport) return null;
+
+    const exportLabel = actionLabel(exportSchema.actionKey, exportSchema.label ?? '导出');
+    const exportDisabledReason = actionDisabled(exportSchema.actionKey)
+      ? actionReason(exportSchema.actionKey)
+      : undefined;
+    const exportIconOnly = exportSchema.labelMode !== 'visible';
+    const exportDisabled = actionDisabled(exportSchema.actionKey) || actionBusy || (
+      exportSchema.scope === 'selected-rows' && !selectionState.selectedRowKeys.length
+    );
+    const exportButton = exportIconOnly ? (
+      <HeaderActionButton
+        aria-label={exportLabel}
+        aria-hidden={exportDisabledReason ? true : undefined}
+        icon={<span aria-hidden="true">{iconNode(exportSchema.iconKey) ?? <DownloadOutlined />}</span>}
+        disabled={exportDisabled}
+        loading={busyActionKey === exportSchema.actionKey}
+        onClick={() => void runExport()}
+      />
+    ) : (
+      <Button
+        aria-hidden={exportDisabledReason ? true : undefined}
+        icon={iconNode(exportSchema.iconKey) ?? <DownloadOutlined aria-hidden="true" />}
+        disabled={exportDisabled}
+        loading={busyActionKey === exportSchema.actionKey}
+        onClick={() => void runExport()}
+      >
+        {exportLabel}
+      </Button>
+    );
+
+    return (
+      <Tooltip title={exportDisabledReason ?? (exportIconOnly ? exportLabel : undefined)}>
+        <span
+          role={exportDisabledReason ? 'button' : undefined}
+          aria-disabled={exportDisabledReason ? true : undefined}
+          aria-label={exportDisabledReason
+            ? `${exportLabel}，暂不可用：${exportDisabledReason}`
+            : undefined}
+          tabIndex={exportDisabledReason ? 0 : undefined}
+        >
+          {exportButton}
+        </span>
+      </Tooltip>
+    );
+  };
+
   const toolbarActions = (
     <Space size={6} wrap className="sxw-list-schema-workbench__actions">
       {props.toolbarLeadingContent ?? null}
@@ -3650,29 +3699,7 @@ function ProTableSunInstance<
           </Tooltip>
         </Dropdown>
       ) : null}
-      {schema.toolbar?.export && availableAction(schema.toolbar.export.actionKey) && props.onExport ? (
-        <Tooltip title={actionDisabled(schema.toolbar.export.actionKey) ? actionReason(schema.toolbar.export.actionKey) : undefined}>
-          <span
-            role={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey) ? 'button' : undefined}
-            aria-disabled={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey) ? true : undefined}
-            aria-label={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey)
-              ? `${actionLabel(schema.toolbar.export.actionKey, schema.toolbar.export.label ?? '导出')}，暂不可用：${actionReason(schema.toolbar.export.actionKey)}`
-              : undefined}
-            tabIndex={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey) ? 0 : undefined}
-          >
-            <Button
-              key="export"
-              aria-hidden={actionDisabled(schema.toolbar.export.actionKey) && actionReason(schema.toolbar.export.actionKey) ? true : undefined}
-              icon={iconNode(schema.toolbar.export.iconKey) ?? <DownloadOutlined aria-hidden="true" />}
-              disabled={actionDisabled(schema.toolbar.export.actionKey) || actionBusy || (schema.toolbar.export.scope === 'selected-rows' && !selectionState.selectedRowKeys.length)}
-              loading={busyActionKey === schema.toolbar.export.actionKey}
-              onClick={() => void runExport()}
-            >
-              {actionLabel(schema.toolbar.export.actionKey, schema.toolbar.export.label ?? '导出')}
-            </Button>
-          </span>
-        </Tooltip>
-      ) : null}
+      {renderExportAction()}
       {toolbarControls}
     </Space>
   );
