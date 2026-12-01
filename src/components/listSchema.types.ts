@@ -164,6 +164,8 @@ export type ListFieldFilterSchema<
   Dependencies extends string = string,
 > = {
   label?: string;
+  /** Set false for required query context that must remain visible when clear-all runs. */
+  clearable?: boolean;
   surface?: 'quick' | 'advanced' | 'both';
   frequency?: 'high' | 'medium' | 'low';
   groupKey?: string;

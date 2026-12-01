@@ -2010,10 +2010,17 @@ function ProTableSunInstance<
     const viewFilters = resetTarget === 'activeView' && schema.views?.snapshot.includes('filters')
       ? activeViewRecord?.snapshot.filters
       : undefined;
+    const initialValues = resolveInitialFilterValues(schema, [schema.query?.initialValues, viewFilters]);
     const resetValues = clearAll
-      ? ({} as Readonly<FilterValues>)
+      ? queryFields.reduce<Record<string, unknown>>((values, field) => {
+          if (field.filter?.clearable !== false) return values;
+          const path = getFilterPath(field);
+          const value = getPathValue(current.applied.values, path) ?? getPathValue(initialValues, path);
+          if (value !== undefined) setPathValue(values, path, value);
+          return values;
+        }, {}) as Readonly<FilterValues>
       : resetTarget === 'activeView' || resetTarget === 'initialValues'
-        ? resolveInitialFilterValues(schema, [schema.query?.initialValues, viewFilters])
+        ? initialValues
         : ({} as Readonly<FilterValues>);
     const applied = {
       ...current.applied,
@@ -2037,7 +2044,7 @@ function ProTableSunInstance<
     } else {
       clearSelectionForScopeChange(current, next);
     }
-  }, [activeViewRecord, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, queryInteractionsEnabled, schema]);
+  }, [activeViewRecord, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, queryFields, queryInteractionsEnabled, schema]);
 
   const handleRefresh = useCallback(async () => {
     invalidatePendingViewApply();
@@ -3691,16 +3698,34 @@ function ProTableSunInstance<
   const appliedFiltersSummary = activeFilters.length || query.applied.keyword ? (
     <div className="sxw-list-schema-workbench__applied">
       {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
-      {activeFilters.map(({ field, value }) => (
-        <Tag key={field.key} closable={{ 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` }} onClose={(event) => {
-          event.preventDefault();
-          const nextValues = withoutFilterValue(queryRef.current.applied.values, getFilterPath(field)) as FilterValues;
-          const next: ListRequestParams<FilterValues> = { ...queryRef.current, applied: { ...queryRef.current.applied, values: nextValues }, pagination: resetPagination(queryRef.current.pagination) };
-          form.setFieldValue(getFilterPath(field) as any, undefined);
-          void commitQuery(next, 'filter');
-        }}>{field.filter?.label ?? field.title}：{valueLabel(value, field)}</Tag>
-      ))}
-      <Button type="link" size="small" onClick={() => void resetQuery('allQuery', true)}>清空全部</Button>
+      {activeFilters.filter(({ field }) => {
+        const fieldIsVisible = lightFilterPresentation
+          ? stableVisibleLightKeys.has(field.key)
+          : selectedQuickKeys.has(field.key);
+        return field.filter?.clearable !== false || !fieldIsVisible;
+      }).map(({ field, value }) => {
+        const clearable = field.filter?.clearable !== false;
+        return (
+          <Tag
+            key={field.key}
+            closable={clearable ? { 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` } : false}
+            onClose={clearable ? (event) => {
+              event.preventDefault();
+              const nextValues = withoutFilterValue(queryRef.current.applied.values, getFilterPath(field)) as FilterValues;
+              const next: ListRequestParams<FilterValues> = { ...queryRef.current, applied: { ...queryRef.current.applied, values: nextValues }, pagination: resetPagination(queryRef.current.pagination) };
+              form.setFieldValue(getFilterPath(field) as any, undefined);
+              void commitQuery(next, 'filter');
+            } : undefined}
+          >
+            {field.filter?.label ?? field.title}：{valueLabel(value, field)}
+          </Tag>
+        );
+      })}
+      {activeFilters.some(({ field }) => field.filter?.clearable !== false) || query.applied.keyword ? (
+        <Button type="link" size="small" onClick={() => void resetQuery('allQuery', true)}>
+          {activeFilters.some(({ field }) => field.filter?.clearable === false) ? '清空其他筛选' : '清空全部'}
+        </Button>
+      ) : null}
     </div>
   ) : null;
 
