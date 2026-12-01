@@ -104,6 +104,8 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 视图、列状态和选择分别由 `viewController`、`preferences`、`selectionController` 控制。视图快照须带 `schemaVersion`；动态字段还需匹配字段集版本。权限结果使用 `actionAvailability` 注入，操作经显式 callback 执行，组件不直接调用 API、路由或权限服务。列宽默认跟随当前视图或宿主偏好；需要跨刷新、跨视图保留本地拖动宽度时，在 `table.columnWidthPersistenceKey` 提供稳定的 `sunxu-web:table-width:*` key。启用后，本地宽度覆盖当前视图和 schema 宽度；若没有可自适应的可见列，运行时会加入不可配置、不可拖动的内部弹性占位列，保证表格继续适应容器。省略 `columnWidthPersistenceKey` 时，列宽仍由视图快照或宿主偏好控制。
 
+`ProTableSun`、`ResizableProTable` 和 `ResizableTable` 默认显示表头与数据行的列分隔线。`ListSchema.table.bordered` 或表格组件的 `bordered` 属性显式设为 `false` 时关闭边线。
+
 `schema.height="fill"` 只用于父级提供确定高度的单列表视口页；内嵌列表使用 `schema.layout="embedded"`。列表操作与筛选必须紧邻所属结果区。所有字段数都可以使用同一套筛选模式；字段少时使用 inline 或 hybrid，大量字段在达到 `query.searchable.threshold`（默认 21）后提供字段检索和分组定位，实际是否开启可配置，不仅按字段数机械切换。
 
 当前公开 schema 类型和回调以 `src/components/listSchema.types.ts` 为准。不存在旧 `tableProps`、`renderTable`、`results` 或 Pro schema 兼容转换层；历史调用应映射到新 schema，旧业务偏好的迁移由宿主负责。目录示例位于 `examples/catalog/ProTableSunPage.tsx`。

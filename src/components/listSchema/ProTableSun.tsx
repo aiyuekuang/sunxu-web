@@ -798,6 +798,26 @@ function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, a
   return String(value);
 }
 
+function lightFilterSelectionCount(
+  value: unknown,
+  field: ListFieldSchema<any, any, any, any, any, any, any>,
+): number | undefined {
+  return field.filter?.control === 'multiSelect' && Array.isArray(value)
+    ? value.length
+    : undefined;
+}
+
+function lightFilterAppliedLabel(
+  label: string,
+  value: unknown,
+  field: ListFieldSchema<any, any, any, any, any, any, any>,
+): string {
+  const selectedCount = lightFilterSelectionCount(value, field);
+  return selectedCount === undefined
+    ? `${label}: ${valueLabel(value, field)}`
+    : `${label}，已选 ${selectedCount} 项`;
+}
+
 function hasFilterValue(value: unknown): boolean {
   if (value === undefined || value === null || value === '') return false;
   return !Array.isArray(value) || value.length > 0;
@@ -3027,7 +3047,13 @@ function ProTableSunInstance<
   const showLightApplyButton = lightFilterPresentation && !hasLightQueryKeyword && schema.query?.applyMode !== 'change';
   const lightFieldMeasureKey = lightQuickCandidates.map((field) => {
     const value = getPathValue(query.applied.values, getFilterPath(field));
-    return `${field.key}:${hasFilterValue(value) ? valueLabel(value, field) : ''}`;
+    const selectedCount = lightFilterSelectionCount(value, field);
+    const summary = !hasFilterValue(value)
+      ? ''
+      : selectedCount === undefined
+        ? valueLabel(value, field)
+        : `selected-count:${selectedCount}`;
+    return `${field.key}:${summary}`;
   }).join('|') + `|status:${String(currentStatusScopeValue ?? '')}`;
   const lightCandidateSignature = lightQuickCandidates.map((field) => field.key).join('|');
   const availableLightOverflowFields = queryFields.filter((field) => !lightQuickCandidateKeys.has(field.key));
@@ -3207,8 +3233,15 @@ function ProTableSunInstance<
           const draftValue = getPathValue(values, path);
           const appliedValue = getPathValue(query.applied.values, path);
           const hasAppliedValue = hasFilterValue(appliedValue);
-          const formattedAppliedValue = hasAppliedValue ? valueLabel(appliedValue, field) : undefined;
-          const appliedLabel = hasAppliedValue ? `${label}: ${formattedAppliedValue}` : label;
+          const selectionCount = hasAppliedValue
+            ? lightFilterSelectionCount(appliedValue, field)
+            : undefined;
+          const formattedAppliedValue = hasAppliedValue && selectionCount === undefined
+            ? valueLabel(appliedValue, field)
+            : undefined;
+          const appliedLabel = hasAppliedValue
+            ? lightFilterAppliedLabel(label, appliedValue, field)
+            : label;
           const dirty = stableSerialize(draftValue) !== stableSerialize(appliedValue);
           const open = openLightFilterKey === field.key;
           const closeAndReturnFocus = () => {
@@ -3271,10 +3304,14 @@ function ProTableSunInstance<
                   <span className="sxw-list-schema-workbench__light-filter-trigger-label">
                     <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
                     {hasAppliedValue ? (
-                      <>
-                        <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
-                        <span className="sxw-list-schema-workbench__light-filter-trigger-value">{formattedAppliedValue}</span>
-                      </>
+                      selectionCount !== undefined ? (
+                        <span className="sxw-list-schema-workbench__light-filter-trigger-count" aria-hidden="true">{selectionCount}</span>
+                      ) : (
+                        <>
+                          <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
+                          <span className="sxw-list-schema-workbench__light-filter-trigger-value">{formattedAppliedValue}</span>
+                        </>
+                      )
                     ) : null}
                   </span>
                   <DownOutlined className="sxw-list-schema-workbench__light-filter-trigger-arrow" aria-hidden="true" />
@@ -3568,6 +3605,9 @@ function ProTableSunInstance<
           const value = getPathValue(query.applied.values, getFilterPath(field));
           const label = field.filter?.label ?? field.title;
           const hasValue = hasFilterValue(value);
+          const selectionCount = hasValue
+            ? lightFilterSelectionCount(value, field)
+            : undefined;
           return (
             <span
               key={field.key}
@@ -3578,10 +3618,16 @@ function ProTableSunInstance<
                 <span className="sxw-list-schema-workbench__light-filter-trigger-label">
                   <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
                   {hasValue ? (
-                    <>
-                      <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
-                      <span className="sxw-list-schema-workbench__light-filter-trigger-value">{valueLabel(value, field)}</span>
-                    </>
+                      selectionCount !== undefined ? (
+                        <span className="sxw-list-schema-workbench__light-filter-trigger-count">
+                          {selectionCount}
+                        </span>
+                      ) : (
+                        <>
+                          <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
+                          <span className="sxw-list-schema-workbench__light-filter-trigger-value">{valueLabel(value, field)}</span>
+                        </>
+                      )
                   ) : null}
                 </span>
                 <DownOutlined className="sxw-list-schema-workbench__light-filter-trigger-arrow" aria-hidden="true" />
@@ -4261,7 +4307,7 @@ function ProTableSunInstance<
           scroll={{ ...schema.table.scroll, x: scrollX, y: scrollY }}
           sticky={schema.table.stickyHeader}
           virtual={schema.table.virtual}
-          bordered={schema.table.bordered}
+          bordered={schema.table.bordered ?? true}
           showHeader={awaitingFirstResult ? false : schema.table.showHeader}
           tableLayout={schema.table.tableLayout}
           childrenColumnName={effectiveChildrenColumnName}

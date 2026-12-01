@@ -13,7 +13,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 有条件渲染的页面标题、说明、面包屑和操作插槽 |
 | `ListScreenContainer` | 语义标题默认保留但隐藏独立视觉页头（需要独立标题时可设 `titleVisuallyHidden={false}`）→ 紧邻列表工具栏 → 结果区；默认提供响应式横向内距，父级已留白或需全宽时可关闭 |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；页面布局使用标准横向内距，嵌入布局关闭内部横向内距并继承父容器留白；request capabilities 原子驱动列、汇总、renderer 和动作门控；视图快照的列配置和排序也遵循字段的能力门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；行操作固定在最右侧 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可选 `table.columnWidthPersistenceKey` 将拖动宽度写入本地并覆盖视图宽度；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消；查询加载使用 Table 自带 loading，不叠加独立过期提示 |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询（轻量多选项只显示已选数量角标）、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；表格默认显示行列分隔线，`table.bordered: false` 可关闭；页面布局使用标准横向内距，嵌入布局关闭内部横向内距并继承父容器留白；request capabilities 原子驱动列、汇总、renderer 和动作门控；视图快照的列配置和排序也遵循字段的能力门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；`toolbar.export.labelMode` 默认为 `icon-only`，用 `HeaderActionButton` 展示下载图标，并将解析后的导出名称用于 Tooltip 与 `aria-label`；需要可见标签时显式设为 `visible`；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；行操作固定在最右侧 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可选 `table.columnWidthPersistenceKey` 将拖动宽度写入本地并覆盖视图宽度；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消；查询加载使用 Table 自带 loading，不叠加独立过期提示 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
 | `SavedViewBar` | 受控系统/个人视图切换和管理操作；选中视图仅改变文字颜色，不显示下划线；全部视图标签在选择区单行横向滚动；选择区与操作共用全宽底部分隔线，保存操作缩至 28px 并留有底边间距；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
@@ -169,8 +169,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DrawingFilesInline`、`FileUrlsInline`、`DrawingFilesGallery`、`PdfPreviewDrawer`（`sunxu-web/business`） | 业务图纸/附件上传、订单头附件关联、分组预览/打印和 PDF 分页缩放；文件代理、原名解析和上传由宿主注入 |
 | `MaterialDrawingsPanel`（`sunxu-web/business`） | 保留物料图纸/附件列表、图片/PDF/GLB 预览、受权限控制的上传/删除及上传策略校验；文件请求、授权 URL 和预览 renderer 由宿主注入，可接入套件 `GlbModelViewer` |
 | `GlbModelViewer`（`sunxu-web/business`） | 提供 GLB/GLTF 加载、旋转缩放、网格/线框切换、恢复视角、加载失败及 WebGL 资源清理；宿主传入已授权可读 URL，three 为可选 peer 且挂载后动态加载 |
-| `ResizableProTable`（`sunxu-web/business/shared/table`） | 特殊业务表格适配：可调列宽、持久化列序/显隐/排序、全局行号、密度、空态、金额显隐刷新和导出布局；它的 `fitContainerHeight` 是该表格组件自己的 API，与标准 `ListSchema.height` 无关 |
-| `ResizableTable`（`sunxu-web/business/shared/table`） | 原生 AntD Table 的业务明细表适配：可调列宽、可选行号、密度、空态、金额显隐刷新和本地排序 |
+| `ResizableProTable`（`sunxu-web/business/shared/table`） | 特殊业务表格适配：默认显示行列分隔线，可用 `bordered={false}` 关闭；可调列宽、持久化列序/显隐/排序、全局行号、密度、空态、金额显隐刷新和导出布局；它的 `fitContainerHeight` 是该表格组件自己的 API，与标准 `ListSchema.height` 无关 |
+| `ResizableTable`（`sunxu-web/business/shared/table`） | 原生 AntD Table 的业务明细表适配：默认显示行列分隔线，可用 `bordered={false}` 关闭；支持可调列宽、可选行号、密度、空态、金额显隐刷新和本地排序 |
 | `TableDensityOption`、`TableEmpty`（`sunxu-web/business/shared/table`） | 专用表格密度控制和空态；行操作由根出口 `RowActions` 渲染 |
 | `todayBusinessDate`（`sunxu-web/business`） | 以 `Asia/Shanghai` 返回当前业务业务日 `YYYY-MM-DD`，供日期默认值和业务日比较复用 |
 | `RowActions` | 标准三点表格行操作菜单；全部动作统一进菜单；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |

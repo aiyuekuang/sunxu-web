@@ -24,7 +24,7 @@
 | `ScreenContainer` | 页面根结构；提供一致的工作区内边距，并管理页面级直接子模块间距 | `main` + `--sxw-page-gap` |
 | `PageHeader` | 识别当前页面并放置页级动作 | AntD `Breadcrumb` / `Typography`；`headingLevel` 默认 1 |
 | `ListScreenContainer` | 组织特殊列表的标题、紧邻工具栏和单一结果区 | `ScreenContainer` + `PageHeader`；标准 CRUD 列表优先用 `ProTableSun` |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择和操作；布局与交互由工作台固定，服务与业务副作用由宿主注入 | AntD `Form` / `Table` / `Input` / `Select` / `Drawer` + Sunxu `StatusTabs` / `RowActions` |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择和操作；表格默认显示行列分隔线，`table.bordered: false` 可关闭；布局与交互由工作台固定，服务与业务副作用由宿主注入 | AntD `Form` / `Table` / `Input` / `Select` / `Drawer` + Sunxu `StatusTabs` / `RowActions` |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件与响应式栅格 | AntD `Form` / `Form.Item` 与基础输入控件；表单容器与提交流程由宿主提供 |
 | `ListKeywordSearch` | 统一单一关键词列表查询的输入、清空、提交和可选折叠呈现；查询字段、草稿与请求由宿主提供 | AntD 6.7 `Input.Search` + `Button` |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的筛选结果摘要 | AntD `Pagination.showTotal`；统计口径由宿主提供 |
@@ -217,7 +217,7 @@
 
 - **加载反馈**：首次请求和查询切换使用 Ant Design Table 自带的 `loading` 状态；切换查询时保留最近一次成功结果，不再额外渲染过期结果提示。请求失败仍使用 `requestError` 展示错误与重试入口，且可用 `staleResult.label` 说明当前保留的数据来自上一次成功请求。
 
-- **默认轻量筛选呈现**：`ProTableSun` 默认将关键词、当前容器能容纳的状态范围和高频筛选项、剩余筛选入口和图标重置放在结果工具栏同一行，顺序为关键词 → 可见状态范围/筛选项 →“筛选”→ 重置 → 列表工具。`query.filterPresentation: 'form'` 时，分类与状态范围作为下拉字段放在表单上方，关键词与可见字段使用响应式网格，查询操作在独立行靠右。`query.keyword.size` 可选 `adaptive | compact | standard`，轻量呈现默认 `adaptive`。轻量模式按实际组件容器宽度和控件宽度排序显示筛选项；有任一未显示条件时，所有未显示字段（包括 `surface: 'advanced'` 和空间不足的快捷字段）都进入同一个筛选抽屉，不继续折叠。`inline` 将全部字段作为候选，`hybrid` 按字段 `surface` 选择候选，`advanced` 将全部字段放入抽屉。轻量 `statusFilters` 参与容器宽度测量：空间足够时与关键词和快捷字段同处结果工具栏，空间不足时与隐藏字段一起进入筛选抽屉，并暂存到“应用”后再提交。筛选按钮角标统计已应用的隐藏字段及非默认隐藏状态范围。可见筛选项采用 ProTable LightFilter 风格的紧凑字段标签：未选时显示字段名，已选时显示字段名和值，并保留展开箭头与单项清除入口；点击字段名和值区域后，按字段 `control` 显示对应的文本、数字、单选、多选、日期、远程选择或注册的自定义控件。弹层字段标签只显示一次，并支持取消/应用；查询会将关键词与全部筛选草稿作为一次查询提交。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。图标重置仍按 `resetScope/resetTo` 清理查询状态，并有 Tooltip 与 `aria-label`。
+- **默认轻量筛选呈现**：`ProTableSun` 默认将关键词、当前容器能容纳的状态范围和高频筛选项、剩余筛选入口和图标重置放在结果工具栏同一行，顺序为关键词 → 可见状态范围/筛选项 →“筛选”→ 重置 → 列表工具。`query.filterPresentation: 'form'` 时，分类与状态范围作为下拉字段放在表单上方，关键词与可见字段使用响应式网格，查询操作在独立行靠右。`query.keyword.size` 可选 `adaptive | compact | standard`，轻量呈现默认 `adaptive`。轻量模式按实际组件容器宽度和控件宽度排序显示筛选项；有任一未显示条件时，所有未显示字段（包括 `surface: 'advanced'` 和空间不足的快捷字段）都进入同一个筛选抽屉，不继续折叠。`inline` 将全部字段作为候选，`hybrid` 按字段 `surface` 选择候选，`advanced` 将全部字段放入抽屉。轻量 `statusFilters` 参与容器宽度测量：空间足够时与关键词和快捷字段同处结果工具栏，空间不足时与隐藏字段一起进入筛选抽屉，并暂存到“应用”后再提交。筛选按钮角标统计已应用的隐藏字段及非默认隐藏状态范围。可见筛选项采用 ProTable LightFilter 风格的紧凑字段标签：未选时显示字段名；`multiSelect` 已选时只显示字段名和已选数量角标，读屏名称播报数量而不展开选项名；其他控件显示字段名和值。标签保留展开箭头与单项清除入口，点击后按字段 `control` 显示对应控件。弹层字段标签只显示一次，并支持取消/应用；查询会将关键词与全部筛选草稿作为一次查询提交。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。图标重置仍按 `resetScope/resetTo` 清理查询状态，并有 Tooltip 与 `aria-label`。
 
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。
 - **首次表头**：启用 `states.loading.deferHeaderUntilFirstResult` 后，请求模式的表头与列设置等待首次成功响应。适合按响应决定金额列等结构的台账。首次失败仍显示错误和重试，后续刷新保留已加载表头。

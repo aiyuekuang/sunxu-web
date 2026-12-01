@@ -54,7 +54,7 @@ type DemoProduct = {
 };
 
 type ProductFilters = {
-  unit?: string;
+  unit?: string[];
   code?: string;
   missingSpecification?: boolean;
   nestedCategory?: ProductCategory;
@@ -183,7 +183,7 @@ const tableFields = [
     dataIndex: 'unit',
     table: { width: 78, align: 'center' },
     filter: {
-      control: 'select',
+      control: 'multiSelect',
       label: '单位',
       surface: 'quick',
       frequency: 'high',
@@ -411,7 +411,7 @@ function filterProductsForQuery(
     (!category || category === 'all' || product.baseType === category) &&
     (!status || status === 'all' || product.status === status) &&
     (!source || source === 'all' || product.source === source) &&
-    (!values.unit || product.unit === values.unit) &&
+    (!values.unit?.length || values.unit.includes(product.unit)) &&
     (!values.criteria?.category || values.criteria.category === 'all' || product.baseType === values.criteria.category) &&
     (!values.criteria?.unit || product.unit === values.criteria.unit) &&
     (!values.criteria?.material || product.specification.toLocaleLowerCase().includes(values.criteria.material.toLocaleLowerCase())) &&
@@ -702,7 +702,6 @@ export function ProTableSunPage() {
       ariaLabel: isComplex ? '复杂产品列表结果' : '产品列表结果',
       rowIndex: !isTreeExpanded,
       density: 'middle',
-      bordered: false,
       stickyHeader: true,
       tableLayout: 'fixed',
       scroll: { x: 'max-content' },

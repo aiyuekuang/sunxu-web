@@ -433,7 +433,7 @@ export function ResizableTablePage() {
 
       <SectionCard title="ResizableTable：本地明细表格">
         <Typography.Paragraph type="secondary">
-            原生 Table 保留序号、列宽记忆、排序状态和金额显隐刷新；列宽拖动手柄仅在表头出现。
+            默认显示行列分隔线；原生 Table 保留序号、列宽记忆、排序状态和金额显隐刷新，列宽拖动手柄仅在表头出现。
         </Typography.Paragraph>
           <KeyboardTableRegion label="本地物料明细，可用左右方向键查看全部列">
             <BusinessUiProvider

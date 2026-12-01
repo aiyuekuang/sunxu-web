@@ -1015,6 +1015,22 @@
   flex: 0 1 auto;
 }
 
+.sxw-list-schema-workbench__light-filter-trigger-count {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 4px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--ant-color-primary, var(--sxw-primary, #007d35));
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
 .sxw-list-schema-workbench__light-filter-trigger-separator {
   flex: 0 0 auto;
 }

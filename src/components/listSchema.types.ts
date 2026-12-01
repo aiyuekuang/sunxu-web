@@ -745,6 +745,7 @@ export type TableSchema<
   defaultExpandAllRows?: boolean;
   stickyHeader?: boolean;
   virtual?: boolean;
+  /** Defaults to true so data columns stay visually aligned; set false to remove the cell grid. */
   bordered?: boolean;
   showHeader?: boolean;
   tableLayout?: 'auto' | 'fixed';

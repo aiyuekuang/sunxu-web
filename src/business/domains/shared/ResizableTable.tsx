@@ -2942,6 +2942,7 @@ function ResizableProTableInner<
     paginationSummary,
     params,
     showRowIndex,
+    bordered = true,
     showAuditDateColumns = true,
     exportLayoutEnabled,
     ...rest
@@ -3309,6 +3310,7 @@ function ResizableProTableInner<
       onChange={mergedOnChange}
       onRow={mergedOnRow}
       expandable={mergedExpandable as ProTableProps<T, U>['expandable']}
+      bordered={bordered}
       options={globalDensityToolbar.options}
       optionsRender={globalDensityToolbar.optionsRender}
       size={tableSize}
@@ -3337,6 +3339,7 @@ function ResizableProTableInner<
       onChange={mergedOnChange}
       onRow={mergedOnRow}
       expandable={mergedExpandable as ProTableProps<T, U>['expandable']}
+      bordered={bordered}
       options={globalDensityToolbar.options}
       optionsRender={globalDensityToolbar.optionsRender}
       size={tableSize}
@@ -3627,6 +3630,7 @@ function ResizableTableInner<T extends object>({
   paginationSummary,
   dataSource,
   showRowIndex,
+  bordered = true,
   ...rest
 }: ResizableTableProps<T>) {
   const tableDensityKey = useTableDensityKey();
@@ -3770,6 +3774,7 @@ function ResizableTableInner<T extends object>({
             pagination={mergedPagination}
             summary={resolvedSummary}
             dataSource={dataSource}
+            bordered={bordered}
             {...rest}
             size={tableSize}
           />
@@ -3792,6 +3797,7 @@ function ResizableTableInner<T extends object>({
           pagination={mergedPagination}
           summary={resolvedSummary}
           dataSource={dataSource}
+          bordered={bordered}
           {...rest}
           size={tableSize}
         />
