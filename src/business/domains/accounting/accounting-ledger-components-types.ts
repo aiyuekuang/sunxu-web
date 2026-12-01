@@ -1,5 +1,3 @@
-import type { ProTableProps } from '@ant-design/pro-components';
-
 export type LedgerView =
   | 'balances'
   | 'entries'
@@ -12,6 +10,7 @@ export interface LedgerRouteFilters {
   accountCode?: string;
   currency?: string;
   summaryKeyword?: string;
+  keyword?: string;
 }
 
 export type LedgerQueryChange = (filters: LedgerRouteFilters) => void;
@@ -43,6 +42,7 @@ export interface AccountingNarrativeSummaryRequest {
   accountCode?: string;
   currency?: string;
   summaryKeyword?: string;
+  keyword?: string;
 }
 
 export interface AccountingNarrativeSummaryResponse {
@@ -53,6 +53,7 @@ export interface AccountingNarrativeSummaryResponse {
 export interface NarrativeSummaryTableCapabilities {
   requestRows: (
     params: AccountingNarrativeSummaryRequest,
+    context: { signal: AbortSignal },
   ) => Promise<AccountingNarrativeSummaryResponse>;
 }
 
@@ -61,8 +62,9 @@ export interface NarrativeSummaryTableProps {
   onViewEntries: (row: AccountingNarrativeSummaryRow) => void;
   onQueryChange: LedgerQueryChange;
   capabilities: NarrativeSummaryTableCapabilities;
-  /** Host pagination policy, including its persisted page size behavior. */
-  pagination: ProTableProps<AccountingNarrativeSummaryRow, Record<string, unknown>>['pagination'];
+  defaultPageSize?: number;
+  pageSizeOptions?: readonly number[];
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
 export interface AccountingAccountBalanceRow {

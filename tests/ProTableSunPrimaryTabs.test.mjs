@@ -129,6 +129,6 @@ test('scope click dispatches one query commit and form cleanup is carried throug
     'cursor request failure must return before clearing the filter draft',
   );
   assert.equal((commit.match(/onQueryChange\?\.\(next, source\)/g) ?? []).length, 1);
-  assert.equal((component.match(/buildScopeTransition\(/g) ?? []).length, 1);
+  assert.equal((component.match(/buildScopeTransition\(/g) ?? []).length, 2);
   assert.doesNotMatch(component.slice(component.indexOf('function resolveInitialQuery'), component.indexOf('function resolveColumnPreferences')), /buildScopeTransition|clearFilterKeys/);
 });

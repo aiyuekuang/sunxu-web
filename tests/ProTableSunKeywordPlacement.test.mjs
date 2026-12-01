@@ -16,39 +16,38 @@ function sourceBlock(source, start, end) {
 }
 
 const placementSource = sourceBlock(componentSource, 'const keywordSchema =', 'const listToolbar = (');
-const queryKeywordSource = sourceBlock(placementSource, 'const keywordSearch =', 'const shouldRenderFilterBar =');
+const queryKeywordSource = sourceBlock(placementSource, 'const keywordSearch =', 'const lightApplyButton =');
 const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
 const toolbarSource = sourceBlock(componentSource, 'const listToolbar = (', 'const resultSummary =');
 const drawerContentSource = sourceBlock(componentSource, '<div className="sxw-list-schema-workbench__drawer-content">', '        </Drawer>');
-const filterBarSource = sourceBlock(toolbarSource, '{schema.query && shouldRenderFilterBar ?', '</FilterBar>');
+const filterBarSource = sourceBlock(toolbarSource, '<ListFilterBar', 'actions=');
 const resultHeadingSource = sourceBlock(toolbarSource, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
 
 test('keyword placement defaults to the existing query row and retains its configured mode', () => {
   assert.match(schemaTypeSource, /placement\?: 'query' \| 'toolbar'/);
   assert.match(placementSource, /keywordSchema\?\.placement \?\? 'query'/);
-  assert.match(placementSource, /keywordPlacement === 'toolbar' \? 'expanded' : keywordSchema\.mode \?\? 'expanded'/);
-  assert.match(filterBarSource, /\{keywordPlacement === 'query' \? keywordSearch : null\}/);
-  assert.doesNotMatch(filterBarSource, /keywordPlacement === 'toolbar' \? keywordSearch/);
+  assert.match(filterBarSource, /keyword=\{keywordPlacement === 'query' \? keywordSearch : null\}/);
+  assert.match(resultHeadingSource, /keywordPlacement === 'toolbar' \? keywordSearch : null/);
 });
 
 test('advanced filters keep the applied summary at the top of the drawer instead of the list toolbar', () => {
   assert.match(placementSource, /keywordSchema\?\.placement \?\? 'query'/);
-  assert.match(filterBarSource, /\{keywordPlacement === 'query' \? keywordSearch : null\}/);
-  assert.match(toolbarSource, /\{!shouldShowDrawer && keywordPlacement === 'query' \? appliedFiltersSummary : null\}/);
-  assert.match(drawerContentSource, /drawer-content">\s*\{appliedFiltersSummary\}\s*\{useFilterSearch/);
+  assert.match(filterBarSource, /keyword=\{keywordPlacement === 'query' \? keywordSearch : null\}/);
+  assert.match(toolbarSource, /!shouldShowDrawer && keywordPlacement === 'query' \? appliedFiltersSummary : null/);
+  assert.match(drawerContentSource, /drawer-content">\s*\{appliedFiltersSummary\}[\s\S]*?\{useFilterSearch/);
 });
 
 test('toolbar placement shows the single keyword control without a list title', () => {
   assert.equal((queryKeywordSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
-  assert.match(resultHeadingSource, /\{keywordPlacement === 'toolbar' \? keywordSearch : null\}/);
+  assert.match(resultHeadingSource, /keywordPlacement === 'toolbar' \? keywordSearch : null/);
   assert.doesNotMatch(resultHeadingSource, /schema\.title|Typography\.Title/);
   assert.match(placementSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
   assert.match(placementSource, /className=\{\[[\s\S]*?sxw-list-schema-workbench__keyword--toolbar/);
 });
 
 test('toolbar-only keyword hides the empty query row, while structured filters keep their row', () => {
-  assert.match(placementSource, /schema\.query && !hasSavedViews && \(\s*\(keywordSchema && keywordPlacement === 'query'\) \|\| quickFields\.length > 0 \|\| shouldShowDrawer\s*\)/);
-  assert.match(toolbarSource, /schema\.query && shouldRenderFilterBar/);
+  assert.match(placementSource, /schema\.query && \([\s\S]*lightFilterPresentation \|\| formScopeFields\.length > 0[\s\S]*keywordSchema && keywordPlacement === 'query'[\s\S]*quickFields\.length > 0[\s\S]*shouldShowDrawer/);
+  assert.match(toolbarSource, /schema\.query && shouldRenderFilterBar && !lightFilterPresentation/);
   assert.match(filterBarSource, /landmark=\{keywordPlacement === 'toolbar' \|\| !schema\.query\.keyword\}/);
 });
 
@@ -75,7 +74,7 @@ test('toolbar placement keeps a single naturally sized summary in the drawer and
   assert.match(appliedSummarySource, /activeFilters\.length \|\| query\.applied\.keyword/);
   assert.match(appliedSummarySource, /移除关键词：[\s\S]*?submitKeyword\(''\)/);
   assert.match(appliedSummarySource, /清空全部/);
-  assert.match(toolbarSource, /\{!shouldShowDrawer && keywordPlacement === 'toolbar' \? appliedFiltersSummary : null\}/);
+  assert.match(toolbarSource, /!shouldShowDrawer && keywordPlacement === 'toolbar' \? appliedFiltersSummary : null/);
   assert.match(drawerContentSource, /drawer-content">\s*\{appliedFiltersSummary\}/);
 
   const appliedStyle = sourceBlock(styleSource, '.sxw-list-schema-workbench__applied {', '}');

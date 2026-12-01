@@ -1,10 +1,11 @@
-import {
-  ModalForm,
-  type ProColumns,
-  type ProTableProps,
-} from '@ant-design/pro-components';
+import { ModalForm, type ProColumns } from '@ant-design/pro-components';
 import { Alert, Button, Descriptions, Space, Tag } from 'antd';
-import { useCallback, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { ProTableSun } from '../../../components';
+import type {
+  ListOptionSource,
+  ListSchema,
+} from '../../../components';
 import { useAccountingSelectorCapabilities } from '../../providers/BusinessUiProvider';
 import {
   AccountingBookField,
@@ -29,14 +30,6 @@ function money(value: number | undefined | null): string {
   return Number(value ?? 0).toFixed(2);
 }
 
-function textValue(value: unknown): string | undefined {
-  return typeof value === 'string' ? value : undefined;
-}
-
-function tablePageValue(value: unknown, defaultValue: number): number {
-  return typeof value === 'number' ? value : defaultValue;
-}
-
 /**
  * @sunxu-layer business
  * @sunxu-domain accounting general ledger query context
@@ -56,12 +49,14 @@ export function LedgerQueryContext({
   const balanceFilters: LedgerRouteFilters = {
     accountingBookCode: filters.accountingBookCode,
     fiscalPeriod: filters.fiscalPeriod,
+    keyword: filters.keyword,
   };
   const narrativeSummaryFilters: LedgerRouteFilters = {
     ...balanceFilters,
     accountCode: filters.accountCode,
     currency: filters.currency,
     summaryKeyword: filters.summaryKeyword,
+    keyword: filters.keyword,
   };
 
   return (
@@ -73,6 +68,7 @@ export function LedgerQueryContext({
       {filters.accountCode ? <Tag>科目 {filters.accountCode}</Tag> : null}
       {filters.currency ? <Tag>币别 {filters.currency}</Tag> : null}
       {filters.summaryKeyword ? <Tag>摘要 {filters.summaryKeyword}</Tag> : null}
+      {filters.keyword ? <Tag>关键词 {filters.keyword}</Tag> : null}
       {view === 'entries' && filters.summaryKeyword ? (
         <Button
           type="link"
@@ -99,7 +95,7 @@ export function LedgerQueryContext({
 /**
  * @sunxu-layer business
  * @sunxu-domain accounting narrative summary
- * @sunxu-reason Keeps the submitted filters, result columns, currency/accounting selectors, row drilldown, and server pagination while host supplies the query and selector services.
+ * @sunxu-reason Uses the shared list schema and query bar while the host supplies row requests and owns URL changes.
  *
  * Lists posted general-ledger activity grouped by narrative, account, and
  * currency. The host provides the authoritative data request.
@@ -109,7 +105,9 @@ export function NarrativeSummaryTable({
   onViewEntries,
   onQueryChange,
   capabilities,
-  pagination,
+  defaultPageSize = 20,
+  pageSizeOptions = [10, 20, 50, 100],
+  onPageSizeChange,
 }: NarrativeSummaryTableProps) {
   const accountingSelectorCapabilities = useAccountingSelectorCapabilities();
   const selectorRequests = useMemo(
@@ -120,168 +118,165 @@ export function NarrativeSummaryTable({
     [accountingSelectorCapabilities],
   );
 
-  const requestAccountingBooks = useCallback(async () => {
-    if (!selectorRequests) {
-      throw new Error('host accounting selector capabilities are not configured');
-    }
-    return selectorRequests.requestAccountingBookOptions();
-  }, [selectorRequests]);
-
-  const requestFiscalPeriods = useCallback(
-    async (params: Record<string, unknown>) => {
-      if (!selectorRequests) {
-        throw new Error('host accounting selector capabilities are not configured');
-      }
-      return selectorRequests.requestFiscalPeriodOptions(
-        textValue(params.accountingBookCode),
-      );
+  const filterValues = {
+    accountingBookCode: filters.accountingBookCode,
+    fiscalPeriod: filters.fiscalPeriod,
+    currency: filters.currency,
+  };
+  type FilterValues = typeof filterValues;
+  const schema: ListSchema<
+    AccountingNarrativeSummaryRow,
+    FilterValues,
+    unknown,
+    Extract<keyof AccountingNarrativeSummaryRow | keyof FilterValues, string>
+  > = {
+    id: 'accounting-ledger-narrative-summary',
+    schemaVersion: 1,
+    layout: 'embedded',
+    rowKey: (row) => `${row.summary}\u0000${row.accountCode}\u0000${row.currency}`,
+    fields: [
+      {
+        key: 'accountingBookCode',
+        title: '账簿',
+        dataIndex: 'accountingBookCode',
+        table: { width: 150 },
+        filter: {
+          control: 'select',
+          label: '账簿',
+          surface: 'quick',
+          frequency: 'high',
+          optionSourceKey: 'accounting-books',
+          controlProps: { showSearch: true, optionFilterProp: 'label' },
+          rules: [{ required: true, message: '请选择账簿' }],
+        },
+      },
+      {
+        key: 'fiscalPeriod',
+        title: '会计期间',
+        dataIndex: 'fiscalPeriod',
+        table: { width: 120 },
+        filter: {
+          control: 'select',
+          label: '会计期间',
+          surface: 'quick',
+          frequency: 'high',
+          optionSourceKey: 'fiscal-periods',
+          dependencies: ['accountingBookCode'],
+          controlProps: { showSearch: true, optionFilterProp: 'label' },
+          rules: [{ required: true, message: '请选择会计期间' }],
+        },
+      },
+      {
+        key: 'currency',
+        title: '币别',
+        dataIndex: 'currency',
+        table: { width: 110 },
+        filter: {
+          control: 'select',
+          label: '币别',
+          surface: 'advanced',
+          optionSourceKey: 'currencies',
+          controlProps: { showSearch: true, optionFilterProp: 'label' },
+        },
+      },
+      { key: 'summary', title: '摘要', dataIndex: 'summary', table: { width: 260, ellipsis: true } },
+      { key: 'accountCode', title: '科目编码', dataIndex: 'accountCode', table: { width: 140 } },
+      { key: 'accountName', title: '科目名称', dataIndex: 'accountName', table: { width: 180 } },
+      { key: 'direction', title: '方向', dataIndex: 'direction', table: { width: 90 } },
+      { key: 'debitTotal', title: '借方合计', dataIndex: 'debitTotal', table: { width: 130, align: 'right', rendererKey: 'money' } },
+      { key: 'creditTotal', title: '贷方合计', dataIndex: 'creditTotal', table: { width: 130, align: 'right', rendererKey: 'money' } },
+      { key: 'netAmount', title: '净发生额', dataIndex: 'netAmount', table: { width: 130, align: 'right', rendererKey: 'money' } },
+    ],
+    query: {
+      mode: 'hybrid',
+      ariaLabel: '摘要汇总筛选',
+      keyword: { placeholder: '按摘要、科目编码或名称搜索', ariaLabel: '搜索摘要汇总' },
+      fields: ['accountingBookCode', 'fiscalPeriod', 'currency'],
+      resetScope: 'allQuery',
     },
-    [selectorRequests],
-  );
-
-  const requestCurrencies = useCallback(async () => {
-    if (!selectorRequests) {
-      throw new Error('host accounting selector capabilities are not configured');
-    }
-    return selectorRequests.requestAccountingCurrencyOptions();
-  }, [selectorRequests]);
-
-  const columns: ProColumns<AccountingNarrativeSummaryRow>[] = [
-    {
-      title: '账簿',
-      dataIndex: 'accountingBookCode',
-      hideInTable: true,
-      valueType: 'select',
-      formItemProps: { rules: [{ required: true, message: '请选择账簿' }] },
-      request: requestAccountingBooks,
-      fieldProps: { showSearch: true, optionFilterProp: 'label' },
+    table: {
+      ariaLabel: '摘要汇总列表',
+      density: 'compact',
+      stickyHeader: true,
+      resizableColumns: true,
+      columnSettings: true,
+      tableLayout: 'fixed',
+      scroll: { x: 1340 },
     },
-    {
-      title: '会计期间',
-      dataIndex: 'fiscalPeriod',
-      hideInTable: true,
-      valueType: 'select',
-      formItemProps: { rules: [{ required: true, message: '请选择会计期间' }] },
-      dependencies: ['accountingBookCode'],
-      request: requestFiscalPeriods,
-      fieldProps: { showSearch: true, optionFilterProp: 'label' },
+    pagination: {
+      mode: 'offset',
+      defaultPageSize,
+      pageSizeOptions: [...pageSizeOptions],
+      showSizeChanger: true,
+      showQuickJumper: true,
+      showTotal: true,
     },
-    {
-      title: '摘要',
-      dataIndex: 'summaryKeyword',
-      width: 220,
-      fieldProps: { placeholder: '筛选摘要' },
-      render: (_, row) => row.summary || '-',
+    toolbar: { controls: ['refresh', 'density', 'columnSettings'] },
+    rowActions: {
+      getActions: () => [{ key: 'details', actionKey: 'ledger.narrative.details', label: '查看明细' }],
     },
-    { title: '科目编码', dataIndex: 'accountCode', width: 130 },
-    {
-      title: '科目名称',
-      dataIndex: 'accountName',
-      width: 160,
-      search: false,
-    },
-    {
-      title: '方向',
-      dataIndex: 'direction',
-      width: 80,
-      search: false,
-    },
-    {
-      title: '借方发生总额',
-      dataIndex: 'debitTotal',
-      width: 150,
-      align: 'right',
-      search: false,
-      render: (_, row) => money(row.debitTotal),
-    },
-    {
-      title: '贷方发生总额',
-      dataIndex: 'creditTotal',
-      width: 150,
-      align: 'right',
-      search: false,
-      render: (_, row) => money(row.creditTotal),
-    },
-    {
-      title: '区间发生净额',
-      dataIndex: 'netAmount',
-      width: 150,
-      align: 'right',
-      search: false,
-      render: (_, row) => money(row.netAmount),
-    },
-    {
-      title: '币别',
-      dataIndex: 'currency',
-      width: 110,
-      valueType: 'select',
-      request: requestCurrencies,
-      fieldProps: { showSearch: true, optionFilterProp: 'label' },
-      render: (_, row) => row.currency,
-    },
-    {
-      title: '操作',
-      dataIndex: '__actions',
-      key: 'actions',
-      valueType: 'option',
-      width: 120,
-      search: false,
-      fixed: 'right',
-      render: (_, row) => (
-        <Button type="link" onClick={() => onViewEntries(row)}>
-          查看明细
-        </Button>
-      ),
-    },
-  ];
-
-  const request = useCallback<
-    NonNullable<ProTableProps<AccountingNarrativeSummaryRow, Record<string, unknown>>['request']>
-  >(
-    async (params) => {
-      const requestParams = params as Record<string, unknown>;
-      const response = await capabilities.requestRows({
-        page: tablePageValue(requestParams.current, 1),
-        pageSize: tablePageValue(requestParams.pageSize, 20),
-        accountingBookCode:
-          filters.accountingBookCode ??
-          textValue(requestParams.accountingBookCode),
-        fiscalPeriod:
-          filters.fiscalPeriod ?? textValue(requestParams.fiscalPeriod),
-        summaryKeyword:
-          filters.summaryKeyword ?? textValue(requestParams.summaryKeyword),
-        accountCode: filters.accountCode ?? textValue(requestParams.accountCode),
-        currency: filters.currency ?? textValue(requestParams.currency),
-      });
-      return {
-        data: response.list,
-        total: response.total,
-        success: true,
-      };
-    },
-    [capabilities, filters],
-  );
+  };
+  const optionSources: Readonly<Record<string, ListOptionSource<FilterValues>>> =
+    useMemo(() => ({
+      'accounting-books': async () => {
+        if (!selectorRequests) throw new Error('host accounting selector capabilities are not configured');
+        return { items: await selectorRequests.requestAccountingBookOptions() };
+      },
+      'fiscal-periods': async ({ values }) => {
+        if (!selectorRequests) throw new Error('host accounting selector capabilities are not configured');
+        return { items: await selectorRequests.requestFiscalPeriodOptions(values.accountingBookCode) };
+      },
+      currencies: async () => {
+        if (!selectorRequests) throw new Error('host accounting selector capabilities are not configured');
+        return { items: await selectorRequests.requestAccountingCurrencyOptions() };
+      },
+    }), [selectorRequests]);
 
   return (
-    <ProTable<AccountingNarrativeSummaryRow>
-      rowKey={(row) => `${row.summary}:${row.accountCode}:${row.currency}`}
-      headerTitle="摘要汇总（已过账分录）"
-      pagination={pagination}
-      fitContainerHeight
-      columns={columns}
-      scroll={{ x: 1250 }}
-      params={filters}
-      onSubmit={(values) =>
+    <ProTableSun<AccountingNarrativeSummaryRow, FilterValues>
+      as="section"
+      schema={schema}
+      optionSources={optionSources}
+      initialQuery={{ values: filterValues, keyword: filters.keyword }}
+      request={async (params, { signal }) => {
+        const pagination = params.pagination.mode === 'offset'
+          ? params.pagination
+          : { mode: 'offset' as const, current: 1, pageSize: defaultPageSize };
+        const response = await capabilities.requestRows({
+          page: pagination.current,
+          pageSize: pagination.pageSize,
+          accountingBookCode: params.applied.values.accountingBookCode,
+          fiscalPeriod: params.applied.values.fiscalPeriod,
+          accountCode: filters.accountCode,
+          summaryKeyword: filters.summaryKeyword,
+          currency: params.applied.values.currency,
+          keyword: params.applied.keyword,
+        }, { signal });
+        return { data: response.list, total: response.total, success: true };
+      }}
+      renderers={{ cells: { money: ({ value }) => money(value as number) } }}
+      onRowAction={(key, row) => {
+        if (key === 'ledger.narrative.details') onViewEntries(row);
+      }}
+      onQueryChange={(query, source) => {
+        if (query.pagination.mode === 'offset' && source === 'pagination') {
+          onPageSizeChange?.(query.pagination.pageSize);
+          return;
+        }
+        if (source !== 'filter' && source !== 'reset') return;
         onQueryChange({
-          accountingBookCode: textValue(values.accountingBookCode),
-          fiscalPeriod: textValue(values.fiscalPeriod),
-          accountCode: textValue(values.accountCode),
-          currency: textValue(values.currency),
-          summaryKeyword: textValue(values.summaryKeyword),
-        })
-      }
-      onReset={() => onQueryChange({})}
-      request={request}
+          accountingBookCode: query.applied.values.accountingBookCode,
+          fiscalPeriod: query.applied.values.fiscalPeriod,
+          currency: query.applied.values.currency,
+          keyword: query.applied.keyword,
+          ...(source === 'filter'
+            ? {
+                accountCode: filters.accountCode,
+                summaryKeyword: filters.summaryKeyword,
+              }
+            : {}),
+        });
+      }}
     />
   );
 }

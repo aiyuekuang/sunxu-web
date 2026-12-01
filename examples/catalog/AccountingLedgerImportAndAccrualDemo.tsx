@@ -327,12 +327,15 @@ function DemoBody() {
             })
           }
           onQueryChange={setFilters}
-          pagination={{ defaultPageSize: 20, showSizeChanger: true }}
+          defaultPageSize={20}
           capabilities={{
             requestRows: async (params) => {
+              const keyword = params.keyword?.trim().toLocaleLowerCase();
               const matchingRows = narrativeRows.filter((row) =>
-                params.summaryKeyword
-                  ? row.summary.includes(params.summaryKeyword)
+                keyword
+                  ? [row.summary, row.accountCode, row.accountName].some(
+                      (value) => value.toLocaleLowerCase().includes(keyword),
+                    )
                   : true,
               );
               const offset = (params.page - 1) * params.pageSize;

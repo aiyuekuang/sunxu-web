@@ -84,17 +84,22 @@ test('inventory opening balance edits preserve the selected material and warehou
   assert.match(source, /capabilities\.saveOpeningBalance/);
 });
 
-test('narrative summary filters submit and reset through the shared ledger query', () => {
+test('narrative summary filters use the shared schema-driven ledger query', () => {
   const source = section(
     read('src/business/domains/accounting/AccountingLedgerComponents.tsx'),
     'export function NarrativeSummaryTable',
     'export function TrialBalanceButton',
   );
 
-  assert.match(source, /onSubmit=\{\(values\) =>/);
+  assert.match(source, /ListSchema</);
+  assert.match(source, /mode: 'hybrid'/);
+  assert.match(source, /keyword: \{ placeholder:/);
+  assert.match(source, /initialQuery=\{\{ values: filterValues, keyword: filters\.keyword \}\}/);
   assert.match(source, /onQueryChange\(\{/);
-  assert.match(source, /onReset=\{\(\) => onQueryChange\(\{\}\)\}/);
+  assert.match(source, /source !== 'filter' && source !== 'reset'/);
   assert.match(source, /capabilities\.requestRows/);
+  assert.doesNotMatch(source, /onSubmit=/);
+  assert.doesNotMatch(source, /key: 'summaryKeyword'/);
 });
 
 test('purchase accrual preview preserves selection totals and confirmation safeguards', () => {
