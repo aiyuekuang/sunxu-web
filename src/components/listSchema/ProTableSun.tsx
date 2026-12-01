@@ -1,4 +1,5 @@
 import {
+  ClearOutlined,
   ColumnHeightOutlined,
   DownloadOutlined,
   FilterOutlined,
@@ -19,6 +20,7 @@ import {
   Form,
   Input,
   Modal,
+  Popover,
   Pagination,
   Segmented,
   Space,
@@ -792,6 +794,11 @@ function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, a
   return String(value);
 }
 
+function hasFilterValue(value: unknown): boolean {
+  if (value === undefined || value === null || value === '') return false;
+  return !Array.isArray(value) || value.length > 0;
+}
+
 function flattenFacet<Value>(items: readonly import('../listSchema.types').FacetNode<Value>[]): Array<{ key: string; value: Value }> {
   return items.flatMap((item) => [{ key: item.key, value: item.value }, ...flattenFacet(item.children ?? [])]);
 }
@@ -924,7 +931,7 @@ function ProTableSunInstance<
   propsRef.current = props;
   const controllerRef = useRef<AbortController | undefined>(undefined);
   const filterChangeTimerRef = useRef<number | undefined>(undefined);
-  const submitFilterValuesRef = useRef<(values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced') => Promise<void>>(async () => {});
+  const submitFilterValuesRef = useRef<(values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string) => Promise<void>>(async () => {});
   const requestSequenceRef = useRef(0);
   const viewApplySequenceRef = useRef(new ViewApplySequence());
   const viewApplyControllerRef = useRef<AbortController | undefined>(undefined);
@@ -937,6 +944,8 @@ function ProTableSunInstance<
   const initialViewApplyClaimedRef = useRef(false);
   const [keywordDraft, setKeywordDraft] = useState(query.applied.keyword ?? '');
   const [filterOpen, setFilterOpen] = useState(false);
+  const [openLightFilterKey, setOpenLightFilterKey] = useState<string>();
+  const [visibleLightFilterKeys, setVisibleLightFilterKeys] = useState<readonly string[]>([]);
   const [facetOpen, setFacetOpen] = useState(false);
   const [facetCompact, setFacetCompact] = useState(false);
   const [facetSearch, setFacetSearch] = useState('');
@@ -991,8 +1000,17 @@ function ProTableSunInstance<
   const rootRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const filterBarRef = useRef<HTMLDivElement>(null);
+  const lightFilterBarRef = useRef<HTMLDivElement>(null);
+  const lightKeywordRef = useRef<HTMLDivElement>(null);
+  const lightFilterMeasureRef = useRef<HTMLDivElement>(null);
+  const lightOverflowMeasureRef = useRef<HTMLButtonElement>(null);
+  const lightResetMeasureRef = useRef<HTMLButtonElement>(null);
+  const lightApplyMeasureRef = useRef<HTMLButtonElement>(null);
+  const lightTriggerRefs = useRef(new Map<string, HTMLElement>());
+  const visibleLightFilterKeysRef = useRef<readonly string[]>([]);
   const tableWrapRef = useRef<HTMLDivElement>(null);
   const queryFieldId = useId().replaceAll(':', '');
+  visibleLightFilterKeysRef.current = visibleLightFilterKeys;
 
   useEffect(() => {
     const container = tableWrapRef.current;
@@ -1856,7 +1874,7 @@ function ProTableSunInstance<
     }
   }, [clearDependentFilterValues, clearFilterChangeTimer, queryInteractionsEnabled, schema.query?.applyMode]);
 
-  const submitFilterValues = useCallback(async (values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced') => {
+  const submitFilterValues = useCallback(async (values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string) => {
     clearFilterChangeTimer();
     const current = queryRef.current;
     if (values) {
@@ -1880,10 +1898,13 @@ function ProTableSunInstance<
       const errorField = allFields.find((field) => field.key === fieldKey || stableSerialize(getFilterPath(field)) === stableSerialize(firstName));
       const surface = errorField?.filter?.surface ?? 'advanced';
       const mode = schema.query?.mode;
+      const lightPresentation = schema.query?.filterPresentation === 'light';
       const inlineHybrid = mode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
       const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
       const frequencyRank = { high: 0, medium: 1, low: 2 };
-      const selectedQuickKeys = mode === 'inline'
+      const selectedQuickKeys = lightPresentation
+        ? [...visibleLightFilterKeysRef.current]
+        : mode === 'inline'
         ? queryFields.map((field) => field.key)
         : inlineHybrid
           ? queryFields.map((field) => field.key)
@@ -1891,27 +1912,39 @@ function ProTableSunInstance<
             ? quickCandidates.slice().sort((left, right) => frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] || quickCandidates.indexOf(left) - quickCandidates.indexOf(right)).slice(0, 3).map((field) => field.key)
             : [];
       const isQuickField = Boolean(errorField && selectedQuickKeys.includes(errorField.key));
-      const isAdvancedField = mode === 'advanced' || hasSavedViews || (mode === 'hybrid' && !inlineHybrid && (
-        surface === 'advanced' || surface === 'both' || (surface === 'quick' && !isQuickField)
-      ));
+      const isAdvancedField = lightPresentation
+        ? Boolean(errorField && !isQuickField)
+        : mode === 'advanced' || hasSavedViews || (mode === 'hybrid' && !inlineHybrid && (
+          surface === 'advanced' || surface === 'both' || (surface === 'quick' && !isQuickField)
+        ));
       const quickIndex = errorField ? selectedQuickKeys.indexOf(errorField.key) : -1;
       const placement = isQuickField && isAdvancedField
         ? submitSurface ?? (quickIndex >= 0 ? 'quick' : 'advanced')
         : isQuickField ? 'quick' : 'advanced';
       if (placement === 'advanced' && isAdvancedField) setFilterOpen(true);
       if (errorField) {
-        const id = `${queryFieldId}-${placement}-${domIdPart(errorField.key)}`;
-        window.setTimeout(() => (document.getElementById(id) ?? document.getElementById(`${id}-start`))?.focus(), 0);
+        if (lightPresentation) {
+          setPendingFilterFocus({ fieldKey: errorField.key, placement });
+          if (placement === 'quick') setOpenLightFilterKey(errorField.key);
+        } else {
+          const id = `${queryFieldId}-${placement}-${domIdPart(errorField.key)}`;
+          window.setTimeout(() => (document.getElementById(id) ?? document.getElementById(`${id}-start`))?.focus(), 0);
+        }
       }
       return;
     }
     const normalized = (normalizeFilterValues(raw) ?? {}) as FilterValues;
     const next: ListRequestParams<FilterValues> = {
-      applied: { ...current.applied, values: pickFilterValues(schema, normalized) },
+      applied: {
+        ...current.applied,
+        values: pickFilterValues(schema, normalized),
+        ...(keywordValue !== undefined ? { keyword: keywordValue.trim() || undefined } : {}),
+      },
       pagination: resetPagination(current.pagination),
     };
-    const committed = await commitQuery(next, 'filter');
-    if (schema.query?.applyMode !== 'change' && (current.pagination.mode !== 'cursor' || committed)) setFilterOpen(false);
+    const committed = await commitQuery(next, keywordValue !== undefined ? 'keyword' : 'filter');
+    const explicitlySubmittedLightQuery = schema.query?.filterPresentation === 'light' && (submitSurface !== undefined || keywordValue !== undefined);
+    if ((schema.query?.applyMode !== 'change' || explicitlySubmittedLightQuery) && (current.pagination.mode !== 'cursor' || committed)) setFilterOpen(false);
   }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, commitQuery, form, hasSavedViews, queryFieldId, queryFields, schema]);
   submitFilterValuesRef.current = submitFilterValues;
   useEffect(() => () => {
@@ -1928,6 +1961,11 @@ function ProTableSunInstance<
     };
     void commitQuery(next, 'keyword');
   }, [commitQuery]);
+
+  const submitLightQuery = useCallback((value: string) => {
+    setKeywordDraft(value);
+    void submitFilterValuesRef.current(undefined, 'quick', value);
+  }, []);
 
   const resetQuery = useCallback(async (scope: 'allQuery' | 'formOnly' = schema.query?.resetScope ?? 'allQuery') => {
     clearFilterChangeTimer();
@@ -2852,10 +2890,11 @@ function ProTableSunInstance<
 
   const activeFilters = useMemo(() => queryFields.flatMap((field) => {
     const value = getPathValue(query.applied.values, getFilterPath(field));
-    if (value === undefined || value === null || value === '') return [];
+    if (!hasFilterValue(value)) return [];
     return [{ field, value }];
   }), [query.applied.values, queryFields]);
   const queryMode = schema.query?.mode;
+  const lightFilterPresentation = schema.query?.filterPresentation === 'light';
   const hybridAllInline = queryMode === 'hybrid' && !hasSavedViews && queryFields.length <= 3;
   const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
   const frequencyRank = { high: 0, medium: 1, low: 2 };
@@ -2863,22 +2902,36 @@ function ProTableSunInstance<
     frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] ||
     quickCandidates.indexOf(left) - quickCandidates.indexOf(right),
   );
-  const quickFields = queryMode === 'inline'
-    ? queryFields
-    : hybridAllInline
+  const lightQuickCandidates = queryMode === 'inline'
+    ? queryFields.slice().sort((left, right) =>
+        frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] ||
+        queryFields.indexOf(left) - queryFields.indexOf(right),
+      )
+    : queryMode === 'advanced'
+      ? []
+      : prioritizedQuickCandidates;
+  const lightQuickCandidateKeys = new Set(lightQuickCandidates.map((field) => field.key));
+  const stableVisibleLightKeys = new Set(visibleLightFilterKeys);
+  const quickFields = lightFilterPresentation
+    ? lightQuickCandidates.filter((field) => stableVisibleLightKeys.has(field.key))
+    : queryMode === 'inline'
       ? queryFields
-      : queryMode === 'hybrid' && !hasSavedViews
-        ? prioritizedQuickCandidates.slice(0, 3).sort((left, right) => queryFields.indexOf(left) - queryFields.indexOf(right))
-        : [];
+      : hybridAllInline
+        ? queryFields
+        : queryMode === 'hybrid' && !hasSavedViews
+          ? prioritizedQuickCandidates.slice(0, 3).sort((left, right) => queryFields.indexOf(left) - queryFields.indexOf(right))
+          : [];
   const selectedQuickKeys = new Set(quickFields.map((field) => field.key));
-  const advancedFields = queryMode === 'advanced' || hasSavedViews
-    ? queryFields
-    : queryMode === 'hybrid' && !hybridAllInline
-      ? queryFields.filter((field) => {
-          const surface = field.filter?.surface ?? 'advanced';
-          return surface === 'advanced' || surface === 'both' || (surface === 'quick' && !selectedQuickKeys.has(field.key));
-        })
-      : [];
+  const advancedFields = lightFilterPresentation
+    ? queryFields.filter((field) => !selectedQuickKeys.has(field.key))
+    : queryMode === 'advanced' || hasSavedViews
+      ? queryFields
+      : queryMode === 'hybrid' && !hybridAllInline
+        ? queryFields.filter((field) => {
+            const surface = field.filter?.surface ?? 'advanced';
+            return surface === 'advanced' || surface === 'both' || (surface === 'quick' && !selectedQuickKeys.has(field.key));
+          })
+        : [];
   const searchConfig = schema.query?.searchable;
   const searchThreshold = typeof searchConfig === 'object' ? searchConfig.threshold ?? 21 : 21;
   const useFilterSearch = searchConfig === true || (
@@ -2888,16 +2941,94 @@ function ProTableSunInstance<
         : queryFields.length >= searchThreshold
     )
   );
-  const drawerFields = hasSavedViews ? queryFields : useFilterSearch && advancedFields.length > 0 ? queryFields : advancedFields;
+  const drawerFields = lightFilterPresentation
+    ? advancedFields
+    : hasSavedViews ? queryFields : useFilterSearch && advancedFields.length > 0 ? queryFields : advancedFields;
   const shouldShowDrawer = drawerFields.length > 0;
   const drawerFieldKeys = new Set(drawerFields.map((field) => field.key));
-  const filterDrawerActionLabel = useFilterSearch ? '全部筛选' : '高级筛选';
+  const filterDrawerActionLabel = lightFilterPresentation ? '筛选条件' : useFilterSearch ? '全部筛选' : '高级筛选';
   const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length;
+  const hasLightQueryKeyword = Boolean(schema.query?.keyword);
+  const showLightApplyButton = lightFilterPresentation && !hasLightQueryKeyword && schema.query?.applyMode !== 'change';
+  const lightFieldMeasureKey = lightQuickCandidates.map((field) => {
+    const value = getPathValue(query.applied.values, getFilterPath(field));
+    return `${field.key}:${hasFilterValue(value) ? valueLabel(value, field) : ''}`;
+  }).join('|');
+  const lightCandidateSignature = lightQuickCandidates.map((field) => field.key).join('|');
+  const availableLightOverflowFields = queryFields.filter((field) => !lightQuickCandidateKeys.has(field.key));
+
+  useLayoutEffect(() => {
+    if (!lightFilterPresentation) return undefined;
+    const bar = lightFilterBarRef.current;
+    const measure = lightFilterMeasureRef.current;
+    if (!bar || !measure) return undefined;
+
+    const syncVisibleFields = () => {
+      const width = bar.getBoundingClientRect().width;
+      if (width <= 0) return;
+      const keywordWidth = lightKeywordRef.current?.getBoundingClientRect().width ?? 0;
+      const resetWidth = lightResetMeasureRef.current?.getBoundingClientRect().width ?? 0;
+      const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
+      const overflowWidth = lightOverflowMeasureRef.current?.closest<HTMLElement>('.sxw-list-schema-workbench__filter-action-slot')?.getBoundingClientRect().width ?? 0;
+      const candidateWidths = new Map<string, number>();
+      for (const trigger of measure.querySelectorAll<HTMLButtonElement>('[data-light-filter-key]')) {
+        const key = trigger.dataset.lightFilterKey;
+        if (key) candidateWidths.set(key, trigger.getBoundingClientRect().width);
+      }
+      const gap = 6;
+      const alwaysVisibleControlCount = 1 + Number(showLightApplyButton);
+      const fixedWidth = resetWidth + applyWidth;
+      const fitCandidates = (reserveOverflow: boolean) => {
+        const actionCount = alwaysVisibleControlCount + Number(reserveOverflow);
+        const outerGapCount = hasLightQueryKeyword ? 2 : 1;
+        const available = width - keywordWidth - fixedWidth - (reserveOverflow ? overflowWidth : 0) -
+          gap * (outerGapCount + Math.max(actionCount - 1, 0));
+        const fitted: string[] = [];
+        let used = 0;
+        for (const field of lightQuickCandidates) {
+          const fieldWidth = candidateWidths.get(field.key) ?? 0;
+          const nextWidth = used + (fitted.length ? gap : 0) + fieldWidth;
+          if (nextWidth > available + 1) break;
+          fitted.push(field.key);
+          used = nextWidth;
+        }
+        return fitted;
+      };
+
+      let fitted = fitCandidates(availableLightOverflowFields.length > 0);
+      if (!availableLightOverflowFields.length && fitted.length < lightQuickCandidates.length) {
+        fitted = fitCandidates(true);
+      }
+      if (openLightFilterKey && !fitted.includes(openLightFilterKey)) {
+        setOpenLightFilterKey(undefined);
+        setFilterSearch('');
+        setPendingFilterFocus({ fieldKey: openLightFilterKey, placement: 'advanced' });
+        setFilterOpen(true);
+      }
+      setVisibleLightFilterKeys((current) => current.join('\u0000') === fitted.join('\u0000') ? current : fitted);
+    };
+
+    syncVisibleFields();
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(syncVisibleFields);
+    observer?.observe(bar);
+    observer?.observe(measure);
+    return () => observer?.disconnect();
+  }, [
+    availableLightOverflowFields.length,
+    hasLightQueryKeyword,
+    lightCandidateSignature,
+    lightFieldMeasureKey,
+    lightFilterPresentation,
+    lightQuickCandidates,
+    openLightFilterKey,
+    showLightApplyButton,
+  ]);
+
   const filterButton = shouldShowDrawer ? (
     <Tooltip
       placement="bottom"
       autoAdjustOverflow
-      title={viewportWidth >= 576 ? filterDrawerActionLabel : undefined}
+      title={!lightFilterPresentation && viewportWidth >= 576 ? filterDrawerActionLabel : undefined}
     >
       <span
         className="sxw-list-schema-workbench__filter-action-slot"
@@ -2905,14 +3036,16 @@ function ProTableSunInstance<
       >
         <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
           <Button
-            aria-label={`${filterDrawerActionLabel}${activeDrawerFilterCount ? `，已应用 ${activeDrawerFilterCount} 项` : ''}`}
+            aria-label={`${lightFilterPresentation ? '筛选' : filterDrawerActionLabel}${activeDrawerFilterCount ? `，已应用 ${activeDrawerFilterCount} 项` : ''}`}
             className="sxw-list-schema-workbench__filter-trigger"
             disabled={!queryInteractionsEnabled}
             icon={<FilterOutlined aria-hidden="true" />}
             onClick={() => { setFilterSearch(''); setFilterOpen(true); }}
-            shape="circle"
+            shape={lightFilterPresentation ? 'default' : 'circle'}
             type="text"
-          />
+          >
+            {lightFilterPresentation ? <span className="sxw-list-schema-workbench__light-filter-button-label">筛选</span> : null}
+          </Button>
         </Badge>
       </span>
     </Tooltip>
@@ -2983,6 +3116,84 @@ function ProTableSunInstance<
     );
   };
 
+  const getLightFilterElement = (field: FilterableRuntimeField<Row, FilterValues, SchemaKey>) => {
+    const path = getFilterPath(field);
+    const label = field.filter?.label ?? field.title;
+    const panelId = `${queryFieldId}-light-panel-${domIdPart(field.key)}`;
+    return (
+      <Form.Item key={`light:${field.key}`} noStyle shouldUpdate>
+        {(formInstance: FormInstance<FilterValues>) => {
+          const values = formInstance.getFieldsValue(true) as Readonly<FilterValues>;
+          const draftValue = getPathValue(values, path);
+          const appliedValue = getPathValue(query.applied.values, path);
+          const appliedLabel = hasFilterValue(appliedValue) ? `${label}：${valueLabel(appliedValue, field)}` : label;
+          const dirty = stableSerialize(draftValue) !== stableSerialize(appliedValue);
+          const open = openLightFilterKey === field.key;
+          const closeAndReturnFocus = () => {
+            setOpenLightFilterKey(undefined);
+            window.requestAnimationFrame(() => lightTriggerRefs.current.get(field.key)?.focus());
+          };
+          const cancel = () => {
+            restoreFilterValues(queryRef.current.applied.values);
+            closeAndReturnFocus();
+          };
+          const apply = async () => {
+            await submitFilterValues(undefined, 'quick');
+            if (form.getFieldsError().some((item) => item.errors.length > 0)) return;
+            closeAndReturnFocus();
+          };
+          return (
+            <Popover
+              autoAdjustOverflow
+              open={open}
+              placement="bottomLeft"
+              trigger="click"
+              content={(
+                <div
+                  id={panelId}
+                  className="sxw-list-schema-workbench__light-filter-panel"
+                  role="group"
+                  aria-label={`筛选${label}`}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Escape') return;
+                    event.preventDefault();
+                    closeAndReturnFocus();
+                  }}
+                >
+                  <Typography.Text strong>{label}</Typography.Text>
+                  {getFilterElement(field, 'quick')}
+                  <div className="sxw-list-schema-workbench__light-filter-panel-actions">
+                    <Button size="small" onClick={cancel}>取消</Button>
+                    <Button size="small" type="primary" disabled={!queryInteractionsEnabled} onClick={() => void apply()}>应用</Button>
+                  </div>
+                </div>
+              )}
+              onOpenChange={(nextOpen) => setOpenLightFilterKey((current) => nextOpen ? field.key : current === field.key ? undefined : current)}
+            >
+              <Button
+                ref={(node) => {
+                  if (node) lightTriggerRefs.current.set(field.key, node);
+                  else lightTriggerRefs.current.delete(field.key);
+                }}
+                aria-controls={panelId}
+                aria-expanded={open}
+                aria-label={`${appliedLabel}${dirty ? '，有未应用修改' : ''}`}
+                className="sxw-list-schema-workbench__light-filter-trigger"
+                data-active={hasFilterValue(appliedValue) ? 'true' : undefined}
+                data-dirty={dirty ? 'true' : undefined}
+                disabled={!queryInteractionsEnabled}
+                size="small"
+                title={appliedLabel}
+              >
+                <span className="sxw-list-schema-workbench__light-filter-trigger-label">{appliedLabel}</span>
+              </Button>
+            </Popover>
+          );
+        }}
+      </Form.Item>
+    );
+  };
+
   const advancedGroupedFields = useMemo(() => {
     const grouped = new Map<string, typeof filteredDrawerFields>();
     for (const field of filteredDrawerFields) {
@@ -3004,6 +3215,10 @@ function ProTableSunInstance<
 
   useEffect(() => {
     if (!pendingFilterFocus) return undefined;
+    if (lightFilterPresentation && pendingFilterFocus.placement === 'quick' && openLightFilterKey !== pendingFilterFocus.fieldKey) {
+      setOpenLightFilterKey(pendingFilterFocus.fieldKey);
+      return undefined;
+    }
     const frame = window.requestAnimationFrame(() => {
       const id = `${queryFieldId}-${pendingFilterFocus.placement}-${domIdPart(pendingFilterFocus.fieldKey)}`;
       const control = document.getElementById(id) ?? document.getElementById(`${id}-start`);
@@ -3014,7 +3229,7 @@ function ProTableSunInstance<
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [filterOpen, filterSearch, pendingFilterFocus, queryFieldId]);
+  }, [filterOpen, filterSearch, lightFilterPresentation, openLightFilterKey, pendingFilterFocus, queryFieldId]);
 
   const focusFilterGroup = (groupKey: string) => {
     const group = document.getElementById(groupId(groupKey));
@@ -3038,7 +3253,7 @@ function ProTableSunInstance<
       loading={props.viewController.loading}
       error={viewError ?? (props.viewController.error == null ? undefined : getRequestErrorMessage(props.viewController.error))}
       onRetry={props.viewController.onRetry ? () => { setViewError(undefined); props.viewController?.onRetry?.(); } : undefined}
-      trailingActions={filterButton}
+      trailingActions={lightFilterPresentation ? undefined : filterButton}
       onChange={handleViewChange}
       onSave={activeViewRecord?.scope === 'personal' ? () => handleViewMutation('save') : undefined}
       onSaveAs={(name) => handleViewMutation('save-as', { name })}
@@ -3151,29 +3366,114 @@ function ProTableSunInstance<
 
   const keywordSchema = schema.query?.keyword;
   const keywordPlacement = hasSavedViews ? 'toolbar' : keywordSchema?.placement ?? 'query';
+  const keywordSize = keywordSchema?.size ?? (lightFilterPresentation ? 'adaptive' : 'standard');
   const keywordSearch = keywordSchema ? (
     <div className={[
       'sxw-list-schema-workbench__keyword',
       keywordPlacement === 'toolbar' ? 'sxw-list-schema-workbench__keyword--toolbar' : '',
+      `sxw-list-schema-workbench__keyword--${keywordSize}`,
     ].filter(Boolean).join(' ')}>
       <ListKeywordSearch
         ariaLabel={keywordSchema.ariaLabel}
         placeholder={keywordSchema.placeholder}
+        size={lightFilterPresentation ? 'middle' : undefined}
         value={keywordDraft}
-        mode={keywordPlacement === 'toolbar' ? 'expanded' : keywordSchema.mode ?? 'expanded'}
+        mode={lightFilterPresentation || keywordPlacement === 'toolbar' ? 'expanded' : keywordSchema.mode ?? 'expanded'}
         hasCommittedQuery={Boolean(query.applied.keyword)}
         disabled={!queryInteractionsEnabled}
         onChange={(event) => setKeywordDraft(event.target.value)}
         onSearch={(value, event) => {
           if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
-          submitKeyword(value);
+          if (lightFilterPresentation) submitLightQuery(value);
+          else submitKeyword(value);
         }}
       />
     </div>
   ) : null;
+  const lightApplyButton = showLightApplyButton ? (
+    <Button
+      aria-label="查询筛选条件"
+      disabled={!queryInteractionsEnabled}
+      size="small"
+      type="primary"
+      onClick={() => void submitFilterValues(undefined, 'quick')}
+    >查询</Button>
+  ) : null;
+  const lightResetButton = lightFilterPresentation ? (
+    <Tooltip title="重置筛选">
+      <HeaderActionButton
+        aria-label="重置筛选"
+        className="sxw-list-schema-workbench__light-reset"
+        icon={<ClearOutlined aria-hidden="true" />}
+        disabled={!queryInteractionsEnabled}
+        onClick={() => {
+          setOpenLightFilterKey(undefined);
+          void resetQuery();
+        }}
+      />
+    </Tooltip>
+  ) : null;
+  const lightQueryBar = lightFilterPresentation && schema.query ? (
+    <div
+      ref={lightFilterBarRef}
+      className="sxw-list-schema-workbench__light-query-bar"
+      role="group"
+      aria-label={schema.query.ariaLabel}
+    >
+      {keywordSearch ? <div ref={lightKeywordRef} className="sxw-list-schema-workbench__light-keyword-slot">{keywordSearch}</div> : null}
+      <div className="sxw-list-schema-workbench__light-filter-track">
+        {quickFields.map((field) => getLightFilterElement(field))}
+      </div>
+      <div className="sxw-list-schema-workbench__light-query-actions">
+        {filterButton}
+        {lightApplyButton}
+        {lightResetButton}
+      </div>
+      <div ref={lightFilterMeasureRef} className="sxw-list-schema-workbench__light-measure" aria-hidden="true">
+        {lightQuickCandidates.map((field) => {
+          const value = getPathValue(query.applied.values, getFilterPath(field));
+          const label = hasFilterValue(value) ? `${field.filter?.label ?? field.title}：${valueLabel(value, field)}` : field.filter?.label ?? field.title;
+          return (
+            <Button
+              key={field.key}
+              data-light-filter-key={field.key}
+              className="sxw-list-schema-workbench__light-filter-trigger"
+              size="small"
+              tabIndex={-1}
+            >
+              <span className="sxw-list-schema-workbench__light-filter-trigger-label">{label}</span>
+            </Button>
+          );
+        })}
+        <span className="sxw-list-schema-workbench__filter-action-slot" data-has-badge={activeDrawerFilterCount > 0 ? 'true' : undefined}>
+          <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
+            <Button
+              ref={lightOverflowMeasureRef}
+              className="sxw-list-schema-workbench__filter-trigger"
+              icon={<FilterOutlined aria-hidden="true" />}
+              tabIndex={-1}
+              type="text"
+            >
+              <span className="sxw-list-schema-workbench__light-filter-button-label">筛选</span>
+            </Button>
+          </Badge>
+        </span>
+        {lightApplyButton ? <Button ref={lightApplyMeasureRef} size="small" tabIndex={-1}>查询</Button> : null}
+        <HeaderActionButton
+          ref={lightResetMeasureRef}
+          aria-label="重置筛选"
+          className="sxw-list-schema-workbench__light-reset"
+          icon={<ClearOutlined aria-hidden="true" />}
+          tabIndex={-1}
+        />
+      </div>
+    </div>
+  ) : null;
   const shouldRenderFilterBar = Boolean(
-    schema.query && !hasSavedViews && (
-      (keywordSchema && keywordPlacement === 'query') || quickFields.length > 0 || shouldShowDrawer
+    schema.query && (
+      lightFilterPresentation || (!hasSavedViews && (
+        (keywordSchema && keywordPlacement === 'query') || quickFields.length > 0 || shouldShowDrawer
+      ))
     ),
   );
 
@@ -3314,7 +3614,7 @@ function ProTableSunInstance<
         </div>
       ) : null}
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
-      {schema.query && shouldRenderFilterBar ? (
+      {schema.query && shouldRenderFilterBar && !lightFilterPresentation ? (
         <div ref={filterBarRef} className="sxw-list-schema-workbench__filter-row">
           <FilterBar ariaLabel={schema.query.ariaLabel} landmark={keywordPlacement === 'toolbar' || !schema.query.keyword} className="sxw-list-schema-workbench__filter-bar">
             <div className="sxw-list-schema-workbench__filter-fields">
@@ -3344,10 +3644,11 @@ function ProTableSunInstance<
           />
         </div>
       ) : null}
-      {!shouldShowDrawer && keywordPlacement === 'query' ? appliedFiltersSummary : null}
+      {!lightFilterPresentation && !shouldShowDrawer && keywordPlacement === 'query' ? appliedFiltersSummary : null}
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
-          {keywordPlacement === 'toolbar' ? keywordSearch : null}
+          {lightQueryBar}
+          {!lightFilterPresentation && keywordPlacement === 'toolbar' ? keywordSearch : null}
           {hasSelectionActions ? (
           <Space size={8} wrap>
             <Typography.Text role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
@@ -3383,7 +3684,7 @@ function ProTableSunInstance<
         </div>
         {toolbarActions}
       </div>
-      {!shouldShowDrawer && keywordPlacement === 'toolbar' ? appliedFiltersSummary : null}
+      {!lightFilterPresentation && !shouldShowDrawer && keywordPlacement === 'toolbar' ? appliedFiltersSummary : null}
     </div>
   );
 
@@ -3914,7 +4215,7 @@ function ProTableSunInstance<
           forceRender
           onClose={closeFilterDrawer}
           destroyOnHidden={false}
-          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery()}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>查询</Button></Space></div>}
+          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery()}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>{lightFilterPresentation ? '应用' : '查询'}</Button></Space></div>}
         >
           <div className="sxw-list-schema-workbench__drawer-content">
             {appliedFiltersSummary}

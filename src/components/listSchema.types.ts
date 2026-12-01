@@ -353,6 +353,8 @@ export type FilterFormSchema<
   Key extends string = FieldKey<FilterValues>,
 > = {
   mode: 'inline' | 'advanced' | 'hybrid';
+  /** Presents frequent query fields as compact, width-adaptive controls beside the keyword search. */
+  filterPresentation?: 'form' | 'light';
   ariaLabel: string;
   fields: readonly (Key | DynamicFieldKey)[];
   groups?: readonly FieldGroup[];
@@ -361,6 +363,8 @@ export type FilterFormSchema<
     placeholder?: string;
     ariaLabel: string;
     mode?: 'expanded' | 'collapsible';
+    /** Width profile used by the shared list query bar. Light presentation defaults to adaptive. */
+    size?: 'adaptive' | 'compact' | 'standard';
     /** Placement in the query row or result toolbar. Defaults to the current query-row placement. */
     placement?: 'query' | 'toolbar';
   };

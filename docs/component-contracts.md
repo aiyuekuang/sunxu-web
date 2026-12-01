@@ -213,6 +213,8 @@
 
 ### `ProTableSun`
 
+- **轻量筛选呈现**：`query.filterPresentation: 'light'` 将关键词、当前容器能容纳的高频筛选项、剩余筛选入口和图标重置放在结果工具栏同一行，顺序为关键词 → 可见筛选项 →“筛选”→ 重置 → 列表工具。`query.keyword.size` 可选 `adaptive | compact | standard`，轻量呈现默认 `adaptive`。轻量模式按实际组件容器宽度和控件宽度排序显示筛选项；有任一未显示条件时，所有未显示字段（包括 `surface: 'advanced'` 和空间不足的快捷字段）都进入同一个筛选抽屉，不继续折叠。`inline` 将全部字段作为候选，`hybrid` 按字段 `surface` 选择候选，`advanced` 将全部字段放入抽屉。筛选按钮角标只统计已应用的隐藏条件。单项触发器打开对应控件的轻量弹层；弹层支持取消/应用，查询会将关键词与全部筛选草稿作为一次查询提交。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。图标重置仍按 `resetScope/resetTo` 清理查询状态，并有 Tooltip 与 `aria-label`。未设置 `filterPresentation` 时保留表单式筛选布局。
+
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。
 - **首次表头**：启用 `states.loading.deferHeaderUntilFirstResult` 后，请求模式的表头与列设置等待首次成功响应。适合按响应决定金额列等结构的台账。首次失败仍显示错误和重试，后续刷新保留已加载表头。
 

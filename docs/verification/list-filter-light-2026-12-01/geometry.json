@@ -1,0 +1,336 @@
+{
+  "route": "http://127.0.0.1:4173/",
+  "title": "榫序 Web 组件目录",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "states": {
+    "narrow": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "resultToolbar": {
+        "x": 310,
+        "y": 461.4,
+        "right": 820,
+        "width": 510,
+        "height": 96
+      },
+      "bar": {
+        "x": 310,
+        "y": 469.4,
+        "right": 820,
+        "width": 510,
+        "height": 36,
+        "clientWidth": 510,
+        "scrollWidth": 648
+      },
+      "keyword": {
+        "x": 310,
+        "y": 469.4,
+        "right": 541,
+        "width": 231,
+        "height": 36
+      },
+      "track": {
+        "x": 547,
+        "y": 471.4,
+        "right": 690,
+        "width": 143,
+        "height": 32
+      },
+      "actions": {
+        "x": 696,
+        "y": 469.4,
+        "right": 820,
+        "width": 124,
+        "height": 36
+      },
+      "visibleFilters": [
+        {
+          "label": "单 位",
+          "rect": {
+            "x": 547,
+            "y": 471.4,
+            "right": 619,
+            "width": 72,
+            "height": 32
+          }
+        }
+      ],
+      "filterButtonVisible": true,
+      "resetIconOnly": true,
+      "hiddenMeasure": {
+        "rect": {
+          "x": 310,
+          "y": 469.4,
+          "right": 958,
+          "width": 648,
+          "height": 0
+        },
+        "visibility": "hidden",
+        "reservedFilterAction": {
+          "x": 834,
+          "y": 469.4,
+          "right": 916,
+          "width": 82,
+          "height": 0
+        }
+      },
+      "visibleFilterGapBeforeActions": 77,
+      "documentOverflowX": false
+    },
+    "wide": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "resultToolbar": {
+        "x": 310,
+        "y": 461.4,
+        "right": 1194,
+        "width": 884,
+        "height": 52
+      },
+      "bar": {
+        "x": 310,
+        "y": 469.4,
+        "right": 868,
+        "width": 558,
+        "height": 36,
+        "clientWidth": 558,
+        "scrollWidth": 648
+      },
+      "keyword": {
+        "x": 310,
+        "y": 469.4,
+        "right": 522.2,
+        "width": 212.2,
+        "height": 36
+      },
+      "track": {
+        "x": 528.2,
+        "y": 471.4,
+        "right": 738,
+        "width": 209.8,
+        "height": 32
+      },
+      "actions": {
+        "x": 744,
+        "y": 469.4,
+        "right": 868,
+        "width": 124,
+        "height": 36
+      },
+      "visibleFilters": [
+        {
+          "label": "单 位",
+          "rect": {
+            "x": 528.2,
+            "y": 471.4,
+            "right": 600.2,
+            "width": 72,
+            "height": 32
+          }
+        },
+        {
+          "label": "嵌套分类",
+          "rect": {
+            "x": 606.2,
+            "y": 471.4,
+            "right": 678.2,
+            "width": 72,
+            "height": 32
+          }
+        }
+      ],
+      "filterButtonVisible": true,
+      "resetIconOnly": true,
+      "hiddenMeasure": {
+        "rect": {
+          "x": 310,
+          "y": 469.4,
+          "right": 958,
+          "width": 648,
+          "height": 0
+        },
+        "visibility": "hidden",
+        "reservedFilterAction": {
+          "x": 834,
+          "y": 469.4,
+          "right": 916,
+          "width": 82,
+          "height": 0
+        }
+      },
+      "visibleFilterGapBeforeActions": 65.8,
+      "documentOverflowX": false
+    },
+    "zero": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "resultToolbar": {
+        "x": 310,
+        "y": 461.4,
+        "right": 1194,
+        "width": 884,
+        "height": 52
+      },
+      "bar": {
+        "x": 310,
+        "y": 469.4,
+        "right": 868,
+        "width": 558,
+        "height": 36,
+        "clientWidth": 558,
+        "scrollWidth": 558
+      },
+      "keyword": {
+        "x": 310,
+        "y": 469.4,
+        "right": 522.2,
+        "width": 212.2,
+        "height": 36
+      },
+      "track": {
+        "x": 528.2,
+        "y": 487.4,
+        "right": 826,
+        "width": 297.8,
+        "height": 0
+      },
+      "actions": {
+        "x": 832,
+        "y": 469.4,
+        "right": 868,
+        "width": 36,
+        "height": 36
+      },
+      "visibleFilters": [],
+      "filterButtonVisible": false,
+      "resetIconOnly": true,
+      "hiddenMeasure": {
+        "rect": {
+          "x": 310,
+          "y": 469.4,
+          "right": 434,
+          "width": 124,
+          "height": 0
+        },
+        "visibility": "hidden",
+        "reservedFilterAction": {
+          "x": 310,
+          "y": 469.4,
+          "right": 392,
+          "width": 82,
+          "height": 0
+        }
+      },
+      "visibleFilterGapBeforeActions": null,
+      "documentOverflowX": false
+    },
+    "one": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "resultToolbar": {
+        "x": 310,
+        "y": 461.4,
+        "right": 1194,
+        "width": 884,
+        "height": 52
+      },
+      "bar": {
+        "x": 310,
+        "y": 469.4,
+        "right": 868,
+        "width": 558,
+        "height": 36,
+        "clientWidth": 558,
+        "scrollWidth": 558
+      },
+      "keyword": {
+        "x": 310,
+        "y": 469.4,
+        "right": 522.2,
+        "width": 212.2,
+        "height": 36
+      },
+      "track": {
+        "x": 528.2,
+        "y": 471.4,
+        "right": 826,
+        "width": 297.8,
+        "height": 32
+      },
+      "actions": {
+        "x": 832,
+        "y": 469.4,
+        "right": 868,
+        "width": 36,
+        "height": 36
+      },
+      "visibleFilters": [
+        {
+          "label": "单 位",
+          "rect": {
+            "x": 528.2,
+            "y": 471.4,
+            "right": 600.2,
+            "width": 72,
+            "height": 32
+          }
+        }
+      ],
+      "filterButtonVisible": false,
+      "resetIconOnly": true,
+      "hiddenMeasure": {
+        "rect": {
+          "x": 310,
+          "y": 469.4,
+          "right": 512,
+          "width": 202,
+          "height": 0
+        },
+        "visibility": "hidden",
+        "reservedFilterAction": {
+          "x": 388,
+          "y": 469.4,
+          "right": 470,
+          "width": 82,
+          "height": 0
+        }
+      },
+      "visibleFilterGapBeforeActions": 231.8,
+      "documentOverflowX": false
+    },
+    "drawer": {
+      "width": 720,
+      "fieldLabels": [
+        "嵌套分类",
+        "嵌套单位",
+        "嵌套规格关键字",
+        "保留的嵌套值",
+        "产品编码",
+        "规格完整度"
+      ],
+      "visibleNestedFilterButtonCount": 0,
+      "scrollHeight": 676,
+      "clientHeight": 610
+    },
+    "drawerBottom": {
+      "scrollTop": 66,
+      "scrollHeight": 676,
+      "clientHeight": 610,
+      "lastFieldLabel": "规格完整度",
+      "lastFieldBottom": 583,
+      "footerTop": 667,
+      "lastFieldAboveFooter": true
+    }
+  }
+}

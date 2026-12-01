@@ -507,6 +507,8 @@ function ControlledQueryDraftPreview() {
 export function ProTableSunPage() {
   const { message, modal } = AntdApp.useApp();
   const [layoutMode, setLayoutMode] = useState<LayoutMode>('category');
+  const [lightFilterCount, setLightFilterCount] = useState(7);
+  const [lightFilterWidth, setLightFilterWidth] = useState<'wide' | 'medium' | 'narrow'>('wide');
   const [stateScenario, setStateScenario] = useState<DemoStateScenario>('normal');
   const [abortedRequestCount, setAbortedRequestCount] = useState(0);
   const [failNextRequest, setFailNextRequest] = useState(false);
@@ -547,12 +549,14 @@ export function ProTableSunPage() {
   const isSingleSortMode = stateScenario === 'single-sort';
   const showCategoryScopes = !isTreeExpanded && (layoutMode === 'category' || isComplex || stateScenario === 'filter-contract');
   const queryFields = useMemo<Array<keyof ProductFilters>>(() => {
-    if (layoutMode === 'light') return ['unit'];
+    if (layoutMode === 'light') {
+      return (['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'] as const).slice(0, lightFilterCount);
+    }
     if (stateScenario === 'filter-contract') {
       return ['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'];
     }
     return ['unit', 'code', 'missingSpecification'];
-  }, [layoutMode, stateScenario]);
+  }, [layoutMode, lightFilterCount, stateScenario]);
   const schemaFields = useMemo<ProductSummarySchema['fields']>(() => {
     const fields = tableFields.map((field) => {
       const withRenderer = isComplex && field.key === 'name'
@@ -560,11 +564,21 @@ export function ProTableSunPage() {
         : isComplex && field.key === 'price'
           ? { ...field, table: { ...field.table, rendererKey: 'product-price-cell' } }
           : field;
-      if (!['validation', 'change-validation'].includes(stateScenario) || field.key !== 'code') return withRenderer;
+      const lightConfiguredField = layoutMode === 'light' && withRenderer.filter
+        ? {
+            ...withRenderer,
+            filter: {
+              ...withRenderer.filter,
+              surface: field.key === 'nestedPinned' ? 'advanced' as const : 'quick' as const,
+              frequency: field.key === 'unit' || field.key === 'nestedCategory' ? 'high' as const : field.key === 'nestedPinned' || field.key === 'nestedLeaf' ? 'low' as const : 'medium' as const,
+            },
+          }
+        : withRenderer;
+      if (!['validation', 'change-validation'].includes(stateScenario) || field.key !== 'code') return lightConfiguredField;
       return {
-        ...withRenderer,
+        ...lightConfiguredField,
         filter: {
-          ...withRenderer.filter,
+          ...lightConfiguredField.filter,
           rules: [{ required: true, message: '请输入产品编码后再查询' }],
         },
       };
@@ -578,7 +592,7 @@ export function ProTableSunPage() {
         table: { kind: 'actions', width: 180, exportable: false, rendererKey: 'product-actions' },
       },
     ] : fields) as ProductSummarySchema['fields'];
-  }, [isComplex, isCustomActionColumn, stateScenario]);
+  }, [isComplex, isCustomActionColumn, layoutMode, stateScenario]);
 
   const optionSources = useMemo<Readonly<Record<string, ListOptionSource<ProductFilters>>>>(() => ({
     'product-units': async ({ search, cursor, signal }) => {
@@ -613,14 +627,15 @@ export function ProTableSunPage() {
   }), []);
 
   const schema = useMemo<ProductSummarySchema>(() => ({
-    id: `product-catalog-${layoutMode}-${stateScenario}`,
+    id: `product-catalog-${layoutMode}-${stateScenario}${layoutMode === 'light' ? `-${lightFilterCount}` : ''}`,
     schemaVersion: 'product-list-v1',
     layout: 'embedded',
     height: 'content',
     rowKey: 'id',
     fields: schemaFields,
     ...(!isTreeExpanded ? { query: {
-      mode: layoutMode === 'advanced' ? 'advanced' : layoutMode === 'light' ? 'inline' : 'hybrid',
+      mode: layoutMode === 'advanced' ? 'advanced' : 'hybrid',
+      ...(layoutMode === 'light' ? { filterPresentation: 'light' as const } : {}),
       ariaLabel: '产品筛选',
       fields: queryFields,
       groups: [
@@ -632,6 +647,7 @@ export function ProTableSunPage() {
         placeholder: '产品名称、编码或规格',
         mode: 'collapsible',
         placement: isComplex ? 'toolbar' : 'query',
+        ...(layoutMode === 'light' ? { size: 'adaptive' as const } : {}),
       },
       searchable: { enabled: true, threshold: 3, placeholder: '搜索筛选字段' },
       columns: { default: 2 },
@@ -1268,6 +1284,25 @@ export function ProTableSunPage() {
             ? '选择“待补规格”视图可查看有筛选角标的无边框入口。'
             : stateScenarioHint[stateScenario]}
         </Typography.Paragraph>
+        {layoutMode === 'light' ? (
+          <Space wrap size={12} style={{ marginBlockStart: 12 }}>
+            <Typography.Text>筛选项数量</Typography.Text>
+            <Select
+              aria-label="切换轻量筛选项数量"
+              style={{ width: 150 }}
+              value={lightFilterCount}
+              options={[0, 1, 2, 3, 5, 7].map((count) => ({ label: count >= 6 ? '6 项以上' : `${count} 项`, value: count }))}
+              onChange={(value) => setLightFilterCount(Number(value))}
+            />
+            <Typography.Text>列表宽度</Typography.Text>
+            <Segmented
+              aria-label="切换轻量筛选列表宽度"
+              value={lightFilterWidth}
+              options={[{ label: '宽', value: 'wide' }, { label: '中', value: 'medium' }, { label: '窄', value: 'narrow' }]}
+              onChange={(value) => setLightFilterWidth(value as 'wide' | 'medium' | 'narrow')}
+            />
+          </Space>
+        ) : null}
       </SectionCard>
 
       {stateScenario === 'filter-contract' ? (
@@ -1294,7 +1329,12 @@ export function ProTableSunPage() {
       ) : null}
 
       <div className="sxw-crud-workbench-example__surface-host">
-        <div className="sxw-crud-workbench-example__surface">
+        <div
+          className="sxw-crud-workbench-example__surface"
+          style={layoutMode === 'light' ? {
+            maxWidth: lightFilterWidth === 'wide' ? '100%' : lightFilterWidth === 'medium' ? 840 : 560,
+          } : undefined}
+        >
           <ProTableSun<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>
             ref={workbenchRef}
             schema={schema}
