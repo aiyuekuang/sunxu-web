@@ -28,8 +28,17 @@ test('quick field fitting greedily fills the remaining toolbar width by real con
   assert.match(component, /toolbarActionsRef\.current\?\.getBoundingClientRect\(\)\.width/);
   assert.match(component, /const controlWidth = field\.filter\?\.control === 'dateRange' \? 340 : 190;/);
   assert.match(component, /if \(used \+ controlWidth > available\) break;/);
-  assert.match(component, /new ResizeObserver\(fitQuickFields\)/);
+  assert.match(component, /new ResizeObserver\(scheduleFit\)/);
   assert.match(component, /toolbarRowRef/);
+});
+
+test('fit work is throttled to one pass per frame and skips when inputs are unchanged', () => {
+  assert.match(component, /const scheduleFit = \(\) => \{/);
+  assert.match(component, /frame = window\.requestAnimationFrame\(\(\) => \{/);
+  assert.match(component, /if \(frame\) window\.cancelAnimationFrame\(frame\);/);
+  assert.match(component, /const fitSignature = \[lightCandidateSignature, rowWidth, keywordWidth/);
+  assert.match(component, /if \(fitSignature === lastFitSignatureRef\.current\) return;/);
+  assert.match(component, /current\.join\('\\u0000'\) === fitted\.join\('\\u0000'\) \? current : fitted/);
 });
 
 test('the drawer entry and reset sit in their own right-aligned query-actions group', () => {

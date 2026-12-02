@@ -1108,6 +1108,7 @@ function ProTableSunInstance<
   const toolbarActionsRef = useRef<HTMLDivElement>(null);
   const lightTriggerRefs = useRef(new Map<string, HTMLElement>());
   const visibleLightFilterKeysRef = useRef<readonly string[]>([]);
+  const lastFitSignatureRef = useRef('');
   const queryFieldId = useId().replaceAll(':', '');
   visibleLightFilterKeysRef.current = visibleLightFilterKeys;
 
@@ -3056,6 +3057,8 @@ function ProTableSunInstance<
     const resetWidth = resetMeasureRef.current?.getBoundingClientRect().width ?? 0;
     const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
     const actionsWidth = toolbarActionsRef.current?.getBoundingClientRect().width ?? 0;
+    const fitSignature = [lightCandidateSignature, rowWidth, keywordWidth, filterWidth, resetWidth, applyWidth, actionsWidth].join('|');
+    if (fitSignature === lastFitSignatureRef.current) return;
     const gap = 6;
     const fixedCount = 4 + Number(showLightApplyButton);
     const available = rowWidth - keywordWidth - filterWidth - resetWidth - applyWidth - actionsWidth
@@ -3068,6 +3071,7 @@ function ProTableSunInstance<
       used += controlWidth + gap;
       fitted.push(String(field.key));
     }
+    lastFitSignatureRef.current = fitSignature;
     if (openLightFilterKey && !fitted.includes(openLightFilterKey)) {
       setOpenLightFilterKey(undefined);
       setFilterSearch('');
@@ -3079,12 +3083,23 @@ function ProTableSunInstance<
 
   useLayoutEffect(() => {
     if (!schema.query) return undefined;
+    let frame = 0;
+    const scheduleFit = () => {
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        fitQuickFields();
+      });
+    };
     fitQuickFields();
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fitQuickFields);
+    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleFit);
     if (toolbarRowRef.current) observer?.observe(toolbarRowRef.current);
     if (keywordMeasureRef.current) observer?.observe(keywordMeasureRef.current);
     if (toolbarActionsRef.current) observer?.observe(toolbarActionsRef.current);
-    return () => observer?.disconnect();
+    return () => {
+      observer?.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     lightCandidateSignature,
