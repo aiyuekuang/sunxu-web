@@ -139,6 +139,7 @@ export * from './domains/documents/DetailHeader';
 export * from './domains/documents/DetailPageContainer';
 export * from './domains/documents/DetailTable';
 export * from './domains/shared/TabsPanel';
+export * from './table/actionColumn';
 export * from './domains/manufacturing/BatchSelectionSummary';
 export * from './domains/documents/FormDrawer';
 export * from './domains/documents/shared-field-help';

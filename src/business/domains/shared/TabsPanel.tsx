@@ -1,6 +1,7 @@
 import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import { Card, Empty, Tabs } from 'antd';
 import React, { type RefObject } from 'react';
+import type { TableActionDef } from '../../table/actionColumn';
 import { DetailTable, type DetailTableProps } from '../documents/DetailTable';
 
 export interface TabItem<T = unknown> {
@@ -10,6 +11,8 @@ export interface TabItem<T = unknown> {
   remoteFn?: (params: { page: number; pageSize: number }) => Promise<{ list?: T[]; total?: number }>;
   remoteParams?: Record<string, unknown>;
   columns?: ProColumns<T>[];
+  /** 结构化行操作：传入后该子表自动获得统一的三点菜单操作列。 */
+  rowActions?: (record: T) => TableActionDef<T>[];
   rowKey?: string;
   toolBarRender?: () => React.ReactNode[];
   render?: () => React.ReactNode;
@@ -44,6 +47,11 @@ export function TabsPanel({ items, defaultActiveKey, tabsProps }: TabsPanelProps
           remoteFn={item.remoteFn as DetailTableProps<Record<string, unknown>>['remoteFn']}
           remoteParams={item.remoteParams}
           columns={item.columns as ProColumns<Record<string, unknown>>[]}
+          rowActions={
+            item.rowActions as
+              | ((record: Record<string, unknown>) => TableActionDef<Record<string, unknown>>[])
+              | undefined
+          }
           rowKey={item.rowKey ?? 'id'}
           toolBarRender={item.toolBarRender ? () => item.toolBarRender?.() ?? [] : false}
         />

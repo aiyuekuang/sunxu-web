@@ -1,5 +1,9 @@
 import type { ProTableProps } from '@ant-design/pro-components';
 import React from 'react';
+import {
+  createActionColumn,
+  type TableActionDef,
+} from '../../table/actionColumn';
 import type { LocalSortableColumn } from '../../table/tableHelpers';
 import { ResizableProTable, type ResizableProTableProps } from '../shared/ResizableTable';
 
@@ -10,6 +14,11 @@ export interface DetailTableProps<T extends object>
   columns?: LocalSortableColumn<T>[];
   remoteFn?: (params: { page: number; pageSize: number }) => Promise<{ list?: T[]; total?: number }>;
   remoteParams?: Record<string, unknown>;
+  /**
+   * 结构化行操作：传入后自动在列尾追加统一的三点菜单操作列
+   * （固定右侧、固定列宽），行内不再手写按钮组。
+   */
+  rowActions?: (record: T) => TableActionDef<T>[];
 }
 
 function hasFixedColumn<T extends object>(columns?: LocalSortableColumn<T>[]): boolean {
@@ -47,6 +56,7 @@ export function DetailTable<T extends Record<string, unknown>>({
   remoteFn,
   remoteParams,
   columns,
+  rowActions,
   scroll,
   toolBarRender = renderEmptyToolbar,
   size = 'small',
@@ -55,7 +65,13 @@ export function DetailTable<T extends Record<string, unknown>>({
   ...rest
 }: DetailTableProps<T>) {
   const { className, ...tableProps } = rest;
-  const tableColumns = remoteFn ? disableImplicitSorting(columns) : columns;
+  const baseColumns = remoteFn ? disableImplicitSorting(columns) : columns;
+  const tableColumns = rowActions
+    ? [
+        ...(baseColumns ?? []),
+        createActionColumn<T>(rowActions),
+      ]
+    : baseColumns;
   const request: ProTableProps<T, Record<string, unknown>>['request'] = remoteFn
     ? async (params) => {
         const result = await remoteFn({
