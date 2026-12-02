@@ -15,37 +15,37 @@ function sourceBlock(source, start, end) {
   return source.slice(startIndex, endIndex + end.length);
 }
 
-const keywordBlockSource = sourceBlock(componentSource, 'const keywordSchema =', 'const lightResetButton =');
+const keywordBlockSource = sourceBlock(componentSource, 'const keywordSchema =', 'const statusTabsRow =');
 const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
-const toolbarSource = sourceBlock(componentSource, 'const listToolbar = (', 'const resultSummary =');
-const resultHeadingSource = sourceBlock(toolbarSource, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
+const toolbarSource = sourceBlock(componentSource, '<div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">', 'const resultSummary =');
+const headingSource = sourceBlock(toolbarSource, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
 const drawerContentSource = sourceBlock(componentSource, '<div className="sxw-list-schema-workbench__drawer-content">', '</Drawer>');
 
 test('keyword placement API is removed: there is exactly one list layout', () => {
   assert.doesNotMatch(schemaTypeSource, /placement\?: 'query' \| 'toolbar'/);
   assert.doesNotMatch(componentSource, /keywordPlacement/);
   assert.doesNotMatch(componentSource, /__query-controls/);
-  assert.doesNotMatch(componentSource, /lightQueryBar|ListFilterBar/);
 });
 
-test('keyword always renders in the result toolbar next to the filter entry and reset', () => {
-  assert.match(resultHeadingSource, /\{keywordSearch\}/);
-  assert.match(resultHeadingSource, /\{filterButton\}/);
-  assert.match(resultHeadingSource, /\{lightResetButton\}/);
+test('keyword always leads the toolbar row, with quick filters and drawer actions beside it', () => {
+  assert.match(headingSource, /\{keywordSearch\}/);
+  assert.match(headingSource, /\{quickFields\.map\(\(field\) => getLightFilterElement\(field\)\)\}/);
+  assert.doesNotMatch(headingSource, /\{filterButton\}|\{lightResetButton\}/);
+  assert.match(toolbarSource, /sxw-list-schema-workbench__query-actions/);
+  assert.match(toolbarSource, /sxw-list-schema-workbench__toolbar-actions/);
   assert.equal((keywordBlockSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
   assert.match(keywordBlockSource, /sxw-list-schema-workbench__keyword--toolbar/);
-  assert.doesNotMatch(resultHeadingSource, /schema\.title|Typography\.Title/);
+  assert.doesNotMatch(headingSource, /schema\.title|Typography\.Title/);
   assert.match(keywordBlockSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
 });
 
 test('status tabs keep their own row directly above the single toolbar row', () => {
   assert.match(componentSource, /const statusTabsRow = statusScope \? \(/);
-  assert.match(toolbarSource, /\{statusTabsRow\}/);
-  assert.match(toolbarSource, /<div className="sxw-list-schema-workbench__result-toolbar">/);
+  assert.match(componentSource, /\{statusTabsRow\}/);
+  assert.match(componentSource, /<div ref=\{toolbarRowRef\} className="sxw-list-schema-workbench__result-toolbar">/);
 });
 
 test('advanced filters keep the applied summary at the top of the drawer instead of the list toolbar', () => {
-  // summary 只定义一次，也只在抽屉顶部渲染一次（工具栏不再重复挂载）
   assert.equal((componentSource.match(/appliedFiltersSummary/g) ?? []).length, 2);
   assert.match(drawerContentSource, /drawer-content">\s*\{appliedFiltersSummary\}/);
 });

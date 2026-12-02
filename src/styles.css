@@ -1221,6 +1221,23 @@
   padding-block: 8px;
 }
 
+.sxw-list-schema-workbench__query-actions {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.sxw-list-schema-workbench__toolbar-actions {
+  display: flex;
+  min-width: 0;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
 .sxw-list-schema-workbench__result-heading {
   display: flex;
   min-width: 0;

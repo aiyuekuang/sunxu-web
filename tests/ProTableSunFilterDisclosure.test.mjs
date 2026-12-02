@@ -12,30 +12,37 @@ function sourceBlock(source, start, end) {
   return source.slice(startIndex, endIndex + end.length);
 }
 
-test('all filter fields live in the drawer: quick fields never render inline', () => {
-  // 单一形态：没有外显 quick 字段，没有 ListFilterBar 自适应外显系统
-  assert.doesNotMatch(component, /quickFields|getLightFilterElement|visibleLightFilterKeys|ListFilterBar/);
-  assert.match(component, /const advancedFields = queryFields;/);
-  assert.match(component, /const drawerFields = advancedFields;/);
-  assert.match(component, /const shouldShowDrawer = drawerFields\.length > 0;/);
+test('high-priority quick fields render inline with responsive fitting', () => {
+  const heading = sourceBlock(component, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
+
+  assert.match(component, /const quickCandidates = queryFields\.filter\(\(field\) => \['quick', 'both'\]\.includes/);
+  assert.match(component, /frequencyRank\[left\.filter\?\.frequency \?\? 'medium'\]/);
+  assert.match(component, /const quickFields = lightQuickCandidates\.filter\(\(field\) => stableVisibleLightKeys\.has\(field\.key\)\)/);
+  assert.match(heading, /\{quickFields\.map\(\(field\) => getLightFilterElement\(field\)\)\}/);
+  assert.match(component, /const advancedFields = queryFields\.filter\(\(field\) => !selectedQuickKeys\.has\(field\.key\)\)/);
 });
 
-test('the drawer entry is accessible and sits in the single toolbar row', () => {
+test('quick field fitting measures the single toolbar row and shrinks under pressure', () => {
+  assert.match(component, /const fitQuickFields = \(\) => \{/);
+  assert.match(component, /const rowWidth = row\.getBoundingClientRect\(\)\.width/);
+  assert.match(component, /toolbarActionsRef\.current\?\.getBoundingClientRect\(\)\.width/);
+  assert.match(component, /new ResizeObserver\(fitQuickFields\)/);
+  assert.match(component, /toolbarRowRef/);
+});
+
+test('the drawer entry and reset sit in their own right-aligned query-actions group', () => {
   const filterButton = sourceBlock(component, 'const filterButton = shouldShowDrawer ?', 'const filteredDrawerFields =');
-  const resultHeading = sourceBlock(component, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
-  const drawer = sourceBlock(component, '<Drawer\n          title={<Space>', '</Drawer>');
+  const toolbar = sourceBlock(component, '<div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">', '</div>\n');
+  const actionsGroup = sourceBlock(component, 'className="sxw-list-schema-workbench__query-actions"', 'sxw-list-schema-workbench__toolbar-actions');
 
   assert.match(component, /const filterDrawerActionLabel = '筛选条件';/);
-  // 入口按钮带徽标计数与可读 aria-label，点击打开筛选抽屉
   assert.match(filterButton, /aria-label=\{`筛选\$\{activeDrawerFilterCount/);
   assert.match(filterButton, /已应用 \$\{activeDrawerFilterCount\} 项/);
   assert.match(filterButton, /setFilterOpen\(true\)/);
-  // 漏斗入口与重置都固定在工具行
-  assert.match(resultHeading, /\{filterButton\}/);
-  assert.match(resultHeading, /\{lightResetButton\}/);
-  assert.match(drawer, /<span>\{filterDrawerActionLabel\}<\/span>/);
-  assert.match(drawer, /\{appliedFiltersSummary\}/);
-  assert.match(drawer, /advancedGroupedFields\.length \? advancedGroupedFields\.map/);
+  assert.match(filterButton, /ref=\{filterActionRef\}/);
+  assert.match(actionsGroup, /\{filterButton\}/);
+  assert.match(actionsGroup, /\{lightApplyButton\}/);
+  assert.match(actionsGroup, /\{lightResetButton\}/);
 });
 
 test('status scope always renders as its own row and never hides inside the drawer', () => {
@@ -44,7 +51,11 @@ test('status scope always renders as its own row and never hides inside the draw
   assert.match(component, /\{statusTabsRow\}/);
 });
 
-test('fit measurement system is fully removed along with the inline quick row', () => {
-  assert.doesNotMatch(component, /lightFilterBarRef|lightFilterMeasureRef|lightOverflowMeasureRef|lightResetMeasureRef|lightApplyMeasureRef|lightTriggerRefs/);
-  assert.doesNotMatch(component, /visibleLightStatusScope|setVisibleLightStatusScope|syncVisibleFields|fitCandidates|visibleLightFilterKeys/);
+test('the light popover panel keeps its applied-value chip, dirty flag and quick submit path', () => {
+  const lightElement = sourceBlock(component, 'const getLightFilterElement =', 'const getFilterElement =');
+
+  assert.match(lightElement, /aria-label=\{`筛选\$\{label\}`\}/);
+  assert.match(lightElement, /data-active=\{hasAppliedValue \? 'true' : undefined\}/);
+  assert.match(lightElement, /data-dirty=\{dirty \? 'true' : undefined\}/);
+  assert.match(lightElement, /submitFilterValues\(undefined, 'quick'\)/);
 });
