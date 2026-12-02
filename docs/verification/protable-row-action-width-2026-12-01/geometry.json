@@ -1,0 +1,41 @@
+{
+  "url": "http://localhost:5173/",
+  "scenario": "CRUD 列表工作台 / 复杂视图 / 自定义操作列",
+  "viewport": {
+    "width": 1440,
+    "height": 900,
+    "devicePixelRatio": 1
+  },
+  "injectedLegacyWidthPx": 180,
+  "rendered": {
+    "actionHeaderBox": {
+      "width": 49,
+      "height": 94,
+      "contentWidth": 48,
+      "text": "操作"
+    },
+    "actionCellBox": {
+      "width": 49,
+      "height": 57,
+      "contentWidth": 48,
+      "text": ""
+    },
+    "actionButtonBox": {
+      "width": 32,
+      "height": 32,
+      "contentWidth": 30,
+      "text": ""
+    },
+    "tableViewport": {
+      "clientWidth": 795,
+      "scrollWidth": 1046
+    },
+    "document": {
+      "clientWidth": 1440,
+      "scrollWidth": 1440
+    },
+    "savedLocalColumnWidthPx": 180,
+    "savedColumnPreferenceWidthPx": 180
+  },
+  "browserErrors": []
+}

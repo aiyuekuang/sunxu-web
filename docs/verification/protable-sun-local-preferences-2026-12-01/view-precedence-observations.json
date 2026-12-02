@@ -1,0 +1,136 @@
+{
+  "before": {
+    "text": "产品名称",
+    "width": 170,
+    "rect": {
+      "x": 669,
+      "y": 640.421875,
+      "right": 839,
+      "height": 47
+    },
+    "dataIndex": null,
+    "handler": {
+      "x": 834,
+      "y": 640.421875,
+      "width": 10,
+      "height": 46
+    }
+  },
+  "afterDrag": 234,
+  "afterReload": 170,
+  "stored": {
+    "sunxu-web:table-width:product-catalog-complex-normal": "{\"version\":1,\"widths\":{\"name\":234}}"
+  },
+  "geometry": {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "document": {
+      "width": 1440,
+      "height": 2417
+    },
+    "table": {
+      "width": 796,
+      "scrollWidth": 796,
+      "clientWidth": 796
+    },
+    "region": {
+      "x": 558,
+      "y": 512,
+      "width": 796,
+      "scrollWidth": 796,
+      "clientWidth": 796
+    },
+    "headers": [
+      {
+        "label": "",
+        "width": 52,
+        "x": 559,
+        "right": 611
+      },
+      {
+        "label": "序号",
+        "width": 58,
+        "x": 611,
+        "right": 669
+      },
+      {
+        "label": "identity",
+        "width": 422,
+        "x": 669,
+        "right": 1091
+      },
+      {
+        "label": "attributes",
+        "width": 376,
+        "x": 1091,
+        "right": 1467
+      },
+      {
+        "label": "pricing",
+        "width": 89,
+        "x": 1467,
+        "right": 1556
+      },
+      {
+        "label": "操作",
+        "width": 49,
+        "x": 1305,
+        "right": 1354
+      },
+      {
+        "label": "产品名称",
+        "width": 170,
+        "x": 669,
+        "right": 839
+      },
+      {
+        "label": "产品编码",
+        "width": 156,
+        "x": 839,
+        "right": 995
+      },
+      {
+        "label": "specification",
+        "width": 96,
+        "x": 995,
+        "right": 1091
+      },
+      {
+        "label": "单位",
+        "width": 78,
+        "x": 1091,
+        "right": 1169
+      },
+      {
+        "label": "系统分类",
+        "width": 110,
+        "x": 1169,
+        "right": 1279
+      },
+      {
+        "label": "状态",
+        "width": 88,
+        "x": 1279,
+        "right": 1367
+      },
+      {
+        "label": "供应来源",
+        "width": 100,
+        "x": 1367,
+        "right": 1467
+      },
+      {
+        "label": "price",
+        "width": 89,
+        "x": 1467,
+        "right": 1556
+      }
+    ],
+    "storage": {
+      "sunxu-web:table-width:product-catalog-complex-normal": "{\"version\":1,\"widths\":{\"name\":234}}"
+    }
+  },
+  "errors": []
+}
