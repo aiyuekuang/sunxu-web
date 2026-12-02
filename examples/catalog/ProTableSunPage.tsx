@@ -637,7 +637,6 @@ export function ProTableSunPage() {
     fields: schemaFields,
     ...(!isTreeExpanded ? { query: {
       mode: layoutMode === 'advanced' ? 'advanced' : 'hybrid',
-      ...(layoutMode === 'light' ? {} : { filterPresentation: 'form' as const }),
       ariaLabel: '产品筛选',
       fields: queryFields,
       groups: [
@@ -648,7 +647,6 @@ export function ProTableSunPage() {
         ariaLabel: '搜索产品名称、编码或规格',
         placeholder: '产品名称、编码或规格',
         placement: isComplex ? 'toolbar' : 'query',
-        ...(layoutMode === 'light' ? { size: 'adaptive' as const } : {}),
       },
       searchable: { enabled: true, threshold: 3, placeholder: '搜索筛选字段' },
       columns: { default: 2 },
@@ -1139,7 +1137,7 @@ export function ProTableSunPage() {
   };
 
   const sceneOptions = [
-    { value: 'light', label: '轻量列表' },
+    { value: 'light', label: '筛选栅格' },
     { value: 'category', label: '分类与状态' },
     { value: 'complex', label: '复杂视图' },
     { value: 'advanced', label: '高级筛选' },
@@ -1299,15 +1297,15 @@ export function ProTableSunPage() {
           <Space wrap size={12} style={{ marginBlockStart: 12 }}>
             <Typography.Text>筛选项数量</Typography.Text>
             <Select
-              aria-label="切换轻量筛选项数量"
+              aria-label="切换筛选项数量"
               style={{ width: 150 }}
               value={lightFilterCount}
               options={[0, 1, 2, 3, 5, 7].map((count) => ({ label: count >= 6 ? '6 项以上' : `${count} 项`, value: count }))}
               onChange={(value) => setLightFilterCount(Number(value))}
             />
-            <Typography.Text>列表宽度</Typography.Text>
+            <Typography.Text>栅格宽度</Typography.Text>
             <Segmented
-              aria-label="切换轻量筛选列表宽度"
+              aria-label="切换筛选栅格宽度"
               value={lightFilterWidth}
               options={[{ label: '宽', value: 'wide' }, { label: '中', value: 'medium' }, { label: '窄', value: 'narrow' }]}
               onChange={(value) => setLightFilterWidth(value as 'wide' | 'medium' | 'narrow')}

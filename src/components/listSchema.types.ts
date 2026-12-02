@@ -357,7 +357,7 @@ export type FilterFormSchema<
   Key extends string = FieldKey<FilterValues>,
 > = {
   mode: 'inline' | 'advanced' | 'hybrid';
-  /** Defaults to compact, width-adaptive query controls beside keyword search; use `form` to keep the separate filter form. */
+  /** @deprecated ProTableSun now always renders the compact filter toolbar; retained temporarily for source compatibility and ignored. */
   filterPresentation?: 'form' | 'light';
   ariaLabel: string;
   fields: readonly (Key | DynamicFieldKey)[];

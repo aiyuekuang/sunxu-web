@@ -31,7 +31,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
 | 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
 | 页面级筛选（跨 Tab 或作用于多个结果区） | `PageFilterBar` + 页面自己的 `PageFilterSchema` | 页面持有受控值、候选请求和业务规则，再将各列表需要的值映射到对应 `fixedContext`；不把页面字段伪装成任一列表的 `query.fields` |
-| 列表筛选 | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes` | 默认使用关键词后的轻量筛选栏，组件按实际工作区宽度展示字段，并把所有未显示条件放进同一个筛选抽屉；设 `filterPresentation: 'form'` 时，分类和状态范围用下拉字段放在表单上方，关键词与可见字段进入响应式网格、查询操作靠右。`inline` / `hybrid` / `advanced` 选择字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置字段优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值并保持表单可见；请求和候选数据源由宿主提供 |
+| 列表筛选 | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes` | 统一使用紧凑筛选栏；关键词按 schema 固定位置，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。`filterPresentation` 暂时接受但不再切换外观 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
 | 宿主状态字典映射成标签、徽标或文本 | `StatusDisplay`（`sunxu-web`） | 同一状态字典和呈现模式复用该组件；状态值、文案、权限和状态变更由宿主管理 |
