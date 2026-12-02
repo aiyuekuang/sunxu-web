@@ -60,7 +60,6 @@ import {
   TABLE_PREFERENCES_STORAGE_PREFIX,
   TABLE_WIDTH_KEY_PREFIX,
 } from '../../business/utils/storageSchema';
-import { ListFilterBar } from '../ListFilterBar';
 import { HeaderActionButton } from '../HeaderActionButton';
 import { ListKeywordSearch } from '../ListKeywordSearch';
 import { ListScreenContainer } from '../PageContainers';
@@ -1041,18 +1040,6 @@ function ProTableSunInstance<
   const initialViewApplyClaimedRef = useRef(false);
   const [keywordDraft, setKeywordDraft] = useState(query.applied.keyword ?? '');
   const [filterOpen, setFilterOpen] = useState(false);
-  const [statusScopeDraft, setStatusScopeDraft] = useState<unknown>();
-  const filterWasOpenRef = useRef(false);
-  useEffect(() => {
-    if (filterOpen && !filterWasOpenRef.current && statusScope) {
-      const fallback = statusScope.defaultValue ?? statusScope.items[0]?.value;
-      setStatusScopeDraft(queryRef.current.applied.scopes[statusScope.key] ?? fallback);
-    }
-    filterWasOpenRef.current = filterOpen;
-  }, [filterOpen, query.applied.scopes, statusScope]);
-  const [openLightFilterKey, setOpenLightFilterKey] = useState<string>();
-  const [visibleLightFilterKeys, setVisibleLightFilterKeys] = useState<readonly string[]>([]);
-  const [visibleLightStatusScope, setVisibleLightStatusScope] = useState(false);
   const [facetOpen, setFacetOpen] = useState(false);
   const [facetCompact, setFacetCompact] = useState(false);
   const [facetSearch, setFacetSearch] = useState('');
@@ -1110,16 +1097,8 @@ function ProTableSunInstance<
   }>();
   const rootRef = useRef<HTMLDivElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
-  const lightFilterBarRef = useRef<HTMLDivElement>(null);
-  const lightFilterMeasureRef = useRef<HTMLDivElement>(null);
-  const lightOverflowMeasureRef = useRef<HTMLButtonElement>(null);
-  const lightResetMeasureRef = useRef<HTMLButtonElement>(null);
-  const lightApplyMeasureRef = useRef<HTMLButtonElement>(null);
-  const lightTriggerRefs = useRef(new Map<string, HTMLElement>());
-  const visibleLightFilterKeysRef = useRef<readonly string[]>([]);
   const tableWrapRef = useRef<HTMLDivElement>(null);
   const queryFieldId = useId().replaceAll(':', '');
-  visibleLightFilterKeysRef.current = visibleLightFilterKeys;
 
   useEffect(() => {
     const container = tableWrapRef.current;
@@ -2007,17 +1986,9 @@ function ProTableSunInstance<
       const firstName = errorFields[0]?.name ?? [];
       const fieldKey = String(firstName[0] ?? '');
       const errorField = allFields.find((field) => field.key === fieldKey || stableSerialize(getFilterPath(field)) === stableSerialize(firstName));
-      const selectedQuickKeys = [...visibleLightFilterKeysRef.current];
-      const isQuickField = Boolean(errorField && selectedQuickKeys.includes(errorField.key));
-      const isAdvancedField = Boolean(errorField && !isQuickField);
-      const quickIndex = errorField ? selectedQuickKeys.indexOf(errorField.key) : -1;
-      const placement = isQuickField && isAdvancedField
-        ? submitSurface ?? (quickIndex >= 0 ? 'quick' : 'advanced')
-        : isQuickField ? 'quick' : 'advanced';
-      if (placement === 'advanced' && isAdvancedField) setFilterOpen(true);
       if (errorField) {
-        setPendingFilterFocus({ fieldKey: errorField.key, placement });
-        if (placement === 'quick') setOpenLightFilterKey(errorField.key);
+        setFilterOpen(true);
+        setPendingFilterFocus({ fieldKey: errorField.key, placement: 'advanced' });
       }
       return;
     }
@@ -3017,33 +2988,11 @@ function ProTableSunInstance<
     if (!hasFilterValue(value)) return [];
     return [{ field, value }];
   }), [query.applied.values, queryFields]);
-  const queryMode = schema.query?.mode;
-  const lightFilterPresentation = Boolean(schema.query);
   const statusScopeDefaultValue = statusScope?.defaultValue ?? statusScope?.items[0]?.value;
   const currentStatusScopeValue = statusScope
     ? scopeValue(statusScope.key, statusScopeDefaultValue)
     : undefined;
-  const statusScopeInDrawer = Boolean(lightFilterPresentation && statusScope && !visibleLightStatusScope);
-  const activeStatusDrawerFilterCount = statusScopeInDrawer && !Object.is(currentStatusScopeValue, statusScopeDefaultValue) ? 1 : 0;
-  const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
-  const frequencyRank = { high: 0, medium: 1, low: 2 };
-  const prioritizedQuickCandidates = quickCandidates.slice().sort((left, right) =>
-    frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] ||
-    quickCandidates.indexOf(left) - quickCandidates.indexOf(right),
-  );
-  const lightQuickCandidates = queryMode === 'inline'
-    ? queryFields.slice().sort((left, right) =>
-        frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] ||
-        queryFields.indexOf(left) - queryFields.indexOf(right),
-      )
-    : queryMode === 'advanced'
-      ? []
-      : prioritizedQuickCandidates;
-  const lightQuickCandidateKeys = new Set(lightQuickCandidates.map((field) => field.key));
-  const stableVisibleLightKeys = new Set(visibleLightFilterKeys);
-  const quickFields = lightQuickCandidates.filter((field) => stableVisibleLightKeys.has(field.key));
-  const selectedQuickKeys = new Set(quickFields.map((field) => field.key));
-  const advancedFields = queryFields.filter((field) => !selectedQuickKeys.has(field.key));
+  const advancedFields = queryFields;
   const searchConfig = schema.query?.searchable;
   const searchThreshold = typeof searchConfig === 'object' ? searchConfig.threshold ?? 21 : 21;
   const useFilterSearch = searchConfig === true || (
@@ -3054,73 +3003,10 @@ function ProTableSunInstance<
     )
   );
   const drawerFields = advancedFields;
-  const shouldShowDrawer = drawerFields.length > 0 || statusScopeInDrawer;
+  const shouldShowDrawer = drawerFields.length > 0;
   const drawerFieldKeys = new Set(drawerFields.map((field) => field.key));
   const filterDrawerActionLabel = '筛选条件';
-  const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length + activeStatusDrawerFilterCount;
-  const hasLightQueryKeyword = Boolean(schema.query?.keyword);
-  const showLightApplyButton = Boolean(schema.query && !hasLightQueryKeyword && schema.query.applyMode !== 'change');
-  const lightCandidateSignature = lightQuickCandidates.map((field) => field.key).join('|');
-  const availableLightOverflowFields = queryFields.filter((field) => !lightQuickCandidateKeys.has(field.key));
-
-  useLayoutEffect(() => {
-    if (!schema.query) return undefined;
-    const bar = lightFilterBarRef.current;
-    const measure = lightFilterMeasureRef.current;
-    if (!bar || !measure) return undefined;
-
-    const syncVisibleFields = () => {
-      const width = bar.getBoundingClientRect().width;
-      if (width <= 0) return;
-      const resetWidth = lightResetMeasureRef.current?.getBoundingClientRect().width ?? 0;
-      const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
-      const overflowWidth = lightOverflowMeasureRef.current?.closest<HTMLElement>('.sxw-list-schema-workbench__filter-action-slot')?.getBoundingClientRect().width ?? 0;
-      const gap = 6;
-      const alwaysVisibleControlCount = 1 + Number(showLightApplyButton);
-      const fixedWidth = resetWidth + applyWidth;
-      const fitCandidates = (reserveOverflow: boolean) => {
-        const actionCount = alwaysVisibleControlCount + Number(reserveOverflow);
-        const available = width - fixedWidth - (reserveOverflow ? overflowWidth : 0) -
-          gap * (1 + Math.max(actionCount - 1, 0));
-        const columns = available >= 80 ? Math.max(1, Math.floor((available + gap) / (160 + gap))) : 0;
-        const showStatus = Boolean(statusScope && columns > 0);
-        const capacity = Math.max(0, columns * 2 - Number(showStatus));
-        return {
-          fitted: lightQuickCandidates.slice(0, capacity).map((field) => String(field.key)),
-          showStatus,
-        };
-      };
-
-      let fit = fitCandidates(availableLightOverflowFields.length > 0);
-      if (!availableLightOverflowFields.length && (
-        fit.fitted.length < lightQuickCandidates.length || (statusScope && !fit.showStatus)
-      )) {
-        fit = fitCandidates(true);
-      }
-      if (openLightFilterKey && !fit.fitted.includes(openLightFilterKey)) {
-        setOpenLightFilterKey(undefined);
-        setFilterSearch('');
-        setPendingFilterFocus({ fieldKey: openLightFilterKey, placement: 'advanced' });
-        setFilterOpen(true);
-      }
-      setVisibleLightFilterKeys((current) => current.join('\u0000') === fit.fitted.join('\u0000') ? current : fit.fitted);
-      setVisibleLightStatusScope((current) => current === fit.showStatus ? current : fit.showStatus);
-    };
-
-    syncVisibleFields();
-    const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(syncVisibleFields);
-    observer?.observe(bar);
-    observer?.observe(measure);
-    return () => observer?.disconnect();
-  }, [
-    availableLightOverflowFields.length,
-    lightCandidateSignature,
-    schema.query,
-    lightQuickCandidates,
-    openLightFilterKey,
-    showLightApplyButton,
-    statusScope,
-  ]);
+  const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length;
 
   const filterButton = shouldShowDrawer ? (
     <Tooltip
@@ -3211,124 +3097,6 @@ function ProTableSunInstance<
     );
   };
 
-  const getLightFilterElement = (field: FilterableRuntimeField<Row, FilterValues, SchemaKey>) => {
-    const path = getFilterPath(field);
-    const label = field.filter?.label ?? field.title;
-    const panelId = `${queryFieldId}-light-panel-${domIdPart(field.key)}`;
-    return (
-      <Form.Item key={`light:${field.key}`} noStyle shouldUpdate>
-        {(formInstance: FormInstance<FilterValues>) => {
-          const values = formInstance.getFieldsValue(true) as Readonly<FilterValues>;
-          const draftValue = getPathValue(values, path);
-          const appliedValue = getPathValue(query.applied.values, path);
-          const hasAppliedValue = hasFilterValue(appliedValue);
-          const selectionCount = hasAppliedValue
-            ? lightFilterSelectionCount(appliedValue, field)
-            : undefined;
-          const formattedAppliedValue = hasAppliedValue && selectionCount === undefined
-            ? valueLabel(appliedValue, field)
-            : undefined;
-          const appliedLabel = hasAppliedValue
-            ? lightFilterAppliedLabel(label, appliedValue, field)
-            : label;
-          const dirty = stableSerialize(draftValue) !== stableSerialize(appliedValue);
-          const open = openLightFilterKey === field.key;
-          const closeAndReturnFocus = () => {
-            setOpenLightFilterKey(undefined);
-            window.requestAnimationFrame(() => lightTriggerRefs.current.get(field.key)?.focus());
-          };
-          const cancel = () => {
-            restoreFilterValues(queryRef.current.applied.values);
-            closeAndReturnFocus();
-          };
-          const apply = async () => {
-            await submitFilterValues(undefined, 'quick');
-            if (form.getFieldsError().some((item) => item.errors.length > 0)) return;
-            closeAndReturnFocus();
-          };
-          return (
-            <Popover
-              autoAdjustOverflow
-              open={open}
-              placement="bottomLeft"
-              trigger="click"
-              content={(
-                <div
-                  id={panelId}
-                  className="sxw-list-schema-workbench__light-filter-panel"
-                  role="group"
-                  aria-label={`筛选${label}`}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Escape') return;
-                    event.preventDefault();
-                    closeAndReturnFocus();
-                  }}
-                >
-                  {getFilterElement(field, 'quick')}
-                  <div className="sxw-list-schema-workbench__light-filter-panel-actions">
-                    <Button size="small" onClick={cancel}>取消</Button>
-                    <Button size="small" type="primary" disabled={!queryInteractionsEnabled} onClick={() => void apply()}>应用</Button>
-                  </div>
-                </div>
-              )}
-              onOpenChange={(nextOpen) => setOpenLightFilterKey((current) => nextOpen ? field.key : current === field.key ? undefined : current)}
-            >
-              <span className="sxw-list-schema-workbench__light-filter-item">
-                <Button
-                  ref={(node) => {
-                    if (node) lightTriggerRefs.current.set(field.key, node);
-                    else lightTriggerRefs.current.delete(field.key);
-                  }}
-                  aria-controls={panelId}
-                  aria-expanded={open}
-                  aria-label={`${appliedLabel}${dirty ? '，有未应用修改' : ''}`}
-                  className="sxw-list-schema-workbench__light-filter-trigger"
-                  data-active={hasAppliedValue ? 'true' : undefined}
-                  data-dirty={dirty ? 'true' : undefined}
-                  disabled={!queryInteractionsEnabled}
-                  size="middle"
-                  title={appliedLabel}
-                  type="text"
-                >
-                  <span className="sxw-list-schema-workbench__light-filter-trigger-label">
-                    <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
-                    {hasAppliedValue ? (
-                      selectionCount !== undefined ? (
-                        <span className="sxw-list-schema-workbench__light-filter-trigger-count" aria-hidden="true">{selectionCount}</span>
-                      ) : (
-                        <>
-                          <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
-                          <span className="sxw-list-schema-workbench__light-filter-trigger-value">{formattedAppliedValue}</span>
-                        </>
-                      )
-                    ) : null}
-                  </span>
-                  <DownOutlined className="sxw-list-schema-workbench__light-filter-trigger-arrow" aria-hidden="true" />
-                </Button>
-                {hasAppliedValue ? (
-                  <Button
-                    aria-label={`清除${label}筛选`}
-                    className="sxw-list-schema-workbench__light-filter-clear"
-                    disabled={!queryInteractionsEnabled}
-                    icon={<CloseCircleFilled aria-hidden="true" />}
-                    size="small"
-                    title={`清除${label}筛选`}
-                    type="text"
-                    onClick={async (event) => {
-                      event.stopPropagation();
-                      setOpenLightFilterKey(undefined);
-                      form.setFieldValue(path as any, undefined);
-                      await submitFilterValues(undefined, 'quick');
-                    }}
-                  />
-                ) : null}
-              </span>
-            </Popover>
-          );
-        }}
-      </Form.Item>
-    );
-  };
 
   const advancedGroupedFields = useMemo(() => {
     const grouped = new Map<string, typeof filteredDrawerFields>();
@@ -3351,10 +3119,6 @@ function ProTableSunInstance<
 
   useEffect(() => {
     if (!pendingFilterFocus) return undefined;
-    if (lightFilterPresentation && pendingFilterFocus.placement === 'quick' && openLightFilterKey !== pendingFilterFocus.fieldKey) {
-      setOpenLightFilterKey(pendingFilterFocus.fieldKey);
-      return undefined;
-    }
     const frame = window.requestAnimationFrame(() => {
       const id = `${queryFieldId}-${pendingFilterFocus.placement}-${domIdPart(pendingFilterFocus.fieldKey)}`;
       const control = document.getElementById(id) ?? document.getElementById(`${id}-start`);
@@ -3365,7 +3129,7 @@ function ProTableSunInstance<
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [filterOpen, filterSearch, lightFilterPresentation, openLightFilterKey, pendingFilterFocus, queryFieldId]);
+  }, [filterOpen, filterSearch, pendingFilterFocus, queryFieldId]);
 
   const focusFilterGroup = (groupKey: string) => {
     const group = document.getElementById(groupId(groupKey));
@@ -3501,18 +3265,17 @@ function ProTableSunInstance<
   );
 
   const keywordSchema = schema.query?.keyword;
-  const keywordPlacement = keywordSchema?.placement ?? 'query';
-  const keywordSize = keywordSchema?.size ?? (lightFilterPresentation ? 'adaptive' : 'standard');
+  const keywordSize = keywordSchema?.size ?? 'adaptive';
   const keywordSearch = keywordSchema ? (
     <div className={[
       'sxw-list-schema-workbench__keyword',
-      keywordPlacement === 'toolbar' ? 'sxw-list-schema-workbench__keyword--toolbar' : '',
+      'sxw-list-schema-workbench__keyword--toolbar',
       `sxw-list-schema-workbench__keyword--${keywordSize}`,
     ].filter(Boolean).join(' ')}>
       <ListKeywordSearch
         ariaLabel={keywordSchema.ariaLabel}
         placeholder={keywordSchema.placeholder}
-        size={lightFilterPresentation ? 'middle' : undefined}
+        size="middle"
         value={keywordDraft}
         mode="expanded"
         hasCommittedQuery={Boolean(query.applied.keyword)}
@@ -3520,20 +3283,10 @@ function ProTableSunInstance<
         onChange={(event) => setKeywordDraft(event.target.value)}
         onSearch={(value, event) => {
           if (event && 'nativeEvent' in event && (event.nativeEvent as KeyboardEvent).isComposing) return;
-          if (lightFilterPresentation) submitLightQuery(value);
-          else submitKeyword(value);
+          submitLightQuery(value);
         }}
       />
     </div>
-  ) : null;
-  const lightApplyButton = showLightApplyButton ? (
-    <Button
-      aria-label="查询筛选条件"
-      disabled={!queryInteractionsEnabled}
-      size="small"
-      type="primary"
-      onClick={() => void submitFilterValues(undefined, 'quick')}
-    >查询</Button>
   ) : null;
   const lightResetButton = schema.query ? (
     <Tooltip title="重置筛选">
@@ -3543,67 +3296,21 @@ function ProTableSunInstance<
         icon={<ClearOutlined aria-hidden="true" />}
         style={listActionIconStyle}
         disabled={!queryInteractionsEnabled}
-        onClick={() => {
-          setOpenLightFilterKey(undefined);
-          void resetQuery();
-        }}
+        onClick={() => void resetQuery()}
       />
     </Tooltip>
   ) : null;
-  const lightQueryBar = schema.query ? (
-    <ListFilterBar
-      ref={lightFilterBarRef}
-      schema={schema.query}
-      filters={(
-        <>
-        {statusScope && visibleLightStatusScope ? (
-          <div className="sxw-list-schema-workbench__light-status-scope">
-            <StatusTabs
-              ariaLabel={statusScope.ariaLabel}
-              items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
-              value={optionKey(statusTabItems, currentStatusScopeValue)}
-              onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
-              size="small"
-            />
-          </div>
-        ) : null}
-        {quickFields.map((field) => getLightFilterElement(field))}
-        </>
-      )}
-      actions={(
-        <>
-        {filterButton}
-        {lightApplyButton}
-        {lightResetButton}
-        </>
-      )}
-      measurement={(
-        <div ref={lightFilterMeasureRef} className="sxw-list-filter-bar__measure" aria-hidden="true">
-        <span className="sxw-list-schema-workbench__filter-action-slot" data-has-badge="true">
-          <Badge count={activeDrawerFilterCount || undefined} size="small" overflowCount={99} offset={[0, 10]}>
-            <Button
-              ref={lightOverflowMeasureRef}
-              className="sxw-list-schema-workbench__filter-trigger"
-              icon={<FilterOutlined aria-hidden="true" />}
-              tabIndex={-1}
-              type="text"
-            />
-          </Badge>
-        </span>
-        {lightApplyButton ? <Button ref={lightApplyMeasureRef} size="small" tabIndex={-1}>查询</Button> : null}
-        <HeaderActionButton
-          ref={lightResetMeasureRef}
-          aria-label="重置筛选"
-          className="sxw-list-schema-workbench__light-reset"
-          icon={<ClearOutlined aria-hidden="true" />}
-          style={listActionIconStyle}
-          tabIndex={-1}
-        />
-        </div>
-      )}
-    />
+  const statusTabsRow = statusScope ? (
+    <div className="sxw-list-schema-workbench__scope-row">
+      <StatusTabs
+        ariaLabel={statusScope.ariaLabel}
+        items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
+        value={optionKey(statusTabItems, currentStatusScopeValue)}
+        onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
+        size="small"
+      />
+    </div>
   ) : null;
-  const shouldRenderFilterBar = Boolean(schema.query);
 
   const renderExportAction = () => {
     const exportSchema = schema.toolbar?.export;
@@ -3735,10 +3442,7 @@ function ProTableSunInstance<
   const appliedFiltersSummary = activeFilters.length || query.applied.keyword ? (
     <div className="sxw-list-schema-workbench__applied">
       {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
-      {activeFilters.filter(({ field }) => {
-        const fieldIsVisible = stableVisibleLightKeys.has(field.key);
-        return field.filter?.clearable !== false || !fieldIsVisible;
-      }).map(({ field, value }) => {
+      {activeFilters.map(({ field, value }) => {
         const clearable = field.filter?.clearable !== false;
         return (
           <Tag
@@ -3781,15 +3485,12 @@ function ProTableSunInstance<
         </div>
       ) : null}
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
-      {(keywordPlacement === 'query' && keywordSearch) || shouldRenderFilterBar ? (
-        <div className="sxw-list-schema-workbench__query-controls">
-          {keywordPlacement === 'query' ? keywordSearch : null}
-          {shouldRenderFilterBar ? lightQueryBar : null}
-        </div>
-      ) : null}
+      {statusTabsRow}
       <div className="sxw-list-schema-workbench__result-toolbar">
         <div className="sxw-list-schema-workbench__result-heading">
-          {keywordPlacement === 'toolbar' ? keywordSearch : null}
+          {keywordSearch}
+          {filterButton}
+          {lightResetButton}
           {hasSelectionActions ? (
           <Space size={8} wrap>
             <Typography.Text role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
@@ -4272,16 +3973,11 @@ function ProTableSunInstance<
     focusFilter: (fieldKey) => {
       const field = queryFields.find((item) => item.key === fieldKey);
       if (!field || field.filter?.visibleWhen?.(form.getFieldsValue(true) as Readonly<FilterValues>) === false) return;
-      if (quickFields.some((item) => item.key === fieldKey)) {
-        setPendingFilterFocus({ fieldKey, placement: 'quick' });
-        return;
-      }
-      if (!advancedFields.some((item) => item.key === fieldKey) && !drawerFields.some((item) => item.key === fieldKey)) return;
       setFilterSearch('');
       setFilterOpen(true);
       setPendingFilterFocus({ fieldKey, placement: 'advanced' });
     },
-  }), [advancedFields, drawerFields, form, handleRefresh, quickFields, queryFieldId, queryFields, resetQuery, submitFilterValues]);
+  }), [advancedFields, drawerFields, form, handleRefresh, queryFieldId, queryFields, resetQuery, submitFilterValues]);
 
   return (
     <Form form={form} initialValues={query.applied.values as FilterValues} component={false} layout="vertical" onValuesChange={onFilterValuesChange} onFinish={(values) => void submitFilterValues(values as FilterValues)}>
@@ -4346,23 +4042,10 @@ function ProTableSunInstance<
           destroyOnHidden={false}
           footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={async () => {
             await resetQuery();
-            if (statusScope) setStatusScopeDraft(queryRef.current.applied.scopes[statusScope.key] ?? statusScopeDefaultValue);
-          }}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced', undefined, statusScopeInDrawer ? statusScopeDraft ?? currentStatusScopeValue : undefined)}>应用</Button></Space></div>}
+          }}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>应用</Button></Space></div>}
         >
           <div className="sxw-list-schema-workbench__drawer-content">
             {appliedFiltersSummary}
-            {statusScopeInDrawer && statusScope ? (
-              <div className="sxw-list-schema-workbench__drawer-status-scope" role="group" aria-label={statusScope.ariaLabel}>
-                <Typography.Text strong>状态</Typography.Text>
-                <StatusTabs
-                  ariaLabel={statusScope.ariaLabel}
-                  items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled || !queryInteractionsEnabled }))}
-                  value={optionKey(statusTabItems, statusScopeDraft ?? currentStatusScopeValue)}
-                  onChange={(index) => setStatusScopeDraft(statusTabItems[Number(index)]?.value)}
-                  size="middle"
-                />
-              </div>
-            ) : null}
             {useFilterSearch ? (
               <div className="sxw-list-schema-workbench__filter-search">
                 <ListKeywordSearch
@@ -4390,7 +4073,7 @@ function ProTableSunInstance<
                   {group.fields.map((field) => getFilterElement(field, 'advanced'))}
                 </div>
               </section>
-            )) : statusScopeInDrawer ? null : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" />}
+            )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" />}
           </div>
         </Drawer>
       ) : null}

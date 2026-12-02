@@ -15,18 +15,33 @@ function sourceBlock(source, start, end) {
   return source.slice(startIndex, endIndex + end.length);
 }
 
-const placementSource = sourceBlock(componentSource, 'const keywordSchema =', 'const lightApplyButton =');
-const queryControlsSource = sourceBlock(componentSource, '<div className="sxw-list-schema-workbench__query-controls">', '</div>');
+const keywordBlockSource = sourceBlock(componentSource, 'const keywordSchema =', 'const lightResetButton =');
 const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
 const toolbarSource = sourceBlock(componentSource, 'const listToolbar = (', 'const resultSummary =');
 const resultHeadingSource = sourceBlock(toolbarSource, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
 const drawerContentSource = sourceBlock(componentSource, '<div className="sxw-list-schema-workbench__drawer-content">', '</Drawer>');
 
-test('keyword placement defaults to the existing query row and retains its configured mode', () => {
-  assert.match(schemaTypeSource, /placement\?: 'query' \| 'toolbar'/);
-  assert.match(placementSource, /keywordSchema\?\.placement \?\? 'query'/);
-  assert.match(queryControlsSource, /\{keywordPlacement === 'query' \? keywordSearch : null\}/);
-  assert.match(resultHeadingSource, /\{keywordPlacement === 'toolbar' \? keywordSearch : null\}/);
+test('keyword placement API is removed: there is exactly one list layout', () => {
+  assert.doesNotMatch(schemaTypeSource, /placement\?: 'query' \| 'toolbar'/);
+  assert.doesNotMatch(componentSource, /keywordPlacement/);
+  assert.doesNotMatch(componentSource, /__query-controls/);
+  assert.doesNotMatch(componentSource, /lightQueryBar|ListFilterBar/);
+});
+
+test('keyword always renders in the result toolbar next to the filter entry and reset', () => {
+  assert.match(resultHeadingSource, /\{keywordSearch\}/);
+  assert.match(resultHeadingSource, /\{filterButton\}/);
+  assert.match(resultHeadingSource, /\{lightResetButton\}/);
+  assert.equal((keywordBlockSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
+  assert.match(keywordBlockSource, /sxw-list-schema-workbench__keyword--toolbar/);
+  assert.doesNotMatch(resultHeadingSource, /schema\.title|Typography\.Title/);
+  assert.match(keywordBlockSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
+});
+
+test('status tabs keep their own row directly above the single toolbar row', () => {
+  assert.match(componentSource, /const statusTabsRow = statusScope \? \(/);
+  assert.match(toolbarSource, /\{statusTabsRow\}/);
+  assert.match(toolbarSource, /<div className="sxw-list-schema-workbench__result-toolbar">/);
 });
 
 test('advanced filters keep the applied summary at the top of the drawer instead of the list toolbar', () => {
@@ -35,23 +50,9 @@ test('advanced filters keep the applied summary at the top of the drawer instead
   assert.match(drawerContentSource, /drawer-content">\s*\{appliedFiltersSummary\}/);
 });
 
-test('toolbar placement shows the single keyword control without a list title', () => {
-  assert.equal((placementSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
-  assert.match(resultHeadingSource, /\{keywordPlacement === 'toolbar' \? keywordSearch : null\}/);
-  assert.doesNotMatch(resultHeadingSource, /schema\.title|Typography\.Title/);
-  assert.match(placementSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
-  assert.match(placementSource, /sxw-list-schema-workbench__keyword--toolbar/);
-});
-
-test('toolbar-only keyword hides the empty query row, while structured filters keep their row', () => {
-  // query 行仅在有关键词或有筛选条时渲染，toolbar 模式不产生空行
-  assert.match(toolbarSource, /\(keywordPlacement === 'query' && keywordSearch\) \|\| shouldRenderFilterBar/);
-  assert.match(queryControlsSource, /\{shouldRenderFilterBar \? lightQueryBar : null\}/);
-});
-
 test('keyword still uses the shared enter, clear, and IME-safe submit path', () => {
-  assert.equal((placementSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
-  assert.match(placementSource, /onSearch=\{\(value, event\) => \{[\s\S]*?isComposing[\s\S]*?submitLightQuery\(value\)[\s\S]*?submitKeyword\(value\)/);
+  assert.equal((keywordBlockSource.match(/<ListKeywordSearch/g) ?? []).length, 1);
+  assert.match(keywordBlockSource, /onSearch=\{\(value, event\) => \{[\s\S]*?isComposing[\s\S]*?submitLightQuery\(value\)/);
   assert.match(keywordSource, /allowClear/);
   assert.match(keywordSource, /enterButton=/);
   assert.match(keywordSource, /onSearch=\{onSearch\}/);

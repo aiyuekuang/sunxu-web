@@ -31,7 +31,6 @@ const schema: ListSchema<Entry, NoFilters, unknown, keyof Entry, {}, object, Act
     keyword: {
       ariaLabel: '会计基础资料关键词',
       placeholder: '搜索编码、名称或备注',
-      placement: 'toolbar',
     },
   },
   table: { ariaLabel: '会计基础资料', scroll: { x: 620 } },

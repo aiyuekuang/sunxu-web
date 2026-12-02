@@ -548,7 +548,6 @@ export function usePurchaseReceiptDetailLedgerProTable(
         keyword: {
           ariaLabel: '搜索采购入库流水',
           placeholder: '输入采购入库单号、采购订单、供应商或物料搜索',
-          placement: 'toolbar',
         },
         groups: [
           { key: '关联对象', label: '关联对象' },

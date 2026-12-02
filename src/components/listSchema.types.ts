@@ -368,8 +368,6 @@ export type FilterFormSchema<
     ariaLabel: string;
     /** Width profile used by the shared list query bar. Light presentation defaults to adaptive. */
     size?: 'adaptive' | 'compact' | 'standard';
-    /** Placement in the query row or result toolbar. Defaults to the current query-row placement. */
-    placement?: 'query' | 'toolbar';
   };
   /** Search and group-jump controls appear automatically from 21 query fields unless disabled. */
   searchable?: boolean | {
