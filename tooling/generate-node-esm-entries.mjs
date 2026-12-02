@@ -15,7 +15,10 @@ for (const [packagePath, conditions] of Object.entries(packageJson.exports)) {
   if (typeof conditions !== 'object' || !conditions.import || !conditions.require) continue;
 
   const esmTarget = conditions.import.replace(/^\.\/dist\//, '');
-  const cjsTarget = conditions.require.replace(/^\.\/dist\//, '');
+  // exports.require points at the ESM .js build for bundlers (MFSU's isJavaScriptFile
+  // check rejects .cjs), so the CJS twin used for export enumeration and the Node
+  // forwarding re-export is derived by extension swap instead.
+  const cjsTarget = conditions.require.replace(/^\.\/dist\//, '').replace(/\.js$/, '.cjs');
   const cjsExports = require(path.join(root, 'dist', cjsTarget));
   const names = Object.keys(cjsExports).filter((name) => name !== 'default' && name !== '__esModule');
 
