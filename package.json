@@ -5,7 +5,7 @@
   "description": "Shared React web components, page containers, and reusable business UI",
   "license": "MIT",
   "type": "module",
-  "main": "./dist/index.cjs",
+  "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/types/index.d.ts",
   "files": [
@@ -20,7 +20,7 @@
         "import": "./dist/node/index.mjs"
       },
       "import": "./dist/index.js",
-      "require": "./dist/index.cjs"
+      "require": "./dist/index.js"
     },
     "./business": {
       "types": "./dist/types/business/index.d.ts",
@@ -28,7 +28,7 @@
         "import": "./dist/node/business.mjs"
       },
       "import": "./dist/business.js",
-      "require": "./dist/business.cjs"
+      "require": "./dist/business.js"
     },
     "./business/accounting": {
       "types": "./dist/types/business/domains/accounting/index.d.ts",
@@ -36,7 +36,7 @@
         "import": "./dist/node/business-accounting.mjs"
       },
       "import": "./dist/business-accounting.js",
-      "require": "./dist/business-accounting.cjs"
+      "require": "./dist/business-accounting.js"
     },
     "./business/application": {
       "types": "./dist/types/business/domains/application/index.d.ts",
@@ -44,7 +44,7 @@
         "import": "./dist/node/business-application.mjs"
       },
       "import": "./dist/business-application.js",
-      "require": "./dist/business-application.cjs"
+      "require": "./dist/business-application.js"
     },
     "./business/documents": {
       "types": "./dist/types/business/domains/documents/index.d.ts",
@@ -52,7 +52,7 @@
         "import": "./dist/node/business-documents.mjs"
       },
       "import": "./dist/business-documents.js",
-      "require": "./dist/business-documents.cjs"
+      "require": "./dist/business-documents.js"
     },
     "./business/inventory": {
       "types": "./dist/types/business/domains/inventory/index.d.ts",
@@ -60,7 +60,7 @@
         "import": "./dist/node/business-inventory.mjs"
       },
       "import": "./dist/business-inventory.js",
-      "require": "./dist/business-inventory.cjs"
+      "require": "./dist/business-inventory.js"
     },
     "./business/manufacturing": {
       "types": "./dist/types/business/domains/manufacturing/index.d.ts",
@@ -68,7 +68,7 @@
         "import": "./dist/node/business-manufacturing.mjs"
       },
       "import": "./dist/business-manufacturing.js",
-      "require": "./dist/business-manufacturing.cjs"
+      "require": "./dist/business-manufacturing.js"
     },
     "./business/printing": {
       "types": "./dist/types/business/domains/printing/index.d.ts",
@@ -76,7 +76,7 @@
         "import": "./dist/node/business-printing.mjs"
       },
       "import": "./dist/business-printing.js",
-      "require": "./dist/business-printing.cjs"
+      "require": "./dist/business-printing.js"
     },
     "./business/procurement": {
       "types": "./dist/types/business/domains/procurement/index.d.ts",
@@ -84,7 +84,7 @@
         "import": "./dist/node/business-procurement.mjs"
       },
       "import": "./dist/business-procurement.js",
-      "require": "./dist/business-procurement.cjs"
+      "require": "./dist/business-procurement.js"
     },
     "./business/quality": {
       "types": "./dist/types/business/domains/quality/index.d.ts",
@@ -92,7 +92,7 @@
         "import": "./dist/node/business-quality.mjs"
       },
       "import": "./dist/business-quality.js",
-      "require": "./dist/business-quality.cjs"
+      "require": "./dist/business-quality.js"
     },
     "./business/sales": {
       "types": "./dist/types/business/domains/sales/index.d.ts",
@@ -100,7 +100,7 @@
         "import": "./dist/node/business-sales.mjs"
       },
       "import": "./dist/business-sales.js",
-      "require": "./dist/business-sales.cjs"
+      "require": "./dist/business-sales.js"
     },
     "./business/shared": {
       "types": "./dist/types/business/domains/shared/index.d.ts",
@@ -108,7 +108,7 @@
         "import": "./dist/node/business-shared.mjs"
       },
       "import": "./dist/business-shared.js",
-      "require": "./dist/business-shared.cjs"
+      "require": "./dist/business-shared.js"
     },
     "./business/shared/table": {
       "types": "./dist/types/business/domains/shared/table.d.ts",
@@ -116,7 +116,7 @@
         "import": "./dist/node/business-shared-table.mjs"
       },
       "import": "./dist/business-shared-table.js",
-      "require": "./dist/business-shared-table.cjs"
+      "require": "./dist/business-shared-table.js"
     },
     "./styles.css": {
       "default": "./dist/sunxu-web.css"
