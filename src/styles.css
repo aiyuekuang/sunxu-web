@@ -1753,16 +1753,21 @@
 }
 
 /*
- * Sticky detail header: the host owns the vertical offset through
- * `--sxw-sticky-top` (e.g. the fixed workspace header height) and stays
- * responsible for nothing else; the header only paints an opaque page
- * background so content slides cleanly underneath.
+ * Sticky detail header: docks to the top edge of the page scroll container.
+ * The vertical offset stays host-owned via `--sxw-sticky-top` for hosts whose
+ * scroller top edge is not already below their chrome (window-scroll hosts
+ * with a fixed header). Styled as a card-like toolbar so the docked state
+ * reads as intentional chrome matching the card stack below it.
  */
 .sxw-detail-header--sticky {
   position: sticky;
   top: var(--sxw-sticky-top, 0px);
   z-index: 20;
-  background: var(--sxw-background);
+  background: var(--sxw-surface);
+  border: 1px solid var(--sxw-border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 4%);
 }
 
 /* Fill-mode bodies scroll internally below the host chrome, so the sticky

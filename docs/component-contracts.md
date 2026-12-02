@@ -790,7 +790,7 @@
 #### 业务信息与表单模式
 
 - **`InfoCard`**：字段按宿主权限逐项过滤，支持嵌套字段、日期/日期时间、金额脱敏、用户、状态和自定义渲染；复制字段保留可选中内容。卡片、字段排列及 children 由调用方配置。
-- **`DetailHeader`**：保留可选返回、标题、状态、children 操作和 extra 插槽；没有任何可见内容时返回 `null`。默认渲染 `sxw-detail-header--sticky` 吸顶：滚动时标题与操作区固定可见，垂直偏移由宿主通过 `--sxw-sticky-top` 提供（默认 0，如带固定工作台头的宿主设为头部高度），背景取页面底色 `--sxw-background` 使正文从其下滑过；`sticky={false}` 关闭吸顶。
+- **`DetailHeader`**：保留可选返回、标题、状态、children 操作和 extra 插槽；没有任何可见内容时返回 `null`。默认渲染 `sxw-detail-header--sticky` 吸顶：滚动时标题与操作区停靠在页面滚动容器顶边，呈现卡片式工具条（白底、边框、圆角与轻投影），正文从其下滑过；偏移由宿主通过 `--sxw-sticky-top` 提供（默认 0，页面在内层容器滚动时容器顶边即停靠位）；`sticky={false}` 关闭吸顶。
 - **`DetailPageContainer`**：接收 `title/onBack/status/actions/extra/breadcrumbs/approval/children/footer`，组合 `DetailScreenContainer`、面包屑、`DetailHeader`、审批展示槽、正文和固定操作区。审批槽接收宿主渲染好的节点；API、路由、权限和审批生命周期均由宿主控制。父应用已有 main landmark 或容器时通过 `as="section"` 与 `frame="none"` 避免重复语义根和页面留白；窄屏详情操作由 `DetailHeader` 换行处理。
 - **`DetailTable`**：复用 host `ResizableProTable`，默认关闭搜索/分页/序号、关闭刷新和密度菜单、开启列设置；可选服务端分页适配器保留 `remoteFn({page,pageSize})` 契约。远程适配器不接收排序参数，因此默认关闭隐式排序；调用方显式配置的 sorter 保留。固定列默认横向滚动。
 - **`TabsPanel`**：保留每项自定义渲染或 `DetailTable` 内容、基于当前本地数据长度生成标签、默认首项激活和外部刷新 `actionRef`。
