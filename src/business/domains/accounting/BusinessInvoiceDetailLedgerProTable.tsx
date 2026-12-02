@@ -398,7 +398,9 @@ export function createBusinessInvoiceDetailLedgerProTable<
     id: `business-invoice-detail-ledger-${mode}`,
     schemaVersion: savedViewCodec.schemaVersion,
     layout: 'embedded',
-    height: 'content',
+    // 宿主（BusinessInvoiceDetailLedgerWorkbench）用 fill 容器（overflow:hidden）承载：
+    // content 高度会把表格后的分页栏裁出可视区，与采购入库明细同款问题，走 fill 契约。
+    height: 'fill',
     rowKey: 'id',
     fields,
     query: {
