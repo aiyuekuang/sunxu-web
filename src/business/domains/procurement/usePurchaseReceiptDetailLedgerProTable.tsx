@@ -528,7 +528,9 @@ export function usePurchaseReceiptDetailLedgerProTable(
       id: 'purchase-receipt-detail-ledger',
       schemaVersion: 1,
       layout: 'embedded',
-      height: 'content',
+      // 宿主路由页用 fill 容器（overflow:hidden）承载本台账：content 高度会把
+      // 表格后的分页栏裁出可视区，必须走 fill 契约（表格体内部滚动，表头/分页恒可见）。
+      height: 'fill',
       rowKey: getLedgerRowKey,
       fields,
       dynamicFieldSets: c.dynamicFieldSets,
