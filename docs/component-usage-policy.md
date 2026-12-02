@@ -30,8 +30,8 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；不得再包一层页面容器 |
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
 | 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
-| 页面级筛选（跨 Tab 或作用于多个结果区） | `PageFilterBar` + 页面自己的 `PageFilterSchema` | 页面持有受控值、候选请求和业务规则，再将各列表需要的值映射到对应 `fixedContext`；不把页面字段伪装成任一列表的 `query.fields` |
-| 列表筛选 | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes` | 统一使用紧凑筛选栏；关键词按 schema 固定位置，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。`filterPresentation` 暂时接受但不再切换外观 |
+| 页面级共用筛选（同一页面/Tab 结构下多个业务视图或多个结果区共用一组条件） | `PageFilterBar` + 页面自己的 `PageFilterSchema` | 适用判据：条件跨结果区**共用**、切换业务视图时保持（如「人员报工与工时」的员工 + 业务日期）。筛选条置于各结果区上方，由页面持有受控值、候选请求和业务规则（`applyMode="submit"` 时由「查询/重置」统一提交），再将各列表需要的值映射到对应 `fixedContext`；不把页面字段伪装成任一列表的 `query.fields`。单个表格独有的筛选条件不放进 `PageFilterBar` |
+| 列表筛选（单个表格自己的条件） | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes`（由其内部筛选栏渲染） | 只承载该列表独有的关键词、字段筛选和状态范围，统一使用紧凑筛选栏；关键词按 schema 固定位置，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。页面级共用条件由 `PageFilterBar` 承担，不重复写进 `ListSchema.query`；`filterPresentation` 暂时接受但不再切换外观 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
 | 宿主状态字典映射成标签、徽标或文本 | `StatusDisplay`（`sunxu-web`） | 同一状态字典和呈现模式复用该组件；状态值、文案、权限和状态变更由宿主管理 |
@@ -60,7 +60,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 标准 CRUD 列表、单据列表及明细台账统一使用 `ProTableSun` 与 `ListSchema`。同页切换单据与明细时，由宿主传入当前模式的 schema、请求、授权和动作。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
 
-页面级筛选和列表查询是两个场景：页面/Tab 上方的共享条件配置在页面自己的 `PageFilterSchema`，由 `PageFilterBar` 渲染；每个 `ProTableSun` 的关键词与字段筛选仍配置在各自的 `ListSchema.query`。宿主通过 `fixedContext` 将共享条件传入请求，不让页面组件依赖列表字段 schema；列表级筛选仍使用现有 ProTableSun 查询呈现和交互。
+页面级筛选和列表查询是两个场景，按条件的归属选择组件：同一页面多个业务视图或结果区**共用**的一组条件（如员工、业务日期），配置在页面自己的 `PageFilterSchema`，由 `PageFilterBar` 渲染在结果区上方，切换业务视图时保持；单个表格**独有**的关键词、字段筛选和状态范围，配置在各自 `ProTableSun` 的 `ListSchema.query`（含 `keyword`、字段 `filter` 和 `scopes`），由其内部筛选栏渲染。宿主通过 `fixedContext` 将共用条件传入各列表请求，不让页面组件依赖列表字段 schema；`applyMode="submit"` 时共用条件由「查询/重置」统一提交，`change` 模式（默认）保持即时应用。两类 schema、值状态和提交边界互不耦合。
 
 字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；其 `placement` 默认是 `query`，设为 `toolbar` 时显示在结果工具栏左侧。页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表顺序为主范围/分类、视图栏、关键词与快捷筛选行、状态 Tab、结果区；有高级筛选抽屉时，已应用条件标签与清空操作放在抽屉内容顶部，不再单独占列表工具栏一行。没有抽屉的轻量列表保留紧邻结果区的已应用条件摘要；没有主范围时不显示占位。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
 
