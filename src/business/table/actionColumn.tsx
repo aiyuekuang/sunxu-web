@@ -21,8 +21,8 @@ export interface TableActionDef<T = Record<string, unknown>> {
   key: string;
   /** 按钮文字（菜单项标签）。 */
   label: string;
-  /** 点击回调；confirm 类异步操作 resolve 即视为成功。 */
-  onClick: () => unknown | Promise<unknown>;
+  /** 点击回调；confirm 类异步操作 resolve 即视为成功。standalone render 形态可省略。 */
+  onClick?: () => unknown | Promise<unknown>;
   /** 设置后点击先弹确认框，确认后才执行 onClick。 */
   confirm?:
     | string
@@ -39,6 +39,10 @@ export interface TableActionDef<T = Record<string, unknown>> {
   permission?: string;
   /** 业务条件，false 时不渲染。 */
   visible?: boolean;
+  /** 置灰禁用；配合 disabledReason 在菜单项下展示原因说明。 */
+  disabled?: boolean;
+  /** 禁用原因（tooltip + 菜单内灰字），仅 disabled 时生效。 */
+  disabledReason?: string;
   /** 仅 confirm 类异步操作：成功后的提示文案。 */
   successMessage?: string;
   /** 仅 confirm 类异步操作：成功后的附加回调（如刷新列表）。 */
@@ -142,6 +146,8 @@ function ActionColumnContent<T extends object>({
       key: def.key,
       label: def.label,
       danger: def.danger,
+      disabled: def.disabled,
+      disabledReason: def.disabled ? def.disabledReason : undefined,
       confirm:
         confirm && {
           title: confirm.title,
@@ -151,7 +157,7 @@ function ActionColumnContent<T extends object>({
           cancelText: confirm.cancelText,
         },
       onClick: async () => {
-        await def.onClick();
+        await def.onClick?.();
         if (confirm) {
           if (def.successMessage) message.success(def.successMessage);
           def.onSuccess?.();
