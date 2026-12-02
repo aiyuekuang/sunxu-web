@@ -464,7 +464,6 @@ const cellStyle: CSSProperties = {
   alignItems: 'center',
   appearance: 'none',
   background: '#fff',
-  border: 0,
   boxSizing: 'border-box',
   color: '#111827',
   cursor: 'grab',
@@ -613,6 +612,12 @@ const DEFAULT_NO_CELL_BORDER = {
   bottom: false,
   left: false,
 } satisfies NonNullable<GridCellStyle['border']>;
+const CELL_BORDER_OPTIONS = [
+  { side: 'top', label: '上边框' },
+  { side: 'right', label: '右边框' },
+  { side: 'bottom', label: '下边框' },
+  { side: 'left', label: '左边框' },
+] as const;
 const GRID_DND_MIME = 'application/x-sunxu-web-print-grid';
 const GRID_MM_TO_PX = 4.2;
 const GRID_EDITOR_FONT_SCALE = 0.72;
@@ -1868,13 +1873,13 @@ function parseGridDragPayload(raw: string): GridDragPayload | undefined {
 }
 
 function styleFromCellStyle(style?: GridCellStyle): CSSProperties {
-  const border = style?.border;
+  const border = style ? style.border : DEFAULT_NO_CELL_BORDER;
   const shouldWrap = style?.wrap !== false;
   return {
-    borderTop: border?.top === false ? undefined : DEFAULT_CELL_BORDER,
-    borderRight: border?.right === false ? undefined : DEFAULT_CELL_BORDER,
-    borderBottom: border?.bottom === false ? undefined : DEFAULT_CELL_BORDER,
-    borderLeft: border?.left === false ? undefined : DEFAULT_CELL_BORDER,
+    borderTop: border?.top === false ? 0 : DEFAULT_CELL_BORDER,
+    borderRight: border?.right === false ? 0 : DEFAULT_CELL_BORDER,
+    borderBottom: border?.bottom === false ? 0 : DEFAULT_CELL_BORDER,
+    borderLeft: border?.left === false ? 0 : DEFAULT_CELL_BORDER,
     fontSize:
       style?.fontSize === undefined
         ? undefined
@@ -2063,6 +2068,10 @@ function renderCellPreview(
 
 function canEditCellText(content: GridCellContent): boolean {
   return content.type === 'static_text';
+}
+
+function isBlankStaticText(content: GridCellContent): boolean {
+  return content.type === 'static_text' && content.text === '';
 }
 
 interface StaticTextEditorProps {
@@ -3477,6 +3486,26 @@ export function GridPrintDesigner({
     });
   };
 
+  const setCellBorder = (
+    side: keyof typeof DEFAULT_NO_CELL_BORDER,
+    enabled: boolean,
+  ) => {
+    const border = {
+      ...(selectedCell?.style ? selectedCell.style.border : DEFAULT_NO_CELL_BORDER),
+      [side]: enabled,
+    };
+    if (selectedCell) {
+      applyCellStyle({ border });
+    } else if (selectedGridCell && enabled) {
+      applyCell({
+        id: makeCellId(),
+        ...selectedGridCell,
+        content: { type: 'static_text', text: '' },
+        style: { border },
+      });
+    }
+  };
+
   const updateColumnWidth = (columnIndex: number, widthMm?: number | null) => {
     if (!widthMm) return;
     emit({
@@ -4131,6 +4160,7 @@ export function GridPrintDesigner({
             rowSpan,
             colSpan,
             content: { type: 'static_text', text: '' },
+            style: { border: { ...DEFAULT_NO_CELL_BORDER } },
           };
       emit({
         ...schema,
@@ -5914,6 +5944,11 @@ export function GridPrintDesigner({
                     <button
                       type="button"
                       draggable
+                      aria-label={
+                        isBlankStaticText(cell.content)
+                          ? `空白格 ${cell.row} 行 ${cell.col} 列`
+                          : undefined
+                      }
                       title="拖动可移动位置，点击选中，右键删除"
                       style={{
                         ...cellStyle,
@@ -6136,15 +6171,51 @@ export function GridPrintDesigner({
           }}
         >
           <Typography.Text strong>属性</Typography.Text>
+          {(selectedCell || selectedGridCell) && !mergeRange ? (
+            <fieldset
+              style={{
+                border: 0,
+                margin: '8px 0 0',
+                minInlineSize: 0,
+                padding: 0,
+              }}
+            >
+              <legend style={{ marginBottom: 4 }}>
+                <Typography.Text type="secondary">打印边框</Typography.Text>
+              </legend>
+              <Space wrap>
+                {CELL_BORDER_OPTIONS.map(({ side, label }) => (
+                  <Checkbox
+                    key={side}
+                    checked={
+                      selectedCell?.style !== undefined &&
+                      selectedCell.style.border?.[side] !== false
+                    }
+                    onChange={(event) =>
+                      setCellBorder(side, event.target.checked)
+                    }
+                  >
+                    {label}
+                  </Checkbox>
+                ))}
+              </Space>
+            </fieldset>
+          ) : null}
           {selectedCell ? (
             <Space
               orientation="vertical"
               style={{ marginTop: 12, width: '100%' }}
             >
               <Space wrap>
-                <Tag>{selectedCell.id}</Tag>
+                <Tag>
+                  {isBlankStaticText(selectedCell.content)
+                    ? `${excelColumnLabel(selectedCell.col - 1)}${selectedCell.row}`
+                    : selectedCell.id}
+                </Tag>
                 <Tag color="blue">
-                  {contentTypeLabel(selectedCell.content.type)}
+                  {isBlankStaticText(selectedCell.content)
+                    ? '空白单元格'
+                    : contentTypeLabel(selectedCell.content.type)}
                 </Tag>
               </Space>
               <Space wrap>
@@ -6340,7 +6411,7 @@ export function GridPrintDesigner({
                   />
                 </Space>
               ) : null}
-              <Space>
+              <Space wrap>
                 <InputNumber
                   addonBefore="跨列"
                   min={1}
@@ -6473,60 +6544,6 @@ export function GridPrintDesigner({
               >
                 自动换行
               </Checkbox>
-              <Space wrap>
-                <Checkbox
-                  checked={selectedCell.style?.border?.top !== false}
-                  onChange={(event) =>
-                    applyCellStyle({
-                      border: {
-                        ...selectedCell.style?.border,
-                        top: event.target.checked,
-                      },
-                    })
-                  }
-                >
-                  上边框
-                </Checkbox>
-                <Checkbox
-                  checked={selectedCell.style?.border?.right !== false}
-                  onChange={(event) =>
-                    applyCellStyle({
-                      border: {
-                        ...selectedCell.style?.border,
-                        right: event.target.checked,
-                      },
-                    })
-                  }
-                >
-                  右边框
-                </Checkbox>
-                <Checkbox
-                  checked={selectedCell.style?.border?.bottom !== false}
-                  onChange={(event) =>
-                    applyCellStyle({
-                      border: {
-                        ...selectedCell.style?.border,
-                        bottom: event.target.checked,
-                      },
-                    })
-                  }
-                >
-                  下边框
-                </Checkbox>
-                <Checkbox
-                  checked={selectedCell.style?.border?.left !== false}
-                  onChange={(event) =>
-                    applyCellStyle({
-                      border: {
-                        ...selectedCell.style?.border,
-                        left: event.target.checked,
-                      },
-                    })
-                  }
-                >
-                  左边框
-                </Checkbox>
-              </Space>
               <Button
                 danger
                 icon={<DeleteOutlined />}

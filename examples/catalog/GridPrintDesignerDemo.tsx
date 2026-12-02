@@ -1,6 +1,7 @@
 import { Alert, Card, Space, Typography, message } from 'antd';
 import { useMemo, useState } from 'react';
 import { GridPrintDesigner } from '../../src/business/domains/printing/grid-print-designer/GridPrintDesigner';
+import { buildDefaultGridTemplateSchema } from '../../src/business/domains/printing/grid-print-designer/factory';
 import type {
   GridDesignerField,
   GridDesignerPaperProfile,
@@ -105,10 +106,35 @@ const paperProfile: GridDesignerPaperProfile = {
   marginLeftMm: 10,
 };
 
+function buildDemoSchema(): GridPrintTemplateSchema {
+  const schema = buildDefaultGridTemplateSchema(
+    'warehouse_outbound',
+    'document_flow',
+    fields,
+    '仓库出库单',
+  );
+  return {
+    ...schema,
+    grid: {
+      ...schema.grid,
+      cells: [
+        ...schema.grid.cells,
+        {
+          id: 'example-quantity',
+          row: 4,
+          col: 1,
+          content: { type: 'static_text', text: '12' },
+          style: { textAlign: 'right' },
+        },
+      ],
+    },
+  };
+}
+
 /** Independent fixture for exercising the designer without APIs or permissions. */
 export function GridPrintDesignerDemo() {
   const [messageApi, messageContextHolder] = message.useMessage();
-  const [value, setValue] = useState<GridPrintTemplateSchema>();
+  const [value, setValue] = useState(buildDemoSchema);
   const dataSource = useMemo<GridPrintDesignerDataSource>(
     () => ({
       loadFields: async ({ businessType }) =>
@@ -127,12 +153,12 @@ export function GridPrintDesignerDemo() {
         showIcon
         type="info"
         message="网格打印设计器"
-        description="本演示通过类型化 capability 注入打印字段和样例数据；页面权限、保存与打印由宿主负责。"
+        description="选择 B4 可给一个空白格加边框。选择 C4 后按住 Shift 点击 E4，可合并右侧空白区域再加边框。"
       />
       <Card>
         <Space size={16} wrap>
           <Typography.Text>
-            已编辑：{value ? `${value.grid.rows.length} 行 / ${value.grid.columns.length} 列` : '等待字段加载'}
+            {value.grid.rows.length} 行 / {value.grid.columns.length} 列
           </Typography.Text>
           <Typography.Text type="secondary">
             设计结果仅写入本地演示状态，不调用保存接口。
