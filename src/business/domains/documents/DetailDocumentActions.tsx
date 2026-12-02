@@ -1,6 +1,6 @@
 import { MoreOutlined } from '@ant-design/icons';
 import type { MenuProps } from 'antd';
-import { Button, Dropdown } from 'antd';
+import { Button, Dropdown, Space } from 'antd';
 import { useMemo } from 'react';
 import { useHostPermissionChecker } from '../../providers/BusinessUiProvider';
 import {
@@ -26,6 +26,8 @@ export type DetailDocumentActionsProps<T extends DocumentActionState> = {
  * @sunxu-domain documents
  * @sunxu-reason Keeps host document action presentation aligned with server-provided actions and host permission results.
  * Detail-page action layout sharing the list action permission/state rules.
+ * Direct actions own a wrapped inline toolbar (`Space size="small"`) so button spacing
+ * does not depend on how the host frames the slot.
  */
 export function DetailDocumentActions<T extends DocumentActionState>({
   document,
@@ -69,7 +71,7 @@ export function DetailDocumentActions<T extends DocumentActionState>({
   );
 
   return (
-    <>
+    <Space size="small" wrap>
       {directActions.map((action) => (
         <Button
           key={action.key}
@@ -96,6 +98,6 @@ export function DetailDocumentActions<T extends DocumentActionState>({
           </Button>
         </Dropdown>
       ) : null}
-    </>
+    </Space>
   );
 }

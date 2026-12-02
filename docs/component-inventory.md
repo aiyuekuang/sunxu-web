@@ -84,7 +84,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `WarehouseRemoteSelect`（`sunxu-web/business`） | 保留仓库远程搜索、范围/类型族筛选、历史值回显、稳定排序以及选中后 ID/名称双值回传；仓库服务由宿主注入 |
 | `BatchSuggestInput`（`sunxu-web/business`） | 保留批次搜索/回显、出入库可见性规则、定位/有效期/库存摘要、250 ms 搜索防抖、扫码精确匹配与竞态请求隔离；批次服务和状态词条由宿主注入 |
 | `ReasonActionModal`（`sunxu-web/business`） | 保留高风险业务动作原因必填、trim、最大字数、异步确认 loading、错误期间保持弹窗、关闭再打开清空原因；宿主提交具体操作 |
-| `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留带语义图标的详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调 |
+| `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留带语义图标的详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调；直显动作自带小型换行工具条容器 |
 | `WorkOrderScanSelect`（`sunxu-web/business`） | 保留远程工单搜索、候选排序、过期搜索快照阻止选择、键盘楔子扫码解析、页面自定义校验、ID/工单号取值模式及异步解析回调；请求由宿主注入 |
 | `DocumentViewLegacyRedirect`（`sunxu-web/business`） | 保留历史深链命中判断、明细视图偏好写入、search 条件保留和宿主 replace 跳转 |
 | `PriceControlPrecheckButton`（`sunxu-web/business`） | 保留后端价格规则预检、warn/block/approval 三态展示、原始权限回退、操作前校验、一次性自动运行、例外审批申请和确认失败错误弹窗 |
@@ -149,7 +149,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ImportWorkbenchDrawer`（`sunxu-web/business`） | 保留单/多目标快速导入、权限过滤、模板下载、Excel 预览、警告行策略、错误/警告明细和确认执行；导入服务由 `BusinessUiProvider` 注入 |
 | `AllowedEquipmentPriorityField`（`sunxu-web/business`） | 保留允许设备范围、设备优先级排序、默认/班次单件工时配置和工序默认工时继承；设备/班次请求、设备类型字典与分页策略由 `BusinessUiProvider` 注入 |
 | `DocumentBomOpenButton`、`DocumentBomDrawer`（`sunxu-web/business`） | 提供单据 BOM 权限降级、查看/编辑/导入、层级明细、文件/物料交互、校验与保存；API、字典、字段 schema、路线策略及选择器由宿主注入 |
-| `InfoCard`、`DetailHeader`、`DetailTable`、`TabsPanel`、`BatchSelectionSummary`、`FormDrawer`（`sunxu-web/business`） | 保留信息字段权限与格式、详情标题/状态/操作槽、明细表默认、页签内容、批量单据摘要，以及新增/编辑表单的消息和弹窗生命周期 |
+| `InfoCard`、`DetailHeader`、`DetailTable`、`TabsPanel`、`BatchSelectionSummary`、`FormDrawer`（`sunxu-web/business`） | 保留信息字段权限与格式、详情标题/状态/操作槽（默认吸顶，偏移由 `--sxw-sticky-top` 提供）、明细表默认、页签内容、批量单据摘要，以及新增/编辑表单的消息和弹窗生命周期 |
 | `OrderItemEditor`、`DocumentLineEditableTable`（`sunxu-web/business`） | 保留物料/临时件、数量/价格/税率/折扣、金额与自定义字段预览、三种布局、列宽与密度、展开行和批量明细操作；最小行数在单行删除后补空白行，来源删除策略由宿主注入 |
 | `DocumentLineCustomFieldFormItems`（`sunxu-web/business`） | 按单据行 schema 排序并渲染启用、可见的输入字段；字段值路径由宿主指定，表单/行布局由调用方提供 |
 | `documentLineCustomFieldColumns`（`sunxu-web/business`） | 统一单据行 schema 显隐/排序/宽度、编辑与只读列、payload、预览投影及聚合；API 数据、权限、业务计算与持久化由宿主负责 |

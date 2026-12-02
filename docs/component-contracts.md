@@ -102,7 +102,7 @@
 | `WarehouseRemoteSelect` | 远程搜索仓库并按候选范围/类型族收窄；当前值缺少首屏选项时仍显示历史名称，变更时回传仓库 ID 与名称 | 通用 `RemoteSelect`；仓库请求与类型族合并由 `BusinessUiProvider.warehouseRemoteSelectCapabilities` 注入 |
 | `BatchSuggestInput` | 按物料/仓库/货主条件远程搜索批次；出库过滤已耗尽/过期批次，入库排除已耗用批次；扫码精确匹配时回传批次记录 | AntD `AutoComplete` / `Spin` + host `useScanGun`；批次列表和状态文案由 `BusinessUiProvider.batchSuggestCapabilities` 注入 |
 | `ReasonActionModal` | 对需要审计原因的高风险动作收集非空原因；提交时去除首尾空格，异步执行时显示确认 loading，重新打开时清空草稿 | AntD `Modal` / `Input.TextArea` / `App`；操作执行与关闭由宿主控制 |
-| `DetailDocumentActions` | 根据服务端可用动作、宿主权限及页面可见条件筛选详情动作；直显按钮与“更多操作”菜单均使用动作图标和可见名称 | AntD `Button` / `Dropdown`；权限和操作回调由 `BusinessUiProvider` / 宿主提供 |
+| `DetailDocumentActions` | 根据服务端可用动作、宿主权限及页面可见条件筛选详情动作；直显按钮与“更多操作”菜单均使用动作图标和可见名称；直显动作自带 `Space size="small"` 换行工具条容器，按钮间距不依赖宿主插槽框架 | AntD `Button` / `Dropdown` / `Space`；权限和操作回调由 `BusinessUiProvider` / 宿主提供 |
 | `DetailLedgerDocumentActions` | 在台账中按需加载权威单据动作；直连配置动作、交给宿主处理的业务动作或返回单据详情 | 复用带语义动作图标的 `DocumentActionsDropdown`；详情加载、动作处理和路由由宿主提供 |
 | `WorkOrderScanSelect` | 远程搜索工单并按精确/前缀候选排序；搜索快照未跟上时阻止旧候选选择；扫码解析后执行宿主校验并按 ID/工单号回填 | AntD `Select` + host `useScanGun`；工单列表和扫码解析由 `BusinessUiProvider.workOrderScanSelectCapabilities` 注入 |
 | `DocumentViewLegacyRedirect` | 将历史明细台账路径重定向到目标单据页，先写入“明细”视图偏好并保留当前 query | AntD `Empty`；当前路径、查询串和路由替换由 `BusinessUiProvider.actionIntentRoute` 提供 |
@@ -789,7 +789,7 @@
 #### 业务信息与表单模式
 
 - **`InfoCard`**：字段按宿主权限逐项过滤，支持嵌套字段、日期/日期时间、金额脱敏、用户、状态和自定义渲染；复制字段保留可选中内容。卡片、字段排列及 children 由调用方配置。
-- **`DetailHeader`**：保留可选返回、标题、状态、children 操作和 extra 插槽；没有任何可见内容时返回 `null`。
+- **`DetailHeader`**：保留可选返回、标题、状态、children 操作和 extra 插槽；没有任何可见内容时返回 `null`。默认渲染 `sxw-detail-header--sticky` 吸顶：滚动时标题与操作区固定可见，垂直偏移由宿主通过 `--sxw-sticky-top` 提供（默认 0，如带固定工作台头的宿主设为头部高度），背景取页面底色 `--sxw-background` 使正文从其下滑过；`sticky={false}` 关闭吸顶。
 - **`DetailPageContainer`**：接收 `title/onBack/status/actions/extra/breadcrumbs/approval/children/footer`，组合 `DetailScreenContainer`、面包屑、`DetailHeader`、审批展示槽、正文和固定操作区。审批槽接收宿主渲染好的节点；API、路由、权限和审批生命周期均由宿主控制。父应用已有 main landmark 或容器时通过 `as="section"` 与 `frame="none"` 避免重复语义根和页面留白；窄屏详情操作由 `DetailHeader` 换行处理。
 - **`DetailTable`**：复用 host `ResizableProTable`，默认关闭搜索/分页/序号、关闭刷新和密度菜单、开启列设置；可选服务端分页适配器保留 `remoteFn({page,pageSize})` 契约。远程适配器不接收排序参数，因此默认关闭隐式排序；调用方显式配置的 sorter 保留。固定列默认横向滚动。
 - **`TabsPanel`**：保留每项自定义渲染或 `DetailTable` 内容、基于当前本地数据长度生成标签、默认首项激活和外部刷新 `actionRef`。

@@ -1749,6 +1749,34 @@
   overflow: auto;
 }
 
+/*
+ * A free-growing detail body never scrolls internally, so `overflow: auto` here
+ * would silently become the sticky scroll ancestor and disable window-level
+ * sticky headers. Only fill-mode bodies own an internal scrollbar.
+ */
+.sxw-screen:not(.sxw-screen--fill) .sxw-detail-screen__scroll {
+  overflow: visible;
+}
+
+/*
+ * Sticky detail header: the host owns the vertical offset through
+ * `--sxw-sticky-top` (e.g. the fixed workspace header height) and stays
+ * responsible for nothing else; the header only paints an opaque page
+ * background so content slides cleanly underneath.
+ */
+.sxw-detail-header--sticky {
+  position: sticky;
+  top: var(--sxw-sticky-top, 0px);
+  z-index: 20;
+  background: var(--sxw-background);
+}
+
+/* Fill-mode bodies scroll internally below the host chrome, so the sticky
+   offset belongs to that scroller (its top edge) rather than the viewport. */
+.sxw-screen--fill .sxw-detail-header--sticky {
+  top: 0px;
+}
+
 .sxw-section-card,
 .sxw-detail-card,
 .sxw-metric-card {
