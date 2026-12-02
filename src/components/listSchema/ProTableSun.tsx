@@ -107,6 +107,7 @@ import type {
   ListPreferenceState,
   ListRequestParams,
   ListRequestResult,
+  ListRowActionSchemaItem,
   ListSchema,
   ListSchemaDiagnostic,
   ListScopeSchema,
@@ -2825,6 +2826,38 @@ function ProTableSunInstance<
     handleColumnsChange(effectiveColumnStates.map((item) => item.fieldKey === fieldKey ? { ...item, width } : item));
   }, [allFields, effectiveColumnStates, handleColumnsChange, persistColumnWidth]);
 
+  const rowActions = schema.rowActions;
+  const rowActionIcons = renderers?.icons;
+  const rowActionsByKey = useMemo(() => {
+    const actionsByKey = new Map<Key, {
+      row: Row;
+      actions: ListRowActionSchemaItem<ActionKey>[];
+    }>();
+    if (!rowActions) return actionsByKey;
+
+    const collectActions = (rows: readonly Row[]) => {
+      for (const row of rows) {
+        const actions = (rowActions.getActions(row) ?? []).flatMap((action) => {
+          const configuredAvailability = actionAvailability?.[action.actionKey];
+          const availability = resolveActionAvailability(configuredAvailability, runtime.capabilities);
+          if (configuredAvailability && !availability.visible) return [];
+          return [{
+            ...action,
+            disabled: action.disabled || availability.disabled,
+            disabledReason: action.disabledReason ?? availability.disabledReason,
+          }];
+        });
+        if (actions.length) actionsByKey.set(getRowKey(schema, row), { row, actions });
+
+        // Include collapsed children from the current result so expansion keeps the same columns.
+        const children = Reflect.get(row, effectiveChildrenColumnName);
+        if (Array.isArray(children)) collectActions(children);
+      }
+    };
+    collectActions(resultData);
+    return actionsByKey;
+  }, [actionAvailability, effectiveChildrenColumnName, resultData, rowActions, runtime.capabilities, schema]);
+
   const tableColumns = useMemo<TableColumnsType<Row>>(() => {
     const columns: any[] = [];
     if (schema.table.rowIndex) {
@@ -2910,37 +2943,33 @@ function ProTableSunInstance<
         .filter(Boolean);
       if (children.length) columns.push({ key: group.key, title: group.title, children });
     }
-    if (schema.rowActions) {
+    if (rowActions && rowActionsByKey.size) {
       columns.push({
         key: ROW_ACTIONS_KEY,
-        title: schema.rowActions.headerLabel ?? '操作',
+        title: rowActions.headerLabel ?? '操作',
         width: ROW_ACTION_COLUMN_WIDTH,
         fixed: 'right',
         align: 'right',
-        render: (_value: unknown, row: Row) => {
-          const sourceRow = getOriginalRow(row);
-          const actionItems = schema.rowActions?.getActions(sourceRow) ?? [];
-          const mapped: DisplayRowActionItem[] = actionItems.flatMap((action) => {
-            const configuredAvailability = propsRef.current.actionAvailability?.[action.actionKey];
-            const availability = resolveActionAvailability(configuredAvailability, runtime.capabilities);
-            if (configuredAvailability && !availability.visible) return [];
-            return [{
-              key: action.key,
-              label: action.label,
-              icon: action.iconKey ? propsRef.current.renderers?.icons?.[action.iconKey] : undefined,
-              danger: action.tone === 'danger',
-              disabled: action.disabled || availability.disabled || actionBusy,
-              disabledReason: action.disabledReason ?? availability.disabledReason,
-              group: action.group,
-              onClick: () => void runRowAction(action.actionKey, sourceRow),
-            }];
-          });
-          return <RowActions actions={mapped} overflowLabel={schema.rowActions?.overflowLabel} />;
+        render: (_value: unknown, tableRow: Row) => {
+          const entry = rowActionsByKey.get(getRowKey(schema, getOriginalRow(tableRow)));
+          if (!entry) return null;
+
+          const actions: DisplayRowActionItem[] = entry.actions.map((action) => ({
+            key: action.key,
+            label: action.label,
+            icon: action.iconKey ? rowActionIcons?.[action.iconKey] : undefined,
+            danger: action.tone === 'danger',
+            disabled: action.disabled || actionBusy,
+            disabledReason: action.disabledReason,
+            group: action.group,
+            onClick: () => void runRowAction(action.actionKey, entry.row),
+          }));
+          return <RowActions actions={actions} overflowLabel={rowActions.overflowLabel} />;
         },
       });
     }
     return columns;
-  }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, runRowAction, runtime.capabilities, schema]);
+  }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, rowActionIcons, rowActions, rowActionsByKey, runRowAction, runtime.capabilities, schema]);
 
   const persistedTableColumns = useMemo(
     () => viewColumns === undefined

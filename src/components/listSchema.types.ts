@@ -1021,6 +1021,7 @@ export type ListRowActionSchemaItem<ActionKey extends string = string> = {
 };
 
 export type RowActionsSchema<Row, ActionKey extends string = string> = {
+  /** Resolves menu items synchronously from a result row, including collapsed tree rows. */
   getActions: (row: Row) => readonly ListRowActionSchemaItem<ActionKey>[];
   overflowLabel?: string;
   headerLabel?: string;

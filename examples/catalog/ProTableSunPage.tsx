@@ -38,7 +38,7 @@ type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
 type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
-type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race';
+type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race';
 
 type DemoProduct = {
   id: string;
@@ -539,6 +539,7 @@ export function ProTableSunPage() {
   const workbenchRef = useRef<ListWorkbenchHandle<ProductFilters> | null>(null);
 
   const isComplex = layoutMode === 'complex';
+  const isRowActionVisibility = stateScenario === 'row-action-visibility';
   const isCustomActionColumn = stateScenario === 'custom-action-column';
   const isEmptyStaleError = stateScenario === 'empty-stale-error';
   const isCrossPageSelection = stateScenario === 'cross-page-selection';
@@ -576,6 +577,9 @@ export function ProTableSunPage() {
             },
           }
         : withRenderer;
+      if (isRowActionVisibility && (lightConfiguredField.key === 'name' || lightConfiguredField.key === 'code')) {
+        return { ...lightConfiguredField, table: { ...lightConfiguredField.table, fixed: undefined } };
+      }
       if (!['validation', 'change-validation'].includes(stateScenario) || field.key !== 'code') return lightConfiguredField;
       return {
         ...lightConfiguredField,
@@ -594,7 +598,7 @@ export function ProTableSunPage() {
         table: { kind: 'actions', exportable: false, rendererKey: 'product-actions' },
       },
     ] : fields) as ProductSummarySchema['fields'];
-  }, [isComplex, isCustomActionColumn, layoutMode, stateScenario]);
+  }, [isComplex, isCustomActionColumn, isRowActionVisibility, layoutMode, stateScenario]);
 
   const optionSources = useMemo<Readonly<Record<string, ListOptionSource<ProductFilters>>>>(() => ({
     'product-units': async ({ search, cursor, signal }) => {
@@ -705,7 +709,7 @@ export function ProTableSunPage() {
       scroll: { x: 'max-content' },
       resizableColumns: isComplex,
       columnSettings: isComplex || layoutMode === 'light',
-      columnState: { orderable: true, lockedKeys: ['name'] },
+      columnState: { orderable: true, lockedKeys: isRowActionVisibility ? ['name', 'code'] : ['name'] },
       ...(isComplex ? {
         columnGroups: [
           { key: 'identity', title: '产品识别', fieldKeys: ['name', 'code', 'specification'] },
@@ -756,11 +760,19 @@ export function ProTableSunPage() {
       },
       ...(!isCustomActionColumn ? { rowActions: {
         overflowLabel: '更多操作',
-        getActions: (product) => [
-          { key: 'edit', actionKey: 'products.edit', label: '编辑' },
-          { key: 'copy-code', actionKey: 'products.copy-code', label: '查看编码' },
-          { key: 'delete', actionKey: 'products.delete', label: '删除', tone: 'danger' },
-        ],
+        getActions: (product) => {
+          const edit = { key: 'edit', actionKey: 'products.edit', label: '编辑' } as const;
+          const viewCode = { key: 'copy-code', actionKey: 'products.copy-code', label: '查看编码' } as const;
+          if (isRowActionVisibility) {
+            if (product.status === 'inactive') return [];
+            if (product.baseType === 'raw') return [edit];
+            if (product.baseType === 'semi') {
+              return [{ ...viewCode, disabled: true, disabledReason: '编码维护中。' }];
+            }
+            return [viewCode];
+          }
+          return [edit, viewCode, { key: 'delete', actionKey: 'products.delete', label: '删除', tone: 'danger' }];
+        },
       } } : {}),
     } : {}),
     toolbar: {
@@ -818,7 +830,7 @@ export function ProTableSunPage() {
         'not-configured': { kind: 'not-configured', title: '产品目录尚未配置', description: '先维护分类与单位字典，再导入产品。', actionKey: 'products.dictionary', actionLabel: '维护产品字典' },
       },
     },
-  }), [isComplex, isCrossPageSelection, isNoPaginationExport, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, showStatusScope, stateScenario]);
+  }), [isComplex, isCrossPageSelection, isNoPaginationExport, isRowActionVisibility, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, showStatusScope, stateScenario]);
 
   const requestProducts = async (
     params: ListRequestParams<ProductFilters>,
@@ -1015,7 +1027,7 @@ export function ProTableSunPage() {
     },
     'products.deactivate': { visible: true },
     'products.edit': {
-      visible: true,
+      visible: !isRowActionVisibility,
       disabled: isPermissionBlocked,
       ...(isPermissionBlocked ? { disabledReason: '当前账号没有编辑权限。' } : {}),
     },
@@ -1149,6 +1161,7 @@ export function ProTableSunPage() {
     { value: 'single-sort', label: '单列排序与视图规范化' },
     { value: 'empty', label: '无记录' },
     { value: 'empty-stale-error', label: '空结果后查询失败' },
+    { value: 'row-action-visibility', label: '行操作按结果显示' },
     { value: 'custom-action-column', label: '自定义操作列' },
     { value: 'not-configured', label: '尚未配置' },
     { value: 'error', label: '请求失败' },
@@ -1172,6 +1185,7 @@ export function ProTableSunPage() {
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
     'empty-stale-error': '先成功返回 0 行，再输入不同关键词并查询；错误面板保留过期提示，当前场景隐藏刷新动作以检查权限不会回退。',
+    'row-action-visibility': '切换「已停用」查看整页无动作；用「原材料」查看权限隐藏，用「半成品」查看禁用项，用「成品」查看可用项。',
     'custom-action-column': '业务字段只标记 kind: actions；组件统一将“操作”列固定在最右侧 48px，忽略 schema、视图和本地保存的列宽。',
     'not-configured': '请求明确标记上游配置缺失；空态动作由宿主 action handler 执行。',
     error: '首个请求模拟失败；错误动作由宿主 onAction 再调用列表刷新。',
@@ -1189,16 +1203,12 @@ export function ProTableSunPage() {
     'view-race': '选择“停用复核”后，在宿主视图回调延迟的 2.5 秒内切换状态并翻到第 2 页；新筛选完成后，旧回调迟到返回也不得恢复旧查询或错误状态。',
   };
   const changeStateScenario = (next: DemoStateScenario) => {
-    const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'custom-action-column', 'empty-stale-error'].includes(next);
+    const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'row-action-visibility', 'custom-action-column', 'empty-stale-error'].includes(next);
     const targetLayout: LayoutMode = next === 'filter-contract' ? 'advanced' : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
     if (targetLayout !== layoutMode) setLayoutMode(targetLayout);
     if (next === 'empty-stale-error' || stateScenario === 'empty-stale-error') emptyStaleInitialQueryKeyRef.current = undefined;
     if (next === 'error' || next === 'error-retry-disabled') setFailNextRequest(true);
     if (next === 'filter-contract') setFixedContextParent('parent-a');
-    if (next === 'no-pagination-export') {
-      setActiveViewId('all-products');
-      setSelectedKeys([]);
-    }
     if (next === 'cross-page-selection') setSelectedKeys([]);
     if (next === 'single-sort') {
       setViews((current) => current.some((view) => view.id === singleSortFixture.id) ? current : [...current, singleSortFixture]);
@@ -1207,6 +1217,10 @@ export function ProTableSunPage() {
     } else if (isSingleSortMode) {
       setViews((current) => current.filter((view) => view.id !== singleSortFixture.id));
       setActiveViewId('enabled-products');
+    }
+    if (next === 'no-pagination-export' || next === 'row-action-visibility') {
+      setActiveViewId('all-products');
+      setSelectedKeys([]);
     }
     setStateScenario(next);
   };
