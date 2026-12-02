@@ -1110,6 +1110,9 @@ function ProTableSunInstance<
   const lightTriggerRefs = useRef(new Map<string, HTMLElement>());
   const visibleLightFilterKeysRef = useRef<readonly string[]>([]);
   const lastFitSignatureRef = useRef('');
+  const fitShrinkBiasRef = useRef(0);
+  const lastFitRowWidthRef = useRef(0);
+  const headingRef = useRef<HTMLDivElement>(null);
   const queryFieldId = useId().replaceAll(':', '');
   visibleLightFilterKeysRef.current = visibleLightFilterKeys;
 
@@ -3076,26 +3079,42 @@ function ProTableSunInstance<
   const showLightApplyButton = Boolean(schema.query && !hasLightQueryKeyword && schema.query.applyMode !== 'change');
   const lightCandidateSignature = lightQuickCandidates.map((field) => field.key).join('|');
 
-  const fitQuickFields = () => {
+  const fitQuickFields = (force = false) => {
     const row = toolbarRowRef.current;
-    if (!row) return;
+    const heading = headingRef.current;
+    if (!row || !heading) return;
     const rowWidth = row.getBoundingClientRect().width;
     if (rowWidth <= 0) return;
+    if (rowWidth !== lastFitRowWidthRef.current) {
+      lastFitRowWidthRef.current = rowWidth;
+      fitShrinkBiasRef.current = 0;
+    }
     const keywordWidth = keywordMeasureRef.current?.getBoundingClientRect().width ?? 0;
     const filterWidth = filterActionRef.current?.getBoundingClientRect().width ?? 0;
     const resetWidth = resetMeasureRef.current?.getBoundingClientRect().width ?? 0;
     const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
     const actionsWidth = toolbarActionsRef.current?.getBoundingClientRect().width ?? 0;
     const fitSignature = [lightCandidateSignature, rowWidth, keywordWidth, filterWidth, resetWidth, applyWidth, actionsWidth].join('|');
-    if (fitSignature === lastFitSignatureRef.current) return;
-    const gap = 6;
+    const visibleKeys = visibleLightFilterKeysRef.current;
+    // The heading is measured after render: when it wrapped onto a second row the
+    // greedy estimate overfilled the row - record a bias so the greedy pass below
+    // fits fewer fields, and let the next render pass re-measure until it settles.
+    const wrapped = selectionState.selectedRowKeys.length === 0
+      && heading.getBoundingClientRect().height > 48;
+    if (wrapped && visibleKeys.length > 0) {
+      fitShrinkBiasRef.current += 240;
+      force = true;
+    } else if (!force && fitSignature === lastFitSignatureRef.current) {
+      return;
+    }
+    const gap = 8;
     const fixedCount = 4 + Number(showLightApplyButton);
     const available = rowWidth - keywordWidth - filterWidth - resetWidth - applyWidth - actionsWidth
-      - gap * (fixedCount + 2);
+      - fitShrinkBiasRef.current - gap * (fixedCount + 2);
     let used = 0;
     const fitted: string[] = [];
     for (const field of lightQuickCandidates) {
-      const controlWidth = field.filter?.control === 'dateRange' ? 340 : 190;
+      const controlWidth = field.filter?.control === 'dateRange' ? 240 : 220;
       if (used + controlWidth > available) break;
       used += controlWidth + gap;
       fitted.push(String(field.key));
@@ -3125,6 +3144,7 @@ function ProTableSunInstance<
     if (toolbarRowRef.current) observer?.observe(toolbarRowRef.current);
     if (keywordMeasureRef.current) observer?.observe(keywordMeasureRef.current);
     if (toolbarActionsRef.current) observer?.observe(toolbarActionsRef.current);
+    if (headingRef.current) observer?.observe(headingRef.current);
     return () => {
       observer?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
@@ -3137,6 +3157,7 @@ function ProTableSunInstance<
     openLightFilterKey,
     showLightApplyButton,
     schema.toolbar,
+    visibleLightFilterKeys,
   ]);
 
   const filterButton = shouldShowDrawer ? (
@@ -3756,7 +3777,7 @@ function ProTableSunInstance<
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
       {statusTabsRow}
       <div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">
-        <div className="sxw-list-schema-workbench__result-heading">
+        <div ref={headingRef} className="sxw-list-schema-workbench__result-heading">
           {keywordSearch}
           {quickFields.map((field) => getLightFilterElement(field))}
           {hasSelectionActions ? (

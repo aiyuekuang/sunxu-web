@@ -13,7 +13,7 @@ function sourceBlock(source, start, end) {
 }
 
 test('high-priority quick fields render inline with responsive fitting', () => {
-  const heading = sourceBlock(component, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
+  const heading = sourceBlock(component, '<div ref={headingRef} className="sxw-list-schema-workbench__result-heading">', '</div>');
 
   assert.match(component, /const quickCandidates = queryFields\.filter\(\(field\) => \(field\.filter\?\.surface \?\? 'quick'\) !== 'advanced'\)/);
   assert.match(component, /frequencyRank\[left\.filter\?\.frequency \?\? 'medium'\]/);
@@ -23,13 +23,22 @@ test('high-priority quick fields render inline with responsive fitting', () => {
 });
 
 test('quick field fitting greedily fills the remaining toolbar width by real control size', () => {
-  assert.match(component, /const fitQuickFields = \(\) => \{/);
+  assert.match(component, /const fitQuickFields = \(force = false\) => \{/);
   assert.match(component, /const rowWidth = row\.getBoundingClientRect\(\)\.width/);
   assert.match(component, /toolbarActionsRef\.current\?\.getBoundingClientRect\(\)\.width/);
-  assert.match(component, /const controlWidth = field\.filter\?\.control === 'dateRange' \? 340 : 190;/);
+  assert.match(component, /const controlWidth = field\.filter\?\.control === 'dateRange' \? 240 : 220;/);
   assert.match(component, /if \(used \+ controlWidth > available\) break;/);
   assert.match(component, /new ResizeObserver\(scheduleFit\)/);
   assert.match(component, /toolbarRowRef/);
+});
+
+test('rendered wrapping feeds back into the fit so the row never shows orphan fields', () => {
+  assert.match(component, /const headingRef = useRef<HTMLDivElement>\(null\);/);
+  assert.match(component, /heading\.getBoundingClientRect\(\)\.height > 48/);
+  assert.match(component, /fitShrinkBiasRef\.current \+= 240;/);
+  assert.match(component, /if \(rowWidth !== lastFitRowWidthRef\.current\) \{[\s\S]*?fitShrinkBiasRef\.current = 0;/);
+  assert.match(component, /selectionState\.selectedRowKeys\.length === 0/);
+  assert.match(component, /visibleLightFilterKeys,$/m);
 });
 
 test('fit work is throttled to one pass per frame and skips when inputs are unchanged', () => {
@@ -37,7 +46,7 @@ test('fit work is throttled to one pass per frame and skips when inputs are unch
   assert.match(component, /frame = window\.requestAnimationFrame\(\(\) => \{/);
   assert.match(component, /if \(frame\) window\.cancelAnimationFrame\(frame\);/);
   assert.match(component, /const fitSignature = \[lightCandidateSignature, rowWidth, keywordWidth/);
-  assert.match(component, /if \(fitSignature === lastFitSignatureRef\.current\) return;/);
+  assert.match(component, /else if \(!force && fitSignature === lastFitSignatureRef\.current\) \{/);
   assert.match(component, /current\.join\('\\u0000'\) === fitted\.join\('\\u0000'\) \? current : fitted/);
 });
 

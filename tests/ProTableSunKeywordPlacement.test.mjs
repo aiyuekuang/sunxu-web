@@ -18,7 +18,7 @@ function sourceBlock(source, start, end) {
 const keywordBlockSource = sourceBlock(componentSource, 'const keywordSchema =', 'const statusTabsRow =');
 const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
 const toolbarSource = sourceBlock(componentSource, '<div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">', 'const resultSummary =');
-const headingSource = sourceBlock(toolbarSource, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
+const headingSource = sourceBlock(toolbarSource, '<div ref={headingRef} className="sxw-list-schema-workbench__result-heading">', '</div>');
 const drawerContentSource = sourceBlock(componentSource, '<div className="sxw-list-schema-workbench__drawer-content">', '</Drawer>');
 
 test('keyword placement API is removed: there is exactly one list layout', () => {
