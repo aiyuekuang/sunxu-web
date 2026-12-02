@@ -81,6 +81,18 @@ type OrderRequirementFormItem = OrderQualityRequirementItem & {
   referencePhotoFiles?: UploadFile[];
 };
 
+function createOrderQualityRequirementId(): string {
+  const cryptoApi = globalThis.crypto;
+  if (typeof cryptoApi.randomUUID === 'function') return cryptoApi.randomUUID();
+
+  // Non-secure HTTP contexts still provide getRandomValues.
+  const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 function toUploadFiles(urls?: string[] | null): UploadFile[] {
   return (urls ?? []).map((url, index) => ({
     uid: `${url}-${index}`,
@@ -106,7 +118,10 @@ function normalizeFormItems(
 ): OrderQualityRequirementItem[] {
   const seenIds = new Set<string>();
   return (values ?? []).map((item) => {
-    const id = item.id && !seenIds.has(item.id) ? item.id : crypto.randomUUID();
+    const id =
+      item.id && !seenIds.has(item.id)
+        ? item.id
+        : createOrderQualityRequirementId();
     seenIds.add(id);
     return {
       id,
@@ -295,7 +310,7 @@ function OrderQualityRequirementsLine({
           requiredItemMode="always_required"
           showSpcControl={false}
           emptyItem={{
-            id: crypto.randomUUID(),
+            id: createOrderQualityRequirementId(),
             name: '',
             resultType: 'judgement',
             specType: 'appearance',
@@ -485,7 +500,7 @@ export const OrderQualityRequirementsSection = forwardRef<
           seenIds.add(requirement.id);
           return requirement;
         }
-        const id = crypto.randomUUID();
+        const id = createOrderQualityRequirementId();
         seenIds.add(id);
         return { ...requirement, id };
       });
