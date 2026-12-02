@@ -34,11 +34,19 @@ function TableSummaryRoot({
 /**
  * Render a column-aligned summary row using Ant Design's native summary cells.
  * The host supplies values and keeps them aligned with the final visible columns.
+ *
+ * `Cell` 用惰性 getter 暴露：模块顶层不能解引用 `Table.Summary.Cell`，
+ * 否则宿主在测试里部分 mock antd（只提供 message）时，import 本模块就会
+ * 因 `Table` 为 undefined 而崩溃。
  */
-export const TableSummary: typeof TableSummaryRoot & {
-  Cell: typeof Table.Summary.Cell;
-} = Object.assign(TableSummaryRoot, {
-  Cell: Table.Summary.Cell,
+export const TableSummary = Object.assign(TableSummaryRoot, {}) as typeof TableSummaryRoot & {
+  readonly Cell: typeof Table.Summary.Cell;
+};
+Object.defineProperty(TableSummary, 'Cell', {
+  enumerable: true,
+  get() {
+    return Table.Summary.Cell;
+  },
 });
 
 export type TableSummaryColumn = {

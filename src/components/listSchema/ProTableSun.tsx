@@ -1511,9 +1511,8 @@ function ProTableSunInstance<
     }
     if (schema.states?.requestError?.retryActionKey && !hasActionHandler) add('error', 'missing-retry-action-handler', 'states.requestError.retryActionKey', '配置 retryActionKey 时必须提供 onAction。');
     if (schema.views?.enabled && !hasViewController) add('warning', 'missing-view-controller', 'views', '启用了保存视图但没有 viewController，视图栏将不会显示。');
-    for (const [index, view] of (viewRecords ?? []).entries()) {
-      if (!isViewSnapshotCompatible(schema, view.snapshot)) add('warning', 'incompatible-view-snapshot', `viewController.items[${index}].snapshot`, `视图“${view.name}”使用了不同的 schemaVersion 或动态字段版本，不能应用。`);
-    }
+    // 不兼容的历史视图快照已经在视图栏与默认视图选择中被静默过滤，宿主层
+    // 负责过期视图的清理与预设重建；这里不再向终端用户展示逐条的诊断警告。
     const needsControlledQuery = Boolean(
       schema.query?.fields.length || schema.query?.keyword || schema.table.defaultSort?.length ||
       paginationEnabled || schema.scopes || allFields.some((field) => field.table?.sortable === 'remote'),

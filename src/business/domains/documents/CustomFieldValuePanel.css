@@ -1,6 +1,5 @@
-.sxw-custom-field-panel {
-  min-height: 120px;
-}
+/* 面板外壳不再设 min-height：非空态只有一行描述时会露出大片无背景死空间（灰带），
+   空态高度由 .sxw-custom-field-panel-empty 自身的 132px 兜底。 */
 
 .sxw-custom-field-panel-header {
   display: flex;
