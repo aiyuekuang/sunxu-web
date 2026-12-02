@@ -149,6 +149,7 @@ type RuntimeState<Row, Summary, Capabilities extends object> = {
   nextCursor?: string;
   previousCursor?: string;
   emptyKind?: 'not-configured';
+  emptyScope?: ListRequestResult<Row, Summary, Capabilities>['emptyScope'];
   loadedQueryKey?: string;
 };
 type CursorPageTransition =
@@ -885,8 +886,8 @@ function hasFilterValue(value: unknown): boolean {
   return !Array.isArray(value) || value.length > 0;
 }
 
-function flattenFacet<Value>(items: readonly import('../listSchema.types').FacetNode<Value>[]): Array<{ key: string; value: Value }> {
-  return items.flatMap((item) => [{ key: item.key, value: item.value }, ...flattenFacet(item.children ?? [])]);
+function flattenFacet<Value>(items: readonly import('../listSchema.types').FacetNode<Value>[]): Array<{ key: string; value: Value; label: string }> {
+  return items.flatMap(({ key, value, label, children }) => [{ key, value, label }, ...flattenFacet(children ?? [])]);
 }
 
 function toFacetTreeData<Value>(items: readonly FacetNode<Value>[]): Array<Record<string, unknown>> {
@@ -1644,6 +1645,7 @@ function ProTableSunInstance<
           nextCursor: result.nextCursor,
           previousCursor: result.previousCursor,
           emptyKind: result.emptyKind,
+          emptyScope: result.emptyScope,
           loadedQueryKey: queryKey,
         });
       }
@@ -1848,6 +1850,7 @@ function ProTableSunInstance<
           nextCursor: requestResult.nextCursor,
           previousCursor: requestResult.previousCursor,
           emptyKind: requestResult.emptyKind,
+          emptyScope: requestResult.emptyScope,
           loadedQueryKey: stableSerialize(next),
         });
         if (cursorRequest && next.pagination.mode === 'cursor') {
@@ -2691,6 +2694,11 @@ function ProTableSunInstance<
         return false;
       }
       if (result.record) {
+        if (result.record.snapshot.columns !== undefined &&
+          (operation === 'save-as' || (operation === 'save' && record?.id === activeViewId))) {
+          // The returned snapshot may normalize widths. Keep any draft edited during the save.
+          setViewColumnOverride((current) => current === viewColumnOverride ? undefined : current);
+        }
         setViewItems((current) => {
           const without = current.filter((item) => item.id !== result.record!.id);
           const next = [...without, result.record!];
@@ -2710,7 +2718,7 @@ function ProTableSunInstance<
       setViewError(error instanceof Error ? error.message : '视图操作失败，请重试。');
       return false;
     }
-  }, [activeViewId, makeViewSnapshot, viewItems]);
+  }, [activeViewId, makeViewSnapshot, viewColumnOverride, viewItems]);
 
   const fieldsForColumnSettings = useMemo(() => allFields.filter((field) =>
     field.table && field.table.settingsVisible !== false && !isActionField(field) &&
@@ -2994,6 +3002,20 @@ function ProTableSunInstance<
     minConstraints: 48,
     onResizeEnd: onResizeEnd as any,
   });
+  const { resetColumns: resetResizableColumns, refresh: refreshResizableColumns } = resizable;
+  const usesSavedColumnViews = viewSnapshotsColumns && Boolean(props.viewController);
+  useEffect(() => {
+    if (schema.table.resizableColumns && usesSavedColumnViews) {
+      // The resize hook caches drag widths ahead of incoming column props.
+      resetResizableColumns(false);
+    }
+  }, [activeViewRecord?.id, activeViewRecord?.version, resetResizableColumns, schema.table.resizableColumns, usesSavedColumnViews]);
+  useEffect(() => {
+    if (!schema.table.resizableColumns || !usesSavedColumnViews) return undefined;
+    // Remeasure the grip after the saved or edited widths have reached the table.
+    const frame = window.requestAnimationFrame(refreshResizableColumns);
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeViewRecord?.id, activeViewRecord?.version, refreshResizableColumns, resizable.tableWidth, schema.table.resizableColumns, usesSavedColumnViews]);
   const finalColumns = schema.table.resizableColumns ? resizable.resizableColumns as TableColumnsType<Row> : tableColumns;
   const configuredScrollX = schema.table.scroll?.x;
   const scrollX = (typeof configuredScrollX === 'function'
@@ -3837,7 +3859,8 @@ function ProTableSunInstance<
   const staleResultLabel = schema.states?.staleResult?.label ?? '下面显示的是上一次成功查询的结果。';
   const defaultScopes = allowedScopeValues(schema);
   const nonDefaultScopeApplied = Object.entries(query.applied.scopes).some(([key, value]) => stableSerialize(value) !== stableSerialize(defaultScopes[key]));
-  const appliedQueryActive = Boolean(query.applied.keyword || valuesAreApplied(query.applied.values as Record<string, unknown>) || nonDefaultScopeApplied);
+  const hostEmptyScope = requestMode && currentQueryWasLoaded ? runtime.emptyScope : undefined;
+  const appliedQueryActive = Boolean(query.applied.keyword || valuesAreApplied(query.applied.values as Record<string, unknown>) || nonDefaultScopeApplied || hostEmptyScope?.length);
   const emptyKind: EmptyStateSchema['kind'] = requestMode && resultData.length === 0 && runtime.emptyKind === 'not-configured'
     ? 'not-configured'
     : appliedQueryActive ? 'no-match' : 'no-data';
@@ -4057,14 +4080,37 @@ function ProTableSunInstance<
       </Button>
     )
   ) : null;
+  const visibleEmptyScope = new Map<string, { label: string; value: string }>();
+  if (shouldShowEmpty && resultData.length === 0 && emptyKind === 'no-match') {
+    for (const { field, value } of activeFilters) {
+      if (field.filter?.visibleWhen?.(query.applied.values) === false) continue;
+      visibleEmptyScope.set(field.key, { label: field.filter?.label ?? field.title, value: valueLabel(value, field) });
+    }
+    for (const scope of [primaryScope, statusScope, facet]) {
+      if (!scope) continue;
+      const value = query.applied.scopes[scope.key];
+      if (stableSerialize(value) === stableSerialize(defaultScopes[scope.key])) continue;
+      const items = scope === facet ? flatFacet : scope.items;
+      const selected = Array.isArray(value) ? value : [value];
+      const labels = items.filter((item) => selected.some((entry) => Object.is(item.value, entry))).map((item) => item.label);
+      if (labels.length) visibleEmptyScope.set(scope.key, { label: scope.label ?? scope.ariaLabel, value: labels.join('、') });
+    }
+    if (query.applied.keyword) visibleEmptyScope.set('keyword', { label: '关键词', value: query.applied.keyword });
+    for (const entry of hostEmptyScope ?? []) visibleEmptyScope.set(entry.key, entry);
+  }
+  const emptyScopeText = Array.from(visibleEmptyScope.values(), ({ label, value }) => `${label} ${value}`).join('；');
+  const adjustEmptyFilters = emptyScopeText && !emptyAction && shouldShowDrawer && queryInteractionsEnabled ? (
+    <Button type="link" size="small" onClick={() => { setFilterSearch(''); setFilterOpen(true); }}>调整筛选</Button>
+  ) : null;
   const defaultEmptyContent = (
     <Empty
       image={Empty.PRESENTED_IMAGE_SIMPLE}
       description={(
         <Space orientation="vertical" size={6}>
           <Typography.Text strong>{emptySchema.title ?? (appliedQueryActive ? '没有符合条件的记录' : '暂无数据')}</Typography.Text>
+          {emptyScopeText ? <Typography.Text type="secondary" style={{ overflowWrap: 'anywhere' }}>查询范围：{emptyScopeText}</Typography.Text> : null}
           {emptySchema.description ? <Typography.Text type="secondary">{emptySchema.description}</Typography.Text> : null}
-          {emptyAction}
+          {emptyAction || adjustEmptyFilters}
         </Space>
       )}
     />

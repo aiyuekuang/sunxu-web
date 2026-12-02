@@ -21,6 +21,7 @@ import type {
   ListActionAvailability,
   ListCapabilityContext,
   BatchActionPreparation,
+  DateRangeValue,
   ListOption,
   ListPreferenceState,
   ListOptionSource,
@@ -56,6 +57,7 @@ type DemoProduct = {
 type ProductFilters = {
   unit?: string[];
   code?: string;
+  createdDateRange?: DateRangeValue;
   missingSpecification?: boolean;
   nestedCategory?: ProductCategory;
   nestedUnit?: string;
@@ -113,6 +115,8 @@ const sourceLabels: Record<ProductSource, string> = {
   inHouse: '自制',
   purchased: '外购',
 };
+
+const demoCreatedDate = '2026-11-23';
 
 const seedProducts: DemoProduct[] = [
   { id: 'p-001', name: '上肢关节康复器', code: 'CRM-P-000002', baseType: 'finished', specification: '单关节', unit: '个', status: 'active', source: 'inHouse', price: null },
@@ -407,6 +411,7 @@ function filterProductsForQuery(
   const status = scopes.status as StatusFilter | undefined;
   const source = scopes.source as ProductSource | undefined;
   const codeFilter = values.code?.trim().toLocaleLowerCase() ?? '';
+  const [createdFrom, createdThrough] = values.createdDateRange ?? [];
   const filtered = rows.filter((product) =>
     (!category || category === 'all' || product.baseType === category) &&
     (!status || status === 'all' || product.status === status) &&
@@ -416,6 +421,8 @@ function filterProductsForQuery(
     (!values.criteria?.unit || product.unit === values.criteria.unit) &&
     (!values.criteria?.material || product.specification.toLocaleLowerCase().includes(values.criteria.material.toLocaleLowerCase())) &&
     (!codeFilter || product.code.toLocaleLowerCase().includes(codeFilter)) &&
+    (!createdFrom || demoCreatedDate >= createdFrom) &&
+    (!createdThrough || demoCreatedDate <= createdThrough) &&
     (values.missingSpecification === undefined || (values.missingSpecification ? product.specification === '—' : product.specification !== '—')) &&
     (!normalizedKeyword || [product.name, product.code, product.specification].some((value) => value.toLocaleLowerCase().includes(normalizedKeyword))),
   );
@@ -556,7 +563,7 @@ export function ProTableSunPage() {
     }
     if (stateScenario === 'scope-only') return [];
     if (stateScenario === 'filter-contract') {
-      return ['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'];
+      return ['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned', 'createdDateRange'];
     }
     return ['unit', 'code', 'missingSpecification'];
   }, [layoutMode, lightFilterCount, stateScenario]);
@@ -589,6 +596,20 @@ export function ProTableSunPage() {
         },
       };
     });
+    if (stateScenario === 'filter-contract') {
+      const createdDateRange: ProductSummarySchema['fields'][number] = {
+        key: 'createdDateRange',
+        title: '建档日期',
+        filter: {
+          control: 'dateRange',
+          surface: 'advanced',
+          controlProps: {
+            presets: [{ label: '2026年11月', value: ['2026-11-01', '2026-11-30'] }],
+          },
+        },
+      };
+      return [...fields, createdDateRange] as ProductSummarySchema['fields'];
+    }
     return (isCustomActionColumn ? [
       ...fields,
       {
@@ -847,10 +868,13 @@ export function ProTableSunPage() {
       const initialQueryKey = emptyStaleInitialQueryKeyRef.current;
       if (initialQueryKey === undefined) {
         emptyStaleInitialQueryKeyRef.current = queryKey;
-        return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
       }
-      if (queryKey !== initialQueryKey) throw new Error('目录示例模拟关键词查询失败。');
-      return { data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 }, capabilities: { priceVisible: priceVisibleRef.current }, success: true };
+      if (queryKey !== emptyStaleInitialQueryKeyRef.current) throw new Error('目录示例模拟关键词查询失败。');
+      return {
+        data: [], total: 0, summary: { priceTotal: 0, priceCount: 0 },
+        capabilities: { priceVisible: priceVisibleRef.current }, success: true,
+        emptyScope: [{ key: 'createdDateRange', label: '建档日期', value: '2026-12-01 至 2026-12-02' }],
+      };
     }
     if ((stateScenario === 'error' || isRetryDisabled) && failNextRequest) {
       setFailNextRequest(false);
@@ -1184,7 +1208,7 @@ export function ProTableSunPage() {
     'scope-only': '仅保留分类和状态范围下拉；查询字段为空，并带已保存视图。',
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
-    'empty-stale-error': '先成功返回 0 行，再输入不同关键词并查询；错误面板保留过期提示，当前场景隐藏刷新动作以检查权限不会回退。',
+    'empty-stale-error': '空结果显示本次请求使用的建档日期。输入不同关键词并查询后检查过期结果提示和重试权限。',
     'row-action-visibility': '切换「已停用」查看整页无动作；用「原材料」查看权限隐藏，用「半成品」查看禁用项，用「成品」查看可用项。',
     'custom-action-column': '业务字段只标记 kind: actions；组件统一将“操作”列固定在最右侧 48px，忽略 schema、视图和本地保存的列宽。',
     'not-configured': '请求明确标记上游配置缺失；空态动作由宿主 action handler 执行。',

@@ -897,6 +897,17 @@ export function ListFilterControl<
           allowClear={allowClear}
           format="YYYY-MM-DD"
           presets={presets}
+          // Flipping the popup alone can still leave the presets outside a narrow viewport.
+          popupAlign={{ overflow: { adjustX: 1, adjustY: 1, shiftX: true, shiftY: true } }}
+          styles={{
+            popup: {
+              container: {
+                maxInlineSize: 'calc(100dvw - 16px)',
+                maxBlockSize: 'calc(100dvh - 16px)',
+                overflow: 'auto',
+              },
+            },
+          }}
           aria-describedby={describedBy}
           aria-invalid={invalid}
           onChange={changeValue}

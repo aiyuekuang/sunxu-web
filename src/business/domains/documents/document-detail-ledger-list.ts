@@ -134,6 +134,7 @@ export function createDocumentDetailLedgerListAdapter<
         ? {}
         : { previousCursor: response.previousCursor }),
       ...(response.emptyKind === undefined ? {} : { emptyKind: response.emptyKind }),
+      ...(response.emptyScope === undefined ? {} : { emptyScope: response.emptyScope }),
       ...(response.summary === undefined ? {} : { summary: response.summary }),
       ...(mapCapabilities ? { capabilities: mapCapabilities(response) } : {}),
     };

@@ -414,6 +414,13 @@ export type ListRequestParams<FilterValues extends object> = {
   pagination: ListPaginationParams;
 };
 
+export type ListEmptyScopeEntry = {
+  /** Match a schema field key to replace its displayed value with the effective request value. */
+  key: string;
+  label: string;
+  value: string;
+};
+
 export type ListRequestResult<
   Row,
   Summary = unknown,
@@ -426,6 +433,8 @@ export type ListRequestResult<
   previousCursor?: string;
   /** Host signal for an empty result caused by missing setup or upstream data. */
   emptyKind?: 'not-configured';
+  /** Effective request constraints, including business defaults applied by the host. Shown on empty results. */
+  emptyScope?: readonly ListEmptyScopeEntry[];
   summary?: Summary;
   /** Readonly capabilities committed atomically with this successful response. */
   capabilities?: Readonly<Capabilities>;
