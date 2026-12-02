@@ -15,17 +15,19 @@ function sourceBlock(source, start, end) {
 test('high-priority quick fields render inline with responsive fitting', () => {
   const heading = sourceBlock(component, '<div className="sxw-list-schema-workbench__result-heading">', '</div>');
 
-  assert.match(component, /const quickCandidates = queryFields\.filter\(\(field\) => \['quick', 'both'\]\.includes/);
+  assert.match(component, /const quickCandidates = queryFields\.filter\(\(field\) => \(field\.filter\?\.surface \?\? 'quick'\) !== 'advanced'\)/);
   assert.match(component, /frequencyRank\[left\.filter\?\.frequency \?\? 'medium'\]/);
   assert.match(component, /const quickFields = lightQuickCandidates\.filter\(\(field\) => stableVisibleLightKeys\.has\(field\.key\)\)/);
   assert.match(heading, /\{quickFields\.map\(\(field\) => getLightFilterElement\(field\)\)\}/);
   assert.match(component, /const advancedFields = queryFields\.filter\(\(field\) => !selectedQuickKeys\.has\(field\.key\)\)/);
 });
 
-test('quick field fitting measures the single toolbar row and shrinks under pressure', () => {
+test('quick field fitting greedily fills the remaining toolbar width by real control size', () => {
   assert.match(component, /const fitQuickFields = \(\) => \{/);
   assert.match(component, /const rowWidth = row\.getBoundingClientRect\(\)\.width/);
   assert.match(component, /toolbarActionsRef\.current\?\.getBoundingClientRect\(\)\.width/);
+  assert.match(component, /const controlWidth = field\.filter\?\.control === 'dateRange' \? 340 : 190;/);
+  assert.match(component, /if \(used \+ controlWidth > available\) break;/);
   assert.match(component, /new ResizeObserver\(fitQuickFields\)/);
   assert.match(component, /toolbarRowRef/);
 });

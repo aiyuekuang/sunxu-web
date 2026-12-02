@@ -3009,7 +3009,7 @@ function ProTableSunInstance<
   const currentStatusScopeValue = statusScope
     ? scopeValue(statusScope.key, statusScopeDefaultValue)
     : undefined;
-  const quickCandidates = queryFields.filter((field) => ['quick', 'both'].includes(field.filter?.surface ?? 'advanced'));
+  const quickCandidates = queryFields.filter((field) => (field.filter?.surface ?? 'quick') !== 'advanced');
   const frequencyRank = { high: 0, medium: 1, low: 2 };
   const prioritizedQuickCandidates = quickCandidates.slice().sort((left, right) =>
     frequencyRank[left.filter?.frequency ?? 'medium'] - frequencyRank[right.filter?.frequency ?? 'medium'] ||
@@ -3057,12 +3057,17 @@ function ProTableSunInstance<
     const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
     const actionsWidth = toolbarActionsRef.current?.getBoundingClientRect().width ?? 0;
     const gap = 6;
-    const fixedCount = 2 + Number(showLightApplyButton) + 2;
+    const fixedCount = 4 + Number(showLightApplyButton);
     const available = rowWidth - keywordWidth - filterWidth - resetWidth - applyWidth - actionsWidth
       - gap * (fixedCount + 2);
-    const columns = available >= 160 ? Math.max(1, Math.floor((available + gap) / (160 + gap))) : 0;
-    const capacity = Math.max(0, columns * 2);
-    const fitted = lightQuickCandidates.slice(0, capacity).map((field) => String(field.key));
+    let used = 0;
+    const fitted: string[] = [];
+    for (const field of lightQuickCandidates) {
+      const controlWidth = field.filter?.control === 'dateRange' ? 340 : 190;
+      if (used + controlWidth > available) break;
+      used += controlWidth + gap;
+      fitted.push(String(field.key));
+    }
     if (openLightFilterKey && !fitted.includes(openLightFilterKey)) {
       setOpenLightFilterKey(undefined);
       setFilterSearch('');
