@@ -216,6 +216,11 @@ export function SalesDeliveryComponentsDemo() {
       <section>
         <Typography.Title level={4}>销售订单明细编辑</Typography.Title>
         <SaleOrderLineEditableTable
+          resolveFieldLabel={(key, fallback) => {
+            if (key === 'quantity') return '订购量';
+            if (key === 'taxRate') return '订单税率';
+            return fallback;
+          }}
           saleOrderId="sale-order-demo"
           items={orderItems}
           onItemsChange={setOrderItems}

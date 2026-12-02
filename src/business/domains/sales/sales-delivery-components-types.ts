@@ -233,6 +233,8 @@ export interface SaleDeliveryEditorModalCapabilities {
 }
 
 export interface SaleOrderLineEditableTableProps {
+  /** Resolves existing standard field labels for columns and edit controls. */
+  resolveFieldLabel?: (fieldKey: string, fallback: string) => string;
   saleOrderId?: string;
   items: OrderItemDraft[];
   onItemsChange: (items: OrderItemDraft[]) => void;

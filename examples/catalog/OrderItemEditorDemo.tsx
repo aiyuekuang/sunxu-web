@@ -97,6 +97,11 @@ export function OrderItemEditorDemo() {
           orderItemEditorCapabilities={capabilities}
         >
           <OrderItemEditor
+            resolveFieldLabel={(key, fallback) => {
+              if (key === 'unitPrice') return '订购单价';
+              if (key === 'discountRate') return '订单折扣率';
+              return fallback;
+            }}
             items={items}
             onChange={setItems}
             title="销售明细"

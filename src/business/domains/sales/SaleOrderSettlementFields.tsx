@@ -14,7 +14,7 @@ type ProFormSelectProps = React.ComponentProps<typeof ProFormSelect>;
 export interface SaleOrderFulfillmentScenarioFieldProps
   extends Omit<
     ProFormSelectProps,
-    'name' | 'label' | 'width' | 'initialValue' | 'options' | 'fieldProps'
+    'name' | 'width' | 'initialValue' | 'options' | 'fieldProps'
   > {
   /** Scenario choices and initial value are owned by the host. */
   options: readonly SaleOrderFieldOption[];
@@ -33,6 +33,7 @@ export function SaleOrderFulfillmentScenarioField({
   options,
   initialValue,
   onScenarioChange,
+  label = '履约场景',
   fieldProps,
   ...rest
 }: SaleOrderFulfillmentScenarioFieldProps) {
@@ -47,7 +48,7 @@ export function SaleOrderFulfillmentScenarioField({
     <ProFormSelect
       {...rest}
       name="fulfillmentScenario"
-      label="履约场景"
+      label={label}
       width="md"
       initialValue={initialValue}
       options={[...options]}
@@ -60,7 +61,6 @@ export interface SaleOrderSettlementModeFieldProps
   extends Omit<
     ProFormSelectProps,
     | 'name'
-    | 'label'
     | 'width'
     | 'initialValue'
     | 'options'
@@ -83,6 +83,7 @@ export interface SaleOrderSettlementModeFieldProps
 export function SaleOrderSettlementModeField({
   initialValue,
   resolveFieldState,
+  label = '结算方式',
   fieldProps,
   ...rest
 }: SaleOrderSettlementModeFieldProps) {
@@ -94,7 +95,7 @@ export function SaleOrderSettlementModeField({
           <ProFormSelect
             {...rest}
             name="settlementMode"
-            label="结算方式"
+            label={label}
             width="sm"
             initialValue={initialValue}
             options={[...fieldState.options]}

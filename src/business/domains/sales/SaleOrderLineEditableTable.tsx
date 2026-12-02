@@ -47,14 +47,18 @@ const SALE_ORDER_QUANTITY_PRECISION = 4;
 type ManufactureMode = string;
 type BomSelectOption = { label: string; value: string; sourceType?: string; raw?: unknown; [key: string]: unknown };
 type CommercialAmountPreview = { signature: string; result: OrderItemCommercialLineAmounts };
-const createBatchOperations = (options: readonly { label: string; value: string }[]): DocumentLineBatchOperations<OrderItemDraft> => ({
+const defaultFieldLabel = (_fieldKey: string, fallback: string) => fallback;
+const createBatchOperations = (
+  options: readonly { label: string; value: string }[],
+  fieldLabel: typeof defaultFieldLabel,
+): DocumentLineBatchOperations<OrderItemDraft> => ({
   enabled: true,
   autoSelectNewRows: true,
   fields: [
-    { key: 'qty', label: '数量', type: 'number', required: true, min: SALE_ORDER_MIN_QUANTITY, precision: SALE_ORDER_QUANTITY_PRECISION, patch: (qty) => ({ qty: qty ?? 1 }) },
-    { key: 'deliveryDate', label: '交货日期', type: 'date', help: '留空会清除明细日期，并继续使用订单头交货日期。', patch: (deliveryDate) => ({ deliveryDate }) },
-    { key: 'manufactureMode', label: '产品类型', type: 'select', options: [...options], patch: (manufactureMode) => ({ manufactureMode }) },
-    { key: 'remarks', label: '明细备注', type: 'text', maxLength: 500, patch: (remarks) => ({ remarks }) },
+    { key: 'qty', label: fieldLabel('quantity', '数量'), type: 'number', required: true, min: SALE_ORDER_MIN_QUANTITY, precision: SALE_ORDER_QUANTITY_PRECISION, patch: (qty) => ({ qty: qty ?? 1 }) },
+    { key: 'deliveryDate', label: fieldLabel('deliveryDate', '交货日期'), type: 'date', help: '留空会清除明细日期，并继续使用订单头交货日期。', patch: (deliveryDate) => ({ deliveryDate }) },
+    { key: 'manufactureMode', label: fieldLabel('manufactureMode', '产品类型'), type: 'select', options: [...options], patch: (manufactureMode) => ({ manufactureMode }) },
+    { key: 'remarks', label: fieldLabel('remarks', '明细备注'), type: 'text', maxLength: 500, patch: (remarks) => ({ remarks }) },
   ],
 });
 
@@ -252,6 +256,7 @@ export function SaleOrderLineEditableTable({
   showCurrency = false,
   costAsOfDate,
   defaultManufactureMode = 'standard',
+  resolveFieldLabel = defaultFieldLabel,
   headerDeliveryDate,
   requireDeliveryDate = false,
   toolbarActions,
@@ -461,8 +466,13 @@ export function SaleOrderLineEditableTable({
   );
 
   const columns = useMemo<DocumentLineColumn<OrderItemDraft>[]>(() => {
+    const discountRateLabel = resolveFieldLabel('discountRate', '折扣%');
+    const taxRateLabel = resolveFieldLabel('taxRate', '税率%');
     const baseColumns: DocumentLineColumn<OrderItemDraft>[] = [
-      createMaterialCodeLineColumn(getOrderItemMaterialCode),
+      {
+        ...createMaterialCodeLineColumn(getOrderItemMaterialCode),
+        title: resolveFieldLabel('materialCode', '物料编码'),
+      },
       {
         key: 'material',
         title: '产品代码/名称',
@@ -483,13 +493,13 @@ export function SaleOrderLineEditableTable({
       },
       {
         key: 'customerMaterialCode',
-        title: '客户料号',
+        title: resolveFieldLabel('customerMaterialCode', '客户料号'),
         width: 150,
         render: (item, _index, update) => (
           <Input
             allowClear
             value={readText(item.customerMaterialCode)}
-            placeholder="客户料号"
+            placeholder={resolveFieldLabel('customerMaterialCode', '客户料号')}
             onChange={(event) =>
               update({
                 customerMaterialCode: event.target.value || undefined,
@@ -500,13 +510,13 @@ export function SaleOrderLineEditableTable({
       },
       {
         key: 'customerMaterialName',
-        title: '客户物料名称',
+        title: resolveFieldLabel('customerMaterialName', '客户物料名称'),
         width: 180,
         render: (item, _index, update) => (
           <Input
             allowClear
             value={readText(item.customerMaterialName)}
-            placeholder="客户物料名称"
+            placeholder={resolveFieldLabel('customerMaterialName', '客户物料名称')}
             onChange={(event) =>
               update({
                 customerMaterialName: event.target.value || undefined,
@@ -517,13 +527,13 @@ export function SaleOrderLineEditableTable({
       },
       {
         key: 'customerMaterialSpec',
-        title: '规格型号',
+        title: resolveFieldLabel('customerMaterialSpec', '规格型号'),
         width: 180,
         render: (item, _index, update) => (
           <Input
             allowClear
             value={readText(item.customerMaterialSpec)}
-            placeholder="规格型号"
+            placeholder={resolveFieldLabel('customerMaterialSpec', '规格型号')}
             onChange={(event) =>
               update({
                 customerMaterialSpec: event.target.value || undefined,
@@ -534,7 +544,7 @@ export function SaleOrderLineEditableTable({
       },
       {
         key: 'drawingCount',
-        title: '图纸',
+        title: resolveFieldLabel('drawing', '图纸'),
         width: 88,
         render: (item) => {
           const count = getDrawingUrls(item).length;
@@ -558,7 +568,7 @@ export function SaleOrderLineEditableTable({
       ...(capabilities.lineCustomFieldColumns?.(lineCustomFieldSchema) ?? createDocumentLineColumns(lineCustomFieldSchema)),
       {
         key: 'qty',
-        title: '数量',
+        title: resolveFieldLabel('quantity', '数量'),
         required: true,
         width: 130,
         align: 'right',
@@ -583,7 +593,7 @@ export function SaleOrderLineEditableTable({
       },
       {
         key: 'deliveryDate',
-        title: '交货日期',
+        title: resolveFieldLabel('deliveryDate', '交货日期'),
         required: requireDeliveryDate,
         width: 160,
         render: (item, _index, update) => {
@@ -614,7 +624,7 @@ export function SaleOrderLineEditableTable({
       ? [
           {
             key: 'unitPrice',
-            title: '单价',
+            title: resolveFieldLabel('unitPrice', '单价'),
             width: 130,
             align: 'right',
             render: (item, _index, update) => (
@@ -662,7 +672,7 @@ export function SaleOrderLineEditableTable({
             : []),
           {
             key: 'discountRate',
-            title: '折扣%',
+            title: discountRateLabel,
             width: 112,
             align: 'right',
             render: (item, _index, update) => (
@@ -671,7 +681,8 @@ export function SaleOrderLineEditableTable({
                 max={100}
                 precision={4}
                 value={item.discountRate}
-                placeholder="折扣%"
+                placeholder={discountRateLabel}
+                suffix={/[%％]/.test(discountRateLabel) ? undefined : '%'}
                 style={{ width: '100%' }}
                 controls={false}
                 onChange={(value) =>
@@ -684,7 +695,7 @@ export function SaleOrderLineEditableTable({
           },
           {
             key: 'taxRate',
-            title: '税率%',
+            title: taxRateLabel,
             width: 112,
             align: 'right',
             render: (item, _index, update) => (
@@ -693,7 +704,8 @@ export function SaleOrderLineEditableTable({
                 max={100}
                 precision={4}
                 value={item.taxRate}
-                placeholder="税率%"
+                placeholder={taxRateLabel}
+                suffix={/[%％]/.test(taxRateLabel) ? undefined : '%'}
                 style={{ width: '100%' }}
                 controls={false}
                 onChange={(value) =>
@@ -706,7 +718,7 @@ export function SaleOrderLineEditableTable({
           },
           {
             key: 'priceIncludesTax',
-            title: '含税',
+            title: resolveFieldLabel('priceIncludesTax', '含税'),
             width: 112,
             render: (item, _index, update) => (
               <Segmented
@@ -724,7 +736,7 @@ export function SaleOrderLineEditableTable({
           },
           {
             key: 'amount',
-            title: '金额',
+            title: resolveFieldLabel('amount', '金额'),
             width: 130,
             align: 'right',
             render: (item) => (
@@ -735,7 +747,7 @@ export function SaleOrderLineEditableTable({
           },
           {
             key: 'discountAmount',
-            title: '折扣金额',
+            title: resolveFieldLabel('discountAmount', '折扣金额'),
             width: 120,
             align: 'right',
             render: (item) => (
@@ -746,7 +758,7 @@ export function SaleOrderLineEditableTable({
           },
           {
             key: 'discountedAmount',
-            title: '折后金额',
+            title: resolveFieldLabel('discountedAmount', '折后金额'),
             width: 120,
             align: 'right',
             render: (item) => (
@@ -757,7 +769,7 @@ export function SaleOrderLineEditableTable({
           },
           {
             key: 'taxAmount',
-            title: '税额',
+            title: resolveFieldLabel('taxAmount', '税额'),
             width: 120,
             align: 'right',
             render: (item) => (
@@ -768,7 +780,7 @@ export function SaleOrderLineEditableTable({
           },
           {
             key: 'totalAmount',
-            title: '总金额',
+            title: resolveFieldLabel('totalAmount', '总金额'),
             width: 130,
             align: 'right',
             render: (item) => (
@@ -785,7 +797,7 @@ export function SaleOrderLineEditableTable({
       ...priceColumns,
       {
         key: 'manufactureMode',
-        title: '产品类型',
+        title: resolveFieldLabel('manufactureMode', '产品类型'),
         width: 130,
         render: (item, _index, update) => (
           <ManufactureModeSelect
@@ -798,13 +810,13 @@ export function SaleOrderLineEditableTable({
       },
       {
         key: 'remarks',
-        title: '备注',
+        title: resolveFieldLabel('remarks', '备注'),
         width: 220,
         render: (item, _index, update) => (
           <Input
             allowClear
             value={readText(item.remarks)}
-            placeholder="明细备注"
+            placeholder={resolveFieldLabel('remarks', '明细备注')}
             onChange={(event) =>
               update({ remarks: event.target.value || undefined })
             }
@@ -825,6 +837,7 @@ export function SaleOrderLineEditableTable({
     headerDeliveryDate,
     requireDeliveryDate,
     resolveDraftAmounts,
+    resolveFieldLabel,
     capabilities,
   ]);
 
@@ -861,7 +874,7 @@ export function SaleOrderLineEditableTable({
         bomCostSnapshot: undefined,
       })}
       addText="新增订单明细"
-      batchOperations={createBatchOperations(capabilities.manufactureModeOptions)}
+      batchOperations={createBatchOperations(capabilities.manufactureModeOptions, resolveFieldLabel)}
       toolbarActions={toolbarActions}
       scrollX={
         (showPrice ? (showCurrency ? 2738 : 2628) : 1758) +
@@ -974,9 +987,9 @@ export function SaleOrderLineEditableTable({
           <Table.Summary.Row>
             <Table.Summary.Cell index={0} colSpan={columns.length + 2}>
               <Typography.Text strong>
-                合计数量 {formatNumber(totalQty)}
+                {resolveFieldLabel('quantity', '合计数量')} {formatNumber(totalQty)}
                 {showPrice
-                  ? `，合计总金额 ${
+                  ? `，${resolveFieldLabel('totalAmount', '合计总金额')} ${
                       hasUnknownAmount ? '-' : formatMoney(totalAmount)
                     }`
                   : ''}

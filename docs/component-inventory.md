@@ -65,9 +65,10 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `LandedCostFormDrawer`、`LandedCostDetailDrawer`、`LandedCostReceiptContextCard`（`sunxu-web/business`） | 保留采购附加费用创建/编辑、分摊与冲销明细、采购入库上下文及会计来源处理；服务、权限、状态和金额格式由宿主注入 |
 | `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
 | `SaleOrderShipActionModal`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
-| `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入 |
+| `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入。订单行标准标签可由宿主覆盖 |
 | `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情及执行操作，数据和权限由宿主注入 |
 | `PackageSpecManager`、`PackageUnitCreateDrawer`（`sunxu-web/business`） | 保留包装规格维护、可包装来源筛选、箱规建议、创建校验和权限门控；数据请求、字典、配置入口和消息由宿主注入 |
+| `SaleOrderFulfillmentScenarioField`、`SaleOrderSettlementModeField`（`sunxu-web/business/sales`） | 复用 ProForm 字段，允许宿主覆盖显示标签并保留履约、结算联动 |
 | `CustomerOrderPortalQrModal`（`sunxu-web/business`） | 保留客户门户二维码、全局展示配置、字段选择和库存可见性设置；权限、请求、门户 URL、二维码 renderer 与消息由宿主注入 |
 | `VoiceBroadcastSettingsPanel`（`sunxu-web/business`） | 保留大屏语音播报间隔、异常/生产事件类型设置、待播数量提示与清理已播记录；偏好存储和清理确认由宿主注入 |
 | `SendQuotationModal`、`QuotationFormDrawer`、`QuotationBindMaterialsModal`（`sunxu-web/business`） | 保留报价编辑、邮件/分享发送、客户料号与物料绑定流程；新建时可选填报价单号，留空自动生成；价格、权限、字典、API 和上传由宿主注入 |
@@ -150,7 +151,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `AllowedEquipmentPriorityField`（`sunxu-web/business`） | 保留允许设备范围、设备优先级排序、默认/班次单件工时配置和工序默认工时继承；设备/班次请求、设备类型字典与分页策略由 `BusinessUiProvider` 注入 |
 | `DocumentBomOpenButton`、`DocumentBomDrawer`（`sunxu-web/business`） | 提供单据 BOM 权限降级、查看/编辑/导入、层级明细、文件/物料交互、校验与保存；API、字典、字段 schema、路线策略及选择器由宿主注入 |
 | `InfoCard`、`DetailHeader`、`DetailTable`、`TabsPanel`、`BatchSelectionSummary`、`FormDrawer`（`sunxu-web/business`） | 保留信息字段权限与格式、详情标题/状态/操作槽（默认吸顶，偏移由 `--sxw-sticky-top` 提供）、明细表默认、页签内容、批量单据摘要，以及新增/编辑表单的消息和弹窗生命周期 |
-| `OrderItemEditor`、`DocumentLineEditableTable`（`sunxu-web/business`） | 保留物料/临时件、数量/价格/税率/折扣、金额与自定义字段预览、三种布局、列宽与密度、展开行和批量明细操作；最小行数在单行删除后补空白行，来源删除策略由宿主注入 |
+| `OrderItemEditor`、`DocumentLineEditableTable`（`sunxu-web/business`） | 保留物料/临时件、数量/价格/税率/折扣、金额与自定义字段预览、三种布局、列宽与密度、展开行和批量明细操作；最小行数在单行删除后补空白行，来源删除策略由宿主注入。表格布局可覆盖物料编码、金额字段与数量汇总标题 |
 | `DocumentLineCustomFieldFormItems`（`sunxu-web/business`） | 按单据行 schema 排序并渲染启用、可见的输入字段；字段值路径由宿主指定，表单/行布局由调用方提供 |
 | `documentLineCustomFieldColumns`（`sunxu-web/business`） | 统一单据行 schema 显隐/排序/宽度、编辑与只读列、payload、预览投影及聚合；API 数据、权限、业务计算与持久化由宿主负责 |
 | `PrintLayout`、`DotMatrixLayout`、`LabelLayout`（`sunxu-web/business`） | 保留 A4、针式连续纸、标签纸三种业务打印根布局；打印模板样式导出供打印宿主注入，标签纸方向由宿主当前设置提供 |

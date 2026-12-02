@@ -201,6 +201,7 @@ export function StockOperationsFieldsDemo() {
           initialValues={{ fulfillmentScenario: 'normal_sale', settlementMode: 'charged' }}
         >
           <SaleOrderFulfillmentScenarioField
+            label="履约方式"
             options={fulfillmentOptions}
             initialValue="normal_sale"
             onScenarioChange={(value, form) => {
@@ -210,6 +211,7 @@ export function StockOperationsFieldsDemo() {
             }}
           />
           <SaleOrderSettlementModeField
+            label="订单结算方式"
             initialValue="charged"
             resolveFieldState={(scenario) => ({
               options:

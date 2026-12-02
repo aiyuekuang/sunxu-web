@@ -84,7 +84,8 @@
 | `SendActionModal` / `SendAttachmentRow` | 发送业务单据并管理附件预览与下载 | AntD Modal / Upload；收件人、邮件服务、附件授权和下载能力由宿主注入 |
 | `SaleReturnReceiveModal` / `SaleReturnReverseModal` / `SaleReturnStockConversionDrawer` / `SaleReturnEditDrawer` | 处理销售退货收货、冲正、库存转换和退货编辑 | AntD / ProForm + 业务字段适配；服务、选项/字典、价格权限、自定义字段和反馈由宿主注入 |
 | `SaleOrderShipActionModal` / `ConvertToProductionDrawer` | 提供销售订单出库入口和转生产抽屉 | AntD / host `DocumentModalForm`；编辑器、单据/审批/转换 API、权限、字典、打印和导航由宿主注入 |
-| `SaleDeliveryItemsPanel` / `SaleDeliveryEditorModal` / `ProductSerialPicker` / `PackageUnitPickerModal` / `SaleOrderLineEditableTable` | 编辑销售出库明细和订单行，选择可用成品序列号及包装单元 | ProForm / AntD / 业务表格；出库/订单记录、库存/价格、权限、字典、自定义字段与物料/BOM/图纸选择器由宿主注入 |
+| `SaleDeliveryItemsPanel` / `SaleDeliveryEditorModal` / `ProductSerialPicker` / `PackageUnitPickerModal` / `SaleOrderLineEditableTable` | 编辑销售出库明细和订单行，选择可用成品序列号及包装单元 | ProForm / AntD / 业务表格；出库/订单记录、库存/价格、权限、字典、自定义字段与物料/BOM/图纸选择器由宿主注入。`SaleOrderLineEditableTable` 可通过 `resolveFieldLabel(fieldKey, fallback)` 更新内置标准列、相应输入提示和批量编辑标题 |
+| `SaleOrderFulfillmentScenarioField` / `SaleOrderSettlementModeField` | 编辑履约与结算字段 | 通过可选 `label` 更新 ProForm 字段标签，默认保留内置名称；候选值、联动策略与禁用状态遵循现有能力配置。 |
 | `CustomerOrderPortalQrModal` | 展示客户订单门户二维码，维护门户字段/可见订单数量/已发货订单天数，并切换客户库存可见性 | AntD Modal / Form；二维码生成/重生成、配置、权限、URL 与 QR renderer 由宿主注入 |
 | `SendQuotationModal` / `QuotationFormDrawer` / `QuotationBindMaterialsModal` | 编辑/发送报价、选择绑定的客户物料并生成分享/发送内容；新建报价可选填报价单号，留空自动生成 | Sunxu 业务单据表单与明细编辑器；客户/人员/价格/字典/权限/上传/发送与绑定 API 由宿主注入 |
 | 业务单据视图切换预设 | 为采购申请/订单/退料/入库、销售订单/出库/退货、报价和生产领料保留各自的无障碍名称 | `createDocumentViewSwitch` 工厂；受控视图状态由宿主管理 |
@@ -811,6 +812,8 @@
 - **目录和证据**：`ApplicationShellComponentsDemo` 展示以上组件的公开 props 和宿主注入边界；SSR 契约测试覆盖 accessible name、通知加载/空/未读、主题选择语义、二维码 slot、公告隐藏/优先级、搜索候选和侧栏折叠。真实目录路由截图、键盘交互、窄屏几何和 DOM 溢出未取得，均为 `UNVERIFIED`。
 
 #### host `OrderItemEditor`
+
+可选 `resolveFieldLabel(fieldKey, fallback)` 更新表格布局内的物料编码、金额字段以及数量汇总标题。逐行数量、物料选择和扩展列仍通过既有标签与插槽参数设置。别名只传给原有列标题和对应的输入提示，不改变列键、选项值、校验、金额计算或保存数据。折扣率和税率继续使用百分数，标签未含百分号时在输入框显示百分号。未提供时继续使用组件内置名称。独立目录示例与宿主视觉验收状态为 `UNVERIFIED`。
 
 - **布局与行行为**：保留 inline/card/table 三种布局，新增行、最小行数、复制/删除门控、临时件/档案物料切换、数量错误提示、物料选择后的联动回调、展开内容插槽、紧凑密度、列宽记忆与汇总行。表格新增、插入、复制和删除等操作基于最新行状态提交，保留操作前刚编辑的单元格值。
 - **业务字段**：保留单价/币种、商业金额折扣与税率、含税/未税口径、物料字段摘要、单据行自定义字段与公式预览、批量复制/删除和批量字段覆盖。

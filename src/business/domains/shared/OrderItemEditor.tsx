@@ -78,7 +78,11 @@ export interface OrderItemDraft {
   [key: string]: unknown;
 }
 
+const defaultFieldLabel = (_fieldKey: string, fallback: string) => fallback;
+
 export interface OrderItemEditorProps {
+  /** Resolves standard material and commercial column labels in table layout. */
+  resolveFieldLabel?: (fieldKey: string, fallback: string) => string;
   className?: string;
   items: OrderItemDraft[];
   onChange: (items: OrderItemDraft[]) => void;
@@ -1061,6 +1065,7 @@ export function OrderItemEditor({
   commercialAmountPreviewDomain = 'sales',
   currencyPlaceholder = '币别',
   qtyLabel = '数量',
+  resolveFieldLabel = defaultFieldLabel,
   qtyRequired = false,
   qtyMin = 1,
   qtyStep,
@@ -1542,8 +1547,13 @@ export function OrderItemEditor({
     [commercialAmountPreviewDocumentType, commercialAmountPreviews],
   );
   const tableColumns = useMemo<DocumentLineColumn<OrderItemDraft>[]>(() => {
+    const discountRateLabel = resolveFieldLabel('discountRate', '折扣%');
+    const taxRateLabel = resolveFieldLabel('taxRate', '税率%');
     const columns: DocumentLineColumn<OrderItemDraft>[] = [
-      createMaterialCodeLineColumn(getOrderItemMaterialCode),
+      {
+        ...createMaterialCodeLineColumn(getOrderItemMaterialCode),
+        title: resolveFieldLabel('materialCode', '物料编码'),
+      },
     ];
 
     if (allowTemporaryItem) {
@@ -1754,7 +1764,7 @@ export function OrderItemEditor({
     if (showPrice) {
       columns.push({
         key: 'unitPrice',
-        title: '单价',
+        title: resolveFieldLabel('unitPrice', '单价'),
         width: 132,
         align: 'right',
         render: (item, _index, update) => (
@@ -1767,7 +1777,7 @@ export function OrderItemEditor({
                 ...(buildPriceChangePatch?.(item, unitPrice) ?? {}),
               });
             }}
-            placeholder="单价"
+            placeholder={resolveFieldLabel('unitPrice', '单价')}
             style={{ width: '100%' }}
             min={0}
             precision={2}
@@ -1815,14 +1825,15 @@ export function OrderItemEditor({
       columns.push(
         {
           key: 'discountRate',
-          title: '折扣%',
+          title: discountRateLabel,
           width: 112,
           align: 'right',
           render: (item, _index, update) => (
             <InputNumber
               value={item.discountRate}
               onChange={(value) => update({ discountRate: value ?? undefined })}
-              placeholder="折扣%"
+              placeholder={discountRateLabel}
+              suffix={/[%％]/.test(discountRateLabel) ? undefined : '%'}
               style={{ width: '100%' }}
               min={0}
               max={100}
@@ -1833,14 +1844,15 @@ export function OrderItemEditor({
         },
         {
           key: 'taxRate',
-          title: '税率%',
+          title: taxRateLabel,
           width: 112,
           align: 'right',
           render: (item, _index, update) => (
             <InputNumber
               value={item.taxRate}
               onChange={(value) => update({ taxRate: value ?? undefined })}
-              placeholder="税率%"
+              placeholder={taxRateLabel}
+              suffix={/[%％]/.test(taxRateLabel) ? undefined : '%'}
               style={{ width: '100%' }}
               min={0}
               max={100}
@@ -1851,7 +1863,7 @@ export function OrderItemEditor({
         },
         {
           key: 'priceIncludesTax',
-          title: '含税',
+          title: resolveFieldLabel('priceIncludesTax', '含税'),
           width: 112,
           render: (item, _index, update) => (
             <Segmented
@@ -1867,7 +1879,7 @@ export function OrderItemEditor({
         },
         {
           key: 'amount',
-          title: '金额',
+          title: resolveFieldLabel('amount', '金额'),
           width: 120,
           align: 'right',
           render: (item) => (
@@ -1878,7 +1890,7 @@ export function OrderItemEditor({
         },
         {
           key: 'discountAmount',
-          title: '折扣金额',
+          title: resolveFieldLabel('discountAmount', '折扣金额'),
           width: 120,
           align: 'right',
           render: (item) => (
@@ -1889,7 +1901,7 @@ export function OrderItemEditor({
         },
         {
           key: 'discountedAmount',
-          title: '折后金额',
+          title: resolveFieldLabel('discountedAmount', '折后金额'),
           width: 120,
           align: 'right',
           render: (item) => (
@@ -1900,7 +1912,7 @@ export function OrderItemEditor({
         },
         {
           key: 'taxAmount',
-          title: '税额',
+          title: resolveFieldLabel('taxAmount', '税额'),
           width: 120,
           align: 'right',
           render: (item) => (
@@ -1911,7 +1923,7 @@ export function OrderItemEditor({
         },
         {
           key: 'totalAmount',
-          title: '总金额',
+          title: resolveFieldLabel('totalAmount', '总金额'),
           width: 120,
           align: 'right',
           render: (item) => (
@@ -1953,6 +1965,7 @@ export function OrderItemEditor({
     materialPlaceholder,
     resolvedMaterialRequest,
     editorCapabilities,
+    resolveFieldLabel,
     markCurrencyConfigOpened,
     materialSelectWidth,
     onMaterialChange,
@@ -2032,7 +2045,7 @@ export function OrderItemEditor({
             <Table.Summary.Row>
               <Table.Summary.Cell index={0} colSpan={tableColumns.length + 2}>
                 <Typography.Text type={errorCount > 0 ? 'danger' : 'secondary'}>
-                  共 {effectiveRows.length} 行，合计数量 {totalQty.toFixed(4)}
+                  共 {effectiveRows.length} 行，{resolveFieldLabel('quantity', '合计数量')} {totalQty.toFixed(4)}
                   {errorCount > 0 ? `，${errorCount} 行待修正` : ''}
                   {commercialAmountPreviewError
                     ? '，金额规则试算失败，当前金额暂不展示'
