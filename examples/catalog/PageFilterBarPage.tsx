@@ -13,10 +13,30 @@ type PageFilters = {
   businessRange: [Dayjs, Dayjs];
 };
 
+type GridSubmitFilters = {
+  keyword?: string;
+  workshop?: string;
+  shift?: string;
+  payMode?: string;
+  status?: string;
+  submitRange?: [Dayjs, Dayjs];
+};
+
 const allEmployees: readonly PageFilterOption[] = [
   { label: '张明 · 一车间', value: 'employee-1' },
   { label: '李华 · 二车间', value: 'employee-2' },
   { label: '王芳 · 三车间', value: 'employee-3' },
+];
+
+const gridSelectOptions: readonly PageFilterOption[] = [
+  { label: '一车间', value: 'workshop-1' },
+  { label: '二车间', value: 'workshop-2' },
+  { label: '白班', value: 'day' },
+  { label: '夜班', value: 'night' },
+  { label: '计件', value: 'piece' },
+  { label: '计时', value: 'time' },
+  { label: '已提交', value: 'submitted' },
+  { label: '已冲正', value: 'revoked' },
 ];
 
 const schema: PageFilterSchema<PageFilters> = {
@@ -50,6 +70,32 @@ const schema: PageFilterSchema<PageFilters> = {
     '页面级条件位于 Tab 上方；切换列表时由页面决定哪些条件进入各自的 fixedContext。',
 };
 
+const gridSubmitSchema: PageFilterSchema<GridSubmitFilters> = {
+  ariaLabel: '栅格筛选与提交模式',
+  fields: [
+    { key: 'keyword', label: '关键字：', control: 'text', placeholder: '工单号 / 工序', allowClear: true },
+    { key: 'workshop', label: '车间：', control: 'select', options: gridSelectOptions, placeholder: '请选择车间', allowClear: true },
+    { key: 'shift', label: '班次：', control: 'select', options: gridSelectOptions, placeholder: '请选择班次', allowClear: true },
+    { key: 'payMode', label: '计薪方式：', control: 'select', options: gridSelectOptions, placeholder: '请选择计薪方式', allowClear: true },
+    { key: 'status', label: '状态：', control: 'select', options: gridSelectOptions, placeholder: '请选择状态', allowClear: true },
+    {
+      key: 'submitRange',
+      label: '业务日期：',
+      control: 'dateRange',
+      width: 520,
+      allowClear: true,
+      presets: [
+        {
+          label: '最近 30 天',
+          value: () => [dayjs().subtract(29, 'day'), dayjs()],
+        },
+      ],
+    },
+  ],
+  description:
+    '栅格布局：容器越宽每行容纳越多字段（≥1280px 4 列、≥992px 3 列、≥576px 2 列）。字段超过一行时收起，操作栅格提供展开/收起、重置与查询。',
+};
+
 export function PageFilterBarPage() {
   const [value, setValue] = useState<PageFilters>({
     employeeId: 'employee-1',
@@ -57,6 +103,8 @@ export function PageFilterBarPage() {
   });
   const [employeeOptions, setEmployeeOptions] = useState(allEmployees);
   const [activeTab, setActiveTab] = useState('period');
+  const [appliedGridFilters, setAppliedGridFilters] =
+    useState<GridSubmitFilters>({});
 
   const searchEmployees = (keyword: string) => {
     const normalizedKeyword = keyword.trim().toLocaleLowerCase();
@@ -68,6 +116,10 @@ export function PageFilterBarPage() {
         : allEmployees,
     );
   };
+
+  const appliedGridEntries = Object.entries(appliedGridFilters).filter(
+    ([, filterValue]) => filterValue !== undefined,
+  );
 
   return (
     <Space orientation="vertical" size={16} style={{ display: 'flex' }}>
@@ -117,6 +169,38 @@ export function PageFilterBarPage() {
             ListSchema.query 中。
           </Typography.Paragraph>
         )}
+      </SectionCard>
+
+      <SectionCard title="栅格布局与提交模式">
+        <Space orientation="vertical" size={12} style={{ display: 'flex' }}>
+          <PageFilterBar
+            schema={gridSubmitSchema}
+            value={appliedGridFilters}
+            applyMode="submit"
+            onChange={setAppliedGridFilters}
+          />
+          <Descriptions
+            column={1}
+            size="small"
+            items={
+              appliedGridEntries.length
+                ? appliedGridEntries.map(([key, filterValue]) => ({
+                    key,
+                    label: key,
+                    children: Array.isArray(filterValue)
+                      ? `${filterValue[0].format('YYYY-MM-DD')} 至 ${filterValue[1].format('YYYY-MM-DD')}`
+                      : String(filterValue),
+                  }))
+                : [
+                    {
+                      key: 'empty',
+                      label: '已提交条件',
+                      children: '尚未提交任何条件',
+                    },
+                  ]
+            }
+          />
+        </Space>
       </SectionCard>
     </Space>
   );

@@ -333,11 +333,11 @@
 
 ### `PageFilterBar`
 
-- **职责与 API**：接收 `PageFilterSchema<Values>`、受控 `value`、完整值变更回调 `onChange(nextValue)` 和可选 `optionSources`。Schema 通过 `fields[]` 声明稳定 `key`、可见 `label`、`control`、宽度、占位提示和清空/禁用状态；内置 text、select、remoteSelect 与 dateRange。远程字段用 `optionSourceKey` 绑定宿主传入的候选项、加载态和搜索回调。
-- **状态与业务边界**：组件不请求数据、不保存筛选值，也不推断哪些字段影响哪些列表。宿主持有表单值、候选请求与日期业务规则，并将本场景相关值映射到一个或多个列表的 `fixedContext`；每个列表自身的 `ListSchema.query` 保持独立。
-- **布局与响应式**：保持轻量、无边框布局，字段标签和控件在宽容器横向对齐并自动换行；说明文本占单独一行；窄容器字段纵向排列。页面容器决定该筛选区的位置，放在 Tabs 上方时由宿主直接置于 Tabs 前。
-- **可访问性**：以 `ariaLabel` 命名 search landmark；schema 中的可见标签关联到各自控件，控件保留 AntD 键盘与焦点行为。schema 字段顺序同时决定 DOM 和 Tab 顺序。
-- **目录与证据**：可运行示例位于 Catalog“页面级筛选”。适用视口、交互状态和 ProTableSun 列表查询区对照证据记录在 [`docs/verification/filter-bar-schemas-2026-12-01/README.md`](./verification/filter-bar-schemas-2026-12-01/README.md)；未覆盖的读屏器流程和真实 MES 登录路由保留 `UNVERIFIED`。
+- **职责与 API**：接收 `PageFilterSchema<Values>`、受控 `value`、完整值变更回调 `onChange(nextValue)` 和可选 `optionSources`。Schema 通过 `fields[]` 声明稳定 `key`、可见 `label`、`control`、宽度提示、占位提示和清空/禁用状态；内置 text、select、remoteSelect 与 dateRange，可选 `span: 2` 让字段横跨两列（容器至少 2 列时生效）。远程字段用 `optionSourceKey` 绑定宿主传入的候选项、加载态和搜索回调。`applyMode` 决定值应用时机：默认 `change` 保持控件变更即时回调 `onChange`；`submit` 模式下控件只编辑草稿，点击“查询”时提交 `onChange` 并触发 `onSubmit(values)`，点击“重置”触发 `onReset()`（未提供时回退为清空全部字段并回调 `onChange`）。
+- **状态与业务边界**：组件不请求数据、不保存筛选值，也不推断哪些字段影响哪些列表。宿主持有表单值、候选请求与日期业务规则，并将本场景相关值映射到一个或多个列表的 `fixedContext`；每个列表自身的 `ListSchema.query` 保持独立。`submit` 模式的草稿在宿主 `value` 变化时同步，未点击“查询”的编辑不会进入列表查询。
+- **布局与响应式**：保持轻量、无边框栅格布局；字段按容器宽度自适应列数——容器 ≥1280px 4 列、≥992px 3 列、≥576px 2 列、更窄 1 列（JS 以 ResizeObserver 镜像同一断点用于收起计算）。字段超过一行容量时，最后一行保留操作栅格，收起态只显示首行字段并提供“展开/收起”切换；展开态显示全部字段；单列窄容器纵向堆叠展示全部字段、不出现收起切换。`submit` 模式或存在溢出字段时，操作栅格固定位于可见字段之后，内含“展开/收起”（仅溢出时）、“重置”与“查询”（仅 submit 模式），右对齐。字段 `width` 语义为控件最大宽度提示：控件先撑满所在栅格，再受该宽度约束；说明文本占单独一行；≤575px 视口字段纵向排列。
+- **可访问性**：以 `ariaLabel` 命名 search landmark；schema 中的可见标签关联到各自控件，控件保留 AntD 键盘与焦点行为；操作栅格为命名 group，展开/收起按钮带 `aria-expanded`。schema 字段顺序同时决定 DOM 和 Tab 顺序。
+- **目录与证据**：可运行示例位于 Catalog“页面级筛选”，含 change 模式与栅格 submit 模式两个演示。适用视口、交互状态和 ProTableSun 列表查询区对照证据记录在 [`docs/verification/filter-bar-schemas-2026-12-01/README.md`](./verification/filter-bar-schemas-2026-12-01/README.md)；栅格列数、收起/展开与 submit 提交/重置链路的证据记录在 [`docs/verification/page-filter-grid-2026-12-02/README.md`](./verification/page-filter-grid-2026-12-02/README.md)；未覆盖的读屏器流程和真实 MES 登录路由保留 `UNVERIFIED`。
 
 ### `RowActions`
 

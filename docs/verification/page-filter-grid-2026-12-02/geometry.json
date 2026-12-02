@@ -1,0 +1,219 @@
+{
+  "mobile-390": {
+    "docScrollWidth": 390,
+    "docClientWidth": 390,
+    "changeBar": {
+      "rect": {
+        "x": 33,
+        "y": 256,
+        "w": 324,
+        "h": 182
+      },
+      "columnsVar": "1",
+      "display": "grid",
+      "fieldRects": [
+        {
+          "x": 33,
+          "y": 256,
+          "w": 324,
+          "h": 62
+        },
+        {
+          "x": 33,
+          "y": 330,
+          "w": 324,
+          "h": 62
+        }
+      ]
+    },
+    "submitBar": {
+      "rect": {
+        "x": 50,
+        "y": 734,
+        "w": 290,
+        "h": 568
+      },
+      "columnsVar": "1",
+      "gridRect": {
+        "x": 50,
+        "y": 734,
+        "w": 290,
+        "h": 480
+      },
+      "actionsRect": {
+        "x": 50,
+        "y": 1178,
+        "w": 290,
+        "h": 36
+      },
+      "toggleText": "重 置",
+      "fieldCount": 6
+    }
+  },
+  "tablet-768": {
+    "docScrollWidth": 768,
+    "docClientWidth": 768,
+    "changeBar": {
+      "rect": {
+        "x": 245,
+        "y": 252,
+        "w": 486,
+        "h": 130
+      },
+      "columnsVar": "1",
+      "display": "grid",
+      "fieldRects": [
+        {
+          "x": 245,
+          "y": 252,
+          "w": 486,
+          "h": 36
+        },
+        {
+          "x": 245,
+          "y": 300,
+          "w": 486,
+          "h": 36
+        }
+      ]
+    },
+    "submitBar": {
+      "rect": {
+        "x": 262,
+        "y": 678,
+        "w": 452,
+        "h": 391
+      },
+      "columnsVar": "1",
+      "gridRect": {
+        "x": 262,
+        "y": 678,
+        "w": 452,
+        "h": 324
+      },
+      "actionsRect": {
+        "x": 262,
+        "y": 966,
+        "w": 452,
+        "h": 36
+      },
+      "toggleText": "重 置",
+      "fieldCount": 6
+    }
+  },
+  "laptop-1100": {
+    "docScrollWidth": 1100,
+    "docClientWidth": 1100,
+    "changeBar": {
+      "rect": {
+        "x": 245,
+        "y": 230,
+        "w": 818,
+        "h": 61
+      },
+      "columnsVar": "2",
+      "display": "grid",
+      "fieldRects": [
+        {
+          "x": 245,
+          "y": 230,
+          "w": 401,
+          "h": 36
+        },
+        {
+          "x": 662,
+          "y": 230,
+          "w": 401,
+          "h": 36
+        }
+      ]
+    },
+    "submitBar": {
+      "rect": {
+        "x": 262,
+        "y": 587,
+        "w": 784,
+        "h": 82
+      },
+      "columnsVar": "2",
+      "gridRect": {
+        "x": 262,
+        "y": 587,
+        "w": 784,
+        "h": 36
+      },
+      "actionsRect": {
+        "x": 662,
+        "y": 587,
+        "w": 384,
+        "h": 36
+      },
+      "toggleText": "展开",
+      "fieldCount": 1
+    }
+  },
+  "laptop-1100-expanded": {
+    "visibleFields": 6,
+    "gridH": 180
+  },
+  "laptop-1100-applied": "keyword工单A01",
+  "laptop-1100-reset": "已提交条件尚未提交任何条件",
+  "desktop-1600": {
+    "docScrollWidth": 1600,
+    "docClientWidth": 1600,
+    "changeBar": {
+      "rect": {
+        "x": 273,
+        "y": 220,
+        "w": 1278,
+        "h": 61
+      },
+      "columnsVar": "3",
+      "display": "grid",
+      "fieldRects": [
+        {
+          "x": 273,
+          "y": 220,
+          "w": 415,
+          "h": 36
+        },
+        {
+          "x": 704,
+          "y": 220,
+          "w": 415,
+          "h": 36
+        }
+      ]
+    },
+    "submitBar": {
+      "rect": {
+        "x": 290,
+        "y": 577,
+        "w": 1244,
+        "h": 61
+      },
+      "columnsVar": "3",
+      "gridRect": {
+        "x": 290,
+        "y": 577,
+        "w": 1244,
+        "h": 36
+      },
+      "actionsRect": {
+        "x": 1130,
+        "y": 577,
+        "w": 404,
+        "h": 36
+      },
+      "toggleText": "展开",
+      "fieldCount": 2
+    }
+  },
+  "desktop-1600-expanded": {
+    "visibleFields": 6,
+    "gridH": 132
+  },
+  "desktop-1600-applied": "keyword工单A01",
+  "desktop-1600-reset": "已提交条件尚未提交任何条件",
+  "consoleErrors": []
+}
