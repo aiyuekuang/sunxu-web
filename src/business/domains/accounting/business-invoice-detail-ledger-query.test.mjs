@@ -39,6 +39,7 @@ const params = {
       customerId: 'customer-2',
       status: ['draft', 'confirmed'],
       category: 'red',
+      sourceMode: 'opening_unmatched',
       materialId: 'material-1',
       dateRange: ['2026-11-01', '2026-11-30'],
     },
@@ -63,6 +64,7 @@ test('invoice query maps canonical filters to the selected partner and API field
       orderDir: 'ASC',
       statuses: ['draft', 'confirmed'],
       category: 'red',
+      sourceMode: 'opening_unmatched',
       materialId: 'material-1',
       supplierId: 'supplier-1',
       startDate: '2026-11-01',
@@ -84,6 +86,7 @@ test('invoice query maps canonical filters to the selected partner and API field
       orderDir: 'ASC',
       statuses: ['draft', 'confirmed'],
       category: 'red',
+      sourceMode: 'opening_unmatched',
       materialId: 'material-1',
       customerId: 'customer-2',
       startDate: '2026-11-01',
@@ -103,6 +106,7 @@ test('invoice saved-view codec round-trips the purchase native v2 snapshot', () 
       supplierId: 'supplier-1',
       status: ['draft', 'confirmed'],
       category: 'red',
+      sourceMode: 'opening_unmatched',
       matchStatus: 'matched',
       materialId: 'material-1',
       itemCode: 'AL-01',
@@ -122,6 +126,7 @@ test('invoice saved-view codec round-trips the purchase native v2 snapshot', () 
     supplierId: 'supplier-1',
     status: ['draft', 'confirmed'],
     category: 'red',
+    sourceMode: 'opening_unmatched',
     matchStatus: 'matched',
     materialId: 'material-1',
     itemCode: 'AL-01',
@@ -177,6 +182,10 @@ test('invoice saved-view codec preserves native column width and explicit fixed 
 
   const snapshot = codec.fromConfig(nativeConfig);
   assert.deepEqual(snapshot.filters, { customerId: 'customer-1', status: 'confirmed' });
+  assert.deepEqual(codec.fromConfig({
+    ...nativeConfig,
+    filters: { ...nativeConfig.filters, sourceMode: 'unsupported' },
+  }).filters, { customerId: 'customer-1', status: 'confirmed' });
   assert.deepEqual(snapshot.columns, nativeConfig.columns);
   assert.deepEqual(codec.toConfig(snapshot), {
     ...nativeConfig,
@@ -217,6 +226,7 @@ test('invoice query uses the business default sort when unsupported or hidden pr
         orderDir: 'DESC',
         statuses: ['draft', 'confirmed'],
         category: 'red',
+        sourceMode: 'opening_unmatched',
         materialId: 'material-1',
         supplierId: 'supplier-1',
         startDate: '2026-11-01',

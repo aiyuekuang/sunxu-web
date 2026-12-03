@@ -49,6 +49,7 @@ export function buildBusinessInvoiceDetailLedgerQuery(
   else if (status?.length === 1) query.status = status[0];
   else if (status?.length) query.statuses = [...status];
   if (filters.category !== undefined) query.category = filters.category;
+  if (filters.sourceMode !== undefined) query.sourceMode = filters.sourceMode;
   if (filters.matchStatus !== undefined) query.matchStatus = filters.matchStatus;
   if (filters.materialId !== undefined) query.materialId = filters.materialId;
   if (filters.itemCode !== undefined) query.itemCode = filters.itemCode;

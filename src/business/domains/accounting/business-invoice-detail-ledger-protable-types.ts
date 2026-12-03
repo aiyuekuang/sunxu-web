@@ -22,6 +22,7 @@ import type {
   BusinessInvoiceDetailRow,
   BusinessInvoiceDetailSummary,
   BusinessInvoiceMatchStatus,
+  BusinessInvoiceSourceMode,
 } from './business-invoice-detail-ledger-types';
 import type {
   BusinessInvoiceCategory,
@@ -36,6 +37,7 @@ export type BusinessInvoiceDetailLedgerFilters = {
   /** Multiple selections remain an array under the canonical `status` filter. */
   status?: BusinessInvoiceStatus | readonly BusinessInvoiceStatus[];
   category?: BusinessInvoiceCategory;
+  sourceMode?: BusinessInvoiceSourceMode;
   matchStatus?: BusinessInvoiceMatchStatus;
   materialId?: string;
   itemCode?: string;
@@ -124,6 +126,7 @@ export type BusinessInvoiceDetailLedgerProTableOptions<
     statusEnum: StatusMap;
     categoryEnum: StatusMap;
     matchStatusEnum: StatusMap;
+    sourceModeEnum: StatusMap;
     dateRangePresets?: readonly BusinessInvoiceDetailLedgerDateRangePreset[];
     customFieldSchema?: DocumentLineCustomFieldSchema | null;
     optionSources: BusinessInvoiceDetailLedgerOptionSources;

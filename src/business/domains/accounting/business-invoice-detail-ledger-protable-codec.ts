@@ -6,7 +6,10 @@ import type {
 import {
   BUSINESS_INVOICE_DETAIL_LEDGER_SAVED_VIEW_SCHEMA_VERSION,
 } from './business-invoice-detail-ledger-protable-types';
-import type { BusinessInvoiceMatchStatus } from './business-invoice-detail-ledger-types';
+import type {
+  BusinessInvoiceMatchStatus,
+  BusinessInvoiceSourceMode,
+} from './business-invoice-detail-ledger-types';
 import type {
   BusinessInvoiceCategory,
   BusinessInvoiceMode,
@@ -20,6 +23,11 @@ import {
 
 const STATUS_VALUES = new Set<BusinessInvoiceStatus>(['draft', 'confirmed', 'cancelled']);
 const CATEGORY_VALUES = new Set<BusinessInvoiceCategory>(['blue', 'red']);
+const SOURCE_MODE_VALUES = new Set<BusinessInvoiceSourceMode>([
+  'standard',
+  'opening_unmatched',
+  'pre_invoice',
+]);
 const MATCH_STATUS_VALUES = new Set<BusinessInvoiceMatchStatus>([
   'not_applicable',
   'unmatched',
@@ -92,6 +100,8 @@ function readFilters(
 
   const category = readEnum(value.category, CATEGORY_VALUES);
   if (category !== undefined) filters.category = category;
+  const sourceMode = readEnum(value.sourceMode, SOURCE_MODE_VALUES);
+  if (sourceMode !== undefined) filters.sourceMode = sourceMode;
   const matchStatus = readEnum(value.matchStatus, MATCH_STATUS_VALUES);
   if (matchStatus !== undefined) filters.matchStatus = matchStatus;
   for (const key of ['materialId', 'itemCode'] as const) {
@@ -252,6 +262,8 @@ export function createBusinessInvoiceDetailLedgerSavedViewCodec(
       if (partnerId !== undefined) filters[partnerKey] = partnerId;
       const category = readEnum(values.category, CATEGORY_VALUES);
       if (category !== undefined) filters.category = category;
+      const sourceMode = readEnum(values.sourceMode, SOURCE_MODE_VALUES);
+      if (sourceMode !== undefined) filters.sourceMode = sourceMode;
       const matchStatus = readEnum(values.matchStatus, MATCH_STATUS_VALUES);
       if (matchStatus !== undefined) filters.matchStatus = matchStatus;
       for (const key of ['materialId', 'itemCode'] as const) {

@@ -80,7 +80,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `BusinessInvoiceCoverageCard`（`sunxu-web/business`） | 保留采购/销售来源单据发票覆盖、金额权限显隐、待定价拦截、待红冲提示、草稿续填和发票生成；权限、请求及携带来源返回地址的导航由业务宿主注入 |
 | `BusinessInvoiceCreateDrawer`、`BusinessInvoiceEditDrawer`、`BusinessInvoiceLineFormList`、`BusinessInvoiceMatchDrawer`、`InvoiceSourceCandidateTable`、`InvoiceSourceBatchModal`（`sunxu-web/business`） | 保留发票创建/编辑、来源匹配、明细表单、候选筛选、分组拆并/移动及批量预检；API、权限、字典、格式与通知由宿主注入 |
 | `BusinessInvoiceLineTable`、`BusinessInvoiceRelationsLedger`、`ProductCostResultsTable`（`sunxu-web/business`） | 保留发票明细列、来源关系台账和产品成本结果列表；单位/金额格式、状态词条、分页请求和查看权限/导航由宿主注入 |
-| `BusinessInvoiceDetailLedgerProTable`、`BusinessInvoiceOpeningImportDrawer`（`sunxu-web/business/accounting`） | 单一 ProTableSun schema 承接发票台账筛选/汇总/导出；codec 映射既有 purchase/sales 视图资源，期初发票 CSV 导入保留原业务 drawer；服务、权限、格式和副作用由宿主注入 |
+| `BusinessInvoiceDetailLedgerProTable`、`BusinessInvoiceOpeningImportDrawer`（`sunxu-web/business/accounting`） | 单一 ProTableSun schema 承接发票台账筛选（含来源方式）/汇总/导出；codec 映射既有 purchase/sales 视图资源，期初发票 CSV 导入保留原业务 drawer；服务、权限、格式和副作用由宿主注入 |
 | `InventoryOpeningBalancePanel`、`InventoryResultTable`、`InventoryStockSummaryTable`、`OpeningWipModal`、`ClosingWipModal`、`ExpenseCollectionModal`、`ProductCostCollectionsPanel`（`sunxu-web/business`） | 保留存货期初/结果/库存汇总、期初/期末在产品及费用归集工作流；API、权限、分页、格式化、刷新和反馈由宿主注入 |
 | `ExpenseBillLinesEditableTable`、`FundsTransactionDrawer`（`sunxu-web/business`） | 保留费用明细编辑/公式预览/合计和资金流水详情；入库来源、服务、字段格式、状态文案与反馈由宿主注入 |
 | `ScanAwareInput`（`sunxu-web/business`） | 保留聚焦后键盘楔子扫码监听、原生 input 事件回填、异步扫码回调、失焦/禁用停用和业务源码的扫码判定参数 |

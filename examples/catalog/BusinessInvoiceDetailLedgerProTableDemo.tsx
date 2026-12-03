@@ -104,6 +104,11 @@ const categoryEnum = {
   blue: { text: '蓝字', status: 'Processing' },
   red: { text: '红字', status: 'Error' },
 };
+const sourceModeEnum = {
+  standard: { text: '本期业务', status: 'Processing' },
+  opening_unmatched: { text: '期初迁移', status: 'Warning' },
+  pre_invoice: { text: '订单预制', status: 'Default' },
+};
 const matchStatusEnum = {
   not_applicable: { text: '不适用', status: 'Default' },
   unmatched: { text: '未匹配', status: 'Warning' },
@@ -335,6 +340,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
     statusEnum,
     categoryEnum,
     matchStatusEnum,
+    sourceModeEnum,
     customFieldSchema,
     optionSources,
     formatNumber: (value) => value == null ? '-' : new Intl.NumberFormat('zh-CN', { maximumFractionDigits: 2 }).format(value),
@@ -351,6 +357,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
       if (query.status) result = result.filter((row) => row.status === query.status);
       if (query.statuses?.length) result = result.filter((row) => query.statuses?.includes(row.status));
       if (query.category) result = result.filter((row) => row.category === query.category);
+      if (query.sourceMode) result = result.filter((row) => row.sourceMode === query.sourceMode);
       if (query.matchStatus) result = result.filter((row) => row.matchStatus === query.matchStatus);
       if (query.materialId) result = result.filter((row) => row.materialId === query.materialId);
       if (query.itemCode) result = result.filter((row) => row.itemCode?.includes(query.itemCode!));

@@ -30,6 +30,7 @@ const ledger = createBusinessInvoiceDetailLedgerProTable({
   statusEnum,
   categoryEnum,
   matchStatusEnum,
+  sourceModeEnum,
   savedViewCodec,
   optionSources: { partner: requestPartnerOptions, material: requestMaterialOptions },
   listApi,
