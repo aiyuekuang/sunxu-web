@@ -17,6 +17,7 @@ Sunxu Web 面向 React Web / PC 管理端，以 Ant Design 和 Ant Design Pro Co
 
 - `design-system/sunxu-web/MASTER.md` 是唯一权威设计规范正文，也是 UI 设计工具读取的项目主规范；设计令牌的运行时实现位于 `src/theme/**`。
 - `docs/design-system.md` 仅作文档导航，不重复定义设计规则。组件公开 API 以 `docs/component-contracts.md` 为准；使用场景和必用映射以 `docs/component-usage-policy.md` 为准；来源组件映射以 `docs/component-inventory.md` 为准；来源和适配证据以 `docs/migration-record.md` 为准；依赖版本以 `docs/dependencies.md` 为准。
+- 新增、修改或接入共享组件时，按[组件目录与归一化接入](./docs/component-usage-policy.md#组件目录与归一化接入)查找和复用现有能力。此规则适用于全部组件类型，表单字段和列表扩展也遵守对应的公开契约。
 - 宿主消费代码必须遵循组件使用规范。原子与通用复合组件从 `sunxu-web` 根出口使用；业务复合组件从对应领域子路径使用，跨领域组合才使用完整 `sunxu-web/business`。公开 API、DOM 样式钩子、CSS 变量和持久化键均使用中性命名；业务品牌、文案、请求、授权结果和副作用通过 props、插槽或宿主能力注入。发布 API 不保留产品前缀别名或兼容入口；旧用户偏好如需保留，由宿主负责一次性数据迁移，组件库不读取产品旧键。业务组件标注 `@sunxu-layer business`、稳定的 `@sunxu-domain` 和说明复用价值的 `@sunxu-reason`，并在 props 中声明宿主注入的请求、授权结果与副作用。
 - 宿主工程接入 `tooling/eslint-plugin-sunxu-web` 并在 lint/CI 启用推荐规则，检查页面容器、声明功能对应组件及业务层组件标记。
 - 新增或变更公开组件时，同步更新 `docs/component-contracts.md`、`docs/component-inventory.md` 和可运行目录 `examples/catalog/**`。

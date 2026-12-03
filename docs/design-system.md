@@ -11,6 +11,7 @@ Sunxu Web 面向多个 React Web / PC 管理端项目，提供共享 UI 组件�
 | 内容 | 权威来源 |
 |---|---|
 | 公开组件 API、状态与组合契约 | [`component-contracts.md`](./component-contracts.md) |
+| 项目组件目录、共享组件归一化与接入规则 | [组件目录与归一化接入](./component-usage-policy.md#组件目录与归一化接入) |
 | 来源组件及 Web 端映射状态 | [`component-inventory.md`](./component-inventory.md) |
 | 来源、适配决策和验收证据 | [`migration-record.md`](./migration-record.md) |
 | 依赖版本与 peer 范围 | [`dependencies.md`](./dependencies.md) |
