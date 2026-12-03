@@ -1726,6 +1726,30 @@
   max-width: 100%;
 }
 
+.sxw-page-filter-bar__fields[data-compact='true'] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sxw-page-filter-bar__fields[data-compact='true'] .sxw-page-filter-bar__actions {
+  justify-content: flex-start;
+  max-width: 100%;
+}
+
+@container sxw-page-filter (max-width: 575px) {
+  .sxw-page-filter-bar__fields[data-compact='true'] .sxw-page-filter-bar__field {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .sxw-page-filter-bar__fields[data-compact='true'] .sxw-page-filter-bar__label {
+    white-space: normal;
+  }
+}
+
 .sxw-page-filter-bar__description {
   color: var(--sxw-text-secondary);
   line-height: 1.5;

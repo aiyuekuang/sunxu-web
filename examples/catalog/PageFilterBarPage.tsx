@@ -1,3 +1,8 @@
+import {
+  EyeInvisibleOutlined,
+  EyeOutlined,
+  SearchOutlined,
+} from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
 import { Button, Descriptions, Space, Tabs, Typography } from 'antd';
@@ -96,9 +101,18 @@ const gridSubmitSchema: PageFilterSchema<GridSubmitFilters> = {
     '栅格布局：容器越宽每行容纳越多字段（≥1280px 4 列、≥992px 3 列、≥576px 2 列）。字段超过一行时收起，操作栅格提供展开/收起、重置与查询。',
 };
 
-const customSubmitSchema: PageFilterSchema<Pick<GridSubmitFilters, 'keyword'>> = {
+type PeriodFilter = Pick<PageFilters, 'businessRange'>;
+
+const customSubmitSchema: PageFilterSchema<PeriodFilter> = {
   ariaLabel: '自定义提交操作筛选',
-  fields: [{ key: 'keyword', label: '关键字', control: 'text', allowClear: true }],
+  fields: [
+    {
+      key: 'businessRange',
+      label: '时间段：',
+      control: 'dateRange',
+      allowClear: false,
+    },
+  ],
 };
 
 export function PageFilterBarPage() {
@@ -111,8 +125,11 @@ export function PageFilterBarPage() {
   const [appliedGridFilters, setAppliedGridFilters] =
     useState<GridSubmitFilters>({});
   const [appliedCustomFilters, setAppliedCustomFilters] =
-    useState<Pick<GridSubmitFilters, 'keyword'>>({});
-  const [showAppliedKeyword, setShowAppliedKeyword] = useState(true);
+    useState<PeriodFilter>(() => {
+      const now = dayjs();
+      return { businessRange: [now.startOf('month'), now.endOf('month')] };
+    });
+  const [showAppliedPeriod, setShowAppliedPeriod] = useState(true);
 
   const searchEmployees = (keyword: string) => {
     const normalizedKeyword = keyword.trim().toLocaleLowerCase();
@@ -220,17 +237,31 @@ export function PageFilterBarPage() {
           renderSubmitActions={({ submit }) => (
             <>
               <Button
-                aria-pressed={showAppliedKeyword}
-                onClick={() => setShowAppliedKeyword((visible) => !visible)}
+                type="text"
+                aria-label="显示已提交期间"
+                aria-pressed={showAppliedPeriod}
+                icon={
+                  showAppliedPeriod ? <EyeOutlined /> : <EyeInvisibleOutlined />
+                }
+                onClick={() => setShowAppliedPeriod((visible) => !visible)}
+              />
+              <Button
+                type="primary"
+                icon={<SearchOutlined />}
+                onClick={submit}
               >
-                显示已提交关键字
+                查询
               </Button>
-              <Button type="primary" onClick={submit}>查询</Button>
             </>
           )}
         />
-        {showAppliedKeyword ? (
-          <Typography.Text>已提交关键字：{appliedCustomFilters.keyword || '无'}</Typography.Text>
+        {showAppliedPeriod ? (
+          <Typography.Text>
+            已提交期间：
+            {appliedCustomFilters.businessRange
+              .map((date) => date.format('YYYY-MM-DD'))
+              .join(' 至 ')}
+          </Typography.Text>
         ) : null}
       </SectionCard>
     </Space>

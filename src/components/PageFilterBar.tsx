@@ -38,7 +38,7 @@ export type PageFilterOptionSource = {
 type PageFilterFieldBase<Key extends string> = {
   key: Key;
   label: string;
-  /** 控件最大宽度提示；栅格模式下控件先撑满所在栅格，再受该宽度约束 */
+  /** 控件最大宽度提示。单字段布局按此宽度排列，空间不足时收窄。 */
   width?: number | string;
   /** 占据的栅格列数；仅在容器至少 2 列时生效 */
   span?: 1 | 2;
@@ -136,6 +136,7 @@ export function PageFilterBar<Values extends object>({
   const [collapsed, setCollapsed] = useState(true);
   const [draft, setDraft] = useState<Readonly<Values>>(value);
   const submitMode = applyMode === 'submit';
+  const singleField = schema.fields.length === 1;
 
   useLayoutEffect(() => {
     const node = contentRef.current;
@@ -220,8 +221,9 @@ export function PageFilterBar<Values extends object>({
     const controlId = `${generatedId}-field-${index}`;
     const labelId = `${controlId}-label`;
     const currentValue = activeValue[field.key];
+    const defaultRangeWidth = singleField ? 320 : 520;
     const controlWidth =
-      field.width ?? (field.control === 'dateRange' ? 520 : 240);
+      field.width ?? (field.control === 'dateRange' ? defaultRangeWidth : 240);
     const controlStyle = {
       width: '100%',
       maxWidth: controlWidth,
@@ -323,7 +325,12 @@ export function PageFilterBar<Values extends object>({
         >
           {field.label}
         </label>
-        <div className="sxw-page-filter-bar__control" style={controlStyle}>
+        <div
+          className="sxw-page-filter-bar__control"
+          style={
+            singleField ? { width: controlWidth, maxWidth: '100%' } : controlStyle
+          }
+        >
           {control}
         </div>
       </div>
@@ -336,7 +343,10 @@ export function PageFilterBar<Values extends object>({
       className={['sxw-page-filter-bar', className].filter(Boolean).join(' ')}
     >
       <div className="sxw-page-filter-bar__content" ref={contentRef}>
-        <div className="sxw-page-filter-bar__fields">
+        <div
+          className="sxw-page-filter-bar__fields"
+          data-compact={singleField || undefined}
+        >
           {visibleFields.map((field, index) => renderField(field, index))}
           {actionsPresent ? (
             <div

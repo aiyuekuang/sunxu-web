@@ -344,9 +344,9 @@
 - **职责与 API**：接收 `PageFilterSchema<Values>`、受控 `value`、完整值变更回调 `onChange(nextValue)` 和可选 `optionSources`。Schema 通过 `fields[]` 声明稳定 `key`、可见 `label`、`control`、宽度提示、占位提示和清空/禁用状态；内置 text、select、remoteSelect 与 dateRange，可选 `span: 2` 让字段横跨两列（容器至少 2 列时生效）。远程字段用 `optionSourceKey` 绑定宿主传入的候选项、加载态和搜索回调。`applyMode` 决定值应用时机：默认 `change` 保持控件变更即时回调 `onChange`；`submit` 模式下控件只编辑草稿，默认的“查询”和“重置”调用组件的提交和重置流程。
 - **提交操作区**。`renderSubmitActions?: (actions: PageFilterSubmitActions) => ReactNode` 在 `submit` 模式替换默认的查询与重置按钮，展开/收起仍由组件提供。`PageFilterSubmitActions` 包含 `submit()` 和 `reset()`。`submit()` 先回调 `onChange(nextValue)`，再调用可选的 `onSubmit(nextValue)`。`reset()` 调用宿主 `onReset()`，未提供时清空 schema 字段并回调 `onChange`。宿主可按需组合动作、提供可访问名称和权限呈现。
 - **状态与业务边界**：组件不请求数据、不保存筛选值，也不推断哪些字段影响哪些列表。宿主持有表单值、候选请求与日期业务规则，并将本场景相关值映射到一个或多个列表的 `fixedContext`。页面级共用条件与列表独有条件各归其位：前者进 `PageFilterSchema`，后者进各列表 `ProTableSun` 的 `ListSchema.query`，不互相复写或重复渲染。`submit` 模式的草稿在宿主 `value` 变化时同步，未点击“查询”的编辑不会进入列表查询。
-- **布局与响应式**：保持轻量、无边框栅格布局；字段按容器宽度自适应列数——容器 ≥1280px 4 列、≥992px 3 列、≥576px 2 列、更窄 1 列（JS 以 ResizeObserver 镜像同一断点用于收起计算）。字段超过一行容量时，最后一行保留操作栅格，收起态只显示首行字段并提供“展开/收起”切换；展开态显示全部字段；单列窄容器纵向堆叠展示全部字段、不出现收起切换。`submit` 模式或存在溢出字段时，操作栅格位于可见字段之后，操作右对齐且可换行。字段 `width` 语义为控件最大宽度提示：控件先撑满所在栅格，再受该宽度约束；说明文本占单独一行；≤575px 视口字段纵向排列。
+- **布局与响应式**：单字段按内容宽度紧凑排列，操作紧跟字段并沿行内起始侧对齐。日期范围默认宽度 320px，可通过字段 `width` 覆盖。容器宽度 ≤575px 时标签、控件和操作区依次纵向排列，宽度以容器为上限。多字段沿用无边框栅格，容器 ≥1280px 时为 4 列、≥992px 为 3 列、≥576px 为 2 列、更窄为 1 列。ResizeObserver 同步同一断点用于收起计算。收起态只显示首行可容纳的字段，操作栅格右对齐；展开态显示全部字段。单列窄容器显示全部字段且无展开/收起按钮。栅格中的字段先填满所在单元，再受字段 `width` 约束。说明文本占单独一行。
 - **可访问性**：以 `ariaLabel` 命名 search landmark；schema 中的可见标签关联到各自控件，控件保留 AntD 键盘与焦点行为；操作栅格为命名 group，展开/收起按钮带 `aria-expanded`。schema 字段顺序同时决定 DOM 和 Tab 顺序。
-- **目录与证据**：Catalog“页面级筛选”演示 change 模式、默认提交操作和自定义提交操作。既有视口与栅格交互证据分别见 [筛选组件对照](./verification/filter-bar-schemas-2026-12-01/README.md)和[页面筛选栅格](./verification/page-filter-grid-2026-12-02/README.md)。自定义操作区的浏览器几何、读屏器流程和真实 MES 登录路由标记为 `UNVERIFIED`。
+- **目录与证据**：Catalog“页面级筛选”演示 change 模式、多字段默认提交和单日期字段的自定义提交操作。既有视口与栅格交互证据分别见 [筛选组件对照](./verification/filter-bar-schemas-2026-12-01/README.md)和[页面筛选栅格](./verification/page-filter-grid-2026-12-02/README.md)。读屏器流程和真实 MES 登录路由标记为 `UNVERIFIED`。
 
 ### `RowActions`
 
