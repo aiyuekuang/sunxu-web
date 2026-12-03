@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
-import { Descriptions, Space, Tabs, Typography } from 'antd';
+import { Button, Descriptions, Space, Tabs, Typography } from 'antd';
 import {
   PageFilterBar,
   SectionCard,
@@ -96,6 +96,11 @@ const gridSubmitSchema: PageFilterSchema<GridSubmitFilters> = {
     '栅格布局：容器越宽每行容纳越多字段（≥1280px 4 列、≥992px 3 列、≥576px 2 列）。字段超过一行时收起，操作栅格提供展开/收起、重置与查询。',
 };
 
+const customSubmitSchema: PageFilterSchema<Pick<GridSubmitFilters, 'keyword'>> = {
+  ariaLabel: '自定义提交操作筛选',
+  fields: [{ key: 'keyword', label: '关键字', control: 'text', allowClear: true }],
+};
+
 export function PageFilterBarPage() {
   const [value, setValue] = useState<PageFilters>({
     employeeId: 'employee-1',
@@ -105,6 +110,9 @@ export function PageFilterBarPage() {
   const [activeTab, setActiveTab] = useState('period');
   const [appliedGridFilters, setAppliedGridFilters] =
     useState<GridSubmitFilters>({});
+  const [appliedCustomFilters, setAppliedCustomFilters] =
+    useState<Pick<GridSubmitFilters, 'keyword'>>({});
+  const [showAppliedKeyword, setShowAppliedKeyword] = useState(true);
 
   const searchEmployees = (keyword: string) => {
     const normalizedKeyword = keyword.trim().toLocaleLowerCase();
@@ -201,6 +209,29 @@ export function PageFilterBarPage() {
             }
           />
         </Space>
+      </SectionCard>
+
+      <SectionCard title="自定义提交操作">
+        <PageFilterBar
+          schema={customSubmitSchema}
+          value={appliedCustomFilters}
+          onChange={setAppliedCustomFilters}
+          applyMode="submit"
+          renderSubmitActions={({ submit }) => (
+            <>
+              <Button
+                aria-pressed={showAppliedKeyword}
+                onClick={() => setShowAppliedKeyword((visible) => !visible)}
+              >
+                显示已提交关键字
+              </Button>
+              <Button type="primary" onClick={submit}>查询</Button>
+            </>
+          )}
+        />
+        {showAppliedKeyword ? (
+          <Typography.Text>已提交关键字：{appliedCustomFilters.keyword || '无'}</Typography.Text>
+        ) : null}
       </SectionCard>
     </Space>
   );

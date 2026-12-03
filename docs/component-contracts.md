@@ -258,6 +258,7 @@
 
 - **清空与重置**：结果摘要中的“清空全部”清除关键词、可清空筛选字段、非默认范围并回到第一页；`filter.clearable: false` 的查询上下文继续保留并参与请求。筛选区“重置”按 `resetScope` 与 `resetTo` 恢复表单初值或当前视图基线。两者分别以筛选变更和重置来源通知宿主，保存视图宿主应将清空状态记为当前视图已清除的筛选条件，同时保留不可清字段。
 - **主范围筛选清除**：`scopes.primaryTabs.clearFilterKeys` 只能引用已配置于 `query.fields` 的筛选字段。用户切换主范围时，范围变化、指定筛选清除和分页重置作为一次查询提交；重复点击当前主范围无操作。查询成功提交后才同步清空对应表单值；状态筛选、初始化和保存视图应用不触发此规则。request 模式中该范围变化只发起一次列表请求，`onQueryChange` 仅通知宿主查询快照，不应重复请求列表。
+- **单项筛选清除**。快捷清除按钮与筛选抽屉的已应用标签使用同一入口。从已应用查询中移除指定字段及其递归依赖值，一次提交并重置分页。无关的已应用字段和声明 `clearOnDependencyChange: false` 的下游字段保留。`filter.clearable: false` 的字段隐藏这两个单项清除入口。
 
 - **列宽边界**：`width` 声明默认像素宽度；未设 `width` 的列允许参与剩余空间自适应。需要稳定显示边界的长文本列应同时声明 `width` 与 `ellipsis`，并按内容设置 `minWidth/maxWidth`。拖拽和 `columnWidthPersistenceKey` 恢复的宽度都受该范围约束；完整文本保留在单元格内容中。启用列宽拖动且没有可见的自适应列时，运行时会在末尾或最右固定列之前加入不可配置、不可拖动的内部空白列，让表格继续适应容器。
 
@@ -340,11 +341,12 @@
 ### `PageFilterBar`
 
 - **场景与职责**：`PageFilterBar` 面向同一页面多个业务视图或结果区的共用筛选。以「人员报工与工时」为例，两个视图都接收员工，报工业务日期只在期间报工视图显示和使用。筛选条置于结果区上方，由宿主经 `fixedContext` 向各列表提供相关的已应用条件。各表格独立管理的关键词、字段筛选与范围配置在 `ListSchema.query`、字段 `filter` 和 `scopes`，由列表内部筛选栏渲染。
-- **职责与 API**：接收 `PageFilterSchema<Values>`、受控 `value`、完整值变更回调 `onChange(nextValue)` 和可选 `optionSources`。Schema 通过 `fields[]` 声明稳定 `key`、可见 `label`、`control`、宽度提示、占位提示和清空/禁用状态；内置 text、select、remoteSelect 与 dateRange，可选 `span: 2` 让字段横跨两列（容器至少 2 列时生效）。远程字段用 `optionSourceKey` 绑定宿主传入的候选项、加载态和搜索回调。`applyMode` 决定值应用时机：默认 `change` 保持控件变更即时回调 `onChange`；`submit` 模式下控件只编辑草稿，点击“查询”时提交 `onChange` 并触发 `onSubmit(values)`，点击“重置”触发 `onReset()`（未提供时回退为清空全部字段并回调 `onChange`）。
+- **职责与 API**：接收 `PageFilterSchema<Values>`、受控 `value`、完整值变更回调 `onChange(nextValue)` 和可选 `optionSources`。Schema 通过 `fields[]` 声明稳定 `key`、可见 `label`、`control`、宽度提示、占位提示和清空/禁用状态；内置 text、select、remoteSelect 与 dateRange，可选 `span: 2` 让字段横跨两列（容器至少 2 列时生效）。远程字段用 `optionSourceKey` 绑定宿主传入的候选项、加载态和搜索回调。`applyMode` 决定值应用时机：默认 `change` 保持控件变更即时回调 `onChange`；`submit` 模式下控件只编辑草稿，默认的“查询”和“重置”调用组件的提交和重置流程。
+- **提交操作区**。`renderSubmitActions?: (actions: PageFilterSubmitActions) => ReactNode` 在 `submit` 模式替换默认的查询与重置按钮，展开/收起仍由组件提供。`PageFilterSubmitActions` 包含 `submit()` 和 `reset()`。`submit()` 先回调 `onChange(nextValue)`，再调用可选的 `onSubmit(nextValue)`。`reset()` 调用宿主 `onReset()`，未提供时清空 schema 字段并回调 `onChange`。宿主可按需组合动作、提供可访问名称和权限呈现。
 - **状态与业务边界**：组件不请求数据、不保存筛选值，也不推断哪些字段影响哪些列表。宿主持有表单值、候选请求与日期业务规则，并将本场景相关值映射到一个或多个列表的 `fixedContext`。页面级共用条件与列表独有条件各归其位：前者进 `PageFilterSchema`，后者进各列表 `ProTableSun` 的 `ListSchema.query`，不互相复写或重复渲染。`submit` 模式的草稿在宿主 `value` 变化时同步，未点击“查询”的编辑不会进入列表查询。
-- **布局与响应式**：保持轻量、无边框栅格布局；字段按容器宽度自适应列数——容器 ≥1280px 4 列、≥992px 3 列、≥576px 2 列、更窄 1 列（JS 以 ResizeObserver 镜像同一断点用于收起计算）。字段超过一行容量时，最后一行保留操作栅格，收起态只显示首行字段并提供“展开/收起”切换；展开态显示全部字段；单列窄容器纵向堆叠展示全部字段、不出现收起切换。`submit` 模式或存在溢出字段时，操作栅格固定位于可见字段之后，内含“展开/收起”（仅溢出时）、“重置”与“查询”（仅 submit 模式），右对齐。字段 `width` 语义为控件最大宽度提示：控件先撑满所在栅格，再受该宽度约束；说明文本占单独一行；≤575px 视口字段纵向排列。
+- **布局与响应式**：保持轻量、无边框栅格布局；字段按容器宽度自适应列数——容器 ≥1280px 4 列、≥992px 3 列、≥576px 2 列、更窄 1 列（JS 以 ResizeObserver 镜像同一断点用于收起计算）。字段超过一行容量时，最后一行保留操作栅格，收起态只显示首行字段并提供“展开/收起”切换；展开态显示全部字段；单列窄容器纵向堆叠展示全部字段、不出现收起切换。`submit` 模式或存在溢出字段时，操作栅格位于可见字段之后，操作右对齐且可换行。字段 `width` 语义为控件最大宽度提示：控件先撑满所在栅格，再受该宽度约束；说明文本占单独一行；≤575px 视口字段纵向排列。
 - **可访问性**：以 `ariaLabel` 命名 search landmark；schema 中的可见标签关联到各自控件，控件保留 AntD 键盘与焦点行为；操作栅格为命名 group，展开/收起按钮带 `aria-expanded`。schema 字段顺序同时决定 DOM 和 Tab 顺序。
-- **目录与证据**：可运行示例位于 Catalog“页面级筛选”，含 change 模式与栅格 submit 模式两个演示。适用视口、交互状态和 ProTableSun 列表查询区对照证据记录在 [`docs/verification/filter-bar-schemas-2026-12-01/README.md`](./verification/filter-bar-schemas-2026-12-01/README.md)；栅格列数、收起/展开与 submit 提交/重置链路的证据记录在 [`docs/verification/page-filter-grid-2026-12-02/README.md`](./verification/page-filter-grid-2026-12-02/README.md)；未覆盖的读屏器流程和真实 MES 登录路由保留 `UNVERIFIED`。
+- **目录与证据**：Catalog“页面级筛选”演示 change 模式、默认提交操作和自定义提交操作。既有视口与栅格交互证据分别见 [筛选组件对照](./verification/filter-bar-schemas-2026-12-01/README.md)和[页面筛选栅格](./verification/page-filter-grid-2026-12-02/README.md)。自定义操作区的浏览器几何、读屏器流程和真实 MES 登录路由标记为 `UNVERIFIED`。
 
 ### `RowActions`
 

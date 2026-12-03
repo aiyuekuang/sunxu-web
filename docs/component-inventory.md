@@ -186,7 +186,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `StatusTabs` | 基于 AntD Segmented 的受控互斥状态筛选 |
 | `StatusTag` | 使用 Ant Design `solid` 变体和原生颜色令牌呈现只读状态标签 |
 | `FilterBar` | 轻量筛选字段与同级操作组合 |
-| `PageFilterBar` | 页面级**共用**筛选（同一页面多个业务视图/结果区共享一组条件，切换视图保持）；栅格布局（1–4 列随容器宽度）与收起/展开，支持 change/submit 应用模式；候选、值和业务查询由宿主提供。单个表格自己的筛选仍用 `ProTableSun` 的 `ListSchema.query` |
+| `PageFilterBar` | 页面级共用筛选，栅格布局（1–4 列随容器宽度）与收起/展开，支持 change/submit 应用模式。`renderSubmitActions` 配置提交模式的操作区并复用库的提交与重置流程。候选、值和业务查询由宿主提供。单表筛选使用 `ProTableSun` 的 `ListSchema.query` |
 | `ListFilterBar` | ProTableSun 内部唯一的紧凑筛选工具栏；字段按容器宽度栅格排布，最多两行，溢出条件进入统一抽屉 |
 | `MetricCard` | ProCard + Statistic |
 | `DetailCard` | ProCard + Descriptions |
@@ -208,6 +208,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 `mode` 仅决定字段候选范围：`inline` 将所有字段作为快捷候选，`hybrid` 按字段 `surface` 筛选候选，`advanced` 将所有字段留在抽屉；`frequency` 决定快捷候选优先顺序。快捷区按容器宽度计算列数，最多两行，更多字段自动进入同一个抽屉。状态范围有空间时加入快捷栅格，否则进入抽屉；主分类范围保持独立范围行。关键词按 schema 的 `placement` 显示，不随筛选项数量或保存视图切换位置。
 
 主范围切换可通过 `scopes.primaryTabs.clearFilterKeys` 原子清除指定查询筛选，并与分页重置合并为一次查询提交；重复点击当前主范围不提交，筛选表单值在请求成功后清空。`onQueryChange` 只通知宿主查询快照，不应重复请求。
+
+快捷清除按钮与已应用筛选标签公用单项清除流程，清除上游条件时递归清除其依赖值，再提交一次查询。
 
 关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`query.keyword.placement` 默认 `query`，也可设为 `toolbar` 将唯一关键词控件移入结果工具栏标题区。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 

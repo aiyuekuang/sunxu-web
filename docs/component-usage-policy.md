@@ -41,7 +41,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 场景 | 公开接入方式 |
 |---|---|
 | 单表筛选 | [ProTableSun](./component-contracts.md#protablesun) 由 `ListSchema.query.fields` 引用列表字段 key，由字段 `filter` 配置原生控件、`optionSourceKey` 和 `dependencies`。复杂控件通过 `control: 'custom'`、`rendererKey` 和 `renderers.filters` 接入。 |
-| 多个结果区共用筛选 | [PageFilterBar](./component-contracts.md#pagefilterbar) 由 `PageFilterSchema` 声明公开支持的 `text`、`select`、`remoteSelect`、`dateRange`。`applyMode="submit"` 提供组件内的查询和重置，宿主将已提交值传给各列表的 `fixedContext`。需要保留专属操作或组合领域控件时，用 [FilterBar](./component-contracts.md#filterbar) 的 `children` 和 `actions`，由宿主管理草稿与提交。 |
+| 多个结果区共用筛选 | [PageFilterBar](./component-contracts.md#pagefilterbar) 由 `PageFilterSchema` 声明公开支持的 `text`、`select`、`remoteSelect`、`dateRange`。`applyMode="submit"` 默认提供查询和重置，也可通过 `renderSubmitActions` 组合专属操作。宿主将已提交值传给各列表的 `fixedContext`。领域控件的自由组合使用 [FilterBar](./component-contracts.md#filterbar) 的 `children` 和 `actions`，由宿主管理草稿与提交。 |
 | 记录录入和编辑 | [SchemaForm](./component-contracts.md#schemaform) 使用 `FormSchema` 的原生字段，复杂字段通过 `control: 'custom'`、`rendererKey` 和 `renderers` 接入单个受控控件。常规 AntD Form、ProForm 或自有组合可直接使用同一个公开字段组件。 |
 
 ## 场景与组件映射

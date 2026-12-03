@@ -1950,7 +1950,7 @@ function ProTableSunInstance<
     setFilterOpen(false);
   }, [clearFilterChangeTimer, restoreFilterValues]);
 
-  const clearDependentFilterValues = (changedPaths: readonly ValuePath[]) => {
+  const getDependentFilterPaths = useCallback((changedPaths: readonly ValuePath[]) => {
     const pendingPaths = [...changedPaths];
     const clearedPaths: ValuePath[] = [];
     while (pendingPaths.length) {
@@ -1965,11 +1965,33 @@ function ProTableSunInstance<
           return valuePathsOverlap(changedPath, dependencyPath);
         });
         if (!dependencyChanged) continue;
-        form.setFieldValue(fieldPath as any, undefined);
         clearedPaths.push(fieldPath);
         pendingPaths.push(fieldPath);
       }
     }
+    return clearedPaths;
+  }, [fieldsByKey, queryFields]);
+
+  const clearDependentFilterValues = useCallback((changedPaths: readonly ValuePath[]) => {
+    for (const path of getDependentFilterPaths(changedPaths)) {
+      form.setFieldValue(path as Parameters<typeof form.setFieldValue>[0], undefined);
+    }
+  }, [form, getDependentFilterPaths]);
+
+  const clearAppliedFilter = (field: FilterableRuntimeField<Row, FilterValues, SchemaKey>) => {
+    if (!queryInteractionsEnabled || field.filter?.clearable === false) return;
+    clearFilterChangeTimer();
+    const current = queryRef.current;
+    const path = getFilterPath(field);
+    const pathsToClear = [path, ...getDependentFilterPaths([path])];
+    const values = pathsToClear.reduce<Readonly<Record<string, unknown>>>(
+      withoutFilterValue,
+      current.applied.values,
+    );
+    void commitQuery({
+      applied: { ...current.applied, values: values as FilterValues },
+      pagination: resetPagination(current.pagination),
+    }, 'filter');
   };
 
   const onFilterValuesChange = useCallback((changedValues: Partial<FilterValues>, _allValues: FilterValues) => {
@@ -3314,7 +3336,7 @@ function ProTableSunInstance<
                   </span>
                   <DownOutlined className="sxw-list-schema-workbench__light-filter-trigger-arrow" aria-hidden="true" />
                 </Button>
-                {hasAppliedValue ? (
+                {hasAppliedValue && field.filter?.clearable !== false ? (
                   <Button
                     aria-label={`清除${label}筛选`}
                     className="sxw-list-schema-workbench__light-filter-clear"
@@ -3323,11 +3345,10 @@ function ProTableSunInstance<
                     size="small"
                     title={`清除${label}筛选`}
                     type="text"
-                    onClick={async (event) => {
+                    onClick={(event) => {
                       event.stopPropagation();
-                      setOpenLightFilterKey(undefined);
-                      form.setFieldValue(path as any, undefined);
-                      await submitFilterValues(undefined, 'quick');
+                      closeAndReturnFocus();
+                      clearAppliedFilter(field);
                     }}
                   />
                 ) : null}
@@ -3762,10 +3783,7 @@ function ProTableSunInstance<
             closable={clearable ? { 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` } : false}
             onClose={clearable ? (event) => {
               event.preventDefault();
-              const nextValues = withoutFilterValue(queryRef.current.applied.values, getFilterPath(field)) as FilterValues;
-              const next: ListRequestParams<FilterValues> = { ...queryRef.current, applied: { ...queryRef.current.applied, values: nextValues }, pagination: resetPagination(queryRef.current.pagination) };
-              form.setFieldValue(getFilterPath(field) as any, undefined);
-              void commitQuery(next, 'filter');
+              clearAppliedFilter(field);
             } : undefined}
           >
             {field.filter?.label ?? field.title}：{valueLabel(value, field)}

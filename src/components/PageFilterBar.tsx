@@ -94,6 +94,11 @@ export type PageFilterSchema<Values extends object> = {
   description?: ReactNode;
 };
 
+export type PageFilterSubmitActions = {
+  submit: () => void;
+  reset: () => void;
+};
+
 export type PageFilterBarProps<Values extends object> = {
   schema: PageFilterSchema<Values>;
   value: Readonly<Values>;
@@ -108,6 +113,8 @@ export type PageFilterBarProps<Values extends object> = {
   onSubmit?: (values: Values) => void;
   /** `applyMode: 'submit'` 时点击“重置”触发；未提供时回退为清空全部字段并回调 onChange */
   onReset?: () => void;
+  /** Replaces the default query and reset controls in submit mode. */
+  renderSubmitActions?: (actions: PageFilterSubmitActions) => ReactNode;
   className?: string;
 };
 
@@ -120,6 +127,7 @@ export function PageFilterBar<Values extends object>({
   applyMode = 'change',
   onSubmit,
   onReset,
+  renderSubmitActions,
   className,
 }: PageFilterBarProps<Values>) {
   const generatedId = useId().replace(/:/g, '');
@@ -347,12 +355,14 @@ export function PageFilterBar<Values extends object>({
                   {collapsed ? '展开' : '收起'}
                 </Button>
               ) : null}
-              {submitMode ? <Button onClick={handleReset}>重置</Button> : null}
-              {submitMode ? (
-                <Button type="primary" onClick={handleSearch}>
-                  查询
-                </Button>
-              ) : null}
+              {submitMode && (renderSubmitActions ? (
+                renderSubmitActions({ submit: handleSearch, reset: handleReset })
+              ) : (
+                <>
+                  <Button onClick={handleReset}>重置</Button>
+                  <Button type="primary" onClick={handleSearch}>查询</Button>
+                </>
+              ))}
             </div>
           ) : null}
         </div>
