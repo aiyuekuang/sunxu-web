@@ -78,6 +78,8 @@ type SharedOptionRequest = {
   settled: boolean;
 };
 
+const dateControlStyle: React.CSSProperties = { inlineSize: '100%', minInlineSize: 0 };
+
 const sharedOptionRequests = new Map<string, SharedOptionRequest>();
 const optionSourceIds = new WeakMap<Function, number>();
 const optionContextObjectIds = new WeakMap<object, number>();
@@ -868,6 +870,7 @@ export function ListFilterControl<
         <DatePicker
           id={id}
           value={controlValue as Dayjs | null}
+          style={dateControlStyle}
           disabled={disabled}
           placeholder={filter?.placeholder}
           allowClear={allowClear}
@@ -892,6 +895,7 @@ export function ListFilterControl<
         <DatePicker.RangePicker
           id={{ start: `${id}-start`, end: `${id}-end` }}
           value={controlValue as [Dayjs | null, Dayjs | null] | null}
+          style={dateControlStyle}
           disabled={disabled}
           placeholder={placeholder}
           allowClear={allowClear}
@@ -908,6 +912,7 @@ export function ListFilterControl<
         <DatePicker
           id={id}
           value={controlValue as Dayjs | null}
+          style={dateControlStyle}
           disabled={disabled}
           placeholder={filter?.placeholder}
           allowClear={allowClear}

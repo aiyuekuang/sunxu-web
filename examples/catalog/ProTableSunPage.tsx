@@ -21,6 +21,7 @@ import type {
   ListActionAvailability,
   ListCapabilityContext,
   BatchActionPreparation,
+  DateRangeValue,
   ListOption,
   ListPreferenceState,
   ListOptionSource,
@@ -56,6 +57,9 @@ type DemoProduct = {
 type ProductFilters = {
   unit?: string[];
   code?: string;
+  createdDate?: string;
+  createdDateRange?: DateRangeValue;
+  createdDateTime?: string;
   missingSpecification?: boolean;
   nestedCategory?: ProductCategory;
   nestedUnit?: string;
@@ -113,6 +117,9 @@ const sourceLabels: Record<ProductSource, string> = {
   inHouse: '自制',
   purchased: '外购',
 };
+
+const demoCreatedDate = '2026-11-23';
+const demoCreatedDateTime = `${demoCreatedDate} 09:00:00`;
 
 const seedProducts: DemoProduct[] = [
   { id: 'p-001', name: '上肢关节康复器', code: 'CRM-P-000002', baseType: 'finished', specification: '单关节', unit: '个', status: 'active', source: 'inHouse', price: null },
@@ -407,6 +414,7 @@ function filterProductsForQuery(
   const status = scopes.status as StatusFilter | undefined;
   const source = scopes.source as ProductSource | undefined;
   const codeFilter = values.code?.trim().toLocaleLowerCase() ?? '';
+  const [createdFrom, createdThrough] = values.createdDateRange ?? [];
   const filtered = rows.filter((product) =>
     (!category || category === 'all' || product.baseType === category) &&
     (!status || status === 'all' || product.status === status) &&
@@ -416,6 +424,10 @@ function filterProductsForQuery(
     (!values.criteria?.unit || product.unit === values.criteria.unit) &&
     (!values.criteria?.material || product.specification.toLocaleLowerCase().includes(values.criteria.material.toLocaleLowerCase())) &&
     (!codeFilter || product.code.toLocaleLowerCase().includes(codeFilter)) &&
+    (!values.createdDate || demoCreatedDate === values.createdDate) &&
+    (!createdFrom || demoCreatedDate >= createdFrom) &&
+    (!createdThrough || demoCreatedDate <= createdThrough) &&
+    (!values.createdDateTime || demoCreatedDateTime === values.createdDateTime) &&
     (values.missingSpecification === undefined || (values.missingSpecification ? product.specification === '—' : product.specification !== '—')) &&
     (!normalizedKeyword || [product.name, product.code, product.specification].some((value) => value.toLocaleLowerCase().includes(normalizedKeyword))),
   );
@@ -556,7 +568,10 @@ export function ProTableSunPage() {
     }
     if (stateScenario === 'scope-only') return [];
     if (stateScenario === 'filter-contract') {
-      return ['unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'];
+      return [
+        'unit', 'code', 'missingSpecification', 'nestedCategory', 'nestedUnit',
+        'nestedLeaf', 'nestedPinned', 'createdDate', 'createdDateRange', 'createdDateTime',
+      ];
     }
     return ['unit', 'code', 'missingSpecification'];
   }, [layoutMode, lightFilterCount, stateScenario]);
@@ -589,6 +604,14 @@ export function ProTableSunPage() {
         },
       };
     });
+    if (stateScenario === 'filter-contract') {
+      return [
+        ...fields,
+        { key: 'createdDate', title: '指定建档日期', filter: { control: 'date', surface: 'advanced' } },
+        { key: 'createdDateRange', title: '建档日期', filter: { control: 'dateRange', surface: 'advanced' } },
+        { key: 'createdDateTime', title: '建档时间', filter: { control: 'dateTime', surface: 'advanced' } },
+      ] as ProductSummarySchema['fields'];
+    }
     return (isCustomActionColumn ? [
       ...fields,
       {
