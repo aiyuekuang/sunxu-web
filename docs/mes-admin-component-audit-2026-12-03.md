@@ -2,6 +2,8 @@
 
 盘点日期为 2026-12-03。基线是 `mes-main/mes-admin` 的 `main@e89dc51be01dba12675067f80c8034737e7a4629`，其 `package.json` 和锁文件固定 Sunxu Web `0.5.9@478c28c8ffe5e8403d349ee149c4f88cf23255e0`。两仓对应运行时源码已核对。静态调用位置见[基线清单 JSON](./migrations/mes-admin-component-inventory-2026-12-03.json)。
 
+列表内筛选和独立筛选的归属、缺口及实施顺序见[筛选专项盘点](./mes-admin-filter-audit-2026-12-04.md)。
+
 ## 盘点范围与结论
 
 | 范围 | 当前结果 |

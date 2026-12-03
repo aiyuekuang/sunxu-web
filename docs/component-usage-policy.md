@@ -26,7 +26,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 默认当前业务日期 | `todayBusinessDate`（`sunxu-web/business`） | 按 `Asia/Shanghai` 生成 `YYYY-MM-DD`；不得从 UTC ISO 字符串截取日期 |
 | 标准 CRUD 列表 | `ProTableSun` + `ListSchema`；查询、服务、权限和业务副作用由宿主提供 | 列、筛选、范围、视图、分页、选择和动作以一个 schema 配置；组件用 AntD `Form` / `Table` 等基础控件固化布局与交互。ProComponents 的 schema 设计可作参考，但不复制实现、不保留 `tableProps` / `renderTable` 等旧工作台 API 或 Pro schema 转换层。编辑流程使用领域表单/Modal/Drawer，按需直接使用 ProForm |
 | 特殊表格或明细表格 | `ResizableProTable` / `ResizableTable`（`sunxu-web/business/shared/table`）或领域表格组件 | 用于标准 ListSchema 不负责的可编辑明细、特殊导出/汇总或专属列交互；列宽、密度、空态等按该组件契约配置。标准 CRUD 列表迁移到 `ProTableSun`，不把特殊表格包装为它的可替换表格插槽 |
-| 列表单关键词搜索 | `ProTableSun` 的 `ListSchema.query.keyword` | 关键词属于列表查询配置，由工作台管理输入、草稿和提交；`placement` 可选筛选行或结果工具栏；是否纳入保存视图由 `views.snapshot` 决定 |
+| 列表单关键词搜索 | `ProTableSun` 的 `ListSchema.query.keyword` | 关键词属于列表查询配置，由工作台管理输入、草稿和提交；入口位于结果工具栏；是否纳入保存视图由 `views.snapshot` 决定 |
 | 有单据领域草稿语义的关键词搜索 | `DocumentKeywordSearch`（`sunxu-web/business/documents`） | 这是 `ListKeywordSearch` 的薄领域适配，不另维护输入样式；只保留单据默认提示和既有草稿/提交语义。可搜索范围写在 placeholder 中，标题属于宿主页头职责 |
 | 其他组件中包含单关键词 | `ListKeywordSearch`（`sunxu-web`） | 仅用于不由 `ProTableSun` 管理的搜索组合；标准 CRUD 列表在 `ListSchema.query.keyword` 配置关键词。其他列表不得自绘或另封同义搜索框 |
 | 采购申请列表展开行的只读物料明细 | `PurchaseRequisitionItemsTable`（`sunxu-web/business`） | 固定优先显示物料身份、单位和数量，再显示供应商/采购日期等上下文，最后显示行号、备注和审计时间；宿主传入行数据和格式函数，不在展开表中复制列渲染或数量回退逻辑 |
@@ -37,8 +37,8 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；不得再包一层页面容器 |
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
 | 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
-| 页面级共用筛选（同一页面/Tab 结构下多个业务视图或多个结果区共用一组条件） | `PageFilterBar` + 页面自己的 `PageFilterSchema` | 适用判据：条件跨结果区**共用**、切换业务视图时保持（如「人员报工与工时」的员工 + 业务日期）。筛选条置于各结果区上方，由页面持有受控值、候选请求和业务规则（`applyMode="submit"` 时由「查询/重置」统一提交），再将各列表需要的值映射到对应 `fixedContext`；不把页面字段伪装成任一列表的 `query.fields`。单个表格独有的筛选条件不放进 `PageFilterBar` |
-| 列表筛选（单个表格自己的条件） | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes`（由其内部筛选栏渲染） | 只承载该列表独有的关键词、字段筛选和状态范围，统一使用紧凑筛选栏；关键词按 schema 固定位置，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。页面级共用条件由 `PageFilterBar` 承担，不重复写进 `ListSchema.query`；`filterPresentation` 暂时接受但不再切换外观 |
+| 页面级共用筛选（同一页面/Tab 结构下多个业务视图或多个结果区共用一组条件） | `PageFilterBar` + 页面自己的 `PageFilterSchema` | 适用判据：条件跨结果区**共用**、切换业务视图时保持（如「人员报工与工时」的员工）。筛选条置于各结果区上方，由页面持有受控值、候选请求和业务规则（`applyMode="submit"` 时由「查询/重置」统一提交）。每个列表通过 `fixedContext` 接收自己需要的已应用值，例如期间报工额外接收报工业务日期。单个表格独立管理的筛选条件配置在其 `query.fields`。 |
+| 列表筛选（单个表格自己的条件） | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes`（由其内部筛选栏渲染） | 只承载该列表独有的关键词、字段筛选和状态范围，统一使用紧凑筛选栏；关键词固定在结果工具栏，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。页面级共用条件由 `PageFilterBar` 承担，不重复写进 `ListSchema.query`；`filterPresentation` 暂时接受但不再切换外观 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
 | 宿主状态字典映射成标签、徽标或文本 | `StatusDisplay`（`sunxu-web`） | 同一状态字典和呈现模式复用该组件；状态值、文案、权限和状态变更由宿主管理 |
@@ -67,11 +67,11 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 标准 CRUD 列表、单据列表及明细台账统一使用 `ProTableSun` 与 `ListSchema`。同页切换单据与明细时，由宿主传入当前模式的 schema、请求、授权和动作。Schema 固化范围/状态、关键词、筛选、结果表格、列、分页、选择、操作、视图和状态呈现；宿主注入查询服务、动态候选、权限结果、持久化与业务副作用。ProTable / ProForm 的 schema 设计可作参考，但 Sunxu Web 列表工作台用 Ant Design 基础组件渲染，不复制或包裹 ProComponents 实现。
 
-页面级筛选和列表查询是两个场景，按条件的归属选择组件：同一页面多个业务视图或结果区**共用**的一组条件（如员工、业务日期），配置在页面自己的 `PageFilterSchema`，由 `PageFilterBar` 渲染在结果区上方，切换业务视图时保持；单个表格**独有**的关键词、字段筛选和状态范围，配置在各自 `ProTableSun` 的 `ListSchema.query`（含 `keyword`、字段 `filter` 和 `scopes`），由其内部筛选栏渲染。宿主通过 `fixedContext` 将共用条件传入各列表请求，不让页面组件依赖列表字段 schema；`applyMode="submit"` 时共用条件由「查询/重置」统一提交，`change` 模式（默认）保持即时应用。两类 schema、值状态和提交边界互不耦合。
+页面级筛选和列表查询是两个场景，按条件的归属选择组件：同一页面多个业务视图或结果区**共用**的一组条件（如跨视图的员工条件），配置在页面自己的 `PageFilterSchema`，由 `PageFilterBar` 渲染在结果区上方，切换业务视图时保持；单个表格**独有**的关键词、字段筛选和状态范围，配置在各自 `ProTableSun` 的 `ListSchema.query`（含 `keyword`、字段 `filter` 和 `scopes`），由其内部筛选栏渲染。宿主通过 `fixedContext` 将共用条件传入各列表请求，不让页面组件依赖列表字段 schema；`applyMode="submit"` 时共用条件由「查询/重置」统一提交，`change` 模式（默认）保持即时应用。两类 schema、值状态和提交边界互不耦合。
 
-字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词放在 `query.keyword`；其 `placement` 默认是 `query`，设为 `toolbar` 时显示在结果工具栏左侧。页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表顺序为主范围/分类、视图栏、关键词与快捷筛选行、状态 Tab、结果区；有高级筛选抽屉时，已应用条件标签与清空操作放在抽屉内容顶部，不再单独占列表工具栏一行。没有抽屉的轻量列表保留紧邻结果区的已应用条件摘要；没有主范围时不显示占位。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
+字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词在 `query.keyword` 配置，并显示在结果工具栏。页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表依次呈现主范围、视图栏、状态范围、结果工具栏和结果内容，未配置的区域省略。关键词、快捷条件、筛选入口及重置在结果工具栏。已应用条件摘要与清空操作位于筛选抽屉内。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
 
-筛选行按工作区宽度以栅格自动换行。`hybrid` 模式在没有保存视图时，1–3 个结构化字段全部显示为快捷筛选；超过 3 个时按 `frequency` 优先级保留最多 3 个快捷字段，其余放入筛选抽屉。保存视图启用且注入 `viewController` 时，所有结构化字段都只在抽屉中呈现；筛选入口放到视图栏操作区并只显示图标，关键词放到结果工具栏。`inline` 和 `advanced` 模式不受此自适应规则影响。
+筛选模式用于确定快捷候选范围。`inline` 把所有查询字段作为候选，`hybrid` 排除标为 `advanced` 的字段，`advanced` 将查询字段放在抽屉。可见快捷字段由优先级和工作区空间决定，其余进入同一抽屉。保存视图负责查询快照。
 
 ```tsx
 const productListSchema: ListSchema<Product, ProductQuery> = {
@@ -94,7 +94,7 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
     mode: 'hybrid',
     ariaLabel: '产品筛选',
     fields: ['code'],
-    keyword: { ariaLabel: '搜索产品', placeholder: '名称或编码', placement: 'toolbar' },
+    keyword: { ariaLabel: '搜索产品', placeholder: '名称或编码' },
   },
   table: { ariaLabel: '产品列表', rowIndex: true, resizableColumns: true },
   pagination: { mode: 'offset', defaultPageSize: 20 },
