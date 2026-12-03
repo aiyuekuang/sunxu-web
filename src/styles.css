@@ -246,6 +246,13 @@
   padding-inline: var(--sxw-page-surface-inset, var(--sxw-workspace-gutter, 24px));
 }
 
+/* In host-framed lists, keep a toolbar that starts the surface off its top edge. */
+.sxw-list-screen--inline-inset:where(
+  .sxw-screen--frame-none:has(> .sxw-list-screen__toolbar):not(:has(> .sxw-page-header))
+) {
+  padding-block-start: var(--ant-padding-sm, 12px);
+}
+
 /*
  * Viewport page contract: the screen owns a definite height, and its direct
  * children may hand the remaining space to the result area.
