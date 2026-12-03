@@ -8,6 +8,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `ProTableSun.toolbar.overflow` 的菜单入口只显示三点图标；操作名称保留在读屏名称、悬停提示和菜单项中。
 
+`ProTableSun` 的内置日期类筛选控件与抽屉内的同列字段对齐，并填满快捷筛选弹层的字段区。
+
 | 组件 | Web 实现 |
 |---|---|
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
