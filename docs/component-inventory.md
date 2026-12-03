@@ -291,9 +291,13 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 [业务组件全量覆盖账本](./migrations/mes-admin-component-coverage-2026-11-20.json) 固定记录 `mes-admin@8f3eb022977ee3fe4bff856f1bcf1b2fd5f625e8` 的历史基线，不能作为当前消费者替换进度。该基线的 627 个运行时组件引用中，245 项映射至 Sunxu 通用/上游出口，328 项标记为已实现，53 项仍在宿主页面/集成/平台层，另有 1 项工作区实现。`src/components` 的 197 个来源文件中，112 项进入 Sunxu 业务层、3 项进入 Sunxu 通用层、36 项保留在宿主集成、46 项是未发布的测试文件。237 个页面局部组件引用中，228 项已迁入 Sunxu、9 项由宿主承接；204 个页面组件源文件中，195 个已完整迁入，9 个确认为业务页面/内容控制器，0 个组件源文件待迁移。非 JSX 的页面局部 UI helper 单独列在覆盖账本的 `supplemental_page_local_ui_helpers`，不计入 JSX 组件引用数量。
 
-后续 Admin 迁移已继续完成：当前 `mes-admin` 锁定 `sunxu-web@902a01675e92362ad32de0e22ec7833509d81ba3`；较新的组件消费者替换、路由与组件契约门禁记录见 [Admin 迁移进度](../../mes-main/mes-admin/docs/sunxu-web-migration/progress.md)。页面路由、服务、权限结果和控制器仍由业务宿主持有；业务组件目录组件通过 props、回调或宿主能力接收这些结果。
+后续 Admin 迁移曾锁定 `sunxu-web@902a01675e92362ad32de0e22ec7833509d81ba3`；该阶段的组件消费者替换、路由与组件契约门禁记录见 [Admin 迁移进度](../../mes-main/mes-admin/docs/sunxu-web-migration/progress.md)。页面路由、服务、权限结果和控制器仍由业务宿主持有；业务组件目录组件通过 props、回调或宿主能力接收这些结果。
 
 2026-11-24 跨域静态业务动作审计没有发现新的 Sunxu 可复用组件缺口；发现并补齐了 Admin 质检详情页遗漏的“作废并修正”动作，复用 `ReasonActionModal` 与既有后端接口。组件目录和静态契约检查不能证明所有受保护路由已完成真实 API/权限/状态组合验收；全路由运行与视觉证据仍为 `UNVERIFIED` 或 `BLOCKED`，见 Admin 迁移进度和验证记录。
+
+### 基线 MES Admin 组件盘点（2026-12-03）
+
+[当前基线盘点](./mes-admin-component-audit-2026-12-03.md)固定 `mes-admin@e89dc51b` 与其锁定的 Sunxu Web `478c28c`，收录当前路由、共享和页面组件定义、静态调用点，并按真实缺口给出首批实施范围。[源码调用台账](./migrations/mes-admin-component-inventory-2026-12-03.json)保留文件和行号，统计与运行验收分开。
 
 ## 东健 CRM 列表场景
 
