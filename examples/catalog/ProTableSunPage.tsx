@@ -684,7 +684,6 @@ export function ProTableSunPage() {
       keyword: {
         ariaLabel: '搜索产品名称、编码或规格',
         placeholder: '产品名称、编码或规格',
-        placement: isComplex ? 'toolbar' : 'query',
       },
       searchable: { enabled: true, threshold: 3, placeholder: '搜索筛选字段' },
       columns: { default: 2 },
@@ -1218,7 +1217,7 @@ export function ProTableSunPage() {
   const stateScenarioHint: Record<DemoStateScenario, string> = {
     normal: '展示常规列表；下拉选择其他状态可检查请求、筛选和操作反馈。',
     'tree-expanded': '展示按产品大类分组的树形行；异步请求返回后全部展开，之后仍可逐级收起。',
-    'scope-only': '仅保留分类和状态范围下拉；查询字段为空，并带已保存视图。',
+    'scope-only': '主分类和已保存视图位于关键词工具栏上方，状态 Tab 紧接工具栏。此场景省略字段筛选。',
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
     'empty-stale-error': '空结果显示本次请求使用的建档日期。输入不同关键词并查询后检查过期结果提示和重试权限。',

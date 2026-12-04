@@ -3832,7 +3832,6 @@ function ProTableSunInstance<
         </div>
       ) : null}
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
-      {statusTabsRow}
       <div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">
         <div ref={headingRef} className="sxw-list-schema-workbench__result-heading">
           {keywordSearch}
@@ -3879,6 +3878,7 @@ function ProTableSunInstance<
           {toolbarActions}
         </div>
       </div>
+      {statusTabsRow}
     </div>
   );
 

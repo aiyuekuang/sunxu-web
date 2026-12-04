@@ -199,19 +199,19 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer`, `TreeSelect`, `EyeInvisibleOutlined` | 按需直通 Ant Design / Pro Components / Icons 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 
-`ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，`query.keyword.placement` 默认放在筛选行，也可将同一受控关键词输入放在结果工具栏；页面级标题由宿主页面容器承载。`schema.id/schemaVersion` 标识列表定义并控制内部状态生命周期；request response capabilities 与数据、summary 一起原子提交，可由列/汇总 predicate、renderer 和 action availability 读取。`ActionKey` 泛型贯穿 schema、权限可见性和动作回调。`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，位于 schema 主操作之前、次要动作之前。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
+`ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，关键词显示在结果工具栏；页面级标题由宿主页面容器承载。`schema.id/schemaVersion` 标识列表定义并控制内部状态生命周期；request response capabilities 与数据、summary 一起原子提交，可由列/汇总 predicate、renderer 和 action availability 读取。`ActionKey` 泛型贯穿 schema、权限可见性和动作回调。`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，位于 schema 主操作之前、次要动作之前。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
 
-`ProTableSun` 统一使用紧凑筛选工具栏：关键词按 `query.keyword.placement` 固定显示，快捷筛选标签按容器宽度使用响应式栅格，优先单行、最多两行；超出容量的字段和高级字段进入同一个筛选抽屉。筛选字段、草稿、验证、请求及保存视图统一由当前 `ListSchema` 管理；重置为带可访问名称和 Tooltip 的图标按钮。当前空结果展示已应用查询范围，宿主可通过 `ListRequestResult.emptyScope` 提供实际生效的隐含条件和规范化值。旧 schema 的 `query.filterPresentation` 保留用于过渡，但已废弃且不再切换样式。页面级条件使用独立的 `PageFilterSchema`，不进入列表查询。
+`ProTableSun` 统一使用紧凑筛选工具栏：关键词固定在结果工具栏，快捷筛选标签按容器宽度使用响应式栅格，优先单行、最多两行；超出容量的字段和高级字段进入同一个筛选抽屉。筛选字段、草稿、验证、请求及保存视图统一由当前 `ListSchema` 管理；重置为带可访问名称和 Tooltip 的图标按钮。当前空结果展示已应用查询范围，宿主可通过 `ListRequestResult.emptyScope` 提供实际生效的隐含条件和规范化值。旧 schema 的 `query.filterPresentation` 保留用于过渡，但已废弃且不再切换样式。页面级条件使用独立的 `PageFilterSchema`，不进入列表查询。
 
 `query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩；筛选表单列数由 `query.columns` 控制。数字输入控件默认填满所在网格列。日期范围筛选沿用 Ant Design RangePicker，双月日历与预设超过空间时在浮层内滚动。
 
-`mode` 仅决定字段候选范围：`inline` 将所有字段作为快捷候选，`hybrid` 按字段 `surface` 筛选候选，`advanced` 将所有字段留在抽屉；`frequency` 决定快捷候选优先顺序。快捷区按容器宽度计算列数，最多两行，更多字段自动进入同一个抽屉。状态范围有空间时加入快捷栅格，否则进入抽屉；主分类范围保持独立范围行。关键词按 schema 的 `placement` 显示，不随筛选项数量或保存视图切换位置。
+`mode` 仅决定字段候选范围：`inline` 将所有字段作为快捷候选，`hybrid` 按字段 `surface` 筛选候选，`advanced` 将所有字段留在抽屉；`frequency` 决定快捷候选优先顺序。快捷区按容器宽度计算列数，最多两行，更多字段自动进入同一个抽屉。主范围及目录入口和视图栏位于结果工具栏之前。关键词与快捷条件位于结果工具栏。`scopes.statusFilters` 单独显示为状态 Tab，紧接结果工具栏，位于结果表之前。
 
 主范围切换可通过 `scopes.primaryTabs.clearFilterKeys` 原子清除指定查询筛选，并与分页重置合并为一次查询提交；重复点击当前主范围不提交，筛选表单值在请求成功后清空。`onQueryChange` 只通知宿主查询快照，不应重复请求。
 
 快捷清除按钮与已应用筛选标签公用单项清除流程，清除上游条件时递归清除其依赖值，再提交一次查询。
 
-关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`query.keyword.placement` 默认 `query`，也可设为 `toolbar` 将唯一关键词控件移入结果工具栏标题区。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
+关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 
 标准工具栏动作在 `ListSchema.toolbar` 声明，由宿主通过 `onToolbarAction` 执行；行操作由 `ListSchema.rowActions` 声明并通过 `onRowAction` 执行。操作可见性和禁用状态由宿主提供，业务标签、权限、确认与副作用留在宿主。
 

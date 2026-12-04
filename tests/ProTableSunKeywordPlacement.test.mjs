@@ -39,10 +39,9 @@ test('keyword always leads the toolbar row, with quick filters and drawer action
   assert.match(keywordBlockSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
 });
 
-test('status tabs keep their own row directly above the single toolbar row', () => {
+test('status tabs keep their own row directly after the keyword and quick filters', () => {
   assert.match(componentSource, /const statusTabsRow = statusScope \? \(/);
-  assert.match(componentSource, /\{statusTabsRow\}/);
-  assert.match(componentSource, /<div ref=\{toolbarRowRef\} className="sxw-list-schema-workbench__result-toolbar">/);
+  assert.match(toolbarSource, /\{toolbarActions\}\s*<\/div>\s*<\/div>\s*\{statusTabsRow\}\s*<\/div>/);
 });
 
 test('advanced filters keep the applied summary at the top of the drawer instead of the list toolbar', () => {
