@@ -178,6 +178,8 @@ export type ListFieldFilterSchema<
   placeholder?: string;
   controlProps?: SafeFilterControlProps;
   formItem?: FilterFormItemSchema;
+  /** Formats the whole applied value for display. Return undefined to use the default label. */
+  formatValueLabel?: (value: CodecValue) => string | undefined;
   valueCodec?: {
     toControlValue?: (
       value: CodecValue,
