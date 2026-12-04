@@ -211,6 +211,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 快捷清除按钮与已应用筛选标签公用单项清除流程，清除上游条件时递归清除其依赖值，再提交一次查询。
 
+`filter.formatValueLabel` 统一生成已应用筛选值的显示文案。抽屉标签、快捷筛选的值文案和组件推导的空结果范围共用此配置。查询使用字段原始值。
+
 关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 
 标准工具栏动作在 `ListSchema.toolbar` 声明，由宿主通过 `onToolbarAction` 执行；行操作由 `ListSchema.rowActions` 声明并通过 `onRowAction` 执行。操作可见性和禁用状态由宿主提供，业务标签、权限、确认与副作用留在宿主。

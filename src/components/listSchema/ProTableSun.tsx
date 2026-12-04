@@ -851,17 +851,20 @@ function findQueryReason(source: QuerySource): RequestReason {
   return 'filter';
 }
 
-function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>): string {
+function defaultValueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>): string {
   const list = field.filter?.options ?? (Array.isArray(field.table?.valueMap) ? field.table.valueMap : []);
   if (field.filter?.control === 'dateRange' && Array.isArray(value) && value.length === 2) {
     return `${String(value[0])} ~ ${String(value[1])}`;
   }
-  if (Array.isArray(value)) return value.map((item) => valueLabel(item, field)).join('、');
+  if (Array.isArray(value)) return value.map((item) => defaultValueLabel(item, field)).join('、');
   if (field.filter?.control === 'boolean' && typeof value === 'boolean' && !list.length) return value ? '是' : '否';
   const option = list.find((item) => Object.is(item.value, value));
   if (option) return option.label;
-  if (Array.isArray(value) && value.length === 2) return `${String(value[0])} ~ ${String(value[1])}`;
   return String(value);
+}
+
+function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>): string {
+  return field.filter?.formatValueLabel?.(value) ?? defaultValueLabel(value, field);
 }
 
 function lightFilterSelectionCount(
@@ -871,17 +874,6 @@ function lightFilterSelectionCount(
   return field.filter?.control === 'multiSelect' && Array.isArray(value)
     ? value.length
     : undefined;
-}
-
-function lightFilterAppliedLabel(
-  label: string,
-  value: unknown,
-  field: ListFieldSchema<any, any, any, any, any, any, any>,
-): string {
-  const selectedCount = lightFilterSelectionCount(value, field);
-  return selectedCount === undefined
-    ? `${label}: ${valueLabel(value, field)}`
-    : `${label}，已选 ${selectedCount} 项`;
 }
 
 function hasFilterValue(value: unknown): boolean {
@@ -3289,9 +3281,9 @@ function ProTableSunInstance<
           const formattedAppliedValue = hasAppliedValue && selectionCount === undefined
             ? valueLabel(appliedValue, field)
             : undefined;
-          const appliedLabel = hasAppliedValue
-            ? lightFilterAppliedLabel(label, appliedValue, field)
-            : label;
+          const appliedLabel = selectionCount !== undefined
+            ? `${label}，已选 ${selectionCount} 项`
+            : formattedAppliedValue === undefined ? label : `${label}: ${formattedAppliedValue}`;
           const dirty = stableSerialize(draftValue) !== stableSerialize(appliedValue);
           const open = openLightFilterKey === field.key;
           const closeAndReturnFocus = () => {
@@ -3816,16 +3808,17 @@ function ProTableSunInstance<
       {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
       {activeFilters.map(({ field, value }) => {
         const clearable = field.filter?.clearable !== false;
+        const filterLabel = `${field.filter?.label ?? field.title}：${valueLabel(value, field)}`;
         return (
           <Tag
             key={field.key}
-            closable={clearable ? { 'aria-label': `移除筛选：${field.filter?.label ?? field.title}：${valueLabel(value, field)}` } : false}
+            closable={clearable ? { 'aria-label': `移除筛选：${filterLabel}` } : false}
             onClose={clearable ? (event) => {
               event.preventDefault();
               clearAppliedFilter(field);
             } : undefined}
           >
-            {field.filter?.label ?? field.title}：{valueLabel(value, field)}
+            {filterLabel}
           </Tag>
         );
       })}

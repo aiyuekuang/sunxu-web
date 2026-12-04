@@ -616,6 +616,9 @@ export function ProTableSunPage() {
         filter: {
           control: 'dateRange',
           surface: 'advanced',
+          formatValueLabel: (value) => value
+            ?.map((date) => date.replace(/-(\d{2})-(\d{2})$/, '年$1月$2日'))
+            .join(' 至 '),
           controlProps: {
             presets: [{ label: '2026年11月', value: ['2026-11-01', '2026-11-30'] }],
           },
