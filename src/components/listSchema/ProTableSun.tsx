@@ -165,6 +165,7 @@ type RequestOutcome<Row, Summary, Capabilities extends object> =
   | { status: 'success'; result: ListRequestResult<Row, Summary, Capabilities> }
   | { status: 'failed'; error: unknown }
   | { status: 'cancelled' };
+type ViewError = { message: string; retryView?: { id: string; notifyHost: boolean } };
 type ActionNotice = { type: 'success' | 'info' | 'warning' | 'error'; message: string };
 type PendingBatchAction<Row, Values extends object, Capabilities extends object, ActionKey extends string> = {
   action: BatchActionSchema<ActionKey>;
@@ -1051,7 +1052,7 @@ function ProTableSunInstance<
   const [pendingFilterFocus, setPendingFilterFocus] = useState<{ fieldKey: string; placement: 'quick' | 'advanced' }>();
   const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 1280 : window.innerWidth);
   const [notice, setNotice] = useState<ActionNotice>();
-  const [viewError, setViewError] = useState<string>();
+  const [viewError, setViewError] = useState<ViewError>();
   const [activeViewId, setActiveViewId] = useState(() =>
     getDefaultView(schema, props.viewController?.items, props.viewController?.activeId)?.id,
   );
@@ -1062,6 +1063,7 @@ function ProTableSunInstance<
     }
     viewApplySequenceRef.current.invalidate();
     viewApplyControllerRef.current?.abort();
+    setViewError((current) => current?.retryView ? undefined : current);
   }, []);
   const [viewItems, setViewItems] = useState<readonly SavedViewRecord<FilterValues>[]>(props.viewController?.items ?? []);
   const [preferences, setPreferences] = useState<ListPreferenceState>(
@@ -1599,7 +1601,7 @@ function ProTableSunInstance<
         : !pageSizeIsValid
           ? '分页配置无效：每页条数必须是正整数。'
           : '排序配置无效：排序字段必须存在且支持服务端排序。');
-      setRuntime((current) => ({ ...current, loading: false, error }));
+      setRuntime((current) => ({ ...current, loading: false, error: reason === 'view' ? undefined : error }));
       return { status: 'failed', error };
     }
     controllerRef.current?.abort();
@@ -1652,7 +1654,9 @@ function ProTableSunInstance<
       return { status: 'success', result };
     } catch (error) {
       if (controller.signal.aborted || requestId !== requestSequenceRef.current || !mountedRef.current) return { status: 'cancelled' };
-      setRuntime((current) => ({ ...current, loading: false, error }));
+      // A candidate view has its own failure and retry state. Its request
+      // must not replace the error state of the currently applied query.
+      setRuntime((current) => ({ ...current, loading: false, error: reason === 'view' ? undefined : error }));
       propsRef.current.onRequestError?.(error, nextQuery);
       return { status: 'failed', error };
     }
@@ -2472,12 +2476,17 @@ function ProTableSunInstance<
   ) => {
     const view = viewItems.find((item) => item.id === viewId);
     const controller = propsRef.current.viewController;
-    if (!view || !controller) return false;
+    if (!controller) return false;
+    if (!view) {
+      setViewError({ message: '此视图已不可用，请刷新视图列表后重试。' });
+      return false;
+    }
     pendingCapabilitySortRestoreRef.current = undefined;
     const notifyHost = options?.notifyHost ?? true;
+    const retryView = { id: viewId, notifyHost };
     setViewError(undefined);
     if (!isViewSnapshotCompatible(schema, view.snapshot)) {
-      setViewError('此视图使用了不同版本的列表配置，请刷新视图或重新保存。');
+      setViewError({ message: '此视图使用了不同版本的列表配置，请刷新视图或重新保存。' });
       return false;
     }
     if (!initializationRef.current) initialViewApplyClaimedRef.current = true;
@@ -2548,7 +2557,7 @@ function ProTableSunInstance<
         viewApplySequenceRef.current.isCurrent(applySequence, applyController.signal);
       if (!isCurrentApply()) return false;
       if (requestOutcome?.status === 'failed') {
-        setViewError(`视图应用失败：${getRequestErrorMessage(requestOutcome.error)}`);
+        setViewError({ message: `视图应用失败：${getRequestErrorMessage(requestOutcome.error)}`, retryView });
         return false;
       }
       // Cancellation means a newer list request or view now owns the result.
@@ -2573,7 +2582,7 @@ function ProTableSunInstance<
       );
       if (!committed) {
         if (isCurrentApply()) {
-          setViewError('视图应用失败，当前视图保持不变。');
+          setViewError({ message: '视图应用失败，当前视图保持不变。', retryView });
           setRuntime((currentRuntime) => ({ ...currentRuntime, loading: false }));
         }
         return false;
@@ -2598,7 +2607,7 @@ function ProTableSunInstance<
       const stillCurrent = viewApplySequenceRef.current.isCurrent(applySequence, applyController.signal);
       if (stillCurrent) {
         if (requestWasStaged) setRuntime((currentRuntime) => ({ ...currentRuntime, loading: false }));
-        setViewError(error instanceof Error ? error.message : '视图应用失败，当前状态已保留。');
+        setViewError({ message: error instanceof Error ? error.message : '视图应用失败，当前状态已保留。', retryView });
       }
       return false;
     } finally {
@@ -2617,7 +2626,7 @@ function ProTableSunInstance<
     if (!changed && !retryUnresolved && !initializeDefault) {
       if (requestedId !== undefined && !viewItems.some((item) => item.id === requestedId)) {
         unresolvedControllerActiveIdRef.current = requestedId;
-        setViewError('宿主指定的视图不存在，请刷新视图列表后重试。');
+        setViewError({ message: '宿主指定的视图不存在，请刷新视图列表后重试。' });
       }
       return;
     }
@@ -2632,31 +2641,34 @@ function ProTableSunInstance<
           return;
         }
       }
-      if (previousId !== undefined) setActiveViewId(undefined);
+      if (previousId !== undefined) {
+        invalidatePendingViewApply();
+        setActiveViewId(undefined);
+      }
       return;
     }
     const pendingApply = pendingViewApplyRef.current;
     if (pendingApply?.origin === 'internal' && pendingApply.id === requestedId) {
       if (!viewApplySequenceRef.current.isCurrent(pendingApply.sequence)) {
         setActiveViewId(requestedId);
-        setViewError('视图应用已被更新的查询取代，当前查询结果已保留。');
+        setViewError({ message: '视图应用已被更新的查询取代，当前查询结果已保留。' });
       }
       return;
     }
     const view = viewItems.find((item) => item.id === requestedId);
     if (!view) {
       unresolvedControllerActiveIdRef.current = requestedId;
-      setViewError('宿主指定的视图不存在，请刷新视图列表后重试。');
+      setViewError({ message: '宿主指定的视图不存在，请刷新视图列表后重试。' });
       return;
     }
     if (!isViewSnapshotCompatible(schema, view.snapshot)) {
       unresolvedControllerActiveIdRef.current = requestedId;
-      setViewError('宿主指定的视图使用了不同版本的列表配置，请刷新视图或重新保存。');
+      setViewError({ message: '宿主指定的视图使用了不同版本的列表配置，请刷新视图或重新保存。' });
       return;
     }
     unresolvedControllerActiveIdRef.current = undefined;
     void handleViewChange(requestedId, { notifyHost: false });
-  }, [activeViewId, handleViewChange, props.viewController?.activeId, props.viewController?.loading, schema, viewItems]);
+  }, [activeViewId, handleViewChange, invalidatePendingViewApply, props.viewController?.activeId, props.viewController?.loading, schema, viewItems]);
 
   const handleViewMutation = useCallback(async (
     operation: 'save' | 'save-as' | 'rename' | 'delete' | 'set-default',
@@ -2686,11 +2698,11 @@ function ProTableSunInstance<
         result = await controller.onSetDefault({ id: record.id, expectedVersion: record.version });
       }
       if (!isSavedViewMutationSuccess(result)) {
-        setViewError(mutationError(result));
+        setViewError({ message: mutationError(result) });
         return false;
       }
       if (operation !== 'delete' && !result.record) {
-        setViewError('视图保存成功，但服务未返回最新视图记录；请刷新视图后继续。');
+        setViewError({ message: '视图保存成功，但服务未返回最新视图记录；请刷新视图后继续。' });
         return false;
       }
       if (result.record) {
@@ -2715,7 +2727,7 @@ function ProTableSunInstance<
       }
       return true;
     } catch (error) {
-      setViewError(error instanceof Error ? error.message : '视图操作失败，请重试。');
+      setViewError({ message: error instanceof Error ? error.message : '视图操作失败，请重试。' });
       return false;
     }
   }, [activeViewId, makeViewSnapshot, viewColumnOverride, viewItems]);
@@ -3443,14 +3455,19 @@ function ProTableSunInstance<
     .filter((view) => schema.views?.mode !== 'personal-only' || view.scope === 'personal')
     .map((view) => ({ id: view.id, name: view.name, scope: view.scope, isDefault: view.isDefault })), [schema, viewItems]);
 
+  const retryView = viewError?.retryView;
   const viewBar = schema.views?.enabled && props.viewController ? (
     <SavedViewBar
       views={viewItemsForBar}
       activeViewId={activeViewId}
       dirty={activeViewDirty}
       loading={props.viewController.loading}
-      error={viewError ?? (props.viewController.error == null ? undefined : getRequestErrorMessage(props.viewController.error))}
-      onRetry={props.viewController.onRetry ? () => { setViewError(undefined); props.viewController?.onRetry?.(); } : undefined}
+      error={viewError?.message ?? (props.viewController.error == null ? undefined : getRequestErrorMessage(props.viewController.error))}
+      onRetry={retryView
+        ? async () => { await handleViewChange(retryView.id, { notifyHost: retryView.notifyHost }); }
+        : props.viewController.onRetry
+          ? () => { setViewError(undefined); return props.viewController?.onRetry?.(); }
+          : undefined}
       onChange={handleViewChange}
       onSave={activeViewRecord?.scope === 'personal' ? () => handleViewMutation('save') : undefined}
       onSaveAs={(name) => handleViewMutation('save-as', { name })}
@@ -3458,7 +3475,7 @@ function ProTableSunInstance<
       onDelete={props.viewController.onDelete ? (viewId) => handleViewMutation('delete', { viewId }) : undefined}
       onSetDefault={props.viewController.onSetDefault ? (viewId) => handleViewMutation('set-default', { viewId }) : undefined}
       onReorder={props.viewController.onReorder ? (ids) => props.viewController!.onReorder!(ids) : undefined}
-      onActionError={(error) => setViewError(error instanceof Error ? error.message : '视图操作未完成，请重试。')}
+      onActionError={(error) => setViewError({ message: error instanceof Error ? error.message : '视图操作未完成，请重试。' })}
     />
   ) : null;
 
@@ -3850,7 +3867,7 @@ function ProTableSunInstance<
   const resultSummary = runtime.summary ?? (!requestMode && 'summary' in props ? props.summary : undefined);
   const resultError = requestMode ? runtime.error : ('error' in props ? props.error : undefined);
   const resultLoading = requestMode
-    ? runtime.loading || (awaitingFirstResult && !resultError)
+    ? runtime.loading || (awaitingFirstResult && !resultError && !retryView)
     : ('loading' in props ? Boolean(props.loading) : false);
   const resultTotal = requestMode ? runtime.total : ('total' in props ? props.total ?? resultData.length : resultData.length);
   const resultQueryIsStale = requestMode && runtime.loadedQueryKey !== undefined && runtime.loadedQueryKey !== stableSerialize(query);

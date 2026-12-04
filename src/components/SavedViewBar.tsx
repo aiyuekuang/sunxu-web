@@ -497,7 +497,9 @@ export function SavedViewBar({
           type="error"
           showIcon
           message={displayedError}
-          action={onRetry ? <Button size="small" onClick={onRetry}>重试</Button> : undefined}
+          action={onRetry ? (
+            <Button size="small" disabled={loading || busy} onClick={() => void runAction(onRetry)}>重试</Button>
+          ) : undefined}
           role="alert"
         />
       ) : null}
