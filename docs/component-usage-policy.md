@@ -142,6 +142,20 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 当前公开 schema 类型和回调以 `src/components/listSchema.types.ts` 为准。不存在旧 `tableProps`、`renderTable`、`results` 或 Pro schema 兼容转换层；历史调用应映射到新 schema，旧业务偏好的迁移由宿主负责。目录示例位于 `examples/catalog/ProTableSunPage.tsx`。
 
+#### 列表工作模式切换的接入
+
+新建或改造同类列表时，按[页面结构规范](../design-system/sunxu-web/MASTER.md#页面结构)放置切换入口。业务侧根据切换对用户任务的影响选择接入方式，组件库负责布局与交互。
+
+| 业务场景 | 配置归属 |
+|---|---|
+| 切换结果粒度，如「单据／明细」 | 通过 `toolbarLeadingContent` 接入 `sunxu-web/business/documents` 的 `DocumentLedgerViewSwitch` 或领域预设。宿主按当前模式选择 `ListSchema`、请求、权限和动作，各模式声明自己的列、分页与专属筛选。 |
+| 按单据类型切换工作模式，如「收款／付款」 | 由 `scopes.primaryTabs` 声明类型、选项和默认值，类型由列表的已应用查询管理。宿主根据当前类型提供筛选字段、候选和业务动作。当前 `primaryTabs` 渲染在主分类范围行，工具栏呈现需由组件库扩展这个 schema 接缝，并复用同一范围切换和查询逻辑。 |
+| 缩小当前列表的结果，如按状态和日期过滤 | 使用 `scopes.statusFilters` 或 `query.fields`。多个结果区需要共用同一个业务条件及已提交值时，由页面使用 `PageFilterBar`，将值传给各列表的 `fixedContext`。 |
+
+切换工作模式时沿用仍适用的查询条件。只有当前模式允许的筛选值才进入请求。例如收款转付款时，可用 `primaryTabs.clearFilterKeys` 把旧往来单位的清除合并到同一次范围查询。业务字段定义在领域字典中复用，共用已提交值取决于业务口径和用户任务。
+
+验收时检查切换入口的对齐和窄容器换行、切换后的列和操作、共用条件的保留、失效条件的清除以及实际请求次数。可参考 Catalog 的「CRUD 列表工作台」中已接入工具栏的「列表／树形」切换。
+
 ### 外框与高度所有权
 
 - 一个页面只能有一个外框所有者。宿主 shell 已经提供工作区外框时，在应用根部声明 `<SunxuWebProvider workspaceFrame="host">`；应用默认控件尺寸也在这个根 Provider 设置，列表密集型宿主可选择 `componentSize="small"`。`host` 只取消页面容器重复提供的工作区外框；页面级 `ProTableSun` 绘制的内容面仍按组件契约保留内部 padding，嵌入式列表不绘制自己的内容面或内边距。

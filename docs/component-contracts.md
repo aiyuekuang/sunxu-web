@@ -261,6 +261,7 @@
 - **本地偏好与视图优先级证据**：未传 `preferences` controller 的本地列宽、列显隐、刷新恢复、重置及活动视图显式列快照优先级见 [`docs/verification/protable-sun-local-preferences-2026-12-01/README.md`](./verification/protable-sun-local-preferences-2026-12-01/README.md)。MES Admin 业务路由仍按该目录记录标记为 `UNVERIFIED`。
 
 - **清空与重置**：结果摘要中的“清空全部”清除关键词、可清空筛选字段、非默认范围并回到第一页；`filter.clearable: false` 的查询上下文继续保留并参与请求。筛选区“重置”按 `resetScope` 与 `resetTo` 恢复表单初值或当前视图基线。两者分别以筛选变更和重置来源通知宿主，保存视图宿主应将清空状态记为当前视图已清除的筛选条件，同时保留不可清字段。
+- **列表工作模式**。宿主管理的结果呈现模式（如单据／明细）使用现有 `toolbarLeadingContent` 注入受控切换。工作台负责把该控件放在结果工具栏的操作组起始处，宿主负责模式对应的 schema、请求、权限和动作。`scopes.primaryTabs` 的现行呈现是主分类范围行。需要在同一 schema 内以业务类型切换工作模式时，由组件库在该范围契约上扩展工具栏呈现，沿用同一份已应用范围和查询回调。布局与接入见[设计规范](../design-system/sunxu-web/MASTER.md#页面结构)和[工作模式接入](./component-usage-policy.md#列表工作模式切换的接入)。
 - **主范围筛选清除**：`scopes.primaryTabs.clearFilterKeys` 只能引用已配置于 `query.fields` 的筛选字段。用户切换主范围时，范围变化、指定筛选清除和分页重置作为一次查询提交；重复点击当前主范围无操作。查询成功提交后才同步清空对应表单值；状态筛选、初始化和保存视图应用不触发此规则。request 模式中该范围变化只发起一次列表请求，`onQueryChange` 仅通知宿主查询快照，不应重复请求列表。
 - **单项筛选清除**。快捷清除按钮与筛选抽屉的已应用标签使用同一入口。从已应用查询中移除指定字段及其递归依赖值，一次提交并重置分页。无关的已应用字段和声明 `clearOnDependencyChange: false` 的下游字段保留。`filter.clearable: false` 的字段隐藏这两个单项清除入口。
 
