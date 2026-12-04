@@ -24,7 +24,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 1. **先查字段，再选控件。** 业务含义相同且业务值契约兼容时复用原条目，可反复使用的候选范围等业务差异用字典中的具名变体表达。业务含义、值契约或字段承担的业务规则有实质变化时，先登记新字段，再接入页面。以仓库为例，非线边仓和全部仓可使用同一字段的候选变体，来源仓和目标仓各自绑定到记录中的路径。同一业务字段在不同场景可按[组件能力的选择与演进](#组件能力的选择与演进)分别选用控件。
 2. **页面绑定实际场景。** 页面从字典选取字段及适用变体，配置本场景的字段路径、候选上下文、默认值、依赖、必填、校验和布局。宿主负责权限、候选请求、草稿与提交时机、参数转换及副作用。字段组或整套表单在结构、用途与规则稳定共用时复用。
-3. **在适配处检查类型。** 用 TypeScript 检查字段标识、值类型与目标组件公开配置。业务字段标识用于复用业务定义，场景字段 key 或路径用于绑定值，`optionSourceKey` 匹配候选源，`rendererKey` 匹配具名控件。宿主按领域集中维护 renderer 映射，用 `ListSchemaForRenderers` 或 `FormSchemaForRenderers` 从映射推导静态 schema 的可用 key。renderer 内引用组件的公开 props。动态 schema 由组件检查注册缺失。
+3. **在适配处检查类型。** 用 TypeScript 检查字段标识、值类型与目标组件公开配置。业务字段标识用于复用业务定义，场景字段 key 或路径用于绑定值，`optionSourceKey` 匹配候选源，`rendererKey` 匹配具名控件。宿主按领域集中维护 renderer 映射。列表自定义筛选通过 `createListCustomFilter(registry, { rendererKey, rendererProps, ...filterOptions })` 绑定真实渲染函数，编译检查 key 和对应 props。列表的其他扩展及录入分别用 `ListSchemaForRenderers`、`FormSchemaForRenderers` 推导静态 key。
 
 ### 组件能力的选择与演进
 
@@ -40,7 +40,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 | 场景 | 公开接入方式 |
 |---|---|
-| 单表筛选 | [ProTableSun](./component-contracts.md#protablesun) 由 `ListSchema.query.fields` 引用列表字段 key，由字段 `filter` 配置原生控件、`optionSourceKey` 和 `dependencies`。复杂控件通过 `control: 'custom'`、`rendererKey` 和 `renderers.filters` 接入。 |
+| 单表筛选 | [ProTableSun](./component-contracts.md#protablesun) 由 `ListSchema.query.fields` 引用列表字段 key，由字段 `filter` 配置原生控件、`optionSourceKey` 和 `dependencies`。复杂控件通过 `createListCustomFilter` 绑定领域注册表、控件 key 与 props。 |
 | 多个结果区共用筛选 | [PageFilterBar](./component-contracts.md#pagefilterbar) 由 `PageFilterSchema` 声明公开支持的 `text`、`select`、`remoteSelect`、`dateRange`。`applyMode="submit"` 默认提供查询和重置，也可通过 `renderSubmitActions` 组合专属操作。宿主将已提交值传给各列表的 `fixedContext`。领域控件的自由组合使用 [FilterBar](./component-contracts.md#filterbar) 的 `children` 和 `actions`，由宿主管理草稿与提交。 |
 | 记录录入和编辑 | [SchemaForm](./component-contracts.md#schemaform) 使用 `FormSchema` 的原生字段，复杂字段通过 `control: 'custom'`、`rendererKey` 和 `renderers` 接入单个受控控件。常规 AntD Form、ProForm 或自有组合可直接使用同一个公开字段组件。 |
 

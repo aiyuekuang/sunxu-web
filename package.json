@@ -8,8 +8,12 @@
   "main": "./dist/index.js",
   "module": "./dist/index.js",
   "types": "./dist/types/index.d.ts",
+  "bin": {
+    "check-list-custom-filters": "./tooling/check-list-custom-filters.mjs"
+  },
   "files": [
     "dist",
+    "tooling/check-list-custom-filters.mjs",
     "README.md",
     "LICENSE"
   ],
@@ -131,7 +135,7 @@
   "scripts": {
     "dev": "vite --config vite.config.ts",
     "test": "node --test --test-concurrency=1",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && node tooling/check-list-custom-filters.mjs src/business examples/catalog",
     "build:lib": "vite build --config vite.lib.config.ts && node -e \"require('node:fs').rmSync('dist/types', { recursive: true, force: true })\" && tsc -p tsconfig.build.json && node tooling/generate-node-esm-entries.mjs",
     "build:catalog": "vite build --config vite.config.ts",
     "build": "npm run build:lib && npm run build:catalog",

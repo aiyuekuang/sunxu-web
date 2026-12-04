@@ -1,5 +1,5 @@
 [
-  { "name": "ProTableSun", "source": "sunxu-web", "layer": "composite", "summary": "标准 CRUD 列表、关键词、列、筛选、排序、分页、视图和操作", "schema": "ListSchema.query / ListSchema.fields / ListSchema.scopes / ListSchemaForRenderers", "demo": "crud-workbench", "pages": ["list"], "features": ["standard-list", "list-query", "filters", "data-table"] },
+  { "name": "ProTableSun", "source": "sunxu-web", "layer": "composite", "summary": "标准 CRUD 列表、关键词、列、筛选、排序、分页、视图和操作", "schema": "ListSchema.query / ListSchema.fields / ListSchema.scopes / createListCustomFilter / ListSchemaForRenderers", "demo": "crud-workbench", "pages": ["list"], "features": ["standard-list", "list-query", "filters", "data-table"] },
   { "name": "PageFilterBar", "source": "sunxu-web", "layer": "composite", "summary": "多个结果区共用的受控筛选，支持即时应用或提交重置", "schema": "PageFilterSchema", "demo": "page-filter", "features": ["page-filters", "filters"] },
   { "name": "FilterBar", "source": "sunxu-web", "layer": "composite", "summary": "组合领域筛选控件与操作，草稿与提交由宿主管理", "demo": "page-filter", "features": ["page-filters", "filters"] },
   { "name": "SchemaForm", "source": "sunxu-web", "layer": "composite", "summary": "记录录入与编辑的可复用字段、分组、条件和栅格", "schema": "FormSchema / FormSchemaForRenderers", "demo": "form-schema", "features": ["schema-form"] },

@@ -14,9 +14,16 @@ import {
   Space,
   Typography,
   ProTableSun,
+  createListCustomFilter,
   SectionCard,
 } from '../../src';
-import type { ListRendererRegistry, ListSchema, ListSchemaForRenderers } from '../../src';
+import type {
+  ListFilterRendererContext,
+  ListFilterRendererRegistry,
+  ListRendererRegistry,
+  ListSchema,
+  ListSchemaForRenderers,
+} from '../../src';
 import type {
   ListActionAvailability,
   ListCapabilityContext,
@@ -141,6 +148,24 @@ function createProductRenderers(onViewProduct: (row: DemoProduct) => void) {
   } satisfies ListRendererRegistry<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductListCapabilities>;
 }
 
+const productFilterRenderers = {
+  productCode: (
+    { id, value, onChange, disabled, errorId }: ListFilterRendererContext,
+    { placeholder }: { placeholder: string },
+  ) => (
+    <Input
+      id={id}
+      value={typeof value === 'string' ? value : ''}
+      placeholder={placeholder}
+      disabled={disabled}
+      aria-describedby={errorId}
+      aria-invalid={Boolean(errorId)}
+      allowClear
+      onChange={(event) => onChange(event.target.value)}
+    />
+  ),
+} satisfies ListFilterRendererRegistry;
+
 const priceCapabilityVisible = ({ capabilities }: ListCapabilityContext<ProductListCapabilities>) =>
   capabilities?.priceVisible === true;
 
@@ -210,13 +235,13 @@ const tableFields = [
     title: '产品编码',
     dataIndex: 'code',
     table: { width: 156, fixed: 'start', copyable: true, sortable: 'remote' },
-    filter: {
-      control: 'text',
+    filter: createListCustomFilter(productFilterRenderers, {
+      rendererKey: 'productCode',
+      rendererProps: { placeholder: '输入编码片段' },
       label: '产品编码',
       surface: 'advanced',
       groupKey: 'basic',
-      placeholder: '输入编码片段',
-    },
+    }),
   },
   {
     key: 'specification',

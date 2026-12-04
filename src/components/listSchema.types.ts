@@ -1,6 +1,7 @@
 import type { FormRule } from 'antd';
 import type { Key as ReactKey, ReactNode, Ref } from 'react';
 import type { RegisteredRendererKey } from './registeredRendererKey';
+import type { RegisteredListFilter } from './listSchema/listCustomFilters';
 
 export type FilterControlKind =
   | 'text'
@@ -167,10 +168,9 @@ type BooleanFilterValueBinding<Value, Values extends object> = unknown extends V
         };
       };
 
-export type ListFieldFilterSchema<
+export type ListFieldFilterOptions<
   Values extends object,
-  Key extends string,
-  CodecValue = FieldFilterValue<Values, Key>,
+  CodecValue,
   Path extends ListFilterValuePath | undefined = undefined,
   Dependencies extends string = string,
 > = {
@@ -202,7 +202,15 @@ export type ListFieldFilterSchema<
     ) => CodecValue;
   };
   rules?: readonly FormRule[];
-} & (
+};
+
+export type ListFieldFilterSchema<
+  Values extends object,
+  Key extends string,
+  CodecValue = FieldFilterValue<Values, Key>,
+  Path extends ListFilterValuePath | undefined = undefined,
+  Dependencies extends string = string,
+> = ListFieldFilterOptions<Values, CodecValue, Path, Dependencies> & (
   | {
       control: 'custom';
       rendererKey: string;
@@ -1004,6 +1012,19 @@ export type EmptyStateSchema<ActionKey extends string = string> = {
   rendererKey?: string;
 };
 
+export type ListFilterRendererContext<
+  Key extends string = string,
+  Capabilities extends object = object,
+> = {
+  fieldKey: Key | DynamicFieldKey;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  disabled?: boolean;
+  id: string;
+  errorId?: string;
+  capabilities?: Readonly<Capabilities>;
+};
+
 export type ListRendererRegistry<
   Row,
   FilterValues extends object,
@@ -1021,15 +1042,7 @@ export type ListRendererRegistry<
   filters?: Readonly<
     Record<
       string,
-      (context: {
-        fieldKey: Key | DynamicFieldKey;
-        value: unknown;
-        onChange: (value: unknown) => void;
-        disabled?: boolean;
-        id: string;
-        errorId?: string;
-        capabilities?: Readonly<Capabilities>;
-      }) => ReactNode
+      (context: ListFilterRendererContext<Key, Capabilities>) => ReactNode
     >
   >;
   expandedRows?: Readonly<
@@ -1049,7 +1062,7 @@ type ListRendererKey<Registry, Section extends string> = Section extends keyof R
 
 type ListFieldRendererReferences<Registry> = {
   key: string;
-  filter?: { rendererKey?: ListRendererKey<Registry, 'filters'> };
+  filter?: RegisteredListFilter | { rendererKey?: ListRendererKey<Registry, 'filters'> };
   table?: { rendererKey?: ListRendererKey<Registry, 'cells'> };
 };
 

@@ -14,6 +14,7 @@ import type { DefaultOptionType } from 'antd/es/select';
 import type { TreeSelectProps } from 'antd/es/tree-select';
 import * as React from 'react';
 import { QuickDateRangePicker } from '../QuickDateRangePicker';
+import { getListCustomFilterRenderer } from './listCustomFilters';
 import type {
   DateRangeValue,
   FieldFilterValue,
@@ -741,7 +742,8 @@ export function ListFilterControl<
 
   if (control === 'custom') {
     const rendererKey = filter?.rendererKey;
-    const renderer = rendererKey ? renderers?.[rendererKey] : undefined;
+    const registeredRenderer = filter ? getListCustomFilterRenderer(filter) : undefined;
+    const renderer = registeredRenderer ?? (rendererKey ? renderers?.[rendererKey] : undefined);
     if (!renderer) {
       return (
         <Typography.Text type="danger" role="alert">

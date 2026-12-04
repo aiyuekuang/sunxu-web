@@ -1,0 +1,332 @@
+#!/usr/bin/env node
+import { readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { join, relative, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const sourceExtension = /\.(?:[cm]?[jt]s|[jt]sx)$/;
+const skippedDirectories = new Set(['node_modules', 'dist', 'coverage', 'vendor']);
+const transparentExpressions = new Set([
+  'ParenthesizedExpression',
+  'TSAsExpression',
+  'TSNonNullExpression',
+  'TSSatisfiesExpression',
+  'TSTypeAssertion',
+]);
+const scopeNodes = new Set(['Program', 'BlockStatement', 'TSModuleBlock']);
+const formSchemaTypes = new Set(['FormFieldSchema', 'FormSchema', 'FormSchemaCustomField', 'FormSchemaForRenderers']);
+
+function projectTypeScriptNode(ts, sourceFile, original) {
+  if (!original) return undefined;
+  const project = (child) => projectTypeScriptNode(ts, sourceFile, child);
+  const kind = original.kind;
+  const start = original.getStart(sourceFile);
+  const result = (type, fields) => ({ type, start, ...fields });
+  const children = [];
+  const projectProperty = (value) => {
+    const computed = ts.isComputedPropertyName(original.name);
+    return result('Property', {
+      key: project(computed ? original.name.expression : original.name),
+      value: project(value),
+      computed,
+    });
+  };
+
+  switch (kind) {
+    case ts.SyntaxKind.Identifier:
+      return result('Identifier', { name: original.text });
+    case ts.SyntaxKind.StringLiteral:
+    case ts.SyntaxKind.NoSubstitutionTemplateLiteral:
+      return result('Literal', { value: original.text });
+    case ts.SyntaxKind.VariableDeclaration:
+      return result('VariableDeclarator', { id: project(original.name), init: project(original.initializer), typeAnnotation: project(original.type) });
+    case ts.SyntaxKind.ObjectLiteralExpression:
+      return result('ObjectExpression', { properties: original.properties.map(project) });
+    case ts.SyntaxKind.PropertyAssignment:
+      return projectProperty(original.initializer);
+    case ts.SyntaxKind.ShorthandPropertyAssignment:
+      return projectProperty(original.name);
+    case ts.SyntaxKind.SpreadAssignment:
+      return result('SpreadElement', { argument: project(original.expression) });
+    case ts.SyntaxKind.ParenthesizedExpression:
+    case ts.SyntaxKind.NonNullExpression:
+    case ts.SyntaxKind.AsExpression:
+    case ts.SyntaxKind.SatisfiesExpression:
+    case ts.SyntaxKind.TypeAssertionExpression: {
+      const expressions = {
+        [ts.SyntaxKind.ParenthesizedExpression]: 'ParenthesizedExpression',
+        [ts.SyntaxKind.NonNullExpression]: 'TSNonNullExpression',
+        [ts.SyntaxKind.AsExpression]: 'TSAsExpression',
+        [ts.SyntaxKind.SatisfiesExpression]: 'TSSatisfiesExpression',
+        [ts.SyntaxKind.TypeAssertionExpression]: 'TSTypeAssertion',
+      };
+      return result(expressions[kind], { expression: project(original.expression), typeAnnotation: project(original.type) });
+    }
+    case ts.SyntaxKind.ImportSpecifier:
+      return result('ImportSpecifier', { imported: project(original.propertyName ?? original.name), local: project(original.name) });
+    case ts.SyntaxKind.ConditionalExpression:
+      return result('ConditionalExpression', { consequent: project(original.whenTrue), alternate: project(original.whenFalse) });
+    case ts.SyntaxKind.TypeReference:
+      return result('TSTypeReference', { typeName: project(original.typeName), typeArguments: original.typeArguments?.map(project) });
+    case ts.SyntaxKind.IndexedAccessType:
+      return result('TSIndexedAccessType', { objectType: project(original.objectType), indexType: project(original.indexType) });
+    case ts.SyntaxKind.LiteralType:
+      return result('TSLiteralType', { literal: project(original.literal) });
+    case ts.SyntaxKind.QualifiedName:
+      return result('TSQualifiedName', { right: project(original.right) });
+    case ts.SyntaxKind.JsxSelfClosingElement:
+    case ts.SyntaxKind.JsxOpeningElement:
+      return result('JSXOpeningElement', { name: project(original.tagName), attributes: original.attributes.properties.map(project) });
+    case ts.SyntaxKind.PropertyAccessExpression:
+      return result('JSXMemberExpression', { object: project(original.expression), property: project(original.name) });
+    case ts.SyntaxKind.JsxAttribute:
+      return result('JSXAttribute', { name: project(original.name), value: project(original.initializer) });
+    case ts.SyntaxKind.JsxSpreadAttribute:
+      return result('JSXSpreadAttribute', { argument: project(original.expression) });
+    case ts.SyntaxKind.JsxExpression:
+      return result('JSXExpressionContainer', { expression: project(original.expression) });
+    default:
+      ts.forEachChild(original, (child) => { children.push(project(child)); });
+      return result(kind === ts.SyntaxKind.SourceFile ? 'Program'
+        : kind === ts.SyntaxKind.Block ? 'BlockStatement'
+        : kind === ts.SyntaxKind.ModuleBlock ? 'TSModuleBlock' : ts.SyntaxKind[kind], { children });
+  }
+}
+
+const requireFromTool = createRequire(import.meta.url);
+const typescript = requireFromTool(requireFromTool.resolve('typescript', {
+  paths: [process.cwd(), fileURLToPath(new URL('.', import.meta.url))],
+}));
+// TypeScript 5 provides the parser in consumer projects. Vite's parser supports the library's TypeScript 7 toolchain.
+const parseSync = typeof typescript.createSourceFile === 'function'
+  ? (file, source) => {
+      const parsed = typescript.createSourceFile(file, source, typescript.ScriptTarget.Latest);
+      return {
+        program: parsed.parseDiagnostics.length ? undefined : projectTypeScriptNode(typescript, parsed, parsed),
+        errors: parsed.parseDiagnostics.map((error) => ({
+          labels: [{ start: error.start }],
+          message: typescript.flattenDiagnosticMessageText(error.messageText, '\n'),
+        })),
+      };
+    }
+  : (await import('vite')).parseSync;
+
+function walk(node, visit, parent) {
+  if (typeof node?.type !== 'string') return;
+  visit(node, parent);
+  for (const child of Object.values(node)) {
+    if (Array.isArray(child)) {
+      for (const entry of child) walk(entry, visit, node);
+    } else if (child && typeof child === 'object') {
+      walk(child, visit, node);
+    }
+  }
+}
+
+function unwrap(node) {
+  while (node && transparentExpressions.has(node.type)) node = node.expression;
+  return node;
+}
+
+function stringValue(node) {
+  const expression = unwrap(node);
+  if (expression?.type === 'Literal' && typeof expression.value === 'string') return expression.value;
+  if (expression?.type === 'TemplateLiteral' && expression.expressions.length === 0) {
+    return expression.quasis[0].value.cooked;
+  }
+}
+
+function propertyName(node) {
+  if (node?.type !== 'Property') return undefined;
+  if (!node.computed && node.key.type === 'Identifier') return node.key.name;
+  return stringValue(node.key);
+}
+
+function findProperty(node, name) {
+  return node.properties.find((entry) => propertyName(entry) === name);
+}
+
+function isLegacyFilterMapType(node) {
+  if (node?.type !== 'TSIndexedAccessType' || node.indexType.type !== 'TSLiteralType') return false;
+  return isLegacyRegistryType(node.objectType) && stringValue(node.indexType.literal) === 'filters';
+}
+
+function typeName(node) {
+  if (node?.type !== 'TSTypeReference') return undefined;
+  return node.typeName.type === 'TSQualifiedName' ? node.typeName.right.name : node.typeName.name;
+}
+
+function isLegacyRegistryType(node) {
+  return typeName(node) === 'ListRendererRegistry';
+}
+
+function annotationOf(node) {
+  return node.typeAnnotation ?? node.id?.typeAnnotation?.typeAnnotation;
+}
+
+function sourceLocation(source, position) {
+  const lines = source.slice(0, position).split('\n');
+  return { line: lines.length, column: lines.at(-1).length + 1 };
+}
+
+export function findListCustomFilterViolations(file, source) {
+  const { program, errors } = parseSync(file, source);
+  if (errors.length) {
+    return errors.map((error) => ({
+      ...sourceLocation(source, error.labels[0]?.start ?? 0),
+      message: `无法解析需要检查的源码。${error.message}`,
+    }));
+  }
+
+  const findings = new Map();
+  const parents = new Map();
+  const bindings = new Map();
+  const listComponents = new Set(['ProTableSun']);
+
+  function report(node, message) {
+    findings.set(node.start, { ...sourceLocation(source, node.start), message });
+  }
+
+  function containingScope(node) {
+    for (let current = parents.get(node); current; current = parents.get(current)) {
+      if (scopeNodes.has(current.type)) return current;
+    }
+  }
+
+  walk(program, (node, parent) => {
+    parents.set(node, parent);
+    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier') {
+      const scope = containingScope(node);
+      const names = bindings.get(scope) ?? new Map();
+      names.set(node.id.name, node.init);
+      bindings.set(scope, names);
+    }
+    if (node.type === 'ImportSpecifier' && node.imported.name === 'ProTableSun') {
+      listComponents.add(node.local.name);
+    }
+  });
+
+  function resolveLocal(node) {
+    for (let scope = containingScope(node); scope; scope = containingScope(scope)) {
+      const declarations = bindings.get(scope);
+      if (declarations?.has(node.name)) return declarations.get(node.name);
+    }
+  }
+
+  function forMatchingProperty(value, name, visit, visited = new Set()) {
+    const node = unwrap(value);
+    if (!node || visited.has(node)) return;
+    visited.add(node);
+    if (node.type === 'Identifier') forMatchingProperty(resolveLocal(node), name, visit, visited);
+    if (node.type === 'ConditionalExpression') {
+      forMatchingProperty(node.consequent, name, visit, visited);
+      forMatchingProperty(node.alternate, name, visit, visited);
+    }
+    if (node.type !== 'ObjectExpression') return;
+    for (const property of node.properties) {
+      if (property.type === 'SpreadElement') forMatchingProperty(property.argument, name, visit, visited);
+      if (propertyName(property) === name) visit(property);
+    }
+  }
+
+  function checkRegistry(value) {
+    forMatchingProperty(value, 'filters', (property) => {
+      report(property, '请用 createListCustomFilter 绑定筛选 renderer，并移除列表的 renderers.filters 配置。');
+    });
+  }
+
+  function checkListProps(value) {
+    forMatchingProperty(value, 'renderers', (property) => checkRegistry(property.value));
+  }
+
+  function belongsToForm(node) {
+    if (findProperty(node, 'name')) return true;
+    for (let current = parents.get(node); current; current = parents.get(current)) {
+      const annotation = annotationOf(current);
+      if (!annotation) continue;
+      let formType = false;
+      walk(annotation, (type) => { formType ||= formSchemaTypes.has(typeName(type)); });
+      if (formType) return true;
+    }
+    return false;
+  }
+
+  walk(program, (node, parent) => {
+    if (node.type === 'ObjectExpression') {
+      let owner = parent;
+      while (transparentExpressions.has(owner?.type)) owner = parents.get(owner);
+      const key = findProperty(node, 'rendererKey');
+      const control = findProperty(node, 'control');
+      const isListFilter = propertyName(owner) === 'filter';
+      const isCustomControl = stringValue(control?.value) === 'custom';
+      if (
+        (isListFilter && (key || isCustomControl || findProperty(node, 'rendererProps'))) ||
+        (isCustomControl && key && !belongsToForm(node))
+      ) {
+        report(key ?? control ?? node, '列表自定义筛选须通过 createListCustomFilter 绑定已登记的 renderer 和 props。');
+      }
+    }
+    if (node.type === 'JSXOpeningElement') {
+      const componentName = node.name.type === 'JSXMemberExpression' ? node.name.property.name : node.name.name;
+      if (listComponents.has(componentName)) {
+        for (const attribute of node.attributes) {
+          if (attribute.type === 'JSXSpreadAttribute') checkListProps(attribute.argument);
+          if (attribute.type === 'JSXAttribute' && attribute.name.name === 'renderers' && attribute.value?.type === 'JSXExpressionContainer') {
+            checkRegistry(attribute.value.expression);
+          }
+        }
+      }
+    }
+    if (node.type === 'VariableDeclarator' || transparentExpressions.has(node.type)) {
+      const annotation = annotationOf(node);
+      const value = node.init ?? node.expression;
+      if (annotation && value) {
+        walk(annotation, (type, owner) => {
+          if (isLegacyFilterMapType(type)) {
+            report(value, '请将筛选 renderer 声明为 ListFilterRendererRegistry，并在字段调用 createListCustomFilter。');
+          } else if (isLegacyRegistryType(type) && owner?.type !== 'TSIndexedAccessType') {
+            checkRegistry(value);
+          } else if (typeName(type) === 'ProTableSunProps') {
+            checkListProps(value);
+          }
+        });
+      }
+    }
+  });
+
+  return [...findings.entries()].sort(([left], [right]) => left - right).map(([, finding]) => finding);
+}
+
+function* sourceFiles(path) {
+  if (statSync(path).isFile()) {
+    if (sourceExtension.test(path) && !path.endsWith('.d.ts')) yield path;
+    return;
+  }
+  for (const entry of readdirSync(path, { withFileTypes: true })) {
+    if (entry.name.startsWith('.') || skippedDirectories.has(entry.name) || entry.isSymbolicLink()) continue;
+    if (entry.isDirectory() || entry.isFile()) yield* sourceFiles(join(path, entry.name));
+  }
+}
+
+if (process.argv[1] && pathToFileURL(realpathSync(process.argv[1])).href === import.meta.url) {
+  const paths = process.argv.slice(2);
+  if (paths.length === 0) {
+    console.error('用法: node tooling/check-list-custom-filters.mjs <源码目录或文件> [...]');
+    process.exitCode = 2;
+  } else {
+    const files = new Set(paths.flatMap((path) => [...sourceFiles(resolve(path))]));
+    if (files.size === 0) {
+      console.error('指定位置没有可检查的 TypeScript 或 JavaScript 文件。');
+      process.exitCode = 2;
+    } else {
+      for (const file of files) {
+        const name = relative(process.cwd(), file);
+        for (const { line, column, message } of findListCustomFilterViolations(name, readFileSync(file, 'utf8'))) {
+          console.error(`${name}:${line}:${column} ${message}`);
+          process.exitCode = 1;
+        }
+      }
+      if (!process.exitCode) console.log(`已检查 ${files.size} 个文件中的列表自定义筛选绑定。`);
+    }
+  }
+}

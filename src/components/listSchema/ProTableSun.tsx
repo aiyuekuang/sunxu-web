@@ -71,6 +71,7 @@ import { SavedViewBar } from '../SavedViewBar';
 import type { SavedViewItem } from '../SavedViewBar';
 import { StatusTabs } from '../StatusTabs';
 import { ListFilterControl } from './FilterControl';
+import { getListCustomFilterRenderer } from './listCustomFilters';
 import { ColumnSettingsDrawer } from './ColumnSettingsDrawer';
 import { ViewApplySequence } from './viewApplySequence';
 import {
@@ -1523,7 +1524,11 @@ function ProTableSunInstance<
       if (field.table?.rendererKey && !renderers?.cells?.[field.table.rendererKey]) {
         add('error', 'missing-cell-renderer-registration', `fields.${field.key}.table.rendererKey`, `单元格 renderer “${field.table.rendererKey}”没有注册。`);
       }
-      if (field.filter?.control === 'custom' && field.filter.rendererKey && !renderers?.filters?.[field.filter.rendererKey]) {
+      if (
+        field.filter?.control === 'custom' &&
+        !getListCustomFilterRenderer(field.filter) &&
+        !renderers?.filters?.[field.filter.rendererKey]
+      ) {
         add('error', 'missing-filter-renderer-registration', `fields.${field.key}.filter.rendererKey`, `筛选 renderer “${field.filter.rendererKey}”没有注册。`);
       }
     }
