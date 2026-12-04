@@ -8,7 +8,7 @@ ESLint rules for enforcing Sunxu Web page-container, component-usage, and busine
 - `sunxu-web/page-container`: exported screens must declare `@sunxu-page` and return the matching Sunxu Web page container as their outer root.
 - `sunxu-web/required-components`: each declared `@sunxu-use` feature must be backed by the matching Sunxu Web or Ant Design component in the component's JSX.
 
-See `docs/component-usage-policy.md` for the feature-to-component map.
+The [component catalog](./component-catalog.json) supplies both the component finder and the page and feature contracts. See `docs/component-usage-policy.md` for the responsibilities and composition rules behind each scene.
 
 ## Flat config
 
@@ -47,15 +47,13 @@ export function InventoryBatchCard() {
  * @sunxu-page list
  * @sunxu-layer business
  * @sunxu-domain inventory
- * @sunxu-reason Owns inventory fields and permission visibility while using shared page and table structures.
- * @sunxu-use filters
- * @sunxu-use data-table
+ * @sunxu-reason Reuses the standard list for inventory queries and results.
+ * @sunxu-use standard-list
+ * @sunxu-use list-query
  */
 export function InventoryListPage() {
-  return <ListScreenContainer toolbar={<FilterBar ariaLabel="Inventory filters">...</FilterBar>}>
-    <ProTable columns={columns} dataSource={rows} />
-  </ListScreenContainer>;
+  return <ProTableSun schema={inventoryListSchema} request={loadInventoryRows} />;
 }
 ```
 
-`page-container` checks the direct JSX roots returned by the exported component. `required-components` checks the component's JSX source, including nested JSX callbacks. It does not infer business intent from filenames or component names; the owning component declares its semantics with `@sunxu-use`.
+Use `page-filters` for conditions shared by several result areas, such as a `PageFilterBar`. Use `schema-form` for a record form composed with `SchemaForm`. The owning component declares each feature. `page-container` checks direct JSX roots, and `required-components` checks component imports and JSX, including nested JSX callbacks.

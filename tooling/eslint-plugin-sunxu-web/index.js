@@ -1,36 +1,22 @@
-const PAGE_CONTRACTS = Object.freeze({
-  list: [{ source: 'sunxu-web', name: 'ListScreenContainer' }],
-  form: [{ source: 'sunxu-web', name: 'FormScreenContainer' }],
-  detail: [{ source: 'sunxu-web', name: 'DetailScreenContainer' }],
-  custom: [{ source: 'sunxu-web', name: 'ScreenContainer' }],
-});
+import { readFileSync } from 'node:fs';
 
-const USE_CONTRACTS = Object.freeze({
-  filters: [
-    { source: 'sunxu-web', name: 'FilterBar' },
-    { source: 'sunxu-web', name: 'QueryFilter' },
-    { source: '@ant-design/pro-components', name: 'QueryFilter' },
-  ],
-  'status-tabs': [{ source: 'sunxu-web', name: 'StatusTabs' }],
-  'data-table': [
-    { source: 'sunxu-web', name: 'ProTable' },
-    { source: 'sunxu-web', name: 'Table' },
-    { source: '@ant-design/pro-components', name: 'ProTable' },
-    { source: 'antd', name: 'Table' },
-  ],
-  'detail-properties': [
-    { source: 'sunxu-web', name: 'DetailCard' },
-    { source: 'sunxu-web', name: 'Descriptions' },
-    { source: 'antd', name: 'Descriptions' },
-  ],
-  'metric-summary': [{ source: 'sunxu-web', name: 'MetricCard' }],
-  'settings-row': [{ source: 'sunxu-web', name: 'SettingsRow' }],
-  'profile-identity': [{ source: 'sunxu-web', name: 'ProfileIdentity' }],
-  'editable-details': [{ source: 'sunxu-web', name: 'EditableDetailTable' }],
-  'remote-select': [{ source: 'sunxu-web', name: 'RemoteSelect' }],
-  'long-text': [{ source: 'sunxu-web', name: 'LongText' }],
-  'chart-panel': [{ source: 'sunxu-web', name: 'ChartPanel' }],
-});
+const componentCatalog = JSON.parse(
+  readFileSync(new URL('./component-catalog.json', import.meta.url), 'utf8'),
+);
+
+function collectContracts(marker) {
+  const contracts = Object.create(null);
+  for (const { source, name, [marker]: keys = [] } of componentCatalog) {
+    for (const key of keys) {
+      (contracts[key] ??= []).push(Object.freeze({ source, name }));
+    }
+  }
+  Object.values(contracts).forEach(Object.freeze);
+  return Object.freeze(contracts);
+}
+
+const PAGE_CONTRACTS = collectContracts('pages');
+const USE_CONTRACTS = collectContracts('features');
 
 function isFunction(node) {
   return node?.type === 'FunctionDeclaration' || node?.type === 'FunctionExpression' ||

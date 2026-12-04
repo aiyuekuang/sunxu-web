@@ -10,6 +10,7 @@
   },
   "files": [
     "index.js",
+    "component-catalog.json",
     "README.md",
     "LICENSE"
   ],

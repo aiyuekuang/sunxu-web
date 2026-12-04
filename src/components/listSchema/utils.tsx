@@ -2,7 +2,8 @@ import dayjs from 'dayjs';
 import type { ConfigType } from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
-import { Tag, Typography } from 'antd';
+import { Typography } from 'antd';
+import { StatusDisplay } from '../StatusDisplay';
 import type { ReactNode } from 'react';
 import type {
   CellDisplayFormat,
@@ -167,11 +168,6 @@ export function formatCellValue<Row>(
   if (isMissingCellValue(value)) return format?.emptyText ?? '—';
   const optionList = typeof options === 'function' ? options(row) : options;
   const option = optionList?.find((item) => Object.is(item.value, value));
-  if (display === 'status' || display === 'tag') {
-    const label = option?.label ?? String(value);
-    const tag = <Tag color={toneColor(option?.tone)}>{label}</Tag>;
-    return copyable ? <Typography.Text copyable={{ text: label }}>{tag}</Typography.Text> : tag;
-  }
   if (display === 'date' || display === 'dateTime') {
     const result = formatDateValue(value, display, format);
     return copyable ? <Typography.Text copyable>{result}</Typography.Text> : result;
@@ -199,9 +195,16 @@ export function formatCellValue<Row>(
     }
     return copyable ? <Typography.Text copyable>{result}</Typography.Text> : result;
   }
-  if (option) {
-    const tag = <Tag color={toneColor(option.tone)}>{option.label}</Tag>;
-    return copyable ? <Typography.Text copyable={{ text: option.label }}>{tag}</Typography.Text> : tag;
+  if (display === 'status' || display === 'tag' || option) {
+    const statusValue = String(value);
+    const label = option?.label ?? statusValue;
+    const tag = (
+      <StatusDisplay
+        value={statusValue}
+        enumMap={{ [statusValue]: { text: label, color: toneColor(option?.tone) } }}
+      />
+    );
+    return copyable ? <Typography.Text copyable={{ text: label }}>{tag}</Typography.Text> : tag;
   }
   const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
   return copyable ? <Typography.Text copyable>{text}</Typography.Text> : text;

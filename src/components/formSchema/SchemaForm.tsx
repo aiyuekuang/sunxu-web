@@ -12,6 +12,7 @@ import {
   theme,
 } from 'antd';
 import { useEffect, useId } from 'react';
+import { QuickDateRangePicker } from '../QuickDateRangePicker';
 import type {
   FormSchema,
   FormSchemaCustomField,
@@ -279,7 +280,8 @@ function SchemaField<Values extends object>({
       break;
     case 'dateRange':
       control = (
-        <DatePicker.RangePicker
+        <QuickDateRangePicker
+          includeDefaultPresets={false}
           disabled={disabled}
           format={field.format}
           placeholder={[

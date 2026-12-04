@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import dayjs, { type Dayjs } from 'dayjs';
 import { Button, Checkbox, Form, Segmented, Select, Space, Typography } from 'antd';
 import {
   SchemaForm,
   SectionCard,
-  type FormSchema,
+  type FormSchemaForRenderers,
   type FormSchemaRendererRegistry,
 } from '../../../src';
 
@@ -33,7 +33,22 @@ const equipmentOptions = {
   ],
 } as const;
 
-const schema: FormSchema<MaintenanceFormValues> = {
+const renderers = {
+  'responsible-select': ({ disabled }) => (
+    <Select
+      disabled={disabled}
+      options={[
+        { label: '张明 · 设备维护', value: 'user-1' },
+        { label: '李华 · 生产维修', value: 'user-2' },
+      ]}
+      placeholder="选择负责人"
+      showSearch
+      optionFilterProp="label"
+    />
+  ),
+} satisfies FormSchemaRendererRegistry<MaintenanceFormValues>;
+
+const schema: FormSchemaForRenderers<MaintenanceFormValues, typeof renderers> = {
   id: 'maintenance-plan-form',
   schemaVersion: 1,
   layout: { columns: 2 },
@@ -163,23 +178,6 @@ export function FormSchemaPage() {
   const [missingRenderer, setMissingRenderer] = useState(false);
   const [lastSubmitted, setLastSubmitted] = useState('尚未提交');
   const initialValues = mode === 'edit' ? initialEditValues : initialCreateValues;
-  const renderers = useMemo<FormSchemaRendererRegistry<MaintenanceFormValues>>(
-    () => ({
-      'responsible-select': ({ disabled }) => (
-        <Select
-          disabled={disabled}
-          options={[
-            { label: '张明 · 设备维护', value: 'user-1' },
-            { label: '李华 · 生产维修', value: 'user-2' },
-          ]}
-          placeholder="选择负责人"
-          showSearch
-          optionFilterProp="label"
-        />
-      ),
-    }),
-    [],
-  );
 
   useEffect(() => {
     form.resetFields();

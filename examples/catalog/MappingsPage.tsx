@@ -1,6 +1,7 @@
-import { Space, Tag, Typography } from 'antd';
+import { Button, Collapse, Tag, Typography } from 'antd';
 import { ProCard, ProTable } from '@ant-design/pro-components';
 import type { ProColumns } from '@ant-design/pro-components';
+import { componentLayers, type ComponentCatalogEntry } from './componentCatalog';
 import type { ComponentMapping, MappingStatus } from './componentMappings';
 
 const mappingColumns: ProColumns<ComponentMapping>[] = [
@@ -22,38 +23,99 @@ const statusColor: Record<MappingStatus, string> = {
   DEFERRED: 'default',
 };
 
-export function MappingsPage({ dataSource, search }: { dataSource: ComponentMapping[]; search: string }) {
+interface MappingsPageProps {
+  components: ComponentCatalogEntry[];
+  mappings: ComponentMapping[];
+  search: string;
+  onNavigate: (page: string) => void;
+}
+
+export function MappingsPage({ components, mappings, search, onNavigate }: MappingsPageProps) {
+  const query = search.trim();
+  const componentColumns: ProColumns<ComponentCatalogEntry>[] = [
+    {
+      title: '组件',
+      dataIndex: 'name',
+      width: 210,
+      render: (_, entry) => <Typography.Text code>{entry.name}</Typography.Text>,
+    },
+    {
+      title: '导入路径',
+      dataIndex: 'source',
+      width: 220,
+      render: (_, entry) => <Typography.Text code>{entry.source}</Typography.Text>,
+    },
+    {
+      title: '层级',
+      dataIndex: 'layer',
+      width: 130,
+      render: (_, entry) => componentLayers[entry.layer],
+    },
+    {
+      title: '使用场景',
+      dataIndex: 'summary',
+      render: (_, entry) => (
+        <>
+          {entry.summary}
+          {entry.schema && <div><Typography.Text code>{entry.schema}</Typography.Text></div>}
+        </>
+      ),
+    },
+    {
+      title: '示例',
+      width: 76,
+      render: (_, { demo, name }) => demo && (
+        <Button type="link" aria-label={`查看 ${name} 示例`} onClick={() => onNavigate(demo)}>
+          查看
+        </Button>
+      ),
+    },
+  ];
+
   return (
     <div className="sxw-docs-page-content">
       <ProCard variant="outlined" className="sxw-mapping-table-card">
-        <div className="sxw-mapping-summary">
-          <Typography.Text>
-            {search ? `“${search}”匹配 ${dataSource.length} 项` : `当前映射 ${dataSource.length} 项`}
-          </Typography.Text>
-          <Space wrap size={4}>
-            {!search && <Tag color="cyan">源组件适配：4 项</Tag>}
-            <Tag color="success">ADAPTED：Sunxu Web</Tag>
-            <Tag color="processing">UPSTREAM：AntD / Pro</Tag>
-            <Tag color="gold">HOST：宿主</Tag>
-            <Tag>DEFERRED：暂缓</Tag>
-          </Space>
-        </div>
-        <ProTable<ComponentMapping>
-          rowKey="source"
-          columns={mappingColumns}
-          dataSource={dataSource}
+        {query && (
+          <div className="sxw-mapping-summary" role="status">
+            {`“${query}”匹配 ${components.length} 个公开组件`}
+          </div>
+        )}
+        <ProTable<ComponentCatalogEntry>
+          rowKey="name"
+          columns={componentColumns}
+          dataSource={components}
           search={false}
           options={false}
           toolBarRender={false}
-          scroll={{ x: 760 }}
+          scroll={{ x: 980 }}
           pagination={{ pageSize: 12, showSizeChanger: false }}
-          locale={{ emptyText: search ? '没有匹配的组件' : '没有组件映射' }}
+          locale={{ emptyText: '没有匹配的公开组件' }}
           size="small"
         />
       </ProCard>
-      <Typography.Paragraph className="sxw-docs-note">
-        同职责的 Ant Design / Pro Components 组件由上游拥有；Sunxu Web 仅维护有稳定跨项目价值的页面组合契约。
-      </Typography.Paragraph>
+      {mappings.length > 0 && (
+        <Collapse
+          key={query}
+          defaultActiveKey={query && !components.length ? ['migration'] : []}
+          items={[{
+            key: 'migration',
+            label: query ? `迁移映射（${mappings.length} 项）` : '迁移映射',
+            children: (
+              <ProTable<ComponentMapping>
+                rowKey="source"
+                columns={mappingColumns}
+                dataSource={mappings}
+                search={false}
+                options={false}
+                toolBarRender={false}
+                scroll={{ x: 760 }}
+                pagination={{ pageSize: 12, showSizeChanger: false }}
+                size="small"
+              />
+            ),
+          }]}
+        />
+      )}
     </div>
   );
 }

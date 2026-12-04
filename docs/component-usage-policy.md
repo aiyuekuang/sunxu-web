@@ -16,7 +16,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 宿主持续归并和扩充业务字段字典，Sunxu Web 持续归并和完善可共享的组件功能、UI、交互和内部布局。两者通过公开的类型化值、候选项、状态和事件协作。宿主维护具体业务规则、API、权限判定和流程，向组件传入所需数据与状态，并处理组件回传的事件。
 
-- **统一目录入口。** Sunxu Web 的开发者目录使用 [`examples/catalog`](../examples/catalog)。按组件层级和业务领域维护条目，表单字段、可复用区块和表单提供集中查找入口。条目说明用途、导入方式、属性与事件、适用状态和可运行示例。采用具名注册的条目与注册代码引用同一组件及注册定义，避免维护两套 key 映射。新增或调整共享能力时同步更新组件契约、清单和 Catalog 示例。Catalog 用于查找和试用，运行时从代码接入。
+- **统一目录入口。** 在 [`examples/catalog`](../examples/catalog) 的「组件目录」按用途、层级、业务领域、公开导入路径、schema 或场景标记查找组件，再查看公开契约和可运行示例。目录搜索和宿主 ESLint 共用 [组件场景清单](../tooling/eslint-plugin-sunxu-web/component-catalog.json)。新建或调整共享组件时更新清单、公开契约和示例。CI 核对清单的公开导出、示例入口和场景规则。组件运行和自定义 renderer 继续使用各自的公开类型与宿主注册。
 
 ### 业务表单字段字典
 
@@ -24,7 +24,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 1. **先查字段，再选控件。** 业务含义相同且业务值契约兼容时复用原条目，可反复使用的候选范围等业务差异用字典中的具名变体表达。业务含义、值契约或字段承担的业务规则有实质变化时，先登记新字段，再接入页面。以仓库为例，非线边仓和全部仓可使用同一字段的候选变体，来源仓和目标仓各自绑定到记录中的路径。同一业务字段在不同场景可按[组件能力的选择与演进](#组件能力的选择与演进)分别选用控件。
 2. **页面绑定实际场景。** 页面从字典选取字段及适用变体，配置本场景的字段路径、候选上下文、默认值、依赖、必填、校验和布局。宿主负责权限、候选请求、草稿与提交时机、参数转换及副作用。字段组或整套表单在结构、用途与规则稳定共用时复用。
-3. **在适配处检查类型。** 用 TypeScript 检查字段标识、值类型与目标组件公开配置。业务字段标识用于复用业务定义，场景字段 key 或路径用于绑定值，`optionSourceKey` 匹配候选源，`rendererKey` 匹配具名控件。需要具名扩展时，在宿主按领域集中维护 renderer 映射，并让映射与调用引用同一组件。Sunxu 现有 `rendererKey` 使用字符串。新增类型化的注册能力时，先在 Catalog 用静态 TypeScript 验证 key 与公开 props 的对应关系，再更新契约和示例。
+3. **在适配处检查类型。** 用 TypeScript 检查字段标识、值类型与目标组件公开配置。业务字段标识用于复用业务定义，场景字段 key 或路径用于绑定值，`optionSourceKey` 匹配候选源，`rendererKey` 匹配具名控件。宿主按领域集中维护 renderer 映射，用 `ListSchemaForRenderers` 或 `FormSchemaForRenderers` 从映射推导静态 schema 的可用 key。renderer 内引用组件的公开 props。动态 schema 由组件检查注册缺失。
 
 ### 组件能力的选择与演进
 
@@ -166,51 +166,25 @@ const productListSchema: ListSchema<Product, ProductQuery> = {
 
 ### 功能标记与 ESLint 核验
 
-若一个导出的组件承担表格或通用语义功能，应在它的 JSDoc 用 `@sunxu-use` 声明；ESLint 会检查对应组件是否实际出现在该组件 JSX 中。将功能组合抽到独立组件时，在真正拥有该功能的组件上标记。
-
-| `@sunxu-use` | 必须使用的组件 |
-|---|---|
-| `filters` | Sunxu `FilterBar` 或 Pro Components `QueryFilter` |
-| `status-tabs` | Sunxu `StatusTabs` |
-| `data-table` | Pro Components `ProTable` 或 AntD `Table` |
-| `detail-properties` | Sunxu `DetailCard` |
-| `metric-summary` | Sunxu `MetricCard` |
-| `settings-row` | Sunxu `SettingsRow` |
-| `profile-identity` | Sunxu `ProfileIdentity` |
-| `editable-details` | Sunxu `EditableDetailTable` |
-| `remote-select` | Sunxu `RemoteSelect` |
-| `long-text` | Sunxu `LongText` |
-| `chart-panel` | Sunxu `ChartPanel` |
-
-例：
+在拥有通用功能的导出组件上使用 JSDoc `@sunxu-use`。ESLint 检查该组件 JSX 是否使用对应的公开组件。标准列表使用 `standard-list`，单表筛选使用 `list-query`，跨结果区共用筛选使用 `page-filters`，复用声明式表单使用 `schema-form`。`filters` 和 `data-table` 可用于功能归属较宽的组合。完整标记与公开组件从 [组件场景清单](../tooling/eslint-plugin-sunxu-web/component-catalog.json) 或 Catalog 搜索对应标记。
 
 ```tsx
 /**
  * @sunxu-page list
  * @sunxu-layer business
  * @sunxu-domain inventory
- * @sunxu-reason 展示库存领域字段和权限控制；表格、筛选和页面骨架复用通用契约。
- * @sunxu-use filters
- * @sunxu-use status-tabs
- * @sunxu-use data-table
+ * @sunxu-reason 查询库存记录，复用列表查询和结果呈现。
+ * @sunxu-use standard-list
+ * @sunxu-use list-query
  */
 export function InventoryListPage() {
   return (
-    <ListScreenContainer toolbar={<FilterBar ariaLabel="库存筛选">...</FilterBar>}>
-      <ProTable columns={columns} dataSource={records} />
-    </ListScreenContainer>
+    <ProTableSun schema={inventoryListSchema} request={loadInventoryRows} />
   );
 }
 ```
 
-页面类型与根容器：
-
-| `@sunxu-page` | 必须返回的最外层页面容器 |
-|---|---|
-| `list` | `ListScreenContainer` |
-| `form` | `FormScreenContainer` |
-| `detail` | `DetailScreenContainer` |
-| `custom` | `ScreenContainer`，并用 `@sunxu-reason` 解释标准容器不适用的原因 |
+`@sunxu-page list` 的标准列表直接返回 `ProTableSun`，特殊或只读列表使用 `ListScreenContainer`。`form`、`detail` 和 `custom` 的根容器在场景清单的 `pages` 字段登记。`custom` 通过 `@sunxu-reason` 说明工作区职责。
 
 应用路由外壳已经包含唯一 `<main>` landmark 时，Sunxu 页面容器用 `as="section"` 嵌入；不要在 `<main>` 中再渲染 `<main>`。
 
@@ -254,7 +228,7 @@ export default [
 ];
 ```
 
-`component-classification` 要求组件层级标记；业务复合组件必须有领域和复用理由。迁移期旧标记仍被接受，但新代码不得新增。`page-container` 要求页面标记与根容器匹配。`required-components` 按 `@sunxu-use` 校验控件。规则作为 lint error 接入本地开发和 CI 后才会阻断绕用。静态规则不猜业务含义；页面/组件的场景标签应由开发者依据真实职责维护。
+`component-classification` 要求组件层级标记、业务领域和复用理由。`page-container` 校验页面标记与根容器，`required-components` 按 `@sunxu-use` 校验组件和导入路径。宿主在本地 lint 和 CI 启用推荐规则，并由对应的页面或组件声明真实的场景。
 
 例外须通过 `@sunxu-page custom` 和 `@sunxu-reason` 说明，并由代码评审确认；不用长期关闭规则或悄悄新增第二套通用实现。
 

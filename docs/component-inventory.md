@@ -2,6 +2,8 @@
 
 Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的权威库；不把 React Native 文件原样搬进 Web 包。`AntD/Pro direct` 代表复用上游公开 API，不另造一个导出名义相同的包装组件。本清单同时记录组件的迁移来源；来源宿主或历史目录不限定组件的接入范围。目标是按原子、复合、业务层级与业务领域维护唯一实现。
 
+当前公开入口、示例导航和宿主 lint 场景标记见 [组件场景清单](../tooling/eslint-plugin-sunxu-web/component-catalog.json)。
+
 ## Sunxu 自有 Web 组件
 
 这些组件表达 Sunxu 现有契约在 Web 端的可复用缺口：
@@ -36,7 +38,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `HeaderActionButton`（`sunxu-web`） | 统一无边框纯图标按钮的尺寸、主题与交互态；无障碍名称必填，Tooltip、徽标、弹层和动作由宿主组合 |
 | `AnnouncementBanner`（`sunxu-web/business`） | 呈现公告优先级、轮播摘要、数量和隐藏操作；公告数据、可见权限、轮询与详情路由由宿主保留 |
 | `MenuSearchInput`（`sunxu-web/business`） | 呈现受控菜单搜索框和上下文候选；菜单过滤、快捷键、授权和导航由宿主保留 |
-| `ListKeywordSearch`（`sunxu-web/components`） | 列表单关键词查询的唯一通用输入外观；清除、提交和可选紧凑态共用同一契约；关键词字段、草稿、请求由宿主保留 |
+| `ListKeywordSearch`（`sunxu-web`） | 列表单关键词查询的唯一通用输入外观。清除、提交和可选紧凑态共用同一契约，关键词字段、草稿和请求由宿主保留 |
 | `DocumentKeywordSearch`（`sunxu-web/business/documents`） | 单据领域的薄适配，复用 `ListKeywordSearch` 外观，只增加单据默认提示和草稿/提交语义；业务字段与请求由宿主提供 |
 | `BusinessSideNavView`（`sunxu-web/business`） | 呈现业务主/次级导航、折叠态和当前选中项；菜单数据、权限过滤、路径判断和导航由宿主保留 |
 | `NotificationPanel`（`sunxu-web/business`） | 呈现通知列表、未读/加载/空状态和操作入口；通知服务、已读状态、权限与导航由宿主保留 |
@@ -84,7 +86,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `InventoryOpeningBalancePanel`、`InventoryResultTable`、`InventoryStockSummaryTable`、`OpeningWipModal`、`ClosingWipModal`、`ExpenseCollectionModal`、`ProductCostCollectionsPanel`（`sunxu-web/business`） | 保留存货期初/结果/库存汇总、期初/期末在产品及费用归集工作流；API、权限、分页、格式化、刷新和反馈由宿主注入 |
 | `ExpenseBillLinesEditableTable`、`FundsTransactionDrawer`（`sunxu-web/business`） | 保留费用明细编辑/公式预览/合计和资金流水详情；入库来源、服务、字段格式、状态文案与反馈由宿主注入 |
 | `ScanAwareInput`（`sunxu-web/business`） | 保留聚焦后键盘楔子扫码监听、原生 input 事件回填、异步扫码回调、失焦/禁用停用和业务源码的扫码判定参数 |
-| `WarehouseRemoteSelect`（`sunxu-web/business`） | 保留仓库远程搜索、范围/类型族筛选、历史值回显、稳定排序以及选中后 ID/名称双值回传；仓库服务由宿主注入 |
+| `WarehouseRemoteSelect`（`sunxu-web/business/inventory`） | 保留仓库远程搜索、范围/类型族筛选、历史值回显、稳定排序以及选中后 ID/名称双值回传。仓库服务由宿主注入 |
 | `BatchSuggestInput`（`sunxu-web/business`） | 保留批次搜索/回显、出入库可见性规则、定位/有效期/库存摘要、250 ms 搜索防抖、扫码精确匹配与竞态请求隔离；批次服务和状态词条由宿主注入 |
 | `ReasonActionModal`（`sunxu-web/business`） | 保留高风险业务动作原因必填、trim、最大字数、异步确认 loading、错误期间保持弹窗、关闭再打开清空原因；宿主提交具体操作 |
 | `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留带语义图标的详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调；直显动作自带小型换行工具条容器 |
@@ -243,7 +245,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `EmptyState`, `LoadingView`, `ErrorView` | `Empty`, `Spin` / `Skeleton`, `Alert` / `Result` |
 | `FormField`, `FormLabel`, `FormPage` | `Form.Item` / `ProForm` + `FormScreenContainer` |
 | `ListCard`, `ListSortSheet`, `MultiSelectBar` | `ProTable` / `ProCard`、table sorter、工具栏与 `rowSelection` |
-| `SearchBar`, `FilterQuickControl`, `FilterBar` | `Input.Search`, `Segmented`, `QueryFilter` 或本库 `FilterBar` |
+| `SearchBar`, `FilterQuickControl`, `FilterBar` | 单表关键词与筛选使用 `ProTableSun` 的查询配置，独立关键词使用 `ListKeywordSearch`，互斥状态筛选使用 `StatusTabs`，页面共用筛选使用 `PageFilterBar` 或 `FilterBar` |
 | `MetricCard`, `ChartPanel`, `DetailCard` | 本库语义容器；数据可视化引擎由宿主提供 |
 | `PhotoPicker`, `ScanCameraModal`, `ImagePreviewModal` | `Upload` / 原生文件输入、宿主相机能力、`Image.PreviewGroup` |
 | `QuickNumInput` | `InputNumber` |

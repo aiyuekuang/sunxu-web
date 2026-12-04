@@ -1,5 +1,6 @@
 import type { FormRule } from 'antd';
 import type { Key as ReactKey, ReactNode, Ref } from 'react';
+import type { RegisteredRendererKey } from './registeredRendererKey';
 
 export type FilterControlKind =
   | 'text'
@@ -156,6 +157,16 @@ export type ListFieldTableSchema<
   rendererKey?: string;
 };
 
+type BooleanFilterValueBinding<Value, Values extends object> = unknown extends Value
+  ? object
+  : boolean extends NonNullable<Value>
+    ? object
+    : {
+        valueCodec: {
+          fromControlValue: (value: unknown, values: Readonly<Values>) => Value;
+        };
+      };
+
 export type ListFieldFilterSchema<
   Values extends object,
   Key extends string,
@@ -199,17 +210,24 @@ export type ListFieldFilterSchema<
       optionSourceKey?: never;
     }
   | {
-      control?: Exclude<FilterControlKind, 'custom'>;
+      control?: Exclude<FilterControlKind, 'custom' | 'boolean'>;
       rendererKey?: never;
       options?: readonly ListOption[];
       optionSourceKey?: never;
     }
   | {
-      control: 'select' | 'multiSelect' | 'treeSelect' | 'boolean';
+      control: 'select' | 'multiSelect' | 'treeSelect';
       rendererKey?: never;
       options?: never;
       optionSourceKey: string;
     }
+  | ({
+      control: 'boolean';
+      rendererKey?: never;
+    } & BooleanFilterValueBinding<CodecValue, Values> & (
+      | { options?: readonly ListOption<boolean>[]; optionSourceKey?: never }
+      | { options?: never; optionSourceKey: string }
+    ))
 );
 
 type ListFieldBase<
@@ -1023,6 +1041,46 @@ export type ListRendererRegistry<
   emptyStates?: Readonly<
     Record<string, (state: EmptyStateSchema) => ReactNode>
   >;
+};
+
+type ListRendererKey<Registry, Section extends string> = Section extends keyof Registry
+  ? undefined extends Registry[Section] ? never : RegisteredRendererKey<Registry[Section]>
+  : never;
+
+type ListFieldRendererReferences<Registry> = {
+  key: string;
+  filter?: { rendererKey?: ListRendererKey<Registry, 'filters'> };
+  table?: { rendererKey?: ListRendererKey<Registry, 'cells'> };
+};
+
+type IconReference<Registry, BuiltIn extends string = never> = Partial<Omit<
+  ToolbarActionSchema & BatchActionSchema & ExportSchema & ListRowActionSchemaItem,
+  'iconKey'
+>> & { iconKey?: ListRendererKey<Registry, 'icons'> | BuiltIn };
+
+/** Checks each schema extension against the concrete keys of its renderer map. */
+export type ListSchemaForRenderers<Schema, Registry> = Schema & {
+  fields: readonly ListFieldRendererReferences<Registry>[];
+  dynamicFieldSets?: readonly { fields: readonly ListFieldRendererReferences<Registry>[] }[];
+  table: {
+    expandable?: { rendererKey?: ListRendererKey<Registry, 'expandedRows'> };
+    summary?: { rendererKey?: ListRendererKey<Registry, 'summaries'> };
+  };
+  states?: {
+    empty?: Partial<Record<Exclude<EmptyStateSchema['kind'], 'custom'>, {
+      rendererKey?: ListRendererKey<Registry, 'emptyStates'>;
+    }>>;
+  };
+  toolbar?: {
+    primary?: IconReference<Registry, 'plus'>;
+    secondary?: readonly IconReference<Registry, 'plus'>[];
+    overflow?: readonly IconReference<Registry, 'plus'>[];
+    export?: IconReference<Registry, 'plus'>;
+  };
+  selection?: { batchActions?: readonly IconReference<Registry, 'plus'>[] };
+  rowActions?: {
+    getActions: (...args: never[]) => readonly IconReference<Registry>[];
+  };
 };
 
 export type ListRowActionSchemaItem<ActionKey extends string = string> = {

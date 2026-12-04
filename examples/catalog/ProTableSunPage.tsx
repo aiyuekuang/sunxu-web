@@ -16,7 +16,7 @@ import {
   ProTableSun,
   SectionCard,
 } from '../../src';
-import type { ListSchema } from '../../src/components/listSchema.types';
+import type { ListRendererRegistry, ListSchema, ListSchemaForRenderers } from '../../src';
 import type {
   ListActionAvailability,
   ListCapabilityContext,
@@ -99,7 +99,47 @@ type ProductFilterPaths = {
   nestedPinned: readonly ['criteria', 'pinned'];
 };
 type ProductListSchema = ListSchema<DemoProduct, ProductFilters, unknown, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>;
-type ProductSummarySchema = ListSchema<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>;
+type ProductSummarySchema = ListSchemaForRenderers<
+  ListSchema<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>,
+  ReturnType<typeof createProductRenderers>
+>;
+
+function createProductRenderers(onViewProduct: (row: DemoProduct) => void) {
+  return {
+    icons: {
+      eye: <EyeOutlined aria-hidden="true" />,
+      'eye-invisible': <EyeInvisibleOutlined aria-hidden="true" />,
+    },
+    cells: {
+      'product-name-cell': ({ value, row, index }) => (
+        <span data-protable-renderer="product-name" data-renderer-row={row.id} data-renderer-index={index}>
+          {String(value ?? '—')}
+        </span>
+      ),
+      'product-price-cell': ({ value, capabilities }) => {
+        const price = value === null || value === undefined || value === '' ? undefined : Number(value);
+        if (capabilities?.priceVisible !== true) return null;
+        return (
+          <span>
+            {price !== undefined && Number.isFinite(price)
+              ? `¥${price.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+              : '—'}
+          </span>
+        );
+      },
+      'product-actions': ({ row }) => (
+        <RowActions
+          ariaLabel={`产品操作 ${row.code}`}
+          actions={[{
+            key: 'view',
+            kind: 'view',
+            onClick: () => onViewProduct(row),
+          }]}
+        />
+      ),
+    },
+  } satisfies ListRendererRegistry<DemoProduct, ProductFilters, ProductListSummary, ProductSchemaKey, ProductListCapabilities>;
+}
 
 const priceCapabilityVisible = ({ capabilities }: ListCapabilityContext<ProductListCapabilities>) =>
   capabilities?.priceVisible === true;
@@ -825,7 +865,7 @@ export function ProTableSunPage() {
             key: 'price-visibility',
             actionKey: 'products.toggle-price-visibility' as const,
             label: priceVisible ? '隐藏金额' : '显示金额',
-            iconKey: priceVisible ? 'eye' : 'eye-invisible',
+            iconKey: priceVisible ? ('eye' as const) : ('eye-invisible' as const),
             labelMode: 'icon-only' as const,
           }] : []),
         ],
@@ -1416,40 +1456,7 @@ export function ProTableSunPage() {
               />
             )}
             request={requestProducts}
-            renderers={{
-              icons: {
-                eye: <EyeOutlined aria-hidden="true" />,
-                'eye-invisible': <EyeInvisibleOutlined aria-hidden="true" />,
-              },
-              cells: {
-                'product-name-cell': ({ value, row, index }) => (
-                  <span data-protable-renderer="product-name" data-renderer-row={row.id} data-renderer-index={index}>
-                    {String(value ?? '—')}
-                  </span>
-                ),
-                'product-price-cell': ({ value, capabilities }) => {
-                  const price = value === null || value === undefined || value === '' ? undefined : Number(value);
-                  if (capabilities?.priceVisible !== true) return null;
-                  return (
-                    <span>
-                      {price !== undefined && Number.isFinite(price)
-                        ? `¥${price.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                        : '—'}
-                    </span>
-                  );
-                },
-                'product-actions': ({ row }) => (
-                  <RowActions
-                    ariaLabel={`产品操作 ${row.code}`}
-                    actions={[{
-                      key: 'view',
-                      kind: 'view',
-                      onClick: () => message.info(`查看产品 ${row.code}`),
-                    }]}
-                  />
-                ),
-              },
-            }}
+            renderers={createProductRenderers((row) => message.info(`查看产品 ${row.code}`))}
             initialQuery={{
               values: stateScenario === 'filter-contract'
                 ? { ...baseFilters, criteria: { category: 'raw' } }

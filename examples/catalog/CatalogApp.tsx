@@ -25,7 +25,8 @@ import {
   SunOutlined,
 } from '@ant-design/icons';
 import { SectionCard, SunxuWebProvider } from '../../src';
-import { componentMappings, type ComponentMapping } from './componentMappings';
+import { searchComponentCatalog } from './componentCatalog';
+import { componentMappings } from './componentMappings';
 const ProTableSunPage = lazy(() =>
   import('./ProTableSunPage').then((module) => ({
     default: module.ProTableSunPage,
@@ -84,7 +85,7 @@ const navItems: MenuProps['items'] = [
   { type: 'group', label: '设计系统', children: [{ key: 'tokens', icon: <BgColorsOutlined aria-hidden="true" />, label: '主题与 Token' }] },
   { type: 'group', label: '组件文档', children: [
     { key: 'containers', icon: <BarsOutlined aria-hidden="true" />, label: '页面容器' },
-    { key: 'mappings', icon: <CodeOutlined aria-hidden="true" />, label: '组件映射' },
+    { key: 'mappings', icon: <CodeOutlined aria-hidden="true" />, label: '组件目录' },
     { key: 'states', icon: <AppstoreOutlined aria-hidden="true" />, label: '信息与状态' },
     { key: 'text-controls', icon: <CodeOutlined aria-hidden="true" />, label: '选择与文本' },
     { key: 'editable-table', icon: <BarsOutlined aria-hidden="true" />, label: '可编辑明细' },
@@ -110,6 +111,7 @@ function CatalogWorkspace({
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const { message } = AntdApp.useApp();
 
+  const catalogEntries = useMemo(() => searchComponentCatalog(search), [search]);
   const filteredMappings = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return componentMappings;
@@ -137,7 +139,7 @@ function CatalogWorkspace({
     overview: '组件总览',
     tokens: '主题与 Token',
     containers: '页面容器',
-    mappings: '组件映射',
+    mappings: '组件目录',
     states: '信息与状态',
     'text-controls': '选择与文本',
     'editable-table': '可编辑明细',
@@ -169,8 +171,8 @@ function CatalogWorkspace({
         </div>
         <Input.Search
           className="sxw-docs-search"
-          aria-label="搜索组件、规范或 API"
-          placeholder="搜索组件、规范或 API"
+          aria-label="搜索组件、场景或导入路径"
+          placeholder="搜索组件、场景或导入路径"
           allowClear
           value={search}
           onChange={(event) => setSearch(event.target.value)}
@@ -200,7 +202,7 @@ function CatalogWorkspace({
                     {page === 'overview'
                       ? '面向多个 React Web 项目的共享组件与页面容器。'
                       : page === 'mappings'
-                        ? '查看 Sunxu Web 公共组件的目录、上游映射和宿主接入边界。'
+                        ? '按职责、层级和业务领域查找组件、公开入口和示例。'
                         : page === 'tokens'
                           ? '沿用 Sunxu 的绿色语义主题，并通过 Ant Design ConfigProvider 应用。'
                           : page === 'containers'
@@ -238,7 +240,12 @@ function CatalogWorkspace({
               ) : page === 'containers' ? (
                 <ContainersPage onMessage={(text) => message.success(text)} />
               ) : page === 'mappings' ? (
-                <MappingsPage dataSource={filteredMappings} search={search} />
+                <MappingsPage
+                  components={catalogEntries}
+                  mappings={filteredMappings}
+                  search={search}
+                  onNavigate={openPage}
+                />
               ) : page === 'text-controls' ? (
                 <TextControlsPage />
               ) : page === 'editable-table' ? (
@@ -292,7 +299,7 @@ function OverviewPage({ onNavigate }: { onNavigate: (key: string) => void }) {
   const groups = [
     { title: '页面容器', text: '列表工具栏紧邻结果区；表单与详情内容和固定操作区分离。', page: 'containers' },
     { title: '主题与 Token', text: '保留 Sunxu 语义色、间距、字号和交互尺寸，映射到 Ant Design token。', page: 'tokens' },
-    { title: '组件映射', text: '直接使用上游的能力标明为 UPSTREAM；宿主和延后项也单独列出。', page: 'mappings' },
+    { title: '组件目录', text: '查找公开组件的职责、导入路径和示例。', page: 'mappings' },
   ];
 
   return (

@@ -60,7 +60,7 @@ export const componentMappings: ComponentMapping[] = [
   { source: 'ErrorView', target: 'AntD Alert / Result', status: 'UPSTREAM', note: '错误原因和恢复动作由宿主提供。' },
   { source: 'FAB', target: '列表工具栏 Button', status: 'HOST', note: 'PC 主操作放在其结果区紧邻工具栏。' },
   { source: 'FilterActionButton', target: 'AntD Button + FilterBar', status: 'UPSTREAM', note: '过滤器动作使用原生按钮。' },
-  { source: 'FilterBar', target: 'FilterBar / Pro QueryFilter', status: 'ADAPTED', note: '轻量组合自有；复杂查询优先 Pro QueryFilter。' },
+  { source: 'FilterBar', target: 'ProTableSun / PageFilterBar / FilterBar', status: 'ADAPTED', note: '单表筛选使用 ListSchema.query；跨结果区的条件使用页面级筛选。' },
   { source: 'FilterQuickControl', target: 'StatusTabs', status: 'ADAPTED', note: '由受控 Segmented 管理互斥选项。' },
   { source: 'FormField / FormLabel', target: 'AntD Form.Item', status: 'UPSTREAM', note: '不复制 label、校验和错误提示层。' },
   { source: 'FormPage', target: 'FormScreenContainer + ProForm', status: 'ADAPTED', note: '容器只拥有滚动区和固定 footer。' },

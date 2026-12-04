@@ -1,3 +1,4 @@
+import type { RegisteredRendererKey } from '../registeredRendererKey';
 import type { FormInstance, FormProps, FormRule } from 'antd';
 import type { Dayjs } from 'dayjs';
 import type { ReactElement, Ref } from 'react';
@@ -299,6 +300,20 @@ export type FormSchemaCustomFieldRenderer<Values extends object> = (context: {
 export type FormSchemaRendererRegistry<Values extends object> = Readonly<
   Record<string, FormSchemaCustomFieldRenderer<Values> | undefined>
 >;
+
+type RegisterFormField<Field, Registry> = Field extends { control: 'custom' }
+  ? Field & { rendererKey: RegisteredRendererKey<Registry> }
+  : Field;
+
+/** Checks custom fields against the concrete keys of their renderer map. */
+export type FormSchemaForRenderers<
+  Values extends object,
+  Registry extends FormSchemaRendererRegistry<Values>,
+> = Omit<FormSchema<Values>, 'sections'> & {
+  sections: readonly (Omit<FormSchemaSection<Values>, 'fields'> & {
+    fields: readonly RegisterFormField<FormFieldSchema<Values>, Registry>[];
+  })[];
+};
 
 export type SchemaFormProps<Values extends object> = {
   schema: FormSchema<Values>;

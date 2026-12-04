@@ -61,13 +61,19 @@ function withQuickRangePresets(
   };
 }
 
-export function QuickDateRangePicker(
-  props: ComponentProps<typeof DatePicker.RangePicker>,
-) {
+export type QuickDateRangePickerProps = ComponentProps<typeof DatePicker.RangePicker> & {
+  /** Set false when the surrounding schema owns the complete preset list. */
+  includeDefaultPresets?: boolean;
+};
+
+export function QuickDateRangePicker({
+  includeDefaultPresets = true,
+  ...props
+}: QuickDateRangePickerProps) {
   return (
     <DatePicker.RangePicker
       {...props}
-      presets={mergeDateRangePresets(props.presets)}
+      presets={includeDefaultPresets ? mergeDateRangePresets(props.presets) : props.presets}
       styles={withViewportSafePopupStyles(props.styles)}
     />
   );

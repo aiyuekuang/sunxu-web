@@ -13,6 +13,7 @@ import {
 import type { DefaultOptionType } from 'antd/es/select';
 import type { TreeSelectProps } from 'antd/es/tree-select';
 import * as React from 'react';
+import { QuickDateRangePicker } from '../QuickDateRangePicker';
 import type {
   DateRangeValue,
   FieldFilterValue,
@@ -892,7 +893,8 @@ export function ListFilterControl<
         ? [rangePlaceholder, rangePlaceholder]
         : ['开始日期', '结束日期'];
       return (
-        <DatePicker.RangePicker
+        <QuickDateRangePicker
+          includeDefaultPresets={false}
           id={{ start: `${id}-start`, end: `${id}-end` }}
           value={controlValue as [Dayjs | null, Dayjs | null] | null}
           style={dateControlStyle}

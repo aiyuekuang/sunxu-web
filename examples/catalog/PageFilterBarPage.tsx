@@ -35,7 +35,7 @@ const allEmployees: readonly PageFilterOption[] = [
   { label: '王芳 · 三车间', value: 'employee-3' },
 ];
 
-const gridSelectOptions: readonly PageFilterOption[] = [
+const gridSelectOptions: readonly PageFilterOption<string>[] = [
   { label: '一车间', value: 'workshop-1' },
   { label: '二车间', value: 'workshop-2' },
   { label: '白班', value: 'day' },

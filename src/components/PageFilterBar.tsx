@@ -23,9 +23,9 @@ function getFilterColumns(width: number): number {
   return 1;
 }
 
-export type PageFilterOption = {
+export type PageFilterOption<Value extends string | number = string | number> = {
   label: string;
-  value: string | number;
+  value: Value;
   disabled?: boolean;
 };
 
@@ -53,10 +53,10 @@ type PageFilterFieldDefinition<Key extends string, Value> =
           allowClear?: boolean;
         }
       : never)
-  | (Value extends string | number | undefined
+  | ([NonNullable<Value>] extends [string | number]
       ? PageFilterFieldBase<Key> & {
           control: 'select';
-          options: readonly PageFilterOption[];
+          options: readonly PageFilterOption<Extract<Value, string | number>>[];
           placeholder?: string;
           allowClear?: boolean;
         }
@@ -286,7 +286,7 @@ export function PageFilterBar<Values extends object>({
       case 'dateRange':
         control = (
           <QuickDateRangePicker
-            id={controlId}
+            id={{ start: controlId, end: `${controlId}-end` }}
             aria-labelledby={labelId}
             disabled={field.disabled}
             allowClear={field.allowClear}
@@ -303,7 +303,7 @@ export function PageFilterBar<Values extends object>({
               const [start, end] = next ?? [];
               if (start && end) {
                 updateValue(field.key, [start, end]);
-              } else if (field.allowClear) {
+              } else if (!next && field.allowClear !== false) {
                 updateValue(field.key, undefined);
               }
             }}
