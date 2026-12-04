@@ -1324,9 +1324,10 @@
 }
 
 .sxw-list-schema-workbench__filter-grid {
+  --sxw-list-filter-drawer-column-gap: 16px;
   display: grid;
   min-width: 0;
-  gap: 0 16px;
+  gap: 0 var(--sxw-list-filter-drawer-column-gap);
 }
 
 .sxw-list-schema-workbench__filter-grid .ant-form-item {

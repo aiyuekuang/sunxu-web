@@ -42,6 +42,7 @@ import { useAntdResizableHeader } from 'use-antd-resizable-header';
 import 'use-antd-resizable-header/dist/style.css';
 import {
   useCallback,
+  useContext,
   useEffect,
   useId,
   useImperativeHandle,
@@ -60,6 +61,7 @@ import {
   TABLE_PREFERENCES_STORAGE_PREFIX,
   TABLE_WIDTH_KEY_PREFIX,
 } from '../../business/utils/storageSchema';
+import { ListFilterDrawerLayoutContext } from '../../theme/ListFilterDrawerLayout';
 import { HeaderActionButton } from '../HeaderActionButton';
 import { ListKeywordSearch } from '../ListKeywordSearch';
 import { ListScreenContainer } from '../PageContainers';
@@ -957,6 +959,7 @@ function ProTableSunInstance<
   Row extends object,
   FilterValues extends object,
   Summary = unknown,
+  const drawerLayout = useContext(ListFilterDrawerLayoutContext);
   SchemaKey extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<SchemaKey, ListFilterValuePath>> = {},
   Capabilities extends object = object,
@@ -3253,9 +3256,18 @@ function ProTableSunInstance<
   const filterGroups = schema.query?.groups ?? [];
   const groupId = (key: string) => `${queryFieldId}-group-${domIdPart(key)}`;
   const filterBreakpoint = viewportWidth < 576 ? 'xs' : viewportWidth < 768 ? 'sm' : viewportWidth < 992 ? 'md' : viewportWidth < 1200 ? 'lg' : viewportWidth < 1600 ? 'xl' : 'xxl';
-  const filterGridColumns = schema.query?.columns?.breakpoints?.[filterBreakpoint] ??
+  const filterGridColumnCount = schema.query?.columns?.breakpoints?.[filterBreakpoint] ??
     (viewportWidth < 768 ? 1 : schema.query?.columns?.default ?? 2);
-  const configuredDrawerWidth = schema.query?.drawerWidth;
+  let filterGridColumns = `repeat(${filterGridColumnCount}, minmax(0, 1fr))`;
+  if (drawerLayout) {
+    const { maxColumns, minColumnWidth } = drawerLayout;
+    const totalGap = `var(--sxw-list-filter-drawer-column-gap) * ${maxColumns - 1}`;
+    // At wide sizes, this share of the grid caps auto-fill at maxColumns.
+    const columnShare = `calc((100% - ${totalGap}) / ${maxColumns})`;
+    const trackMinimum = `min(100%, max(${minColumnWidth}px, ${columnShare}))`;
+    filterGridColumns = `repeat(auto-fill, minmax(${trackMinimum}, 1fr))`;
+  }
+  const configuredDrawerWidth = drawerLayout?.width ?? schema.query?.drawerWidth;
   const filterDrawerWidth = typeof configuredDrawerWidth === 'number' && Number.isInteger(configuredDrawerWidth) && configuredDrawerWidth > 0
     ? configuredDrawerWidth
     : 720;
@@ -3404,7 +3416,11 @@ function ProTableSunInstance<
               rules={field.filter?.rules as any}
               validateStatus={errors.length ? 'error' : undefined}
               help={errorId ? <span id={errorId}>{errors[0]}</span> : undefined}
-              style={{ minWidth: 190, marginBlockEnd: placement === 'advanced' ? 16 : 0, flex: '1 1 190px' }}
+              style={{
+                minWidth: placement === 'advanced' && drawerLayout ? 0 : 190,
+                marginBlockEnd: placement === 'advanced' ? 16 : 0,
+                flex: '1 1 190px',
+              }}
             >
               <ListFilterControl
                 field={field}
@@ -4457,7 +4473,7 @@ function ProTableSunInstance<
             {advancedGroupedFields.length ? advancedGroupedFields.map((group) => (
               <section key={group.key} id={group.label ? groupId(group.key) : undefined} tabIndex={-1} className="sxw-list-schema-workbench__filter-group" aria-label={group.label}>
                 {group.label ? <Typography.Title level={5}>{group.label}</Typography.Title> : null}
-                <div className="sxw-list-schema-workbench__filter-grid" style={{ gridTemplateColumns: `repeat(${filterGridColumns}, minmax(0, 1fr))` }}>
+                <div className="sxw-list-schema-workbench__filter-grid" style={{ gridTemplateColumns: filterGridColumns }}>
                   {group.fields.map((field) => getFilterElement(field, 'advanced'))}
                 </div>
               </section>

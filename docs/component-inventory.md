@@ -195,7 +195,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ChartPanel` | ProCard + loading / empty / error 状态 |
 | `ErrorBoundary` | React 边界 + AntD Result |
 | `PermissionGuard` | 仅消费宿主授权结果 |
-| `SunxuWebProvider` | AntD ConfigProvider / App + Sunxu 色彩主题、locale、统一控件尺寸和页面外框归属 |
+| `SunxuWebProvider` | AntD ConfigProvider / App + Sunxu 色彩主题、locale、统一控件尺寸、页面外框归属和高级筛选抽屉布局 |
 | `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer`, `TreeSelect`, `EyeInvisibleOutlined` | 按需直通 Ant Design / Pro Components / Icons 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 
@@ -203,7 +203,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `ProTableSun` 统一使用紧凑筛选工具栏：关键词固定在结果工具栏，快捷筛选标签按容器宽度使用响应式栅格，优先单行、最多两行；超出容量的字段和高级字段进入同一个筛选抽屉。筛选字段、草稿、验证、请求及保存视图统一由当前 `ListSchema` 管理；重置为带可访问名称和 Tooltip 的图标按钮。当前空结果展示已应用查询范围，宿主可通过 `ListRequestResult.emptyScope` 提供实际生效的隐含条件和规范化值。旧 schema 的 `query.filterPresentation` 保留用于过渡，但已废弃且不再切换样式。页面级条件使用独立的 `PageFilterSchema`，不进入列表查询。
 
-`query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩；筛选表单列数由 `query.columns` 控制。数字输入控件默认填满所在网格列。日期范围筛选沿用 Ant Design RangePicker，双月日历与预设超过空间时在浮层内滚动。
+`SunxuWebProvider.listFilterDrawerLayout` 统一应用内高级筛选抽屉的最大宽度、最大列数与最小列宽。独立列表可用 `query.drawerWidth` 和 `query.columns` 配置宽度、列数。数字输入控件默认填满所在网格列。日期范围筛选沿用 Ant Design RangePicker，双月日历与预设超过空间时在浮层内滚动。
 
 `mode` 仅决定字段候选范围：`inline` 将所有字段作为快捷候选，`hybrid` 按字段 `surface` 筛选候选，`advanced` 将所有字段留在抽屉；`frequency` 决定快捷候选优先顺序。快捷区按容器宽度计算列数，最多两行，更多字段自动进入同一个抽屉。主范围及目录入口和视图栏位于结果工具栏之前。结果工具栏按关键词、状态 Tab、快捷条件的顺序排列。状态 Tab 由 `scopes.statusFilters` 声明并直接切换，空间不足时在工具栏内换行。
 
