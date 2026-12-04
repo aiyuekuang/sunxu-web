@@ -10,13 +10,25 @@ const eslintPackage = JSON.parse(read('tooling/eslint-plugin-sunxu-web/package.j
 const catalogApp = read('examples/catalog/CatalogApp.tsx');
 const demoRoutes = new Set([...catalogApp.matchAll(/\bkey: '([^']+)'/g)].map((match) => match[1]));
 const knownNames = new Set();
+const reactComponentTypes = new Set(['react.forward_ref', 'react.memo', 'react.lazy'].map(Symbol.for));
+const publicEntries = new Map();
 
-async function checkPublicExport({ name, source, layer }) {
+function isComponentExport(name, value) {
+  return /^[A-Z][A-Za-z0-9]+$/.test(name) &&
+    (typeof value === 'function' || reactComponentTypes.has(value?.$$typeof));
+}
+
+for (const [subpath, entry] of Object.entries(packageExports)) {
+  if (entry.types) publicEntries.set(subpath, await import(`sunxu-web${subpath.slice(1)}`));
+}
+
+function checkPublicExport({ name, source, layer }) {
   const subpath = source === 'sunxu-web' ? '.' : source.replace(/^sunxu-web\//, './');
-  assert.ok(packageExports[subpath]?.types, `${name} points to a private package path: ${source}`);
+  assert.ok(publicEntries.has(subpath), `${name} points to a private package path: ${source}`);
   assert.equal(layer === 'business', subpath.startsWith('./business'), `${name} has the wrong layer for ${source}`);
-  const entry = await import(source);
-  assert.ok(entry[name], `${source} does not export ${name}`);
+  const entry = publicEntries.get(subpath);
+  assert.ok(Object.hasOwn(entry, name) && isComponentExport(name, entry[name]), `${source} does not export the component ${name}`);
+  return entry[name];
 }
 
 function checkRole(entry, marker, contracts) {
@@ -29,15 +41,24 @@ function checkRole(entry, marker, contracts) {
 assert.ok(eslintPackage.files.includes(catalogFile), 'The ESLint package must ship its component catalog.');
 const entries = searchComponentCatalog('');
 assert.ok(entries.length > 0, 'The catalog must list public components.');
+const registered = new Map();
 for (const entry of entries) {
   assert.ok(entry.name && entry.summary, 'Component name and responsibility are required.');
   assert.ok(Object.hasOwn(componentLayers, entry.layer), `${entry.name} uses an unknown component layer`);
   assert.ok(!knownNames.has(entry.name), `${entry.name} is registered more than once`);
   knownNames.add(entry.name);
   if (entry.demo) assert.ok(demoRoutes.has(entry.demo), `${entry.name} points to an unknown example route`);
-  await checkPublicExport(entry);
+  registered.set(entry.name, checkPublicExport(entry));
   checkRole(entry, 'pages', PAGE_CONTRACTS);
   checkRole(entry, 'features', USE_CONTRACTS);
+}
+
+for (const [subpath, entry] of publicEntries) {
+  for (const [name, value] of Object.entries(entry)) {
+    if (!isComponentExport(name, value)) continue;
+    assert.ok(registered.has(name), `Public component ${subpath}#${name} is missing from the catalog.`);
+    assert.equal(value, registered.get(name), `Public entry ${subpath} exports a different implementation of ${name}.`);
+  }
 }
 
 const namesFor = (entries) => entries.map(({ name }) => name);

@@ -16,7 +16,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 宿主持续归并和扩充业务字段字典，Sunxu Web 持续归并和完善可共享的组件功能、UI、交互和内部布局。两者通过公开的类型化值、候选项、状态和事件协作。宿主维护具体业务规则、API、权限判定和流程，向组件传入所需数据与状态，并处理组件回传的事件。
 
-- **统一目录入口。** 在 [`examples/catalog`](../examples/catalog) 的「组件目录」按用途、层级、业务领域、公开导入路径、schema 或场景标记查找组件，再查看公开契约和可运行示例。目录搜索和宿主 ESLint 共用 [组件场景清单](../tooling/eslint-plugin-sunxu-web/component-catalog.json)。新建或调整共享组件时更新清单、公开契约和示例。CI 核对清单的公开导出、示例入口和场景规则。组件运行和自定义 renderer 继续使用各自的公开类型与宿主注册。
+- **统一目录入口。** 在 [`examples/catalog`](../examples/catalog) 的「组件目录」按用途、层级、业务领域、公开导入路径、schema 或场景标记查找组件，再查看公开契约和可运行示例。目录搜索和宿主 ESLint 共用 [组件场景清单](../tooling/eslint-plugin-sunxu-web/component-catalog.json)。新建或调整共享组件时更新清单、公开契约和示例。CI 从发布包验证每个公开组件均已登记，并核对多入口是否指向同一实现、已登记的示例入口和场景规则。组件运行和自定义 renderer 继续使用各自的公开类型与宿主注册。
 
 ### 业务表单字段字典
 

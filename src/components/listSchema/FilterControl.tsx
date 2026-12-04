@@ -447,20 +447,58 @@ export function ListFilterControl<
   Value = FieldFilterValue<FilterValues, Key>,
   Path extends ListFilterValuePath | undefined = undefined,
   Capabilities extends object = object,
+>(props: ListFilterControlProps<Row, FilterValues, Key, Value, Path, Capabilities>) {
+  const { field, values, fixedContext, dependencyPaths, optionSource } = props;
+  const filter = field.filter;
+  const sourceKey = filter?.optionSourceKey;
+  const remoteOptionsEnabled = Boolean(
+    sourceKey && filter?.options === undefined && isRemoteOptionControl(filter.control ?? 'text'),
+  );
+  const fixedContextKey = serializeOptionValues(fixedContext);
+  const dependenciesKey = getDependencySignature(values, filter?.dependencies, dependencyPaths);
+  // Replace the picker when its candidate scope changes, including its popup and selected-label cache.
+  const optionScopeKey = remoteOptionsEnabled
+    ? JSON.stringify([sourceKey, field.key, filter?.control, Boolean(optionSource), dependenciesKey, fixedContextKey])
+    : undefined;
+
+  return (
+    <ScopedListFilterControl
+      key={optionScopeKey}
+      {...props}
+      remoteOptionsEnabled={remoteOptionsEnabled}
+      dependenciesKey={dependenciesKey}
+      fixedContextKey={fixedContextKey}
+    />
+  );
+}
+
+function ScopedListFilterControl<
+  Row,
+  FilterValues extends object,
+  Key extends string,
+  Value,
+  Path extends ListFilterValuePath | undefined,
+  Capabilities extends object,
 >({
   field,
   value,
   onChange,
   values,
   fixedContext,
-  dependencyPaths,
   optionSource,
   renderers,
   capabilities,
   id,
   errorId,
   disabled: externallyDisabled = false,
-}: ListFilterControlProps<Row, FilterValues, Key, Value, Path, Capabilities>) {
+  remoteOptionsEnabled,
+  dependenciesKey,
+  fixedContextKey,
+}: ListFilterControlProps<Row, FilterValues, Key, Value, Path, Capabilities> & {
+  remoteOptionsEnabled: boolean;
+  dependenciesKey: string;
+  fixedContextKey: string;
+}) {
   const filter = field.filter;
   const control = filter?.control ?? 'text';
   const visible = isListFilterControlVisible(field, values);
@@ -468,8 +506,6 @@ export function ListFilterControl<
     externallyDisabled || (filter?.disabledWhen?.(values) ?? false);
   const sourceKey = filter?.optionSourceKey;
   const hasStaticOptions = filter?.options !== undefined;
-  const remoteOptionsEnabled =
-    Boolean(sourceKey) && !hasStaticOptions && isRemoteOptionControl(control);
   const hasOptionSource = optionSource !== undefined;
   const valuesRef = React.useRef(values);
   const fixedContextRef = React.useRef(fixedContext);
@@ -486,19 +522,12 @@ export function ListFilterControl<
   const [remoteSearch, setRemoteSearch] = React.useState('');
   const [remoteState, setRemoteState] = React.useState<RemoteOptionState>({
     items: EMPTY_OPTIONS,
-    loading: false,
+    loading: remoteOptionsEnabled && hasOptionSource,
   });
 
   valuesRef.current = values;
   fixedContextRef.current = fixedContext;
   optionSourceRef.current = optionSource;
-  const fixedContextKey = serializeOptionValues(fixedContext);
-
-  const dependenciesKey = getDependencySignature(
-    values,
-    filter?.dependencies,
-    dependencyPaths,
-  );
   const optionCacheContextKey = JSON.stringify([
     sourceKey,
     field.key,
@@ -693,7 +722,7 @@ export function ListFilterControl<
   };
 
   const loadNotice = remoteState.error ? (
-    <div role="status">
+    <div role="status" aria-live="polite">
       <Space size="small">
         <Typography.Text type="danger">候选项加载失败</Typography.Text>
         {hasOptionSource && sourceKey ? (
