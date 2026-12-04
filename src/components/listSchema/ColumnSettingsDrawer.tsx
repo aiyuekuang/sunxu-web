@@ -29,6 +29,7 @@ export type ColumnSettingsDrawerProps = {
   /** Whether users may change column order. Locked columns remain in place. */
   orderable: boolean;
   onColumnsChange: (columns: readonly ColumnSettingsColumn[]) => void;
+  onColumnWidthChange?: (column: ColumnSettingsColumn, width?: number) => void;
   /** Restore the effective view or host defaults for columns and density. */
   onReset?: () => void;
   resetLabel?: string;
@@ -55,6 +56,7 @@ export function ColumnSettingsDrawer({
   columns,
   orderable,
   onColumnsChange,
+  onColumnWidthChange,
   onReset,
   resetLabel = '恢复列与密度默认',
   onClose,
@@ -204,7 +206,10 @@ export function ColumnSettingsDrawer({
                         precision={0}
                         step={10}
                         value={column.width}
-                        onChange={(value) => setWidth(column.key, value)}
+                        onChange={(value) => {
+                          if (onColumnWidthChange) onColumnWidthChange(column, value ?? undefined);
+                          else setWidth(column.key, value);
+                        }}
                         style={{ width: 80 }}
                       />
                       <Typography.Text type="secondary">px</Typography.Text>

@@ -281,7 +281,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 其余来源代码当时映射到目标已有契约或 Ant Design / Pro Components，或标记为宿主/业务领域/待评估；逐文件路径、SHA-256、旧处理决定见 [来源业务 Web 组件迁移账本](./migrations/mes-web-components.json)。该处理决定不再作为当前迁移目标。
 
-`ProTableSun` 根据 `ListSchema.query` 生成筛选抽屉，通过 `SavedViewController` 接入 `SavedViewBar`。业务宿主负责筛选字段、视图数据、权限和持久化。
+`ProTableSun` 根据 `ListSchema.query` 生成筛选抽屉，通过 `SavedViewController` 接入 `SavedViewBar`。业务宿主负责筛选字段、视图数据、权限和持久化，并可将列宽配置为当前浏览器的列表偏好。
 
 ### 业务当前运行时代码组件使用快照（2026-11-19）
 

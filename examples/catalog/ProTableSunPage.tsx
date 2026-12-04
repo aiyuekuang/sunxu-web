@@ -39,7 +39,7 @@ type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
 type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
-type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race';
+type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race' | 'device-column-widths';
 
 type DemoProduct = {
   id: string;
@@ -950,6 +950,7 @@ export function ProTableSunPage() {
   const viewController: SavedViewController<ProductFilters> | undefined = isComplex ? {
     items: views,
     activeId: activeViewId,
+    columnWidths: stateScenario === 'device-column-widths' ? 'device' : undefined,
     onApply: async (id, { signal }) => {
       if (stateScenario === 'view-race') {
         // Resolve after cancellation so the workbench must ignore this stale host completion.
@@ -1215,6 +1216,7 @@ export function ProTableSunPage() {
     { value: 'batch-partial', label: '批量部分失败' },
     { value: 'view-conflict', label: '视图保存冲突' },
     { value: 'view-race', label: '视图应用竞态' },
+    { value: 'device-column-widths', label: '本机列宽与个人视图' },
   ];
   const stateScenarioHint: Record<DemoStateScenario, string> = {
     normal: '展示常规列表；下拉选择其他状态可检查请求、筛选和操作反馈。',
@@ -1239,9 +1241,10 @@ export function ProTableSunPage() {
     'batch-partial': '选中至少三行并执行“批量停用”，查看逐项结果，再重试失败项。',
     'view-conflict': '切换到个人视图、修改筛选后点“保存”，检查并发冲突提示与状态保留。',
     'view-race': '选择“停用复核”后，在宿主视图回调延迟的 2.5 秒内切换状态并翻到第 2 页；新筛选完成后，旧回调迟到返回也不得恢复旧查询或错误状态。',
+    'device-column-widths': '在“成品核对”调整列宽，再切换视图或刷新，检查当前浏览器是否记住列宽。',
   };
   const changeStateScenario = (next: DemoStateScenario) => {
-    const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'row-action-visibility', 'custom-action-column', 'empty-stale-error'].includes(next);
+    const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'row-action-visibility', 'custom-action-column', 'empty-stale-error', 'device-column-widths'].includes(next);
     const targetLayout: LayoutMode = next === 'filter-contract' ? 'advanced' : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
     if (targetLayout !== layoutMode) setLayoutMode(targetLayout);
     if (next === 'empty-stale-error' || stateScenario === 'empty-stale-error') emptyStaleInitialQueryKeyRef.current = undefined;

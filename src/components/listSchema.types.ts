@@ -734,7 +734,7 @@ export type TableSchema<
   rowIndex?: boolean;
   /** Enables drag resizing; the runtime adds an internal flexible spacer when no visible column can adapt. */
   resizableColumns?: boolean;
-  /** Stable localStorage key for manually resized widths; defaults to schema.id. An active view's explicit column snapshot takes precedence; otherwise local widths override schema defaults. Set false to disable. */
+  /** Stable localStorage key for manually resized widths. Defaults to a key derived from schema.id. Set false to disable browser persistence. */
   columnWidthPersistenceKey?: string | false;
   columnSettings?: boolean;
   columnState?: {
@@ -941,6 +941,8 @@ export type SavedViewApplyContext = {
 
 export type SavedViewController<FilterValues extends object> = {
   items: readonly SavedViewRecord<FilterValues>[];
+  /** Store column widths in browser preferences across views. The default includes widths in view snapshots. */
+  columnWidths?: 'device';
   /** Host-requested applied view; later changes apply the matching compatible snapshot. */
   activeId?: string;
   loading?: boolean;
