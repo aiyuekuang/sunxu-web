@@ -358,7 +358,11 @@ const initialViews: ProductViewRecord[] = [
   makeView('enabled-products', '启用产品', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'active', source: 'all' } }), true),
   makeView('all-products', '全部产品', 'system', getViewSnapshot()),
   makeView('needs-spec', '待补规格', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'all', source: 'all' }, filters: { missingSpecification: true } })),
-  makeView('finished-check', '成品核对', 'personal', getViewSnapshot({ scopes: { baseType: 'finished', status: 'all', source: 'all' } })),
+  makeView('finished-check', '成品核对', 'personal', {
+    ...getViewSnapshot({ scopes: { baseType: 'finished', status: 'all', source: 'all' } }),
+    columns: undefined,
+    density: undefined,
+  }),
   makeView('recent-changes', '近期变更', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'all', source: 'all' }, sort: [{ fieldKey: 'code', direction: 'descend', priority: 1 }] })),
   makeView('raw-materials', '原料检查', 'system', getViewSnapshot({ scopes: { baseType: 'raw', status: 'all', source: 'all' } })),
   makeView('inactive-review', '停用复核', 'system', getViewSnapshot({ scopes: { baseType: 'all', status: 'inactive', source: 'all' } })),

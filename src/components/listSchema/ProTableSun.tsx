@@ -174,6 +174,7 @@ type PendingBatchAction<Row, Values extends object, Capabilities extends object,
   context: BatchActionContext<Row, Values, Capabilities>;
 };
 type ColumnPreference = NonNullable<ListPreferenceState['columns']>[number];
+type ViewPresentationDraft = Pick<ListPreferenceState, 'columns' | 'density'> & { viewId: string };
 
 function withoutColumnWidth({ width: _width, ...column }: ColumnPreference): ColumnPreference {
   return column;
@@ -1069,16 +1070,10 @@ function ProTableSunInstance<
   );
   const preferencesRef = useRef(preferences);
   preferencesRef.current = preferences;
-  const initialView = getDefaultView(schema, props.viewController?.items, activeViewId);
   const [columnStates, setColumnStates] = useState<ColumnPreference[]>(() =>
-    resolveColumnPreferences(
-      schema,
-      preferences.columns,
-      schema.views?.snapshot.includes('columns') ? initialView?.snapshot.columns : undefined,
-    ),
+    resolveColumnPreferences(schema, preferences.columns),
   );
-  const [viewColumnOverride, setViewColumnOverride] = useState<readonly ColumnPreference[] | undefined>();
-  const [densityOverride, setDensityOverride] = useState<ListPreferenceState['density']>();
+  const [viewPresentationDraft, setViewPresentationDraft] = useState<ViewPresentationDraft>();
   const [cursorPage, setCursorPage] = useState(1);
   const [cursorHistory, setCursorHistory] = useState<Array<string | undefined>>([]);
   const pendingCursorPageRequestRef = useRef<PendingCursorPageRequest<FilterValues> | undefined>(undefined);
@@ -1207,15 +1202,16 @@ function ProTableSunInstance<
   );
   const viewSnapshotsColumns = Boolean(schema.views?.snapshot.includes('columns'));
   const viewSnapshotsDensity = Boolean(schema.views?.snapshot.includes('density'));
-  const activeViewOwnsColumns = activeViewRecord?.snapshot.columns !== undefined;
-  const activeViewOwnsDensity = activeViewRecord?.snapshot.density !== undefined;
+  const activeViewOwnsColumns = Boolean(activeViewRecord && viewSnapshotsColumns);
+  const activeViewOwnsDensity = Boolean(activeViewRecord && viewSnapshotsDensity);
   const activeViewOwnsPageSize = activeViewRecord?.snapshot.pageSize !== undefined;
-  const viewColumns = viewSnapshotsColumns ? viewColumnOverride ?? activeViewRecord?.snapshot.columns : undefined;
+  const activeViewDraft = viewPresentationDraft?.viewId === activeViewId ? viewPresentationDraft : undefined;
+  const viewColumns = activeViewOwnsColumns ? activeViewDraft?.columns ?? activeViewRecord?.snapshot.columns : undefined;
   const deviceWidths = useDeviceColumnWidths ? persistedColumnWidths : undefined;
   const effectiveColumnStates = useMemo(() => viewColumns || deviceWidths
     ? resolveColumnPreferences(schema, columnStates, viewColumns, deviceWidths)
     : columnStates, [columnStates, deviceWidths, schema, viewColumns]);
-  const effectiveDensity = (viewSnapshotsDensity ? densityOverride ?? activeViewRecord?.snapshot.density : undefined) ??
+  const effectiveDensity = (activeViewOwnsDensity ? activeViewDraft?.density ?? activeViewRecord?.snapshot.density : undefined) ??
     preferences.density ?? schema.table.density ?? 'middle';
 
   const allFields = useMemo(
@@ -1702,8 +1698,6 @@ function ProTableSunInstance<
           };
         }
       }
-      const useViewColumns = Boolean(view && schema.views?.snapshot.includes('columns'));
-      setColumnStates(resolveColumnPreferences(schema, preferencesRef.current.columns, useViewColumns ? view?.snapshot.columns : undefined));
       void requestList(initial, 'initial');
       propsRef.current.onQueryChange?.(initial, 'initial');
     }, 0);
@@ -2614,17 +2608,9 @@ function ProTableSunInstance<
 
       setActiveViewId(viewId);
       if (notifyHost) lastControllerActiveIdRef.current = viewId;
-      setViewColumnOverride(undefined);
-      setDensityOverride(undefined);
+      setViewPresentationDraft(undefined);
       setCursorPage(1);
       setCursorHistory([]);
-      if (include('columns')) {
-        setColumnStates(resolveColumnPreferences(schema, preferences.columns, snapshot.columns));
-        setViewColumnOverride(snapshot.columns);
-      } else {
-        setColumnStates(resolveColumnPreferences(schema, preferences.columns));
-      }
-      if (include('density')) setDensityOverride(snapshot.density);
       clearSelectionForScopeChange(current, next);
       return true;
     } catch (error) {
@@ -2638,7 +2624,7 @@ function ProTableSunInstance<
       if (pendingViewApplyRef.current?.sequence === applySequence) pendingViewApplyRef.current = undefined;
       if (viewApplyControllerRef.current === applyController) viewApplyControllerRef.current = undefined;
     }
-  }, [clearSelectionForScopeChange, commitQuery, preferences.columns, preferences.pageSize, requestList, requestMode, runtime.capabilities, schema, viewItems]);
+  }, [clearSelectionForScopeChange, commitQuery, preferences.pageSize, requestList, requestMode, runtime.capabilities, schema, viewItems]);
 
   useEffect(() => {
     if (props.viewController?.loading) return;
@@ -2668,6 +2654,7 @@ function ProTableSunInstance<
       if (previousId !== undefined) {
         invalidatePendingViewApply();
         setActiveViewId(undefined);
+        setViewPresentationDraft(undefined);
       }
       return;
     }
@@ -2729,20 +2716,27 @@ function ProTableSunInstance<
         setViewError({ message: '视图保存成功，但服务未返回最新视图记录；请刷新视图后继续。' });
         return false;
       }
-      if (result.record) {
-        if (result.record.snapshot.columns !== undefined &&
-          (operation === 'save-as' || (operation === 'save' && record?.id === activeViewId))) {
-          // The returned snapshot may normalize widths. Keep any draft edited during the save.
-          setViewColumnOverride((current) => current === viewColumnOverride ? undefined : current);
+      const savedRecord = result.record;
+      if (savedRecord) {
+        if (operation === 'save-as' || (operation === 'save' && record?.id === activeViewId)) {
+          setViewPresentationDraft((current) => {
+            if (!current || current.viewId !== activeViewId) return current;
+            // Adopt the saved snapshot while preserving edits made during the request.
+            const columns = savedRecord.snapshot.columns !== undefined && current.columns === activeViewDraft?.columns
+              ? undefined : current.columns;
+            const density = savedRecord.snapshot.density !== undefined && current.density === activeViewDraft?.density
+              ? undefined : current.density;
+            return columns === undefined && density === undefined ? undefined : { viewId: savedRecord.id, columns, density };
+          });
         }
         setViewItems((current) => {
-          const without = current.filter((item) => item.id !== result.record!.id);
-          const next = [...without, result.record!];
+          const without = current.filter((item) => item.id !== savedRecord.id);
+          const next = [...without, savedRecord];
           return next.sort((left, right) => current.findIndex((item) => item.id === left.id) - current.findIndex((item) => item.id === right.id));
         });
         if (operation === 'save-as') {
-          setActiveViewId(result.record.id);
-          lastControllerActiveIdRef.current = result.record.id;
+          setActiveViewId(savedRecord.id);
+          lastControllerActiveIdRef.current = savedRecord.id;
         }
       }
       if (operation === 'delete') setViewItems((current) => current.filter((item) => item.id !== record?.id));
@@ -2754,7 +2748,7 @@ function ProTableSunInstance<
       setViewError({ message: error instanceof Error ? error.message : '视图操作失败，请重试。' });
       return false;
     }
-  }, [activeViewId, makeViewSnapshot, viewColumnOverride, viewItems]);
+  }, [activeViewDraft, activeViewId, makeViewSnapshot, viewItems]);
 
   const fieldsForColumnSettings = useMemo(() => allFields.filter((field) =>
     field.table && field.table.settingsVisible !== false && !isActionField(field) &&
@@ -2778,21 +2772,22 @@ function ProTableSunInstance<
   const resetColumnPreferences = useCallback(async () => {
     const preferenceController = propsRef.current.preferences;
     const reset = preferenceController?.onReset;
-    if (reset) {
+    const preferenceKeys: Array<'columns' | 'density'> = [];
+    if (!activeViewOwnsColumns) preferenceKeys.push('columns');
+    if (!activeViewOwnsDensity) preferenceKeys.push('density');
+    if (reset && preferenceKeys.length) {
       try {
-        await reset(['columns', 'density']);
+        await reset(preferenceKeys);
       } catch (error) {
         setNotice({ type: 'error', message: getRequestErrorMessage(error) || '恢复列与密度默认值失败，请重试。' });
         return;
       }
     }
-    if (activeViewOwnsColumns) setViewColumnOverride(undefined);
-    if (activeViewOwnsDensity) setDensityOverride(undefined);
-    if (reset || !preferenceController) {
-      setColumnStates(resolveColumnPreferences(schema));
+    setViewPresentationDraft((current) => current?.viewId === activeViewId ? undefined : current);
+    if (preferenceKeys.length && (reset || !preferenceController)) {
       const nextPreferences = { ...preferencesRef.current };
-      delete nextPreferences.columns;
-      delete nextPreferences.density;
+      for (const key of preferenceKeys) delete nextPreferences[key];
+      if (!activeViewOwnsColumns) setColumnStates(resolveColumnPreferences(schema));
       preferencesRef.current = nextPreferences;
       setPreferences(nextPreferences);
       if (!preferenceController) {
@@ -2805,28 +2800,39 @@ function ProTableSunInstance<
       setPersistedColumnWidths({});
     }
     setNotice(undefined);
-  }, [activeViewOwnsColumns, activeViewOwnsDensity, columnWidthPersistenceKey, preferencePersistenceKey, schema, useDeviceColumnWidths]);
+  }, [activeViewId, activeViewOwnsColumns, activeViewOwnsDensity, columnWidthPersistenceKey, preferencePersistenceKey, schema, useDeviceColumnWidths]);
 
   const handleColumnsChange = useCallback((next: readonly (ColumnPreference | { key: string; visible: boolean; order: number; width?: number; fixed?: 'start' | 'end' | false })[]) => {
     const columns = next.map((item) => 'fieldKey' in item
       ? item
       : { fieldKey: item.key, visible: item.visible, order: item.order, width: item.width, fixed: item.fixed });
     const normalized = resolveColumnPreferences(schema, undefined, columns);
-    setColumnStates(normalized);
-    if (activeViewOwnsColumns) setViewColumnOverride(normalized);
-    else {
+    if (activeViewOwnsColumns && activeViewId !== undefined) {
+      setViewPresentationDraft((current) => ({
+        ...(current?.viewId === activeViewId ? current : undefined),
+        viewId: activeViewId,
+        columns: normalized,
+      }));
+    } else {
+      setColumnStates(normalized);
       const persistLocalWidth = propsRef.current.preferences || schema.table.columnWidthPersistenceKey !== false;
       const preferenceColumns = persistLocalWidth && !useDeviceColumnWidths
         ? normalized
         : normalized.map(withoutColumnWidth);
       void handlePreferenceChange({ columns: preferenceColumns });
     }
-  }, [activeViewOwnsColumns, handlePreferenceChange, schema, useDeviceColumnWidths]);
+  }, [activeViewId, activeViewOwnsColumns, handlePreferenceChange, schema, useDeviceColumnWidths]);
 
   const handleDensityChange = useCallback((density: NonNullable<ListPreferenceState['density']>) => {
-    if (activeViewOwnsDensity) setDensityOverride(density);
-    else void handlePreferenceChange({ density });
-  }, [activeViewOwnsDensity, handlePreferenceChange]);
+    if (effectiveDensity === density) return;
+    if (activeViewOwnsDensity && activeViewId !== undefined) {
+      setViewPresentationDraft((current) => ({
+        ...(current?.viewId === activeViewId ? current : undefined),
+        viewId: activeViewId,
+        density,
+      }));
+    } else void handlePreferenceChange({ density });
+  }, [activeViewId, activeViewOwnsDensity, effectiveDensity, handlePreferenceChange]);
 
   const handlePageSizeChange = useCallback((pageSize: number) => {
     const current = queryRef.current;
