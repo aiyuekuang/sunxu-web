@@ -69,7 +69,7 @@
 - 圆角 `4 / 6 / 10 / 14px`；边线 1px；交互动效 `150 / 220 / 300ms`。
 - 父布局拥有组件间 gap，组件只拥有内部 padding。
 - 一个页面只能有一个工作区外框所有者：`SunxuWebProvider.workspaceFrame="container"` 时由 Sunxu 页面容器应用 `--sxw-workspace-gutter`（桌面 24 px / 窄屏 16 px）；`"host"` 时由宿主 shell 提供外框，页面容器不得重复添加工作区外框。独立绘制内容面的页面级复合组件仍按自身契约保留内部 padding；外框与内容面内边距是两层不同职责。
-- `ListScreenContainer` 默认使用 `colorBgContainer` 绘制列表内容面（浅色主题为白色）并提供左右内距。外框由宿主提供、工具栏位于内容面首行时，内容面提供标准顶部内距（`--ant-padding-sm`，默认 12px）。父级已拥有内容内距或页面明确需要全宽时，可用 `inlineInset={false}` 关闭。语义标题默认隐藏视觉呈现，页面需要独立标题时用 `titleVisuallyHidden={false}`。工作区背景由宿主或外框提供，调用方可通过 `style` 覆盖内容面颜色。
+- `ListScreenContainer` 默认使用 `colorBgContainer` 绘制列表内容面（浅色主题为白色）并提供左右内距。外框由宿主提供时，首行工具栏及其前方的纯操作页头使用标准顶部内距（`--ant-padding-sm`，默认 12px）。父级已拥有内容内距或页面明确需要全宽时，可用 `inlineInset={false}` 关闭。语义标题默认隐藏视觉呈现，页面需要独立标题时用 `titleVisuallyHidden={false}`。工作区背景由宿主或外框提供，调用方可通过 `style` 覆盖内容面颜色。
 - 页面级 `ProTableSun` 绘制内容面并使用 `--sxw-page-surface-inset` 作为内容内边距（未设置时回退到 `--sxw-workspace-gutter`）；`layout="embedded"` 继承父级内容面，不绘制自己的内容面或内边距。
 - 页面内嵌列表使用 `layout="embedded"` / `frame="none"`，不重复页面外框和页头。
 - 单列表视口页使用 `ListSchema.height="fill"`：表头和分页保持可见，表格体内部滚动；长页面不得开启 `fill`。
@@ -79,6 +79,7 @@
 
 - 复合视图栏中的标签与管理操作共用同一条底部分隔线；同一行时标签导航和操作控件对齐到底边，不由子控件各自截断基线。
 - 列表级新建、刷新、导入、筛选、视图切换和批量操作放在当前结果区紧邻工具栏。
+- 跨多个结果区的页级工具放在 `PageHeader` 的操作位置，共用筛选紧随其后。只有页级工具时，保留已有语义标题，操作行紧凑并沿行内末端对齐。
 - 标准列表先显示主范围/分类（如有），再显示视图栏、关键词与快捷筛选；状态 Tab 紧跟快捷筛选行，状态入口不单独留在工具栏上方或被空占位推到右侧。
 - 标准 CRUD 列表使用 `ProTableSun` 的 schema 固化查询、列、分页、选择和操作布局，由 Ant Design `Form` / `Table` 等基础控件渲染；业务数据、服务与权限结果由宿主提供。其他专用表格可以按场景直接使用 ProTable。
 - 页面标题只识别当前任务；导航、Tab 或相邻筛选已说明的上下文不再用标题重复。

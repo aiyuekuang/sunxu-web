@@ -205,7 +205,8 @@
 - **API**：`ScreenContainer` 接收 `children`、`className`、`style`、语义根元素 `as`（`main | section`，默认 `main`）、`frame`（`inherit | page | none`，默认 `inherit`）和 `fill`（布尔，默认 `false`）。List/Form/Detail 容器同样接受 `frame` / `fill`，以及插槽 `toolbar` / `children` / `footer`；`ListScreenContainer` 额外支持 `inlineInset`（布尔，默认 `true`），默认使用标准横向内距；父级已拥有内距或明确需要全宽时设为 `false`；页级 `title` 默认保留语义标题但隐藏独立视觉页头，需显示独立标题时显式设 `titleVisuallyHidden={false}`；有业务价值的描述、面包屑和操作仍正常渲染。`PageHeader` 直接使用时标题默认可见。`headingLevel` 可用于嵌套预览，默认 `1`。
 - **内容面**：`ListScreenContainer` 默认以 Ant Design `colorBgContainer` 绘制内容面，浅色主题为白色；它不改变外围工作区底色，调用方可通过 `style.backgroundColor` 覆盖。`ScreenContainer`、Form 和 Detail 容器不默认绘制内容面。
 - **页面层级与间距**：`ScreenContainer` 是多模块页面的根容器，直接子模块按 DOM 顺序纵向排列，页面级间距由根容器的 `--sxw-page-gap` 统一拥有；默认回退为 `16px`，工作区宽度不超过 `767px` 时为 `12px`。`ListScreenContainer` 的根间距只分隔页头、紧邻工具栏和结果区；`children` 表示一个完整的结果内容，内部结果包装层不额外布局或添加间距。指标、对比、趋势、明细等多个并列页面模块应作为 `ScreenContainer` 的直接子项组合；不要把它们塞进 `ListScreenContainer` 后再给页面补局部 margin。若单一结果本身由多个子块组成，由该结果组件定义内部布局。
-- **外框与内距**：`frame="inherit"` 跟随 `SunxuWebProvider.workspaceFrame`；`frame="page"` 自己拥有外框；`frame="none"` 假定父级/宿主拥有外框。嵌套容器使用 `frame="none"` 或 `layout="embedded"`。`ListScreenContainer` 默认在列表内容面内提供横向内距。当宿主提供外框、列表以可见工具栏开头时，容器按 `--ant-padding-sm` 提供顶内距，默认 12px。父级已提供内容面内距或明确需要全宽时设 `inlineInset={false}`。嵌入式 `ProTableSun` 关闭内部内距，独立 `ProTableSun` 按自己的内容面契约布局。横向内距由 `--sxw-page-surface-inset` 控制，未设置时回退到 `--sxw-workspace-gutter`（桌面 24px、窄屏 16px）。
+- **外框与内距**：`frame="inherit"` 跟随 `SunxuWebProvider.workspaceFrame`；`frame="page"` 自己拥有外框；`frame="none"` 假定父级/宿主拥有外框。嵌套容器使用 `frame="none"` 或 `layout="embedded"`。`ListScreenContainer` 默认在列表内容面内提供横向内距。当宿主提供外框且工具栏位于首行，或工具栏前只有页级工具行时，容器按 `--ant-padding-sm` 提供顶内距，默认 12px。父级已提供内容面内距或明确需要全宽时设 `inlineInset={false}`。嵌入式 `ProTableSun` 关闭内部内距，独立 `ProTableSun` 按自己的内容面契约布局。横向内距由 `--sxw-page-surface-inset` 控制，未设置时回退到 `--sxw-workspace-gutter`（桌面 24px、窄屏 16px）。
+- **页级工具**。覆盖多个结果区的显示或操作入口通过 `ListScreenContainer.actions` 传给 `PageHeader`。隐藏标题时，若页头只含工具，保留语义标题并将工具紧凑排列在行内末端，空间不足时换行。没有可见页头内容时，容器只保留语义标题。共用筛选放在其后的 `toolbar`，各表操作继续由所属 `ListSchema.toolbar` 配置。
 - **填充高度**：`fill` 让容器成为确定高度的纵向 flex 容器（`height: 100%; min-height: 0; overflow: hidden`），`ListScreenContainer` 的 results 区同时成为可收缩的 flex 子项。仅在单列表视口页使用；长页面保持默认，由页面整体滚动。
 - **状态**：容器不管理请求、加载、空结果或表单提交；对应内容由宿主传入。Form/Detail 的 footer 单独固定，内容滚动区不得覆盖它。
 - **响应式**：外框由 `--sxw-workspace-gutter` 控制（桌面 24 px，窄屏 16 px）；内容面横向内距可独立由 `--sxw-page-surface-inset` 覆盖；列表工具栏在 768 px 以下换行并保持在结果区之前。
@@ -347,7 +348,7 @@
 - **状态与业务边界**：组件不请求数据、不保存筛选值，也不推断哪些字段影响哪些列表。宿主持有表单值、候选请求与日期业务规则，并将本场景相关值映射到一个或多个列表的 `fixedContext`。页面级共用条件与列表独有条件各归其位：前者进 `PageFilterSchema`，后者进各列表 `ProTableSun` 的 `ListSchema.query`，不互相复写或重复渲染。`submit` 模式的草稿在宿主 `value` 变化时同步，未点击“查询”的编辑不会进入列表查询。
 - **布局与响应式**：单字段按内容宽度紧凑排列，操作紧跟字段并沿行内起始侧对齐。日期范围默认宽度 320px，可通过字段 `width` 覆盖。容器宽度 ≤575px 时标签、控件和操作区依次纵向排列，宽度以容器为上限。多字段沿用无边框栅格，容器 ≥1280px 时为 4 列、≥992px 为 3 列、≥576px 为 2 列、更窄为 1 列。ResizeObserver 同步同一断点用于收起计算。收起态只显示首行可容纳的字段，操作栅格右对齐；展开态显示全部字段。单列窄容器显示全部字段且无展开/收起按钮。栅格中的字段先填满所在单元，再受字段 `width` 约束。说明文本占单独一行。
 - **可访问性**：以 `ariaLabel` 命名 search landmark；schema 中的可见标签关联到各自控件，控件保留 AntD 键盘与焦点行为；操作栅格为命名 group，展开/收起按钮带 `aria-expanded`。schema 字段顺序同时决定 DOM 和 Tab 顺序。
-- **目录与证据**：Catalog“页面级筛选”演示 change 模式、多字段默认提交和单日期字段的自定义提交操作。既有视口与栅格交互证据分别见 [筛选组件对照](./verification/filter-bar-schemas-2026-12-01/README.md)和[页面筛选栅格](./verification/page-filter-grid-2026-12-02/README.md)。读屏器流程和真实 MES 登录路由标记为 `UNVERIFIED`。
+- **目录与证据**：Catalog“页面级筛选”演示 change 模式、多字段默认提交，以及单日期字段的提交与独立的结果显隐工具。既有视口与栅格交互证据分别见 [筛选组件对照](./verification/filter-bar-schemas-2026-12-01/README.md)和[页面筛选栅格](./verification/page-filter-grid-2026-12-02/README.md)。读屏器流程和真实 MES 登录路由标记为 `UNVERIFIED`。
 
 ### `RowActions`
 

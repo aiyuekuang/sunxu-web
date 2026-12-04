@@ -5,8 +5,9 @@ import {
 } from '@ant-design/icons';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useState } from 'react';
-import { Button, Descriptions, Space, Tabs, Typography } from 'antd';
+import { Button, Descriptions, Space, Tabs, Tooltip, Typography } from 'antd';
 import {
+  HeaderActionButton,
   ListScreenContainer,
   PageFilterBar,
   SectionCard,
@@ -234,6 +235,18 @@ export function PageFilterBarPage() {
         frame="none"
         title="自定义提交操作"
         headingLevel={2}
+        actions={
+          <Tooltip title={showAppliedPeriod ? '隐藏已提交期间' : '显示已提交期间'}>
+            <HeaderActionButton
+              aria-label="显示已提交期间"
+              aria-pressed={showAppliedPeriod}
+              icon={
+                showAppliedPeriod ? <EyeOutlined /> : <EyeInvisibleOutlined />
+              }
+              onClick={() => setShowAppliedPeriod((visible) => !visible)}
+            />
+          </Tooltip>
+        }
         toolbar={
           <PageFilterBar
             schema={customSubmitSchema}
@@ -241,24 +254,9 @@ export function PageFilterBarPage() {
             onChange={setAppliedCustomFilters}
             applyMode="submit"
             renderSubmitActions={({ submit }) => (
-              <>
-                <Button
-                  type="text"
-                  aria-label="显示已提交期间"
-                  aria-pressed={showAppliedPeriod}
-                  icon={
-                    showAppliedPeriod ? <EyeOutlined /> : <EyeInvisibleOutlined />
-                  }
-                  onClick={() => setShowAppliedPeriod((visible) => !visible)}
-                />
-                <Button
-                  type="primary"
-                  icon={<SearchOutlined />}
-                  onClick={submit}
-                >
-                  查询
-                </Button>
-              </>
+              <Button type="primary" icon={<SearchOutlined />} onClick={submit}>
+                查询
+              </Button>
             )}
           />
         }

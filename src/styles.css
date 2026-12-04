@@ -246,9 +246,9 @@
   padding-inline: var(--sxw-page-surface-inset, var(--sxw-workspace-gutter, 24px));
 }
 
-/* In host-framed lists, keep a toolbar that starts the surface off its top edge. */
+/* In host-framed lists, inset a leading toolbar or its actions-only header. */
 .sxw-list-screen--inline-inset:where(
-  .sxw-screen--frame-none:has(> .sxw-list-screen__toolbar):not(:has(> .sxw-page-header))
+  .sxw-screen--frame-none:has(> .sxw-list-screen__toolbar):not(:has(> .sxw-page-header:not(.sxw-page-header--actions-only)))
 ) {
   padding-block-start: var(--ant-padding-sm, 12px);
 }
@@ -356,6 +356,13 @@
   flex: 0 0 auto;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.sxw-page-header--actions-only .sxw-page-header__actions {
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .sxw-list-screen {

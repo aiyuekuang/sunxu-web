@@ -34,41 +34,46 @@ export function PageHeader({
   actions,
   className,
 }: PageHeaderProps) {
-  const hasVisibleContent =
-    (!!title && !titleVisuallyHidden) ||
-    !!description ||
-    !!breadcrumbs?.length ||
-    !!actions;
+  const hasVisibleCopy = Boolean((title && !titleVisuallyHidden) || description);
+  const hasBreadcrumbs = Boolean(breadcrumbs?.length);
+  const hasActions = Boolean(actions);
+  const actionsOnly = hasActions && !hasVisibleCopy && !hasBreadcrumbs;
+  const heading = title ? (
+    <Typography.Title
+      level={headingLevel}
+      className="sxw-page-header__title"
+      style={titleVisuallyHidden ? visuallyHiddenTitleStyle : undefined}
+    >
+      {title}
+    </Typography.Title>
+  ) : null;
 
-  if (!hasVisibleContent) {
-    return title && titleVisuallyHidden ? (
-      <Typography.Title level={headingLevel} style={visuallyHiddenTitleStyle}>
-        {title}
-      </Typography.Title>
-    ) : null;
+  if (!hasVisibleCopy && !hasBreadcrumbs && !hasActions) {
+    return heading;
   }
 
   return (
-    <header className={['sxw-page-header', className].filter(Boolean).join(' ')}>
-      {breadcrumbs?.length ? <Breadcrumb items={breadcrumbs} /> : null}
+    <header
+      className={[
+        'sxw-page-header',
+        actionsOnly ? 'sxw-page-header--actions-only' : null,
+        className,
+      ].filter(Boolean).join(' ')}
+    >
+      {hasBreadcrumbs ? <Breadcrumb items={breadcrumbs} /> : null}
+      {actionsOnly ? heading : null}
       <div className="sxw-page-header__row">
-        <div className="sxw-page-header__copy">
-          {title ? (
-            <Typography.Title
-              level={headingLevel}
-              className="sxw-page-header__title"
-              style={titleVisuallyHidden ? visuallyHiddenTitleStyle : undefined}
-            >
-              {title}
-            </Typography.Title>
-          ) : null}
-          {description ? (
-            <Typography.Paragraph className="sxw-page-header__description">
-              {description}
-            </Typography.Paragraph>
-          ) : null}
-        </div>
-        {actions ? <div className="sxw-page-header__actions">{actions}</div> : null}
+        {actionsOnly ? null : (
+          <div className="sxw-page-header__copy">
+            {heading}
+            {description ? (
+              <Typography.Paragraph className="sxw-page-header__description">
+                {description}
+              </Typography.Paragraph>
+            ) : null}
+          </div>
+        )}
+        {hasActions ? <div className="sxw-page-header__actions">{actions}</div> : null}
       </div>
     </header>
   );
