@@ -205,9 +205,9 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩。字段默认排三列，在小于 768px 的视口排一列，页面可通过 `query.columns` 覆写列数。数字输入控件默认填满所在网格列。日期范围筛选沿用 Ant Design RangePicker，双月日历与预设超过空间时在浮层内滚动。
 
-`mode` 仅决定字段候选范围：`inline` 将所有字段作为快捷候选，`hybrid` 按字段 `surface` 筛选候选，`advanced` 将所有字段留在抽屉；`frequency` 决定快捷候选优先顺序。快捷区按容器宽度计算列数，最多两行，更多字段自动进入同一个抽屉。主范围及目录入口和视图栏位于结果工具栏之前。结果工具栏按关键词、状态 Tab、快捷条件的顺序排列。状态 Tab 由 `scopes.statusFilters` 声明并直接切换，空间不足时在工具栏内换行。
+`mode` 仅决定字段候选范围：`inline` 将所有字段作为快捷候选，`hybrid` 按字段 `surface` 筛选候选，`advanced` 将所有字段留在抽屉；`frequency` 决定快捷候选优先顺序。快捷区按容器宽度计算列数，最多两行，更多字段自动进入同一个抽屉。独立主范围行、目录入口和视图栏位于结果工具栏之前。结果工具栏按关键词、状态 Tab、快捷条件的顺序排列。状态 Tab 由 `scopes.statusFilters` 声明并直接切换，空间不足时在工具栏内换行。
 
-主范围切换可通过 `scopes.primaryTabs.clearFilterKeys` 原子清除指定查询筛选，并与分页重置合并为一次查询提交；重复点击当前主范围不提交，筛选表单值在请求成功后清空。`onQueryChange` 只通知宿主查询快照，不应重复请求。
+`scopes.primaryTabs.placement` 默认使用 `'scope-row'` 显示独立主范围行，设为 `'toolbar'` 时在结果工具栏右侧操作组的开头显示，早于 `toolbarLeadingContent` 和列表动作。两种位置复用同一套范围状态与控件。主范围切换可通过 `scopes.primaryTabs.clearFilterKeys` 原子清除指定查询筛选，并与分页重置合并为一次查询提交；重复点击当前主范围不提交，筛选表单值在请求成功后清空。`onQueryChange` 只通知宿主查询快照，不应重复请求。
 
 快捷清除按钮与已应用筛选标签公用单项清除流程，清除上游条件时递归清除其依赖值，再提交一次查询。
 

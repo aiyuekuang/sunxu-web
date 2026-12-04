@@ -946,7 +946,8 @@
   min-width: 0;
 }
 
-.sxw-list-schema-workbench__status-filters {
+.sxw-list-schema-workbench__status-filters,
+.sxw-list-schema-workbench__toolbar-scope {
   display: flex;
   flex: 0 0 auto;
   min-inline-size: 0;
@@ -955,7 +956,8 @@
   align-items: center;
 }
 
-.sxw-list-schema-workbench__status-filters > .sxw-status-tabs {
+.sxw-list-schema-workbench__status-filters > .sxw-status-tabs,
+.sxw-list-schema-workbench__toolbar-scope > .sxw-status-tabs {
   min-inline-size: max-content;
   flex: 0 0 auto;
 }

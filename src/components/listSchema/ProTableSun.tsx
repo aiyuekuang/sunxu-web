@@ -3740,8 +3740,26 @@ function ProTableSunInstance<
     );
   };
 
+  const primaryTabsInToolbar = primaryScope?.placement === 'toolbar';
+  const primaryTabs = primaryScope ? (
+    <StatusTabs
+      ariaLabel={primaryScope.ariaLabel}
+      items={scopeTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
+      value={optionKey(scopeTabItems, scopeValue(primaryScope.key, primaryScope.defaultValue ?? scopeTabItems[0]?.value))}
+      onChange={(index) => onScopeChange(primaryScope.key, scopeTabItems[Number(index)]?.value)}
+      size="small"
+    />
+  ) : null;
   const toolbarActions = (
-    <Space size={6} wrap className="sxw-list-schema-workbench__actions">
+    <Space
+      size={6}
+      wrap
+      className="sxw-list-schema-workbench__actions"
+      styles={primaryTabsInToolbar ? { item: { maxInlineSize: '100%' } } : undefined}
+    >
+      {primaryTabsInToolbar ? (
+        <div className="sxw-list-schema-workbench__toolbar-scope">{primaryTabs}</div>
+      ) : null}
       {props.toolbarLeadingContent ?? null}
       {schema.toolbar?.primary ? renderToolbarAction(schema.toolbar.primary, true) : null}
       {visibleSecondaryActions.map((action) => renderToolbarAction(action))}
@@ -3846,17 +3864,9 @@ function ProTableSunInstance<
 
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
-      {primaryScope || (facet && (facetCompact || facet.placement === 'drawer')) ? (
+      {(primaryTabs && !primaryTabsInToolbar) || (facet && (facetCompact || facet.placement === 'drawer')) ? (
         <div className="sxw-list-schema-workbench__scope-row">
-          {primaryScope ? (
-            <StatusTabs
-              ariaLabel={primaryScope.ariaLabel}
-              items={scopeTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
-              value={optionKey(scopeTabItems, scopeValue(primaryScope.key, primaryScope.defaultValue ?? scopeTabItems[0]?.value))}
-              onChange={(index) => onScopeChange(primaryScope.key, scopeTabItems[Number(index)]?.value)}
-              size="small"
-            />
-          ) : null}
+          {primaryTabsInToolbar ? null : primaryTabs}
           {facet && (facetCompact || facet.placement === 'drawer') ? <Button aria-label={facet.ariaLabel} icon={<FilterOutlined aria-hidden="true" />} onClick={() => setFacetOpen(true)}>{facet.label}</Button> : null}
         </div>
       ) : null}

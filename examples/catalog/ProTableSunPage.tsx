@@ -706,6 +706,7 @@ export function ProTableSunPage() {
           label: '产品分类',
           ariaLabel: '按产品分类筛选',
           defaultValue: 'all',
+          ...(stateScenario === 'scope-only' ? { placement: 'toolbar' as const } : {}),
           ...(stateScenario === 'filter-contract' ? { clearFilterKeys: ['nestedCategory'] as const } : {}),
           persistence: 'view',
           items: baseTypeOptions,
@@ -1225,7 +1226,7 @@ export function ProTableSunPage() {
   const stateScenarioHint: Record<DemoStateScenario, string> = {
     normal: '展示常规列表；下拉选择其他状态可检查请求、筛选和操作反馈。',
     'tree-expanded': '展示按产品大类分组的树形行；异步请求返回后全部展开，之后仍可逐级收起。',
-    'scope-only': '关键词后紧跟状态 Tab，切换状态后立即更新结果。此场景省略字段筛选。',
+    'scope-only': '产品分类位于右侧操作组开头。切换产品分类或状态会立即更新结果。',
     'single-sort': '单列模式优先保留测试视图中优先级最高的排序；切换表头后只保留一列，保存视图也只写入这一项。',
     empty: '请求返回普通空数据，可继续用关键词搜索检查“筛选无结果”状态。',
     'empty-stale-error': '空结果显示本次请求使用的建档日期。输入不同关键词并查询后检查过期结果提示和重试权限。',

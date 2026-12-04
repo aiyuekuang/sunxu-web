@@ -27,6 +27,17 @@ function currentQuery(pagination = { mode: 'offset', current: 4, pageSize: 20 })
   };
 }
 
+test('toolbar primary tabs lead the actions and are omitted from the default scope row', () => {
+  const actions = component.slice(component.indexOf('const toolbarActions = ('), component.indexOf('const facet = schema.scopes?.facet;', component.indexOf('const toolbarActions = (')));
+  const toolbar = component.slice(component.indexOf('const listToolbar = ('), component.indexOf('const resultSummary ='));
+
+  assert.match(component, /const primaryTabsInToolbar = primaryScope\?\.placement === 'toolbar';/);
+  assert.match(component, /const primaryTabs = primaryScope \? \(\s*<StatusTabs/);
+  assert.match(actions, /\{primaryTabsInToolbar \? \([\s\S]*?\{primaryTabs\}[\s\S]*?\{props\.toolbarLeadingContent[\s\S]*?renderToolbarAction\(schema\.toolbar\.primary[\s\S]*?renderExportAction\(\)/);
+  assert.match(toolbar, /primaryTabs && !primaryTabsInToolbar/);
+  assert.match(toolbar, /__scope-row">\s*\{primaryTabsInToolbar \? null : primaryTabs\}/);
+});
+
 test('primary tab change clears its configured field in the same query and resets offset pagination', () => {
   const previous = currentQuery();
   const transition = buildScopeTransition(

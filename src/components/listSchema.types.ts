@@ -344,6 +344,8 @@ export type ListScopeSchema<Value extends ListQueryScalar = ListQueryScalar> = {
 };
 
 export type PrimaryTabsScopeSchema<Key extends string = string> = ListScopeSchema & {
+  /** Defaults to the scope row. The toolbar placement leads the result action group. */
+  placement?: 'scope-row' | 'toolbar';
   /** Query fields cleared atomically when the selected primary tab changes. */
   clearFilterKeys?: readonly (Key | DynamicFieldKey)[];
 };
