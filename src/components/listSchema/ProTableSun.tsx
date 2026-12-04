@@ -19,6 +19,7 @@ import {
   Drawer,
   Dropdown,
   Empty,
+  Flex,
   Form,
   Input,
   Modal,
@@ -3526,9 +3527,17 @@ function ProTableSunInstance<
   const actionReason = (actionKey: ActionKey) => actionAvailabilityFor(actionKey).disabledReason;
   const actionLabel = (actionKey: ActionKey, fallback: string) =>
     props.actionAvailability?.[actionKey]?.label?.({ capabilities: runtime.capabilities }) ?? fallback;
-  const iconNode = (iconKey?: string) => iconKey
-    ? props.renderers?.icons?.[iconKey] ?? (iconKey === 'plus' ? <PlusOutlined aria-hidden="true" /> : undefined)
-    : undefined;
+  const iconNode = (iconKey?: string, hideRegisteredIcon = false) => {
+    const registeredIcon = iconKey ? props.renderers?.icons?.[iconKey] : undefined;
+    if (hideRegisteredIcon && registeredIcon) {
+      return (
+        <Flex component="span" align="center" aria-hidden="true">
+          {registeredIcon}
+        </Flex>
+      );
+    }
+    return registeredIcon ?? (iconKey === 'plus' ? <PlusOutlined aria-hidden="true" /> : undefined);
+  };
 
   const renderToolbarAction = (
     action: NonNullable<ListSchema<Row, FilterValues, Summary, any, any, any, ActionKey>['toolbar']>['primary'],
@@ -3537,7 +3546,7 @@ function ProTableSunInstance<
     if (!action || !availableAction(action.actionKey) || !props.onToolbarAction) return null;
     const label = actionLabel(action.actionKey, action.label);
     const disabledReason = actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined;
-    const actionIcon = iconNode(action.iconKey);
+    const actionIcon = iconNode(action.iconKey, primary);
     const iconOnly = !primary && !action.danger && action.labelMode === 'icon-only' && Boolean(actionIcon);
     const button = iconOnly ? (
       <HeaderActionButton
@@ -3552,7 +3561,7 @@ function ProTableSunInstance<
     ) : (
       <Button
         type={primary && !action.danger ? 'primary' : 'default'}
-        icon={primary && actionIcon ? <span aria-hidden="true">{actionIcon}</span> : undefined}
+        icon={primary ? actionIcon : undefined}
         aria-hidden={disabledReason ? true : undefined}
         danger={action.danger}
         disabled={actionDisabled(action.actionKey) || (actionBusy && busyActionKey !== action.actionKey)}
