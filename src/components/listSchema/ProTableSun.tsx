@@ -959,7 +959,6 @@ function ProTableSunInstance<
   Row extends object,
   FilterValues extends object,
   Summary = unknown,
-  const drawerLayout = useContext(ListFilterDrawerLayoutContext);
   SchemaKey extends string = Extract<keyof Row | keyof FilterValues, string>,
   ValuePaths extends Partial<Record<SchemaKey, ListFilterValuePath>> = {},
   Capabilities extends object = object,
@@ -968,6 +967,7 @@ function ProTableSunInstance<
   props: ProTableSunProps<Row, FilterValues, Summary, SchemaKey, ValuePaths, Capabilities, ActionKey>,
 ) {
   const { schema } = props;
+  const drawerLayout = useContext(ListFilterDrawerLayoutContext);
   const { token } = theme.useToken();
   const listActionIconStyle = { fontSize: token.fontSize };
   const columnWidthPersistenceKey = schema.table.resizableColumns
