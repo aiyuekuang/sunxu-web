@@ -1716,6 +1716,7 @@
 
 .sxw-page-filter-bar__actions {
   display: flex;
+  grid-column: -2 / -1;
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
@@ -1747,7 +1748,7 @@
 }
 
 .sxw-page-filter-bar__fields[data-compact='true'] .sxw-page-filter-bar__actions {
-  justify-content: flex-start;
+  margin-inline-start: auto;
   max-width: 100%;
 }
 
@@ -2141,9 +2142,5 @@
   .sxw-page-filter-bar__control {
     width: 100% !important;
     max-width: 100% !important;
-  }
-
-  .sxw-page-filter-bar__actions {
-    justify-content: flex-end;
   }
 }

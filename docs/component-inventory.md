@@ -186,7 +186,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `StatusTabs` | 基于 AntD Segmented 的受控互斥状态筛选 |
 | `StatusTag` | 使用 Ant Design `solid` 变体和原生颜色令牌呈现只读状态标签 |
 | `FilterBar` | 轻量筛选字段与同级操作组合 |
-| `PageFilterBar` | 页面级共用筛选。单字段紧凑排列并紧邻操作区，多字段按容器使用 1–4 列栅格和收起/展开。`renderSubmitActions` 配置提交模式的操作区并复用库的提交与重置流程。候选、值和业务查询由宿主提供。单表筛选使用 `ProTableSun` 的 `ListSchema.query` |
+| `PageFilterBar` | 页面级共用筛选。单字段紧凑排列，多字段按容器使用 1–4 列栅格和收起/展开。操作区位于行内末端，栅格中占末列，窄容器换行后仍保持末端对齐。`renderSubmitActions` 配置提交模式的操作区并复用库的提交与重置流程。候选、值和业务查询由宿主提供。单表筛选使用 `ProTableSun` 的 `ListSchema.query` |
 | `ListFilterBar` | ProTableSun 内部唯一的紧凑筛选工具栏；字段按容器宽度栅格排布，最多两行，溢出条件进入统一抽屉 |
 | `MetricCard` | ProCard + Statistic |
 | `DetailCard` | ProCard + Descriptions |

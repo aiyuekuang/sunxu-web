@@ -100,7 +100,7 @@ const gridSubmitSchema: PageFilterSchema<GridSubmitFilters> = {
     },
   ],
   description:
-    '栅格布局：容器越宽每行容纳越多字段（≥1280px 4 列、≥992px 3 列、≥576px 2 列）。字段超过一行时收起，操作栅格提供展开/收起、重置与查询。',
+    '容器越宽每行容纳越多字段（≥1280px 4 列、≥992px 3 列、≥576px 2 列）。字段超过一行时收起，展开/收起、重置与查询位于行末。',
 };
 
 type PeriodFilter = Pick<PageFilters, 'businessRange'>;
