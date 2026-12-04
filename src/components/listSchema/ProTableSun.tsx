@@ -1106,6 +1106,7 @@ function ProTableSunInstance<
   const tableWrapRef = useRef<HTMLDivElement>(null);
   const toolbarRowRef = useRef<HTMLDivElement>(null);
   const keywordMeasureRef = useRef<HTMLDivElement>(null);
+  const statusTabsRef = useRef<HTMLDivElement>(null);
   const filterActionRef = useRef<HTMLSpanElement>(null);
   const resetMeasureRef = useRef<HTMLButtonElement>(null);
   const lightApplyMeasureRef = useRef<HTMLButtonElement>(null);
@@ -1114,7 +1115,7 @@ function ProTableSunInstance<
   const visibleLightFilterKeysRef = useRef<readonly string[]>([]);
   const lastFitSignatureRef = useRef('');
   const fitShrinkBiasRef = useRef(0);
-  const lastFitRowWidthRef = useRef(0);
+  const lastFitLayoutRef = useRef('');
   const headingRef = useRef<HTMLDivElement>(null);
   const queryFieldId = useId().replaceAll(':', '');
   visibleLightFilterKeysRef.current = visibleLightFilterKeys;
@@ -3141,8 +3142,10 @@ function ProTableSunInstance<
     if (!row || !heading) return;
     const rowWidth = row.getBoundingClientRect().width;
     if (rowWidth <= 0) return;
-    if (rowWidth !== lastFitRowWidthRef.current) {
-      lastFitRowWidthRef.current = rowWidth;
+    const statusWidth = statusTabsRef.current?.firstElementChild?.getBoundingClientRect().width ?? 0;
+    const layout = `${rowWidth}|${statusWidth}`;
+    if (layout !== lastFitLayoutRef.current) {
+      lastFitLayoutRef.current = layout;
       fitShrinkBiasRef.current = 0;
     }
     const keywordWidth = keywordMeasureRef.current?.getBoundingClientRect().width ?? 0;
@@ -3150,7 +3153,7 @@ function ProTableSunInstance<
     const resetWidth = resetMeasureRef.current?.getBoundingClientRect().width ?? 0;
     const applyWidth = showLightApplyButton ? lightApplyMeasureRef.current?.getBoundingClientRect().width ?? 0 : 0;
     const actionsWidth = toolbarActionsRef.current?.getBoundingClientRect().width ?? 0;
-    const fitSignature = [lightCandidateSignature, rowWidth, keywordWidth, filterWidth, resetWidth, applyWidth, actionsWidth].join('|');
+    const fitSignature = [lightCandidateSignature, layout, keywordWidth, filterWidth, resetWidth, applyWidth, actionsWidth].join('|');
     const visibleKeys = visibleLightFilterKeysRef.current;
     // The heading is measured after render: when it wrapped onto a second row the
     // greedy estimate overfilled the row - record a bias so the greedy pass below
@@ -3165,8 +3168,9 @@ function ProTableSunInstance<
     }
     const gap = 8;
     const fixedCount = 4 + Number(showLightApplyButton);
+    const statusGap = statusWidth ? Number.parseFloat(window.getComputedStyle(heading).columnGap) || 0 : 0;
     const available = rowWidth - keywordWidth - filterWidth - resetWidth - applyWidth - actionsWidth
-      - fitShrinkBiasRef.current - gap * (fixedCount + 2);
+      - statusWidth - statusGap - fitShrinkBiasRef.current - gap * (fixedCount + 2);
     let used = 0;
     const fitted: string[] = [];
     for (const field of lightQuickCandidates) {
@@ -3199,6 +3203,8 @@ function ProTableSunInstance<
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(scheduleFit);
     if (toolbarRowRef.current) observer?.observe(toolbarRowRef.current);
     if (keywordMeasureRef.current) observer?.observe(keywordMeasureRef.current);
+    const statusTabsControl = statusTabsRef.current?.firstElementChild;
+    if (statusTabsControl) observer?.observe(statusTabsControl);
     if (toolbarActionsRef.current) observer?.observe(toolbarActionsRef.current);
     if (headingRef.current) observer?.observe(headingRef.current);
     return () => {
@@ -3650,8 +3656,8 @@ function ProTableSunInstance<
       />
     </Tooltip>
   ) : null;
-  const statusTabsRow = statusScope ? (
-    <div className="sxw-list-schema-workbench__scope-row">
+  const statusTabs = statusScope ? (
+    <div ref={statusTabsRef} className="sxw-list-schema-workbench__status-filters">
       <StatusTabs
         ariaLabel={statusScope.ariaLabel}
         items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
@@ -3835,6 +3841,7 @@ function ProTableSunInstance<
       <div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">
         <div ref={headingRef} className="sxw-list-schema-workbench__result-heading">
           {keywordSearch}
+          {statusTabs}
           {quickFields.map((field) => getLightFilterElement(field))}
           {hasSelectionActions ? (
           <Space size={8} wrap>
@@ -3878,7 +3885,6 @@ function ProTableSunInstance<
           {toolbarActions}
         </div>
       </div>
-      {statusTabsRow}
     </div>
   );
 

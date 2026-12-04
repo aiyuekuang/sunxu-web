@@ -15,7 +15,7 @@ function sourceBlock(source, start, end) {
   return source.slice(startIndex, endIndex + end.length);
 }
 
-const keywordBlockSource = sourceBlock(componentSource, 'const keywordSchema =', 'const statusTabsRow =');
+const keywordBlockSource = sourceBlock(componentSource, 'const keywordSchema =', 'const statusTabs =');
 const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
 const toolbarSource = sourceBlock(componentSource, '<div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">', 'const resultSummary =');
 const headingSource = sourceBlock(toolbarSource, '<div ref={headingRef} className="sxw-list-schema-workbench__result-heading">', '</div>');
@@ -39,9 +39,10 @@ test('keyword always leads the toolbar row, with quick filters and drawer action
   assert.match(keywordBlockSource, /ariaLabel=\{keywordSchema\.ariaLabel\}/);
 });
 
-test('status tabs keep their own row directly after the keyword and quick filters', () => {
-  assert.match(componentSource, /const statusTabsRow = statusScope \? \(/);
-  assert.match(toolbarSource, /\{toolbarActions\}\s*<\/div>\s*<\/div>\s*\{statusTabsRow\}\s*<\/div>/);
+test('status tabs sit beside the keyword and reserve their width before quick fields', () => {
+  assert.match(componentSource, /const statusTabs = statusScope \? \(/);
+  assert.match(headingSource, /\{keywordSearch\}\s*\{statusTabs\}\s*\{quickFields\.map/);
+  assert.match(componentSource, /- statusWidth - statusGap/);
 });
 
 test('advanced filters keep the applied summary at the top of the drawer instead of the list toolbar', () => {

@@ -36,7 +36,8 @@ test('rendered wrapping feeds back into the fit so the row never shows orphan fi
   assert.match(component, /const headingRef = useRef<HTMLDivElement>\(null\);/);
   assert.match(component, /heading\.getBoundingClientRect\(\)\.height > 48/);
   assert.match(component, /fitShrinkBiasRef\.current \+= 240;/);
-  assert.match(component, /if \(rowWidth !== lastFitRowWidthRef\.current\) \{[\s\S]*?fitShrinkBiasRef\.current = 0;/);
+  assert.match(component, /const layout = `\$\{rowWidth\}\|\$\{statusWidth\}`;/);
+  assert.match(component, /if \(layout !== lastFitLayoutRef\.current\) \{[\s\S]*?fitShrinkBiasRef\.current = 0;/);
   assert.match(component, /selectionState\.selectedRowKeys\.length === 0/);
   assert.match(component, /visibleLightFilterKeys,$/m);
 });
@@ -45,7 +46,8 @@ test('fit work is throttled to one pass per frame and skips when inputs are unch
   assert.match(component, /const scheduleFit = \(\) => \{/);
   assert.match(component, /frame = window\.requestAnimationFrame\(\(\) => \{/);
   assert.match(component, /if \(frame\) window\.cancelAnimationFrame\(frame\);/);
-  assert.match(component, /const fitSignature = \[lightCandidateSignature, rowWidth, keywordWidth/);
+  assert.match(component, /const fitSignature = \[lightCandidateSignature, layout, keywordWidth/);
+  assert.match(component, /observer\?\.observe\(statusTabsControl\)/);
   assert.match(component, /else if \(!force && fitSignature === lastFitSignatureRef\.current\) \{/);
   assert.match(component, /current\.join\('\\u0000'\) === fitted\.join\('\\u0000'\) \? current : fitted/);
 });
@@ -65,10 +67,10 @@ test('the drawer entry and reset sit in their own right-aligned query-actions gr
   assert.match(actionsGroup, /\{lightResetButton\}/);
 });
 
-test('status scope always renders as its own row and never hides inside the drawer', () => {
+test('status scope stays directly accessible in the toolbar', () => {
   assert.doesNotMatch(component, /statusScopeInDrawer|drawer-status-scope/);
-  assert.match(component, /const statusTabsRow = statusScope \? \(/);
-  assert.match(component, /\{statusTabsRow\}/);
+  assert.match(component, /const statusTabs = statusScope \? \(/);
+  assert.match(component, /\{statusTabs\}/);
 });
 
 test('the light popover panel keeps its applied-value chip, dirty flag and quick submit path', () => {

@@ -946,22 +946,18 @@
   min-width: 0;
 }
 
-.sxw-list-schema-workbench__light-status-scope {
+.sxw-list-schema-workbench__status-filters {
   display: flex;
-  width: 100%;
-  min-width: 0;
-  max-width: 100%;
+  flex: 0 0 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   overflow-x: auto;
   align-items: center;
-  scrollbar-width: none;
 }
 
-.sxw-list-schema-workbench__light-status-scope::-webkit-scrollbar {
-  display: none;
-}
-
-.sxw-list-schema-workbench__light-status-scope > .ant-segmented {
-  min-width: max-content;
+.sxw-list-schema-workbench__status-filters > .sxw-status-tabs {
+  min-inline-size: max-content;
+  flex: 0 0 auto;
 }
 
 .sxw-list-schema-workbench__drawer-status-scope {
@@ -1246,10 +1242,17 @@
 .sxw-list-schema-workbench__toolbar-actions {
   display: flex;
   min-width: 0;
-  flex: 0 0 auto;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+  flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+}
+
+.sxw-list-schema-workbench__query-actions:empty,
+.sxw-list-schema-workbench__toolbar-actions:empty {
+  display: none;
 }
 
 .sxw-list-schema-workbench__result-heading {

@@ -94,7 +94,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 
 同一页面按条件归属选择[字段接入方式](#按场景接入字段)。页面独立管理跨结果区的共用条件，各列表管理自己的关键词、筛选字段和状态范围。`PageFilterBar` 的默认 `change` 模式即时应用，提交模式和专属操作见上方接入规则。
 
-字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词在 `query.keyword` 配置，并显示在结果工具栏。页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表依次呈现主范围、视图栏、结果工具栏、状态 Tab 和结果内容，未配置的区域省略。关键词、快捷条件、筛选入口及重置在结果工具栏。已应用条件摘要与清空操作位于筛选抽屉内。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
+字段用稳定的 `key` 关联查询值、表格列、排序、偏好和视图快照。字段可以只用于筛选、只用于列或两者都有；`filter` 描述控件和值转换，`table` 描述列和展示。关键词在 `query.keyword` 配置，并显示在结果工具栏。页面级标题由 `PageHeader` 或 `ListScreenContainer` 管理。分类、状态和层级目录放在 `scopes.primaryTabs/statusFilters/facet`。列表依次呈现主范围、视图栏、结果工具栏和结果内容，未配置的区域省略。结果工具栏左侧按关键词、状态 Tab、快捷条件排列，并提供筛选入口及重置。已应用条件摘要与清空操作位于筛选抽屉内。列表级按钮与行/批量操作分别放在 `toolbar`、`rowActions` 与 `selection.batchActions`。不要为同一业务维度在多个区域重复配置筛选入口。
 
 筛选模式用于确定快捷候选范围。`inline` 把所有查询字段作为候选，`hybrid` 排除标为 `advanced` 的字段，`advanced` 将查询字段放在抽屉。可见快捷字段由优先级和工作区空间决定，其余进入同一抽屉。保存视图负责查询快照。
 
