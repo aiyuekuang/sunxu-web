@@ -1,14 +1,11 @@
-import { useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { App as AntdApp, ConfigProvider, theme as antdTheme } from 'antd';
 import zhCN from 'antd/locale/zh_CN';
 import type { Locale } from 'antd/es/locale';
 import type { ConfigProviderProps, ThemeConfig } from 'antd';
 import { SunxuWebColors, type SunxuAppearance } from './colors';
-import { ListFilterDrawerLayoutContext, type ListFilterDrawerLayout } from './ListFilterDrawerLayout';
 import { SunxuWebTokens } from './tokens';
 import { WorkspaceFrameProvider, type WorkspaceFrame } from './WorkspaceFrame';
-
-export type { ListFilterDrawerLayout } from './ListFilterDrawerLayout';
 
 export type SunxuWebProviderProps = {
   children: ReactNode;
@@ -21,8 +18,6 @@ export type SunxuWebProviderProps = {
    * page gutter pass `host`; standalone apps keep the default `container`.
    */
   workspaceFrame?: WorkspaceFrame;
-  /** Use one responsive advanced filter drawer layout throughout the application. */
-  listFilterDrawerLayout?: ListFilterDrawerLayout;
 };
 
 const fontFamily =
@@ -35,9 +30,7 @@ export function SunxuWebProvider({
   componentSize = 'middle',
   theme,
   workspaceFrame = 'container',
-  listFilterDrawerLayout,
 }: SunxuWebProviderProps) {
-  const inheritedListFilterDrawerLayout = useContext(ListFilterDrawerLayoutContext);
   const colors = SunxuWebColors[appearance];
   const antdConfig: ThemeConfig = {
     ...theme,
@@ -68,13 +61,11 @@ export function SunxuWebProvider({
   return (
     <ConfigProvider locale={locale} componentSize={componentSize} theme={antdConfig}>
       <AntdApp>
-        <ListFilterDrawerLayoutContext.Provider value={listFilterDrawerLayout ?? inheritedListFilterDrawerLayout}>
-          <WorkspaceFrameProvider value={workspaceFrame}>
-            <div className="sxw-provider" data-theme={appearance}>
-              {children}
-            </div>
-          </WorkspaceFrameProvider>
-        </ListFilterDrawerLayoutContext.Provider>
+        <WorkspaceFrameProvider value={workspaceFrame}>
+          <div className="sxw-provider" data-theme={appearance}>
+            {children}
+          </div>
+        </WorkspaceFrameProvider>
       </AntdApp>
     </ConfigProvider>
   );

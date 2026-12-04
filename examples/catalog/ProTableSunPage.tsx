@@ -15,7 +15,6 @@ import {
   Typography,
   ProTableSun,
   SectionCard,
-  SunxuWebProvider,
 } from '../../src';
 import type { ListSchema } from '../../src/components/listSchema.types';
 import type {
@@ -483,8 +482,6 @@ const controlledDraftOptionSources: Readonly<Record<string, ListOptionSource<Pro
   'product-units': async () => ({ items: unitOptions }),
 };
 
-const controlledDraftDrawerLayout = { width: 864, maxColumns: 3, minColumnWidth: 248 };
-
 function ControlledQueryDraftPreview() {
   const workbenchRef = useRef<ListWorkbenchHandle<ProductFilters> | null>(null);
   const [value, setValue] = useState<ListRequestParams<ProductFilters>>({
@@ -507,16 +504,14 @@ function ControlledQueryDraftPreview() {
           applied: { ...current.applied, values: { ...current.applied.values, criteria: { ...current.applied.values.criteria } } },
         }))}>重建同值查询对象</Button>
       </Space>
-      <SunxuWebProvider listFilterDrawerLayout={controlledDraftDrawerLayout}>
-        <ProTableSun<DemoProduct, ProductFilters, unknown, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>
-          ref={workbenchRef}
-          schema={controlledDraftSchema}
-          dataSource={seedProducts}
-          total={seedProducts.length}
-          queryController={queryController}
-          optionSources={controlledDraftOptionSources}
-        />
-      </SunxuWebProvider>
+      <ProTableSun<DemoProduct, ProductFilters, unknown, ProductSchemaKey, ProductFilterPaths, ProductListCapabilities, ProductActionKey>
+        ref={workbenchRef}
+        schema={controlledDraftSchema}
+        dataSource={seedProducts}
+        total={seedProducts.length}
+        queryController={queryController}
+        optionSources={controlledDraftOptionSources}
+      />
     </SectionCard>
   );
 }
@@ -694,7 +689,6 @@ export function ProTableSunPage() {
         placeholder: '产品名称、编码或规格',
       },
       searchable: { enabled: true, threshold: 3, placeholder: '搜索筛选字段' },
-      columns: { default: 2 },
       applyMode: stateScenario === 'change-validation' ? 'change' : 'submit',
       resetScope: 'allQuery',
       initialValues: stateScenario === 'filter-contract'
