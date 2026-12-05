@@ -653,6 +653,7 @@
 - `DashboardShortcutConfigModal` 打开时读取固定入口偏好和自定义入口；读取失败可重试。保留按业务模块排序、固定入口显隐、不可访问状态提示、自定义入口新增/编辑/确认删除、最多 20 个自定义项，以及名称/模块/平台/HTTP(S) URL 校验。显隐、排序和增删改成功后立即保存并回写偏好；入口目录、访问权限结果、读写服务和通知由宿主注入。Modal 在窄视口使用视口内宽度并限制正文高度。源文件 SHA-256：`c389ddb6c9fce449cf0bd472cf62c050524755015e0de864e0d03e4bd23117dc`。
 - `WorkOrderBatchReportModal` 仅呈现可批量报工工序，按前置依赖排序；保留外协/跳过/无剩余量/质检阻断/非产出/需工时会话等过滤、上下游转移批量与合格数量门槛、报工人/排班/设备/时间/完成量/报废量/原因/备注、报废照片与现场照片上传，以及部分成功/失败结果。工单与工序、候选请求、照片上传、批量提交、字段帮助和反馈由 `WorkOrderBatchReportCapabilities` 注入。源文件 SHA-256：`b09a10d2d73b56aebbcc6b7381c466f3542f52adbc5503a988c787fe368604cd`。
 - `WorkOrderMaterialShortageSection` 保留 BOM/物料就绪检查、需求行数量调整/删除、供料来源解算/按行覆盖、生产计划关联/创建、补料及退回单创建、执行/取消/冲正、分页供料记录与打印动作。权限结果、库存/工单/计划/供料/打印服务、选项字典、单位和数量格式、自定义字段、表单帮助与错误反馈由 `MaterialShortageCapabilities` 注入；宿主仍需提供 BOM 选择与单据自定义字段能力。源文件 SHA-256：`0b836a865d3355c6638e620ec9e3226b39e3e17469d161675232f9e035e154d0`。
+- `checkMaterialReadiness` 返回的 `MaterialReadinessResult.message` 用于现有齐套摘要。可选 `warnings` 显示为同一区域内的去重提示；有提示时使用警告样式，缺料处理动作仍依据实际 `ready`。Catalog 提供当前缺料与共享库存预警示例；真实业务路由渲染为 `UNVERIFIED`。
 - `WorkOrderTemporaryReportQrPrint` 是非 JSX UI helper：保留工序/工单状态打印资格、临时报工门户 URL fallback、动态文字转义、每张 A4 六个标签分页、有效期与打印窗口流程。门户 origin、二维码 SVG renderer、日期格式和窗口策略由宿主注入；该来源不是 JSX import 组件，因此在覆盖账本的 `supplemental_page_local_ui_helpers` 单独登记，不计入 627/237 组件引用。源文件 SHA-256：`3927f816c1b0d728d4a5eba0798c63757121a91bbf6cc7b4a2be37f667b34587`。
 - `DashboardShortcutConfigModalDemo` 与 `WorkOrderProductionComponentsDemo` 已接入 Catalog 并使用确定性宿主能力。以上迁移的真实 host API/权限接线、浏览器页面/打印窗口、键盘交互和视口几何受 UV 暂停影响，均为 `UNVERIFIED`。
 

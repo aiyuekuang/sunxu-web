@@ -409,6 +409,21 @@ export function WorkOrderMaterialShortageSection({
         planStatus,
         capabilities.statusMaps.plan,
         )}」，需先在计划侧满足 MRP 条件。`;
+  const readinessTitle = readiness?.message || (
+    readiness?.ready
+      ? '生产投入物料齐套'
+      : `${shortageCount} 种生产投入物料不足`
+  );
+  const readinessWarnings = readiness?.warnings ?? [];
+  const readinessNotes = new Set(readinessWarnings);
+  if (!readiness?.ready) {
+    readinessNotes.add(shortageHint);
+  } else if (readinessWarnings.length === 0) {
+    readinessNotes.add(
+      '按本工单 BOM 投入物料及指定仓库可领用库存判断；本工单要生产的产出物料库存不参与齐套判断。',
+    );
+  }
+  readinessNotes.delete(readinessTitle);
 
   const materialDisplay = detail.material
     ? `${detail.material.code ? `${detail.material.code} - ` : ''}${
@@ -1238,16 +1253,19 @@ export function WorkOrderMaterialShortageSection({
         {readiness ? (
           <Alert
             showIcon
-            type={readiness.ready ? 'success' : 'warning'}
-            message={
-              readiness.ready
-                ? '生产投入物料齐套'
-                : readiness.message || `${shortageCount} 种生产投入物料不足`
+            role={readiness.ready ? 'status' : 'alert'}
+            type={
+              readiness.ready && readinessWarnings.length === 0
+                ? 'success'
+                : 'warning'
             }
+            title={readinessTitle}
             description={
-              readiness.ready
-                ? '按本工单 BOM 投入物料及指定仓库可领用库存判断；本工单要生产的产出物料库存不参与齐套判断。'
-                : shortageHint
+              readinessNotes.size > 0
+                ? Array.from(readinessNotes, (note) => (
+                    <div key={note}>{note}</div>
+                  ))
+                : undefined
             }
             action={
               bannerActions.length > 0 ? (

@@ -490,7 +490,7 @@
   { "name": "WorkOrderBatchReportModal", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "批量登记工单多工序报工，并处理 BOM 缺料检查、补料/退回单及执行状态" },
   { "name": "WorkOrderFormDrawer", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "新建或编辑工单" },
   { "name": "WorkOrderListProgress", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "展示工单执行进度" },
-  { "name": "WorkOrderMaterialShortageSection", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "批量登记工单多工序报工，并处理 BOM 缺料检查、补料/退回单及执行状态" },
+  { "name": "WorkOrderMaterialShortageSection", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "显示工单齐套摘要与预警，并处理 BOM 缺料、补料/退回单及执行状态" },
   { "name": "WorkOrderReportDirectModal", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "工序/整单报工、工单新增编辑、执行摘要和风险标签；新建时工单号可留空由系统生成，填写后用于自定义编号（最多64字符），公司内重号由服务端拒绝；编辑时不开放改号" },
   { "name": "WorkOrderReportModal", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "工序/整单报工、工单新增编辑、执行摘要和风险标签；新建时工单号可留空由系统生成，填写后用于自定义编号（最多64字符），公司内重号由服务端拒绝；编辑时不开放改号" },
   { "name": "WorkOrderRiskTags", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "显示工单执行风险标签" },

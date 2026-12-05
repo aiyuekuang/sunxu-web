@@ -1,4 +1,4 @@
-import { App as AntdApp, Button, Card, Space } from 'antd';
+import { App as AntdApp, Button, Card, Segmented, Space } from 'antd';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 import { BusinessUiProvider } from '../../src/business/providers/BusinessUiProvider';
@@ -111,6 +111,7 @@ const supplyOrder: MaterialShortageSupplyOrder = {
 function WorkOrderProductionComponentsDemoContent() {
   const { message } = AntdApp.useApp();
   const [batchOpen, setBatchOpen] = useState(false);
+  const [readinessScenario, setReadinessScenario] = useState<'shortage' | 'warning'>('shortage');
   const batchCapabilities = useMemo<WorkOrderBatchReportCapabilities>(() => ({
     currentUser: { id: 'user-demo-1', realName: '示例操作员' },
     requestReporterOptions: async () => [{ label: '示例操作员', value: 'user-demo-1' }],
@@ -159,7 +160,7 @@ function WorkOrderProductionComponentsDemoContent() {
     statusMaps: {
       plan: { released: { text: '已下达', color: 'blue' }, draft: { text: '草稿', color: 'default' } },
       issueMode: { staged: { text: '线边供料', color: 'processing' }, direct: { text: '直接供料', color: 'default' } },
-      materialReady: { sufficient: { text: '已齐套', color: 'success' }, insufficient: { text: '缺料', color: 'warning' } },
+      materialReady: { ready: { text: '已齐套', color: 'success' }, insufficient: { text: '缺料', color: 'warning' } },
       supplyStatus: { pending: { text: '待执行', color: 'warning' }, completed: { text: '已完成', color: 'success' } },
       supplyBizType: { replenish: { text: '补料' }, return: { text: '退回' } },
     },
@@ -173,7 +174,12 @@ function WorkOrderProductionComponentsDemoContent() {
     requestProductionPlanList: async () => ({ list: [{ id: 'plan-demo-1', planNo: 'PP-2026-0042', status: 'released', customerId: 'customer-demo-1', planStartDate: '2026-11-22', priority: 5 }] }),
     createProductionPlan: async () => ({ id: 'plan-demo-new' }),
     updateWorkOrder: async () => undefined,
-    checkMaterialReadiness: async () => ({ ready: false, message: '1 种生产投入物料不足', items: [{ materialReqId: 'material-req-demo-1', sufficient: false, netRequired: 80, sourceAvailable: 18, lineSideAvailable: 4, pendingSupplyQty: 0, pendingReturnQty: 0, readyStatus: 'insufficient', nextActionHint: '线边可补料 76 件' }] }),
+    checkMaterialReadiness: async () => readinessScenario === 'warning' ? ({
+      ready: true,
+      message: '多张工单共用库存，预计缺料',
+      warnings: ['铝型材当前工单可领 80 件，本批工单合计预计缺 20 件。'],
+      items: [{ materialReqId: 'material-req-demo-1', sufficient: true, netRequired: 80, sourceAvailable: 100, lineSideAvailable: 80, readyStatus: 'ready' }],
+    }) : ({ ready: false, message: '1 种生产投入物料不足', items: [{ materialReqId: 'material-req-demo-1', sufficient: false, netRequired: 80, sourceAvailable: 18, lineSideAvailable: 4, pendingSupplyQty: 0, pendingReturnQty: 0, readyStatus: 'insufficient', nextActionHint: '线边可补料 76 件' }] }),
     listProductionSupplyOrders: async () => ({ list: [supplyOrder], total: 1 }),
     getProductionSupplyOrder: async () => supplyOrder,
     createProductionSupplyOrder: async () => undefined,
@@ -199,7 +205,7 @@ function WorkOrderProductionComponentsDemoContent() {
       warning: (text) => message.warning(text),
       error: (text) => message.error(text),
     },
-  }), [message]);
+  }), [message, readinessScenario]);
 
   return (
     <BusinessUiProvider
@@ -218,7 +224,17 @@ function WorkOrderProductionComponentsDemoContent() {
           <div>工序 1 · 车削加工：{canPrintTemporaryReportQr(operations[0], 'released') ? '允许打印' : '当前不可打印'}</div>
           <div>扫码地址：{buildTemporaryReportPortalUrl({ token: 'demo-token', expiresAt: '2026-11-30T00:00:00.000Z' }, 'https://example.com')}</div>
         </Card>
+        <Segmented
+          aria-label="齐套检查示例状态"
+          options={[
+            { label: '当前缺料', value: 'shortage' },
+            { label: '共享库存预警', value: 'warning' },
+          ]}
+          value={readinessScenario}
+          onChange={setReadinessScenario}
+        />
         <WorkOrderMaterialShortageSection
+          key={readinessScenario}
           detail={shortageDetail}
           onSuccess={() => message.success('示例工单已刷新')}
           capabilities={materialCapabilities}
