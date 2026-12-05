@@ -3301,12 +3301,14 @@ function ProTableSunInstance<
             : formattedAppliedValue === undefined ? label : `${label}: ${formattedAppliedValue}`;
           const dirty = stableSerialize(draftValue) !== stableSerialize(appliedValue);
           const open = openLightFilterKey === field.key;
+          const discardOnDismiss = schema.query?.quickFilterDismissal === 'discard';
           const closeAndReturnFocus = () => {
             setOpenLightFilterKey(undefined);
             window.requestAnimationFrame(() => lightTriggerRefs.current.get(field.key)?.focus());
           };
+          const discardDraft = () => restoreFilterValues(queryRef.current.applied.values);
           const cancel = () => {
-            restoreFilterValues(queryRef.current.applied.values);
+            discardDraft();
             closeAndReturnFocus();
           };
           const apply = async () => {
@@ -3329,6 +3331,7 @@ function ProTableSunInstance<
                   onKeyDown={(event) => {
                     if (event.key !== 'Escape') return;
                     event.preventDefault();
+                    if (discardOnDismiss) discardDraft();
                     closeAndReturnFocus();
                   }}
                 >
@@ -3339,7 +3342,14 @@ function ProTableSunInstance<
                   </div>
                 </div>
               )}
-              onOpenChange={(nextOpen) => setOpenLightFilterKey((current) => nextOpen ? field.key : current === field.key ? undefined : current)}
+              onOpenChange={(nextOpen) => {
+                if (nextOpen) {
+                  setOpenLightFilterKey(field.key);
+                } else {
+                  if (open && discardOnDismiss) discardDraft();
+                  setOpenLightFilterKey((current) => current === field.key ? undefined : current);
+                }
+              }}
             >
               <span className="sxw-list-schema-workbench__light-filter-item">
                 <Button

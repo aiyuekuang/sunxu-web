@@ -219,7 +219,7 @@
 
 - **加载反馈**：首次请求和查询切换使用 Ant Design Table 自带的 `loading` 状态；切换查询时保留最近一次成功结果，不再额外渲染过期结果提示。请求失败仍使用 `requestError` 展示错误与重试入口，且可用 `staleResult.label` 说明当前保留的数据来自上一次成功请求。
 
-- **统一筛选栏**：`ProTableSun` 只使用一套紧凑筛选工具栏；关键词通过 `query.keyword` 配置并固定在结果工具栏。可见快捷条件以字段名和值/多选数量组成下拉标签，单项清除按钮在悬停和键盘聚焦时出现。条件区使用响应式栅格，优先排成一行，最多两行；超出容量的条件与 `surface: 'advanced'` 字段进入同一个筛选抽屉。`inline`、`hybrid`、`advanced` 只控制快捷候选字段范围，不切换筛选外观。状态 Tab 紧跟关键词，直接切换并查询。筛选入口角标统计抽屉中的已应用条件；筛选栏不额外增加已应用条件摘要行。字段标签打开对应控件弹层，支持取消/应用；提交将关键词与筛选草稿合并为一次查询。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。重置图标按 `resetScope/resetTo` 清理查询状态，并提供 Tooltip 与 `aria-label`。`query.filterPresentation` 暂时保留以兼容旧 schema，但已废弃且不再切换呈现。
+- **统一筛选栏**：`ProTableSun` 只使用一套紧凑筛选工具栏；关键词通过 `query.keyword` 配置并固定在结果工具栏。可见快捷条件以字段名和值/多选数量组成下拉标签，单项清除按钮在悬停和键盘聚焦时出现。条件区使用响应式栅格，优先排成一行，最多两行；超出容量的条件与 `surface: 'advanced'` 字段进入同一个筛选抽屉。`inline`、`hybrid`、`advanced` 只控制快捷候选字段范围，不切换筛选外观。状态 Tab 紧跟关键词，直接切换并查询。筛选入口角标统计抽屉中的已应用条件；筛选栏不额外增加已应用条件摘要行。字段标签打开对应控件弹层，点击取消会放弃未应用的修改。按 Escape 或点击弹层外默认保留草稿，配置 `query.quickFilterDismissal: 'discard'` 后会还原已应用的条件。提交将关键词与筛选草稿合并为一次查询。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。重置图标按 `resetScope/resetTo` 清理查询状态，并提供 Tooltip 与 `aria-label`。`query.filterPresentation` 暂时保留以兼容旧 schema，但已废弃且不再切换呈现。
 
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。
 - **首次表头**：启用 `states.loading.deferHeaderUntilFirstResult` 后，请求模式的表头与列设置等待首次成功响应。适合按响应决定金额列等结构的台账。首次失败仍显示错误和重试，后续刷新保留已加载表头。

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 const component = readFileSync('src/components/listSchema/ProTableSun.tsx', 'utf8');
+const schemaTypes = readFileSync('src/components/listSchema.types.ts', 'utf8');
 
 function sourceBlock(source, start, end) {
   const startIndex = source.indexOf(start);
@@ -80,4 +81,19 @@ test('the light popover panel keeps its applied-value chip, dirty flag and quick
   assert.match(lightElement, /data-active=\{hasAppliedValue \? 'true' : undefined\}/);
   assert.match(lightElement, /data-dirty=\{dirty \? 'true' : undefined\}/);
   assert.match(lightElement, /submitFilterValues\(undefined, 'quick'\)/);
+});
+
+test('discarding unapplied values on quick popover dismissal is opt-in', () => {
+  const lightElement = sourceBlock(component, 'const getLightFilterElement =', 'const getFilterElement =');
+  const cancel = sourceBlock(lightElement, 'const cancel =', 'const apply =');
+  const keyboard = sourceBlock(lightElement, 'onKeyDown={(event) => {', '}}');
+  const visibility = sourceBlock(lightElement, 'onOpenChange={(nextOpen) => {', '}}');
+
+  assert.match(schemaTypes, /quickFilterDismissal\?: 'preserve' \| 'discard'/);
+  assert.match(lightElement, /const discardOnDismiss = schema\.query\?\.quickFilterDismissal === 'discard'/);
+  assert.match(lightElement, /const discardDraft = \(\) => restoreFilterValues\(queryRef\.current\.applied\.values\)/);
+  assert.match(cancel, /discardDraft\(\);\s*closeAndReturnFocus\(\);/);
+  assert.match(keyboard, /if \(event\.key !== 'Escape'\) return;[\s\S]*?if \(discardOnDismiss\) discardDraft\(\);\s*closeAndReturnFocus\(\);/);
+  assert.match(visibility, /else \{\s*if \(open && discardOnDismiss\) discardDraft\(\);\s*setOpenLightFilterKey/);
+  assert.doesNotMatch(visibility, /closeAndReturnFocus|cancel\(\)/);
 });

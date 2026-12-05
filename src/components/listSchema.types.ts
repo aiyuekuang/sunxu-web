@@ -411,6 +411,8 @@ export type FilterFormSchema<
   /** Overrides the built-in layout of one column below 768 CSS pixels and three columns from 768 CSS pixels. */
   columns?: { default: number; breakpoints?: Readonly<Record<string, number>> };
   applyMode?: 'submit' | 'change';
+  /** Draft behavior when a quick filter closes via Escape or an outside click. Defaults to preserving the draft. */
+  quickFilterDismissal?: 'preserve' | 'discard';
   resetTo?: 'empty' | 'initialValues' | 'activeView';
   resetScope?: 'allQuery' | 'formOnly';
   initialValues?: Partial<FilterValues>;
