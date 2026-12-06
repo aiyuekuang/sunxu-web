@@ -2,6 +2,7 @@ import type { FormItemProps, ModalProps } from 'antd';
 import type { UploadFile } from 'antd/es/upload/interface';
 import type { ReactNode } from 'react';
 import type { StatusMap } from '../../../components/StatusDisplay';
+import type { QualityInspectionJudgementMode } from './quality-inspection-item-result-fields-types';
 
 export type QualityInspectionType = 'iqc' | 'ipqc' | 'fqc' | 'oqc';
 export type QualityInspectionRecordType = 'first' | 'process' | 'last' | 'other';
@@ -10,11 +11,11 @@ export type QualityInspectionResultType =
   | 'judgement'
   | 'selection'
   | 'text';
-
 export interface QualityInspectionItemRecord {
   id: string;
   itemName: string;
   resultType: QualityInspectionResultType;
+  judgementMode?: QualityInspectionJudgementMode | null;
   requiredMeasurementCount?: number | null;
   photoRequired: boolean;
   isRequired: boolean;

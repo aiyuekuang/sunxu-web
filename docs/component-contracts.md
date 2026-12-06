@@ -773,7 +773,7 @@
 
 - `QualityInspectionSubmitModal` 保留抽检/合格/不合格数量联动、模板检验项自动结论、总检查结论、过程检验方式和作业人、缺陷覆盖提示与新增缺陷、备注及复检来源说明。提交校验数量合法性、数量闭合、结论、数值测量和必拍照片；照片上传后将 URL 与检验值、自定义字段 payload 一并交给宿主提交。
 - `QualityInspectionDefectModal` 收集缺陷编码、描述、数量、严重程度和备注；新增服务、字典字段、字段帮助、成功消息与父级刷新由宿主注入。
-- `QualityInspectionItemResultFields` 保留数值多次测量、选择、文本、人工判定、自动判定标签、备注、自定义字段插槽和必拍照片校验。模板未配置自动判定规则时使用人工选择；`isRequired` 沿用来源实现，只显示“必检”标签，不额外改变必填契约。
+- `QualityInspectionItemResultFields` 保留数值多次测量、选择、文本、人工判定、自动判定标签、备注、自定义字段插槽和必拍照片校验。文本项设为 `record_only` 时只保存录入值并隐藏项目级判定；必检仍由宿主提交校验执行。模板未配置自动判定规则时使用人工选择；`isRequired` 沿用来源实现，只显示“必检”标签，不额外改变必填契约。
 - Catalog 的 `QualityInspectionWorkflowDemo` 展示提交弹窗、数量/结论联动和缺陷流程；`QualityInspectionItemResultFieldsDemo` 展示各类字段。真实计算、上传、服务、读屏和表单布局验收为 `UNVERIFIED`。
 
 ### 订单专属质检要求

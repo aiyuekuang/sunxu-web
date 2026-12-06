@@ -35,6 +35,15 @@ const demoItems: QualityInspectionResultItem[] = [
     isRequired: false,
     standard: '无裂纹、明显划伤或变形',
   },
+  {
+    id: 'customer-serial-number',
+    itemName: '客户序列号',
+    resultType: 'text',
+    judgementMode: 'record_only',
+    photoRequired: false,
+    isRequired: true,
+    standard: '按铭牌实际内容填写',
+  },
 ];
 
 const capabilities: QualityInspectionItemResultFieldsCapabilities = {
@@ -64,7 +73,7 @@ export function QualityInspectionItemResultFieldsDemo() {
   return (
     <SectionCard title="质量检验项结果录入">
       <Typography.Paragraph type="secondary">
-        展示数值多次测量、选项判定、人工判定与必拍照片；模板规则及动态字段由宿主提供。
+        展示数值多次测量、选项/人工判定、文本仅记录与必拍照片；模板规则及动态字段由宿主提供。
       </Typography.Paragraph>
       <Form form={form} layout="vertical">
         <QualityInspectionItemResultFields

@@ -138,7 +138,7 @@ export function QualityInspectionSubmitModal({
       const currentValue =
         (nextValues[fieldName] as string | undefined) ??
         (form.getFieldValue(fieldName) as string | undefined);
-      return currentValue === 'fail';
+      return item.judgementMode !== 'record_only' && currentValue === 'fail';
     });
     const nextConclusion = capabilities.hasCompleteInspectionQuantities({
       sampleQty,
@@ -290,6 +290,7 @@ export function QualityInspectionSubmitModal({
         measuredValue,
         measuredValues,
         isPassed:
+          item.judgementMode === 'record_only' ||
           values[`passed_${item.id}`] === undefined
             ? undefined
             : values[`passed_${item.id}`] === 'pass',

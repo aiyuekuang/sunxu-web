@@ -72,11 +72,13 @@ export function QualityInspectionItemResultFields<TSchema = unknown>({
             ? 'numeric'
             : 'text');
         const itemWithResultType = { ...item, resultType };
+        const isRecordOnly = item.judgementMode === 'record_only';
         const measuredField = `measured_${item.id}`;
         const requiredMeasurementCount =
           resultType === 'numeric' ? item.requiredMeasurementCount || 1 : 1;
         const resultField = `passed_${item.id}`;
         const isAutomatic =
+          !isRecordOnly &&
           capabilities.hasAutomaticInspectionJudgement(itemWithResultType);
         const needsMeasuredValue = resultType !== 'judgement';
         const manualJudgementHelp =
@@ -111,25 +113,28 @@ export function QualityInspectionItemResultFields<TSchema = unknown>({
                   <Typography.Text strong>{item.itemName}</Typography.Text>
                   {item.isRequired && <Tag color="red">必检</Tag>}
                   {item.photoRequired && <Tag color="blue">必拍照片</Tag>}
+                  {isRecordOnly && <Tag>仅记录</Tag>}
                   {isAutomatic && <Tag color="processing">自动判定</Tag>}
                 </Space>
                 <div style={{ marginTop: 4 }}>
                   <Typography.Text type="secondary">
-                    合格范围：
+                    {isAutomatic ? '合格范围' : isRecordOnly ? '记录要求' : '判定标准'}：
                     {capabilities.formatInspectionStandard(itemWithResultType)}
                   </Typography.Text>
                 </div>
               </div>
-              <Form.Item
-                noStyle
-                shouldUpdate={(previousValues, currentValues) =>
-                  previousValues[resultField] !== currentValues[resultField]
-                }
-              >
-                {({ getFieldValue }) =>
-                  renderResultTag(getFieldValue(resultField), isAutomatic)
-                }
-              </Form.Item>
+              {!isRecordOnly && (
+                <Form.Item
+                  noStyle
+                  shouldUpdate={(previousValues, currentValues) =>
+                    previousValues[resultField] !== currentValues[resultField]
+                  }
+                >
+                  {({ getFieldValue }) =>
+                    renderResultTag(getFieldValue(resultField), isAutomatic)
+                  }
+                </Form.Item>
+              )}
             </div>
 
             {isAutomatic && (
@@ -189,12 +194,17 @@ export function QualityInspectionItemResultFields<TSchema = unknown>({
                       name={measuredField}
                       label="检验记录"
                       placeholder="请输入检验记录"
+                      rules={
+                        isRecordOnly && (item.isRequired || item.photoRequired)
+                          ? [{ required: true, message: '请输入检验记录' }]
+                          : undefined
+                      }
                     />
                   )}
                 </Col>
               )}
 
-              {!isAutomatic && (
+              {!isRecordOnly && !isAutomatic && (
                 <Col xs={24} md={needsMeasuredValue ? 8 : 10}>
                   <Form.Item
                     name={resultField}

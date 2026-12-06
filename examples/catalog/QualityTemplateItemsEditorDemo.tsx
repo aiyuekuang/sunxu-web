@@ -7,6 +7,7 @@ import { QualityTemplateItemsEditor } from '../../src/business';
 const emptyItem: QualityTemplateItemFormValue = {
   name: '',
   resultType: 'numeric',
+  judgementMode: 'judged',
   standard: '',
   requiredMeasurementCount: 1,
   isRequired: true,
@@ -35,6 +36,15 @@ const initialItems: QualityTemplateItemFormValue[] = [
     acceptedValues: ['无划痕'],
     spcEnabled: false,
   },
+  {
+    ...emptyItem,
+    name: '客户序列号',
+    resultType: 'text',
+    judgementMode: 'record_only',
+    specType: 'appearance',
+    standard: '按铭牌上的客户序列号填写。',
+    isRequired: true,
+  },
 ];
 
 export function QualityTemplateItemsEditorDemo() {
@@ -44,7 +54,7 @@ export function QualityTemplateItemsEditorDemo() {
   return (
     <SectionCard title="质量模板检验项编辑器">
       <Typography.Paragraph type="secondary">
-        展示数值/选择型检验项的动态字段、复制/删除、范围校验、SPC 与必拍选项；规格类型字典选项由宿主渲染。
+        展示数值/选择/文本仅记录检验项的动态字段、复制/删除、范围校验、SPC 与必拍选项；规格类型字典选项由宿主渲染。
       </Typography.Paragraph>
       <Form
         form={form}

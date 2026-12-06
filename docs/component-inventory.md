@@ -117,11 +117,11 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `CompleteMaintenanceFields`（`sunxu-web/business`） | 保留保养步骤结果/备注、必拍照片校验和整体完成备注；设备字段帮助文案由业务宿主注入 |
 | `EquipmentFaultVerifyModal`（`sunxu-web/business`） | 保留故障验收通过/退回维修、必填说明、提交反馈及成功回调；验收服务、字段帮助与通知由宿主注入 |
 | `QualityInspectionSubmitModal`、`QualityInspectionDefectModal`（`sunxu-web/business`） | 保留检验提交表单、数量/结论联动、缺陷覆盖校验与缺陷新增；计算、字典、服务和反馈由宿主注入 |
-| `QualityInspectionItemResultFields`（`sunxu-web/business`） | 保留数值多测量、选择/文本/人工判定、自定义字段、备注和必拍照片校验；模板规则和动态字段由宿主提供 |
+| `QualityInspectionItemResultFields`（`sunxu-web/business`） | 保留数值多测量、选择/文本/人工判定、自定义字段、备注和必拍照片校验；文本项支持隐藏判定的 `record_only` 模式，模板规则和动态字段由宿主提供 |
 | `AiAnalysisCard`（`sunxu-web/business`） | 展示拍照质检 AI 建议、依据、照片、模型/提示词版本、失败信息与服务端拒绝项；分析查询和时间格式由宿主注入 |
 | `OqcSourceDeliveryCard`（`sunxu-web/business`） | 展示自动 OQC 关联的销售出库单/明细、出库数量/批次/位置和数据缺失/失败状态；销售出库查询、单位/状态字典与数值格式由宿主注入 |
 | `QualityInspectionActionModals`（`sunxu-web/business`） | 保留提交报工/登记缺陷前读取质检单详情、加载/失败/重试状态与两类弹窗编排；详情、字段 schema 和检验/缺陷能力由宿主注入 |
-| `QualityTemplateItemsEditor`（`sunxu-web/business`） | 保留模板检验项动态增删/复制、数值范围与测量次数校验、选择结果、自动判定提示、SPC/必检/必拍；宿主可锁定必检并隐藏 SPC，规格类型字典和每项全宽扩展字段由宿主渲染 |
+| `QualityTemplateItemsEditor`（`sunxu-web/business`） | 保留模板检验项动态增删/复制、数值范围与测量次数校验、选择结果、自动判定提示、判定/仅记录方式、SPC/必检/必拍；宿主可锁定必检并隐藏 SPC，规格类型字典和每项全宽扩展字段由宿主渲染 |
 | `OrderQualityRequirementsSection`、`OrderQualityRequirementsReadOnly`（`sunxu-web/business/quality`） | 归并基线 MES 销售订单和采购订单共用的专属质检要求编辑、通用模板预览、参考照片及详情只读区；物料适用性、匹配请求、字典、上传和通知由宿主注入 |
 | `ScrapDeductionPolicySection`、`MaterialScrapDeductionPolicySection`（`sunxu-web/business`） | 保留公司级报废扣款策略和物料覆盖/继承编辑；权限、策略 API 与保存提示由宿主注入 |
 | `SelectedWorkOrdersTable`、`ProductionBatchNoField`、`WorkOrderAllocatedSerialsButton`（`sunxu-web/business`） | 保留批量工单核对、报工批号输入/扫码和已分配序列号查询；物料显示、批号候选和序列号服务由宿主注入 |

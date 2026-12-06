@@ -6,10 +6,13 @@ export type QualityInspectionItemResultType =
   | 'selection'
   | 'text';
 
+export type QualityInspectionJudgementMode = 'judged' | 'record_only';
+
 export interface QualityInspectionResultItem {
   id: string;
   itemName: string;
   resultType?: QualityInspectionItemResultType | null;
+  judgementMode?: QualityInspectionJudgementMode | null;
   requiredMeasurementCount?: number | null;
   photoRequired: boolean;
   isRequired: boolean;

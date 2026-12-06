@@ -27,11 +27,14 @@ export type QualityTemplateResultType =
   | 'selection'
   | 'text';
 
+export type QualityTemplateJudgementMode = 'judged' | 'record_only';
+
 export interface QualityTemplateItemFormValue extends Record<string, unknown> {
   id?: string;
   code?: string;
   name: string;
   resultType: QualityTemplateResultType;
+  judgementMode?: QualityTemplateJudgementMode;
   specType?: string;
   unit?: string;
   standard?: string;
@@ -68,6 +71,11 @@ const RESULT_TYPE_OPTIONS = [
   { label: '文本记录', value: 'text' },
 ];
 
+const JUDGEMENT_MODE_OPTIONS = [
+  { label: '合格/不合格判定', value: 'judged' },
+  { label: '仅记录', value: 'record_only' },
+];
+
 function clearFieldsForResultType(
   form: ReturnType<typeof Form.useFormInstance>,
   itemIndex: number,
@@ -83,6 +91,9 @@ function clearFieldsForResultType(
   if (resultType !== 'selection') {
     form.setFieldValue(['items', itemIndex, 'options'], undefined);
     form.setFieldValue(['items', itemIndex, 'acceptedValues'], undefined);
+  }
+  if (resultType !== 'text') {
+    form.setFieldValue(['items', itemIndex, 'judgementMode'], 'judged');
   }
 }
 
@@ -210,7 +221,7 @@ export function QualityTemplateItemsEditor({
                     <Input placeholder="例如：厚度" />
                   </Form.Item>
                 </Col>
-                <Col xs={12} lg={5}>
+                <Col xs={12} lg={4}>
                   <Form.Item
                     name={[name, 'resultType']}
                     label="结果类型"
@@ -223,6 +234,34 @@ export function QualityTemplateItemsEditor({
                         clearFieldsForResultType(form, name, value)
                       }
                     />
+                  </Form.Item>
+                </Col>
+                <Col xs={12} lg={4}>
+                  <Form.Item noStyle shouldUpdate>
+                    {({ getFieldValue }) => {
+                      const resultType = getFieldValue([
+                        'items',
+                        name,
+                        'resultType',
+                      ]);
+                      return (
+                        <Form.Item
+                          name={[name, 'judgementMode']}
+                          label="判定方式"
+                          initialValue="judged"
+                          extra={
+                            resultType === 'text'
+                              ? '仅记录只保存输入值，不做合格/不合格判定'
+                              : undefined
+                          }
+                        >
+                          <Select
+                            options={JUDGEMENT_MODE_OPTIONS}
+                            disabled={resultType !== 'text'}
+                          />
+                        </Form.Item>
+                      );
+                    }}
                   </Form.Item>
                 </Col>
                 <Col xs={12} lg={5}>
