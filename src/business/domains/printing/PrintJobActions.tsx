@@ -19,7 +19,7 @@ import {
   Button,
   Drawer,
   Empty,
-  List,
+  Listy,
   Space,
   Spin,
   Tag,
@@ -1514,63 +1514,50 @@ export function usePrintJobAction(actionRef?: PrintJobActionReloadRef) {
             style={{ marginBottom: 16 }}
           />
         ) : null}
-        <List<PrintJobRecord>
-          loading={recordsLoading}
-          dataSource={records}
-          locale={{ emptyText: <Empty description="暂无打印记录" /> }}
-          renderItem={(record) => {
-            const status = capabilities.getStatusPresentation(record.status);
-            const templateName = getPrintRecordTemplateName(record);
-            const versionNo = getPrintRecordVersionNo(record);
-            const paperName = getPrintRecordPaperName(record);
-            const canRecordReprint =
-              capabilities.permissions.canReprint &&
-              capabilities.isPrinted(record);
-            return (
-              <List.Item
-                key={record.id}
-                actions={[
-                  <Button
-                    key="preview"
-                    type="link"
-                    loading={previewLoading}
-                    onClick={() => void openRecordPreview(record)}
+        <Spin spinning={recordsLoading}>
+          {records.length > 0 ? (
+            <Listy<PrintJobRecord>
+              virtual={false}
+              rowHoverable={false}
+              items={records}
+              rowKey={(record) => record.id}
+              styles={{
+                item: {
+                  paddingBlock: token.paddingXS,
+                  paddingInline: 0,
+                },
+              }}
+              itemRender={(record) => {
+                const status = capabilities.getStatusPresentation(record.status);
+                const templateName = getPrintRecordTemplateName(record);
+                const versionNo = getPrintRecordVersionNo(record);
+                const paperName = getPrintRecordPaperName(record);
+                const canRecordReprint =
+                  capabilities.permissions.canReprint &&
+                  capabilities.isPrinted(record);
+                return (
+                  <div
+                    style={{
+                      alignItems: 'flex-start',
+                      display: 'flex',
+                      gap: token.paddingSM,
+                      minWidth: 0,
+                      width: '100%',
+                    }}
                   >
-                    预览
-                  </Button>,
-                  ...(canRecordReprint
-                    ? [
-                        <Button
-                          key="reprint"
-                          type="link"
-                          onClick={() => {
-                            setJob(record);
-                            setReprintOpen(true);
-                          }}
-                        >
-                          补打
-                        </Button>,
-                      ]
-                    : []),
-                ]}
-              >
-                <List.Item.Meta
-                  title={
-                    <Space size={8} wrap>
-                      <Typography.Text strong>{templateName}</Typography.Text>
-                      {versionNo ? <Tag color="blue">v{versionNo}</Tag> : null}
-                      <Tag color={status.color}>{status.text || record.status || '-'}</Tag>
-                      {record.reprintOfJobId ? (
-                        <Tag color="warning">补打</Tag>
-                      ) : null}
-                    </Space>
-                  }
-                  description={
                     <Space
                       orientation="vertical"
                       size={2}
-                      style={{ width: '100%' }}
+                      style={{ flex: '1 1 auto', minWidth: 0 }}
                     >
+                      <Space size={8} wrap>
+                        <Typography.Text strong>{templateName}</Typography.Text>
+                        {versionNo ? <Tag color="blue">v{versionNo}</Tag> : null}
+                        <Tag color={status.color}>{status.text || record.status || '-'}</Tag>
+                        {record.reprintOfJobId ? (
+                          <Tag color="warning">补打</Tag>
+                        ) : null}
+                      </Space>
                       <Typography.Text type="secondary">
                         生成时间：
                         {formatDateTime(record.createdAt, capabilities.formatDateTime)}
@@ -1602,12 +1589,34 @@ export function usePrintJobAction(actionRef?: PrintJobActionReloadRef) {
                         </Typography.Text>
                       ) : null}
                     </Space>
-                  }
-                />
-              </List.Item>
-            );
-          }}
-        />
+                    <Space size={8} style={{ flex: '0 0 auto' }}>
+                      <Button
+                        type="link"
+                        loading={previewLoading}
+                        onClick={() => void openRecordPreview(record)}
+                      >
+                        预览
+                      </Button>
+                      {canRecordReprint ? (
+                        <Button
+                          type="link"
+                          onClick={() => {
+                            setJob(record);
+                            setReprintOpen(true);
+                          }}
+                        >
+                          补打
+                        </Button>
+                      ) : null}
+                    </Space>
+                  </div>
+                );
+              }}
+            />
+          ) : (
+            <Empty description="暂无打印记录" />
+          )}
+        </Spin>
       </Drawer>
     </>
   );

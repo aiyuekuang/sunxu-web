@@ -9,22 +9,27 @@ import {
 
 function resolveDocumentMask(
   mask: ModalProps['mask'],
-  legacyMaskClosable: ModalProps['maskClosable'],
   minimized: boolean,
 ): ModalProps['mask'] {
   if (minimized || mask === false) return false;
 
-  const closable = legacyMaskClosable ?? false;
   if (typeof mask === 'boolean' || mask === undefined) {
-    return { enabled: mask ?? true, closable };
+    return { enabled: mask ?? true, closable: false };
   }
 
-  return { closable, ...mask };
+  return { closable: false, ...mask };
 }
 
-export type DocumentModalFormProps<T, U> = ModalFormProps<T, U> & {
+export type DocumentModalFormProps<T, U> = Omit<
+  ModalFormProps<T, U>,
+  'modalProps'
+> & {
   /** Let this editor fill the browser viewport instead of its current tab panel. */
   viewportFullscreen?: boolean;
+  modalProps?: Omit<
+    NonNullable<ModalFormProps<T, U>['modalProps']>,
+    'maskClosable'
+  >;
 };
 
 /**
@@ -160,7 +165,6 @@ export function DocumentModalForm<
             .join(' '),
           mask: resolveDocumentMask(
             modalProps?.mask,
-            modalProps?.maskClosable,
             minimized,
           ),
           className: [

@@ -686,7 +686,7 @@
 #### 单据 Modal 样式适配
 
 - `mergeDocumentModalStyles` 合并调用方语义槽与业务单据表单默认样式，支持工作区/视口 overlay、公式工作台和带内边距的表单 body；`mergeDocumentModalPanelStyle` 将全屏尺寸落在对话框面板并保留调用方覆盖。
-- 遮罩交互优先通过 `modalProps.mask.closable` 配置；迁移期间传入的旧 `modalProps.maskClosable` 会被转译到公开 `mask` 对象，不再转发给 Ant Design。
+- 遮罩交互通过 `modalProps.mask.closable` 配置；组件默认不允许点击遮罩关闭，调用方使用 `mask` 对象覆盖该行为。
 - 完整宽度 `DocumentModalForm` 的 Pro 包装层、内部表单布局和 Modal 语义插槽共同参与高度分配；表单 body 自己滚动，视口层使用 `100dvh`。
 - **边界**：样式只定义布局；业务字段、公式 schema、保存状态和路由由业务宿主控制。未运行浏览器验收，视口和嵌套 keep-alive 几何为 `UNVERIFIED`。
 

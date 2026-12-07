@@ -14,7 +14,7 @@ import {
   Col,
   Empty,
   Image,
-  List,
+  Listy,
   Popconfirm,
   Row,
   Space,
@@ -445,28 +445,33 @@ export function MaterialDrawingsPanel({
                     : `待上传 ${drawingFileList.length}`}
                 </Tag>
                 {drawingFileList.length > 0 ? (
-                  <List
-                    size="small"
-                    dataSource={drawingFileList}
-                    renderItem={(file) => {
+                  <Listy
+                    virtual={false}
+                    rowHoverable={false}
+                    items={drawingFileList}
+                    rowKey={(file) => file.uid}
+                    styles={{
+                      item: {
+                        paddingBlock: token.paddingXS,
+                        paddingInline: 0,
+                      },
+                    }}
+                    itemRender={(file) => {
                       const kind = getDrawingKind(file.name);
                       return (
-                        <List.Item
-                          key={file.uid}
-                          actions={[
-                            <Button
-                              key="remove"
-                              htmlType="button"
-                              type="text"
-                              danger
-                              size="small"
-                              aria-label={`移除 ${file.name}`}
-                              icon={<DeleteOutlined />}
-                              onClick={() => removeSelectedFile(file.uid)}
-                            />,
-                          ]}
+                        <div
+                          style={{
+                            alignItems: 'center',
+                            display: 'flex',
+                            gap: token.paddingXS,
+                            minWidth: 0,
+                            width: '100%',
+                          }}
                         >
-                          <Space size={8} style={{ minWidth: 0, width: '100%' }}>
+                          <Space
+                            size={8}
+                            style={{ flex: 1, minWidth: 0 }}
+                          >
                             {getDrawingIcon(kind, token)}
                             <Typography.Text
                               ellipsis={{ tooltip: file.name }}
@@ -478,7 +483,16 @@ export function MaterialDrawingsPanel({
                               {capabilities.formatFileSize(file.size)}
                             </Typography.Text>
                           </Space>
-                        </List.Item>
+                          <Button
+                            htmlType="button"
+                            type="text"
+                            danger
+                            size="small"
+                            aria-label={`移除 ${file.name}`}
+                            icon={<DeleteOutlined />}
+                            onClick={() => removeSelectedFile(file.uid)}
+                          />
+                        </div>
                       );
                     }}
                   />
@@ -487,10 +501,18 @@ export function MaterialDrawingsPanel({
             ) : null}
 
             {drawingItems.length > 0 ? (
-              <List
-                size="small"
-                dataSource={drawingItems}
-                renderItem={(item) => {
+              <Listy
+                virtual={false}
+                rowHoverable={false}
+                items={drawingItems}
+                rowKey={(item) => item.key}
+                styles={{
+                  item: {
+                    paddingBlock: token.paddingXS,
+                    paddingInline: 0,
+                  },
+                }}
+                itemRender={(item) => {
                   const selected = activeDrawing?.key === item.key;
                   const actions: ReactNode[] = [];
                   if (
@@ -553,15 +575,29 @@ export function MaterialDrawingsPanel({
                     );
                   }
                   return (
-                    <List.Item key={item.key} actions={actions}>
+                    <div
+                      style={{
+                        alignItems: 'center',
+                        display: 'flex',
+                        gap: token.paddingXS,
+                        minWidth: 0,
+                        width: '100%',
+                      }}
+                    >
                       <Button
                         htmlType="button"
                         type="text"
-                        block
                         aria-pressed={selected}
                         aria-label={`选择图纸 ${item.name}`}
                         onClick={() => setSelectedDrawingUrl(item.url)}
-                        style={{ height: 'auto', padding: '8px 4px', textAlign: 'left' }}
+                        style={{
+                          flex: '1 1 auto',
+                          height: 'auto',
+                          justifyContent: 'flex-start',
+                          minWidth: 0,
+                          padding: '8px 4px',
+                          textAlign: 'left',
+                        }}
                       >
                         <Space align="center" size={8} style={{ minWidth: 0 }}>
                           <span
@@ -609,20 +645,11 @@ export function MaterialDrawingsPanel({
                           </Space>
                         </Space>
                       </Button>
-                    </List.Item>
+                      <Space size={4} style={{ flex: '0 0 auto' }}>
+                        {actions}
+                      </Space>
+                    </div>
                   );
-                }}
-                locale={{
-                  emptyText: (
-                    <Empty
-                      image={Empty.PRESENTED_IMAGE_SIMPLE}
-                      description={
-                        canEdit
-                          ? '暂无图纸，上传后可在这里查看'
-                          : '暂无图纸信息'
-                      }
-                    />
-                  ),
                 }}
               />
             ) : (

@@ -1,5 +1,12 @@
 # Sunxu Web 初始化与复用记录
 
+## Ant Design 弃用 API 清理（2026-12-07）
+
+- 将备份目录选择、物料图纸和打印记录中的 Ant Design `List` 迁移为 `Listy`，并显式声明每项的 `rowKey`；加载与空态由既有 `Spin` / `Empty` 承载。
+- Sunxu 根出口不再导出已弃用的 Ant Design `List`，改为直接导出 `Listy`；目录映射同步记录其 `items`、`itemRender` 和必填 `rowKey` 接入方式。
+- `DocumentModalForm` 不再接受或转换 `maskClosable`，仅通过 `modalProps.mask.closable` 控制遮罩；`destroyOnClose` 和 `Statistic.valueStyle` 在当前运行时代码中没有直接用法。
+- 验证范围：全仓源码二次搜索、类型检查和构建；真实页面渲染未在本任务中运行。
+
 ## 行操作菜单重复嵌套（2026-11-28）
 
 - Tel Admin 客户列表将完整的 `RowActions` 返回在 `ResizableProTable` 的 `option` 列；适配器此前只识别 `TableActions`，把 `RowActions` 再当作普通动作包进 `TableActions`，导致出现双层三点菜单。

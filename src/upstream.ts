@@ -258,7 +258,7 @@ export {
   Image,
   Input,
   InputNumber,
-  List,
+  Listy,
   Modal,
   message,
   notification,

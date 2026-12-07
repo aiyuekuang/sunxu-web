@@ -4,10 +4,11 @@ import {
   Button,
   Empty,
   Input,
-  List,
+  Listy,
   Modal,
   Space,
   Spin,
+  theme,
   Typography,
 } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -28,6 +29,7 @@ export function BackupDirectoryPicker({
   onSelect,
   listDirectories,
 }: BackupDirectoryPickerProps) {
+  const { token } = theme.useToken();
   const [directoryList, setDirectoryList] =
     useState<BackupDirectoryListResponse | null>(null);
   const [pathInput, setPathInput] = useState('');
@@ -162,19 +164,19 @@ export function BackupDirectoryPicker({
       ) : (
         <Spin spinning={loading}>
           <div style={{ maxHeight: 360, minHeight: 180, overflowY: 'auto' }}>
-            <List
-              size="small"
-              dataSource={[...(directoryList?.directories ?? [])]}
-              locale={{
-                emptyText: (
-                  <Empty
-                    image={Empty.PRESENTED_IMAGE_SIMPLE}
-                    description="没有可浏览的子目录"
-                  />
-                ),
-              }}
-              renderItem={(directory) => (
-                <List.Item key={directory.path}>
+            {(directoryList?.directories.length ?? 0) > 0 ? (
+              <Listy
+                virtual={false}
+                rowHoverable={false}
+                items={[...(directoryList?.directories ?? [])]}
+                rowKey={(directory) => directory.path}
+                styles={{
+                  item: {
+                    paddingBlock: token.paddingXS,
+                    paddingInline: 0,
+                  },
+                }}
+                itemRender={(directory) => (
                   <Button
                     type="link"
                     icon={<FolderOutlined />}
@@ -184,9 +186,14 @@ export function BackupDirectoryPicker({
                   >
                     {directory.name}
                   </Button>
-                </List.Item>
-              )}
-            />
+                )}
+              />
+            ) : (
+              <Empty
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+                description="没有可浏览的子目录"
+              />
+            )}
           </div>
         </Spin>
       )}

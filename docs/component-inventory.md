@@ -243,6 +243,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DateNavigator` | `DatePicker` 与 `Button` 组合，由宿主控制日期和周期 |
 | `DrillDownTreePicker`, `TreePickerField` | `Cascader` / `TreeSelect` |
 | `EmptyState`, `LoadingView`, `ErrorView` | `Empty`, `Spin` / `Skeleton`, `Alert` / `Result` |
+| 列表内容行 | Ant Design `Listy`；使用 `items`、`itemRender` 和必填 `rowKey` |
 | `FormField`, `FormLabel`, `FormPage` | `Form.Item` / `ProForm` + `FormScreenContainer` |
 | `ListCard`, `ListSortSheet`, `MultiSelectBar` | `ProTable` / `ProCard`、table sorter、工具栏与 `rowSelection` |
 | `SearchBar`, `FilterQuickControl`, `FilterBar` | 单表关键词与筛选使用 `ProTableSun` 的查询配置，独立关键词使用 `ListKeywordSearch`，互斥状态筛选使用 `StatusTabs`，页面共用筛选使用 `PageFilterBar` 或 `FilterBar` |
