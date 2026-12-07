@@ -2893,6 +2893,8 @@ function ProTableSunInstance<
 
   const rowActions = schema.rowActions;
   const rowActionIcons = renderers?.icons;
+  const rowActionHeader = rowActions?.headerLabel ?? '操作';
+  const rowActionOverflowLabel = rowActions?.overflowLabel;
   const rowActionsByKey = useMemo(() => {
     const actionsByKey = new Map<Key, {
       row: Row;
@@ -2922,6 +2924,36 @@ function ProTableSunInstance<
     collectActions(resultData);
     return actionsByKey;
   }, [actionAvailability, effectiveChildrenColumnName, resultData, rowActions, runtime.capabilities, schema]);
+
+  const hasRowActions = rowActionsByKey.size > 0;
+  const rowActionColumn = useMemo<TableColumnsType<Row>[number] | undefined>(() => {
+    if (!hasRowActions) return undefined;
+    return {
+      key: ROW_ACTIONS_KEY,
+      title: rowActionHeader,
+      width: ROW_ACTION_COLUMN_WIDTH,
+      fixed: 'right',
+      align: 'right',
+      resizable: false,
+    };
+  }, [hasRowActions, rowActionHeader]);
+
+  const renderRowActions = useCallback((_value: unknown, tableRow: Row) => {
+    const entry = rowActionsByKey.get(getRowKey(schema, getOriginalRow(tableRow)));
+    if (!entry) return null;
+
+    const actions: DisplayRowActionItem[] = entry.actions.map((action) => ({
+      key: action.key,
+      label: action.label,
+      icon: action.iconKey ? rowActionIcons?.[action.iconKey] : undefined,
+      danger: action.tone === 'danger',
+      disabled: action.disabled || actionBusy,
+      disabledReason: action.disabledReason,
+      group: action.group,
+      onClick: () => void runRowAction(action.actionKey, entry.row),
+    }));
+    return <RowActions actions={actions} overflowLabel={rowActionOverflowLabel} />;
+  }, [actionBusy, getOriginalRow, rowActionIcons, rowActionOverflowLabel, rowActionsByKey, runRowAction, schema]);
 
   const tableColumns = useMemo<TableColumnsType<Row>>(() => {
     const columns: any[] = [];
@@ -3008,33 +3040,9 @@ function ProTableSunInstance<
         .filter(Boolean);
       if (children.length) columns.push({ key: group.key, title: group.title, children });
     }
-    if (rowActions && rowActionsByKey.size) {
-      columns.push({
-        key: ROW_ACTIONS_KEY,
-        title: rowActions.headerLabel ?? '操作',
-        width: ROW_ACTION_COLUMN_WIDTH,
-        fixed: 'right',
-        align: 'right',
-        render: (_value: unknown, tableRow: Row) => {
-          const entry = rowActionsByKey.get(getRowKey(schema, getOriginalRow(tableRow)));
-          if (!entry) return null;
-
-          const actions: DisplayRowActionItem[] = entry.actions.map((action) => ({
-            key: action.key,
-            label: action.label,
-            icon: action.iconKey ? rowActionIcons?.[action.iconKey] : undefined,
-            danger: action.tone === 'danger',
-            disabled: action.disabled || actionBusy,
-            disabledReason: action.disabledReason,
-            group: action.group,
-            onClick: () => void runRowAction(action.actionKey, entry.row),
-          }));
-          return <RowActions actions={actions} overflowLabel={rowActions.overflowLabel} />;
-        },
-      });
-    }
+    if (rowActionColumn) columns.push(rowActionColumn);
     return columns;
-  }, [actionBusy, busyActionKey, cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, rowActionIcons, rowActions, rowActionsByKey, runRowAction, runtime.capabilities, schema]);
+  }, [cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, rowActionColumn, runtime.capabilities, schema]);
 
   const persistedTableColumns = useMemo(
     () => viewColumns === undefined || useDeviceColumnWidths
@@ -3070,7 +3078,21 @@ function ProTableSunInstance<
     const frame = window.requestAnimationFrame(refreshResizableColumns);
     return () => window.cancelAnimationFrame(frame);
   }, [activeViewRecord?.id, activeViewRecord?.version, refreshResizableColumns, resizable.tableWidth, schema.table.resizableColumns, usesSavedColumnViews]);
-  const finalColumns = schema.table.resizableColumns ? resizable.resizableColumns as TableColumnsType<Row> : tableColumns;
+  const finalColumns = useMemo(() => {
+    const layoutColumns = schema.table.resizableColumns
+      ? resizable.resizableColumns as TableColumnsType<Row>
+      : tableColumns;
+    const layoutActionColumn = layoutColumns.find((column) => column.key === ROW_ACTIONS_KEY);
+    if (!rowActionColumn && !layoutActionColumn) return layoutColumns;
+
+    // The resize hook may retain its previous columns when only their callbacks change.
+    // Reconcile the action column with the current result after applying the layout.
+    const columns = layoutColumns.filter((column) => column.key !== ROW_ACTIONS_KEY);
+    if (rowActionColumn) {
+      columns.push({ ...layoutActionColumn, ...rowActionColumn, render: renderRowActions });
+    }
+    return columns;
+  }, [renderRowActions, resizable.resizableColumns, rowActionColumn, schema.table.resizableColumns, tableColumns]);
   const configuredScrollX = schema.table.scroll?.x;
   const scrollX = (typeof configuredScrollX === 'function'
     ? configuredScrollX({ capabilities: runtime.capabilities })
