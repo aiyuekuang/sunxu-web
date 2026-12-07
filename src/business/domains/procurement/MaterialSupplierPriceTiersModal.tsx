@@ -337,10 +337,14 @@ export function MaterialSupplierPriceTiersModal({
           onFinish={async (values) => {
             if (editingPriceTier) {
               if (!capabilities.updatePriceTier) return false;
+              const priceUnit = optionalText(values.priceUnit);
               await capabilities.updatePriceTier({
                 id: editingPriceTier.id,
                 unitPrice: values.unitPrice ?? undefined,
-                priceUnit: optionalText(values.priceUnit),
+                priceUnit:
+                  priceUnit === optionalText(editingPriceTier.priceUnit)
+                    ? undefined
+                    : (priceUnit ?? ''),
                 taxRate: values.taxRate,
                 priceIncludesTax: values.priceIncludesTax,
                 supplierMaterialCode: values.supplierMaterialCode,
@@ -422,10 +426,16 @@ export function MaterialSupplierPriceTiersModal({
             name="priceUnit"
             label="计价单位"
             allowClear
-            tooltip="采购单价按此单位计；留空=按物料基本单位。按 kg/L/箱 等大单位报价时务必选对单位，否则成本会按基本单位算错（虚高）。可选单位须先在物料的「单位换算」中维护。"
+            tooltip="采购单价按选定单位计，留空按物料基本单位计价。"
             fieldProps={{ showSearch: true, optionFilterProp: 'label' }}
             request={async () => {
-              const baseUnit = materialSupplier.material?.unit;
+              const response = await capabilities.requestUnitConversions?.({
+                materialId: materialSupplier.materialId,
+                page: 1,
+                pageSize: 100,
+              });
+              const baseUnit =
+                materialSupplier.material?.unit ?? response?.list?.[0]?.baseUnit;
               const options: SupplierPriceTierOption[] = [];
               if (baseUnit) {
                 const baseUnitLabel = formatUnitLabel(
@@ -437,11 +447,6 @@ export function MaterialSupplierPriceTiersModal({
                   value: baseUnit,
                 });
               }
-              const response = await capabilities.requestUnitConversions?.({
-                materialId: materialSupplier.materialId,
-                page: 1,
-                pageSize: 100,
-              });
               for (const conversion of response?.list ?? []) {
                 if (!conversion.unit || conversion.unit === baseUnit) continue;
                 const unitLabel = formatUnitLabel(
