@@ -171,7 +171,7 @@
 | `WorkOrderTemporaryReportQrPrint` | 按工序及工单状态判定临时报工码打印资格，转义动态文案并生成 A4 标签页 | 纯 HTML 构造工具；门户 origin、二维码 SVG renderer 和 window.open 由宿主提供 |
 | `OutsourcingProgressDrawer` | 维护外协进度步骤和临时报告二维码 | Ant Design Drawer；保存、权限和二维码能力由宿主注入 |
 | `ProductionReceiptSummaryCard` / `WorkOrderSplitModal` | 展示工单生产入库汇总，并录入工单拆分数量与备注 | AntD Card / Statistic + Pro `ModalForm`；权限、摘要查询、列表导航、单位标签、拆分请求、字段帮助和成功提示由宿主注入 |
-| `TraceTimelineDrawer` | 按批号或成品序列号查询追溯，展示批号谱系、单件流转、上下文、照片、关系、汇总与警告 | AntD `Drawer` / `Timeline` / `Image.PreviewGroup`；追溯请求、状态/事件字典、日期和单位格式由宿主注入 |
+| `TraceTimeline`、`TraceTimelineDrawer` | 按批号或成品序列号查询追溯，展示批号谱系、单件流转、上下文、照片、关系、汇总与警告 | AntD `Flex` / `Timeline` / `Image.PreviewGroup`，抽屉使用 AntD `Drawer`；追溯请求、状态/事件字典、日期和单位格式由宿主注入 |
 | `ScheduleGanttWidgets` / `ShiftBreakListField` | 展示当前时刻线/产能热力格并维护班次休息时段 | AntD / 语义 HTML；位置、颜色、时间格式与默认休息时段由宿主提供 |
 | `ProductionShiftCalendar` / `ShiftFormModal` / `ShiftTable` / `ExceptionFormModal` / `ExceptionTable` | 维护按公司/工作中心/供应商归属的班次和日期例外，保留校验、服务端分页筛选、权限动作及历史入口 | ProForm / AntD Table / `ShiftBreakListField` / `ChangeHistoryModal`；CRUD、选项、权限、字段帮助、通知与删除确认由宿主注入 |
 | `ProcessOperationInspectionRulesForm` | 配置工艺/标准工序的默认 IPQC 模板与物料专属模板，保留历史条件规则 | AntD Form / `MaterialFilteredSelect` / `RemoteSelect`；活动物料/IPQC 模板查询、配置入口与错误反馈由宿主注入 |
@@ -764,10 +764,12 @@
 
 #### 业务批号与成品追溯
 
-- `TraceTimelineDrawer` 在打开时按 `initialIdentifierType/initialIdentifier` 初始化，可切换批号/成品序列号；批号查询支持正向、反向和双向。每个查询使用递增请求版本，输入变化、类型切换、关闭或组件卸载后忽略过期响应。
+- 从 `sunxu-web/business/inventory` 导入。完整页面由宿主提供页头、返回、路由和鉴权，可将 `TraceTimeline` 放入页面容器；`TraceTimelineDrawer` 由宿主通过 `open/onClose` 控制。二者共用查询及结果内容。进入页面、打开抽屉或更改初始参数时应用 `initialIdentifierType`、`initialIdentifier`；默认按批号双向查，提供编号时自动发起查询。
+- 方向、查询类型和输入框支持键盘访问及可访问名称。页内查询行按可用宽度换行，长记录可自动折行，摘要从宽屏多列随断点收为单列。组件区分待输入、查询中、失败与有结果但无事件，失败后可重新点击查询。每个查询使用递增请求版本，输入变化、切换、关闭或组件卸载后忽略过期响应。
 - 批号先按编号读取批次，再以深度 10、完整单据、测量上下文和环境数据请求谱系图。成品序列号展示自身流转，并在有关联批次时追加反向批次谱系；谱系加载失败或无批次时保留单件记录并显示警告。
+- 页内 `TraceTimeline` 可用 `renderRelationships(graph)` 在摘要和警告之后、时间线之前展示已查询的节点和关系。宿主只读消费现有结果，可用关系的可选 `type` 区分业务含义；查询进行中、失败或序列号未关联批号时无插槽内容。
 - 时间线按发生时间正序显示状态/类型、来源关系、最多三条节点关联、数量/单位、4M1E 上下文、缺失上下文、备注和图片预览；批号摘要展示批号、工单、质检和客户数量。请求 API、业务状态/事件字典、日期与单位格式由 `TraceTimelineCapabilities` 注入。
-- Catalog 的 `TraceTimelineDrawerDemo` 用本地批次和序列号数据演示两种入口。真实业务请求/字典接线、照片服务、视口和读屏流程为 `UNVERIFIED`。
+- Catalog 的 `TraceTimelineDrawerDemo` 用本地批次和序列号数据演示页内关系插槽与抽屉。真实业务请求/字典接线、照片服务、视口和读屏流程为 `UNVERIFIED`。
 
 #### 业务质量检验工作流
 

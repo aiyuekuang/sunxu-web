@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Button, Space } from 'antd';
 import { SectionCard } from '../../src';
-import { TraceTimelineDrawer } from '../../src/business';
+import { TraceTimeline, TraceTimelineDrawer } from '../../src/business/domains/inventory';
 import type {
   TraceGraph,
   TraceTimelineCapabilities,
   TraceIdentifierType,
-} from '../../src/business';
+} from '../../src/business/domains/inventory';
 
 const demoStatuses = {
   pending: { text: '待处理', status: 'Warning' },
@@ -63,8 +63,8 @@ const demoGraph: TraceGraph = {
     },
   ],
   edges: [
-    { from: 'work-order:wo-2026-081', to: 'batch:lot-2026-018', label: '产出' },
-    { from: 'quality:inspection-018', to: 'batch:lot-2026-018', label: '检验' },
+    { from: 'work-order:wo-2026-081', to: 'batch:lot-2026-018', type: 'produced_by', label: '产出' },
+    { from: 'batch:lot-2026-018', to: 'quality:inspection-018', type: 'inspected_by', label: '检验' },
   ],
   summary: { batchCount: 1, workOrderCount: 1, qualityCount: 1, customerCount: 0 },
   warnings: [],
@@ -166,7 +166,28 @@ export function TraceTimelineDrawerDemo() {
 
   return (
     <>
-      <SectionCard title="批号与成品追溯">
+      <SectionCard title="页内追溯">
+        <TraceTimeline
+          initialIdentifier="LOT-2026-018"
+          capabilities={traceCapabilities}
+          renderRelationships={(graph) => {
+            const titles = new Map(graph.nodes.map((node) => [node.id, node.title]));
+            return (
+              <details>
+                <summary>批号关联</summary>
+                <ul>
+                  {graph.edges.map(({ from, to, type, label }) => (
+                    <li key={`${from}-${to}-${type}`}>
+                      {titles.get(from)} — {label ?? '关联'} → {titles.get(to)}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            );
+          }}
+        />
+      </SectionCard>
+      <SectionCard title="抽屉追溯">
         <Space wrap>
           <Button type="primary" onClick={() => showTrace('batch')}>
             查看批号追溯

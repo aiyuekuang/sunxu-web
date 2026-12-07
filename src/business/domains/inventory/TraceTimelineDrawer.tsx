@@ -4,6 +4,7 @@ import {
   Descriptions,
   Drawer,
   Empty,
+  Flex,
   Image,
   Input,
   Segmented,
@@ -22,8 +23,10 @@ import type {
   TraceGraphNode,
   TraceIdentifierType,
   TraceSerialRecord,
+  TraceTimelineDictionaries,
   TraceTimelineDirection,
   TraceTimelineDrawerProps,
+  TraceTimelineProps,
 } from './trace-timeline-drawer-types';
 
 type TraceResult =
@@ -69,7 +72,7 @@ function statusText(
 function currentStatusLabel(
   kind: TraceIdentifierType,
   status: string,
-  dictionaries: TraceTimelineDrawerProps['capabilities']['dictionaries'],
+  dictionaries: TraceTimelineDictionaries,
 ) {
   return kind === 'batch'
     ? statusText(dictionaries.status.batch, status, dictionaries.unknownStatus)
@@ -78,7 +81,7 @@ function currentStatusLabel(
 
 function eventStatusLabel(
   event: TimelineEvent,
-  dictionaries: TraceTimelineDrawerProps['capabilities']['dictionaries'],
+  dictionaries: TraceTimelineDictionaries,
 ) {
   if (!event.status) return undefined;
   if (event.scope === 'serial') {
@@ -114,7 +117,7 @@ function eventStatusLabel(
 
 function eventSubtitle(
   event: TimelineEvent,
-  dictionaries: TraceTimelineDrawerProps['capabilities']['dictionaries'],
+  dictionaries: TraceTimelineDictionaries,
 ) {
   if (!event.subtitle) return undefined;
   switch (event.type) {
@@ -194,7 +197,7 @@ function batchEvents(graph: TraceGraph, eventTypes: ReadonlySet<string>): Timeli
 
 function serialEvents(
   serial: TraceSerialRecord,
-  dictionaries: TraceTimelineDrawerProps['capabilities']['dictionaries'],
+  dictionaries: TraceTimelineDictionaries,
 ): TimelineEvent[] {
   const shipments = new Map(
     serial.shipments.map((shipment) => [shipment.deliveryItemId, shipment]),
@@ -304,14 +307,14 @@ function eventContext(node: TimelineEvent): string[] {
   ];
 }
 
-/** @sunxu-layer business @sunxu-domain inventory traceability @sunxu-reason Preserves the host batch and finished-serial trace workflow while injecting requests, dictionaries, and formatting. */
-export const TraceTimelineDrawer: React.FC<TraceTimelineDrawerProps> = ({
-  open,
+function TraceTimelineContent({
+  active,
+  inline = false,
   initialIdentifierType = 'batch',
   initialIdentifier = '',
-  onClose,
   capabilities,
-}) => {
+  renderRelationships,
+}: TraceTimelineProps & { active: boolean; inline?: boolean }) {
   const [identifierType, setIdentifierType] = useState<TraceIdentifierType>(initialIdentifierType);
   const [identifier, setIdentifier] = useState(initialIdentifier);
   const [loading, setLoading] = useState(false);
@@ -337,6 +340,7 @@ export const TraceTimelineDrawer: React.FC<TraceTimelineDrawerProps> = ({
       const requestId = ++searchRequestId.current;
       const normalizedIdentifier = rawIdentifier.trim();
       if (!normalizedIdentifier) {
+        setLoading(false);
         setError(type === 'batch' ? '请输入批号' : '请输入成品序列号');
         setResult(undefined);
         return;
@@ -347,6 +351,7 @@ export const TraceTimelineDrawer: React.FC<TraceTimelineDrawerProps> = ({
       try {
         if (type === 'batch') {
           const batch = await currentCapabilities.loadBatchByNumber({ batchNo: normalizedIdentifier });
+          if (requestId !== searchRequestId.current) return;
           const graphRequest: TraceBatchGraphRequest = {
             batchId: batch.id,
             direction: batchDirection,
@@ -361,6 +366,7 @@ export const TraceTimelineDrawer: React.FC<TraceTimelineDrawerProps> = ({
           setResult({ kind: 'batch', identifier: normalizedIdentifier, batch, graph });
         } else {
           const serial = await currentCapabilities.loadSerialTrace({ serialNo: normalizedIdentifier });
+          if (requestId !== searchRequestId.current) return;
           let graph: TraceGraph | undefined;
           let warning: string | undefined;
           if (serial.batchId) {
@@ -394,20 +400,20 @@ export const TraceTimelineDrawer: React.FC<TraceTimelineDrawerProps> = ({
   );
 
   useEffect(() => {
-    if (!open) {
-      searchRequestId.current += 1;
-      setLoading(false);
-      return;
-    }
+    if (!active) return;
     setIdentifierType(initialIdentifierType);
     setIdentifier(initialIdentifier);
     setDirection('both');
     setResult(undefined);
     setError('');
+    setLoading(false);
     if (initialIdentifier.trim()) {
       void runSearch(initialIdentifierType, initialIdentifier, 'both');
     }
-  }, [initialIdentifier, initialIdentifierType, open, runSearch]);
+    return () => {
+      searchRequestId.current += 1;
+    };
+  }, [active, initialIdentifier, initialIdentifierType, runSearch]);
 
   const timelineEvents = useMemo(() => {
     if (!result) return [];
@@ -435,237 +441,273 @@ export const TraceTimelineDrawer: React.FC<TraceTimelineDrawerProps> = ({
             ...(result.graph?.warnings.map((warning) => warning.message) ?? []),
           ]
         : [];
-  const graphSummary = result?.kind === 'batch' ? result.graph.summary : result?.graph?.summary;
+  const graph = result?.graph;
+  const graphSummary = graph?.summary;
   const dictionaries = capabilities.dictionaries;
-
-  return (
-    <Drawer
-      title="追溯查询"
-      open={open}
-      onClose={onClose}
-      size="min(900px, 94vw)"
-      destroyOnHidden
-      styles={{ body: { padding: 20 } }}
-    >
-      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-        <Segmented
+  const identifierLabel = identifierType === 'batch' ? '批号' : '成品序列号';
+  const queryControls = (
+    <>
+      <Segmented<TraceIdentifierType>
+        aria-label="查询类型"
+        style={inline ? undefined : { alignSelf: 'flex-start' }}
+        disabled={loading}
+        value={identifierType}
+        options={[
+          { label: '批号', value: 'batch' },
+          { label: '成品序列号', value: 'serial' },
+        ]}
+        onChange={(value) => {
+          invalidateSearch();
+          setIdentifierType(value);
+          setResult(undefined);
+          setError('');
+        }}
+      />
+      {identifierType === 'batch' ? (
+        <Segmented<TraceTimelineDirection>
+          aria-label="批号追溯方向"
+          block={!inline}
           disabled={loading}
-          value={identifierType}
+          value={direction}
           options={[
-            { label: '批号', value: 'batch' },
-            { label: '成品序列号', value: 'serial' },
+            { label: '正向追溯', value: 'forward' },
+            { label: '反向追溯', value: 'backward' },
+            { label: '双向追溯', value: 'both' },
           ]}
           onChange={(value) => {
             invalidateSearch();
-            setIdentifierType(value as TraceIdentifierType);
+            setDirection(value);
             setResult(undefined);
             setError('');
           }}
         />
-        {identifierType === 'batch' ? (
-          <Segmented
-            aria-label="批号追溯方向"
-            block
-            disabled={loading}
-            value={direction}
-            options={[
-              { label: '正向追溯', value: 'forward' },
-              { label: '反向追溯', value: 'backward' },
-              { label: '双向追溯', value: 'both' },
-            ]}
-            onChange={(value) => {
-              invalidateSearch();
-              setDirection(value as TraceTimelineDirection);
-              setResult(undefined);
-              setError('');
-            }}
-          />
-        ) : null}
-        <Input.Search
-          disabled={loading}
-          value={identifier}
-          onChange={(event) => {
-            invalidateSearch();
-            setIdentifier(event.target.value);
-            setResult(undefined);
-            setError('');
-          }}
-          placeholder={identifierType === 'batch' ? '扫码或输入批号' : '扫码或输入成品序列号'}
-          enterButton="查询追溯"
-          loading={loading}
-          allowClear
-          onSearch={(value) => void runSearch(identifierType, value, direction)}
-        />
-        {loading ? <Spin description="正在整理追溯记录…" /> : null}
-        {error ? <Alert type="error" showIcon message={error} /> : null}
-
-        {result ? (
-          <Space orientation="vertical" size={12} style={{ width: '100%' }}>
-            <Card size="small">
-              <Descriptions size="small" column={{ xs: 1, sm: 2 }}>
-                <Descriptions.Item label={result.kind === 'batch' ? '批号' : '成品序列号'}>
-                  {result.identifier}
-                </Descriptions.Item>
-                <Descriptions.Item label="当前状态">
-                  {currentStatusLabel(
-                    result.kind,
-                    result.kind === 'batch' ? result.batch.status : result.serial.status,
-                    dictionaries,
-                  )}
-                </Descriptions.Item>
-                <Descriptions.Item label="物料">
-                  {result.kind === 'batch'
-                    ? [result.batch.material?.name, result.batch.material?.code]
-                        .filter(Boolean)
-                        .join(' / ') || '-'
-                    : [result.serial.material?.name, result.serial.material?.code]
-                        .filter(Boolean)
-                        .join(' / ') || '-'}
-                </Descriptions.Item>
-                <Descriptions.Item label="规格">
-                  {result.kind === 'batch'
-                    ? result.batch.material?.spec || '-'
-                    : result.serial.material?.spec || '-'}
-                </Descriptions.Item>
-                {result.kind === 'batch' ? (
-                  <>
-                    <Descriptions.Item label="数量">
-                      {result.batch.qty} {capabilities.formatUnitLabel(result.batch.material?.unit)}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="仓库">
-                      {result.batch.warehouse?.name || '-'}
-                    </Descriptions.Item>
-                  </>
-                ) : (
-                  <>
-                    <Descriptions.Item label="来源工单">
-                      {result.serial.workOrder?.orderNo || '-'}
-                    </Descriptions.Item>
-                    {result.serial.sourceDemand ? (
-                      <Descriptions.Item label="需求来源">
-                        {[
-                          result.serial.sourceDemand.sourceOrderNo,
-                          `需求行 ${result.serial.sourceDemand.demandLineNo}`,
-                        ]
-                          .filter(Boolean)
-                          .join(' · ') || result.serial.sourceDemand.sourceType}
-                      </Descriptions.Item>
-                    ) : null}
-                    <Descriptions.Item label="批号">
-                      {result.serial.batchNo || '-'}
-                    </Descriptions.Item>
-                    <Descriptions.Item label="当前仓库">
-                      {result.serial.warehouse?.name || '-'}
-                    </Descriptions.Item>
-                  </>
-                )}
-              </Descriptions>
-              {graphSummary ? (
-                <Typography.Text type="secondary">
-                  批号数 {graphSummary.batchCount} · 工单 {graphSummary.workOrderCount} · 质检{' '}
-                  {graphSummary.qualityCount} · 客户 {graphSummary.customerCount}
-                </Typography.Text>
-              ) : null}
-            </Card>
-
-            {warnings.length ? (
-              <Alert type="warning" showIcon message="追溯提示" description={warnings.join('；')} />
-            ) : null}
-
-            {timelineEvents.length ? (
-              <>
-                <Typography.Text type="secondary">
-                  共 {timelineEvents.length} 条记录，按发生时间从早到晚排列
-                </Typography.Text>
-                <Timeline
-                  items={timelineEvents.map((event) => {
-                    const status = eventStatusLabel(event, dictionaries);
-                    const subtitle = eventSubtitle(event, dictionaries);
-                    const context = eventContext(event);
-                    return {
-                      key: event.id,
-                      color: event.scope === 'serial' ? 'blue' : 'gray',
-                      children: (
-                        <Card size="small" styles={{ body: { padding: '10px 12px' } }}>
-                          <Space orientation="vertical" size={4} style={{ width: '100%' }}>
-                            <Space wrap size={[6, 4]}>
-                              <Typography.Text strong>
-                                {event.title || dictionaries.eventLabels[event.type] || '追溯记录'}
-                              </Typography.Text>
-                              <Tag color={event.scope === 'serial' ? 'blue' : 'default'}>
-                                {event.scope === 'serial' ? '单件记录' : '批号记录'}
-                              </Tag>
-                              {status ? <Tag>{status}</Tag> : null}
-                            </Space>
-                            <Typography.Text type="secondary">
-                              {event.occurredAt
-                                ? capabilities.formatDateTimeSeconds(event.occurredAt)
-                                : '时间未记录'}
-                            </Typography.Text>
-                            {subtitle ? <Typography.Text>{subtitle}</Typography.Text> : null}
-                            {event.remarks?.map((remark) => (
-                              <Typography.Paragraph
-                                key={`${event.id}:remark:${remark}`}
-                                style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}
-                              >
-                                <Typography.Text type="secondary">备注：</Typography.Text>
-                                {remark}
-                              </Typography.Paragraph>
-                            ))}
-                            {event.photoUrls?.length ? (
-                              <Image.PreviewGroup>
-                                <Space wrap size={[6, 6]}>
-                                  {event.photoUrls.map((url, index) => (
-                                    <Image
-                                      key={`${event.id}:photo:${url}`}
-                                      src={url}
-                                      alt={`追溯照片${index + 1}`}
-                                      width={64}
-                                      height={64}
-                                      loading="lazy"
-                                      style={{
-                                        objectFit: 'cover',
-                                        borderRadius: 4,
-                                        border: '1px solid var(--ant-color-border-secondary)',
-                                      }}
-                                    />
-                                  ))}
-                                </Space>
-                              </Image.PreviewGroup>
-                            ) : null}
-                            {event.relationships?.length ? (
-                              <Typography.Text type="secondary">
-                                追溯关系：{event.relationships.join('；')}
-                              </Typography.Text>
-                            ) : null}
-                            {event.quantity !== undefined ? (
-                              <Typography.Text type="secondary">
-                                数量：{event.quantity} {capabilities.formatUnitLabel(event.unit)}
-                              </Typography.Text>
-                            ) : null}
-                            {context.length ? (
-                              <Typography.Text type="secondary">{context.join(' · ')}</Typography.Text>
-                            ) : null}
-                            {event.missingContext?.length ? (
-                              <Typography.Text type="warning">
-                                缺少记录：{event.missingContext.join('、')}
-                              </Typography.Text>
-                            ) : null}
-                          </Space>
-                        </Card>
-                      ),
-                    };
-                  })}
-                />
-              </>
-            ) : (
-              <Empty description="暂无可展示的追溯事件" />
-            )}
-          </Space>
-        ) : null}
-      </Space>
-    </Drawer>
+      ) : null}
+      <Input.Search
+        aria-label={identifierLabel}
+        disabled={loading}
+        value={identifier}
+        onChange={(event) => {
+          invalidateSearch();
+          setIdentifier(event.target.value);
+          setResult(undefined);
+          setError('');
+        }}
+        placeholder={`扫码或输入${identifierLabel}`}
+        enterButton="查询追溯"
+        loading={loading}
+        allowClear
+        onSearch={(value, _event, info) => {
+          if (info?.source !== 'clear') void runSearch(identifierType, value, direction);
+        }}
+        style={inline ? { flex: '1 1 280px', minInlineSize: 0 } : undefined}
+      />
+    </>
   );
-};
 
-export type { TraceTimelineDrawerProps } from './trace-timeline-drawer-types';
+  return (
+    <Flex vertical gap="middle" style={{ minInlineSize: 0, overflowWrap: 'anywhere' }}>
+      {inline ? (
+        <Flex wrap gap="small" align="center">
+          {queryControls}
+        </Flex>
+      ) : (
+        <Flex vertical gap="middle" align="stretch">
+          {queryControls}
+        </Flex>
+      )}
+      {loading ? <Spin description="正在整理追溯记录…" /> : null}
+      {error ? <Alert type="error" showIcon message={error} /> : null}
+      {inline && !loading && !result && !error ? (
+        <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未查询" />
+      ) : null}
+
+      {result ? (
+        <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+          <Card size="small">
+            <Descriptions size="small" column={inline ? { xs: 1, sm: 2, xl: 3 } : { xs: 1, sm: 2 }}>
+              <Descriptions.Item label={result.kind === 'batch' ? '批号' : '成品序列号'}>
+                {result.identifier}
+              </Descriptions.Item>
+              <Descriptions.Item label="当前状态">
+                {currentStatusLabel(
+                  result.kind,
+                  result.kind === 'batch' ? result.batch.status : result.serial.status,
+                  dictionaries,
+                )}
+              </Descriptions.Item>
+              <Descriptions.Item label="物料">
+                {result.kind === 'batch'
+                  ? [result.batch.material?.name, result.batch.material?.code]
+                      .filter(Boolean)
+                      .join(' / ') || '-'
+                  : [result.serial.material?.name, result.serial.material?.code]
+                      .filter(Boolean)
+                      .join(' / ') || '-'}
+              </Descriptions.Item>
+              <Descriptions.Item label="规格">
+                {result.kind === 'batch'
+                  ? result.batch.material?.spec || '-'
+                  : result.serial.material?.spec || '-'}
+              </Descriptions.Item>
+              {result.kind === 'batch' ? (
+                <>
+                  <Descriptions.Item label="数量">
+                    {result.batch.qty} {capabilities.formatUnitLabel(result.batch.material?.unit)}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="仓库">
+                    {result.batch.warehouse?.name || '-'}
+                  </Descriptions.Item>
+                </>
+              ) : (
+                <>
+                  <Descriptions.Item label="来源工单">
+                    {result.serial.workOrder?.orderNo || '-'}
+                  </Descriptions.Item>
+                  {result.serial.sourceDemand ? (
+                    <Descriptions.Item label="需求来源">
+                      {[
+                        result.serial.sourceDemand.sourceOrderNo,
+                        `需求行 ${result.serial.sourceDemand.demandLineNo}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || result.serial.sourceDemand.sourceType}
+                    </Descriptions.Item>
+                  ) : null}
+                  <Descriptions.Item label="批号">
+                    {result.serial.batchNo || '-'}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="当前仓库">
+                    {result.serial.warehouse?.name || '-'}
+                  </Descriptions.Item>
+                </>
+              )}
+            </Descriptions>
+            {graphSummary ? (
+              <Typography.Text type="secondary">
+                批号数 {graphSummary.batchCount} · 工单 {graphSummary.workOrderCount} · 质检{' '}
+                {graphSummary.qualityCount} · 客户 {graphSummary.customerCount}
+              </Typography.Text>
+            ) : null}
+          </Card>
+
+          {warnings.length ? (
+            <Alert type="warning" showIcon message="追溯提示" description={warnings.join('；')} />
+          ) : null}
+
+          {graph && renderRelationships?.(graph)}
+
+          {timelineEvents.length ? (
+            <>
+              <Typography.Text type="secondary">
+                共 {timelineEvents.length} 条记录，按发生时间从早到晚排列
+              </Typography.Text>
+              <Timeline
+                items={timelineEvents.map((event) => {
+                  const status = eventStatusLabel(event, dictionaries);
+                  const subtitle = eventSubtitle(event, dictionaries);
+                  const context = eventContext(event);
+                  return {
+                    key: event.id,
+                    color: event.scope === 'serial' ? 'blue' : 'gray',
+                    children: (
+                      <Card size="small" styles={{ body: { padding: '10px 12px' } }}>
+                        <Space orientation="vertical" size={4} style={{ width: '100%' }}>
+                          <Space wrap size={[6, 4]}>
+                            <Typography.Text strong>
+                              {event.title || dictionaries.eventLabels[event.type] || '追溯记录'}
+                            </Typography.Text>
+                            <Tag color={event.scope === 'serial' ? 'blue' : 'default'}>
+                              {event.scope === 'serial' ? '单件记录' : '批号记录'}
+                            </Tag>
+                            {status ? <Tag>{status}</Tag> : null}
+                          </Space>
+                          <Typography.Text type="secondary">
+                            {event.occurredAt
+                              ? capabilities.formatDateTimeSeconds(event.occurredAt)
+                              : '时间未记录'}
+                          </Typography.Text>
+                          {subtitle ? <Typography.Text>{subtitle}</Typography.Text> : null}
+                          {event.remarks?.map((remark) => (
+                            <Typography.Paragraph
+                              key={`${event.id}:remark:${remark}`}
+                              style={{ marginBottom: 0, whiteSpace: 'pre-wrap' }}
+                            >
+                              <Typography.Text type="secondary">备注：</Typography.Text>
+                              {remark}
+                            </Typography.Paragraph>
+                          ))}
+                          {event.photoUrls?.length ? (
+                            <Image.PreviewGroup>
+                              <Space wrap size={[6, 6]}>
+                                {event.photoUrls.map((url, index) => (
+                                  <Image
+                                    key={`${event.id}:photo:${url}`}
+                                    src={url}
+                                    alt={`追溯照片${index + 1}`}
+                                    width={64}
+                                    height={64}
+                                    loading="lazy"
+                                    style={{
+                                      objectFit: 'cover',
+                                      borderRadius: 4,
+                                      border: '1px solid var(--ant-color-border-secondary)',
+                                    }}
+                                  />
+                                ))}
+                              </Space>
+                            </Image.PreviewGroup>
+                          ) : null}
+                          {event.relationships?.length ? (
+                            <Typography.Text type="secondary">
+                              追溯关系：{event.relationships.join('；')}
+                            </Typography.Text>
+                          ) : null}
+                          {event.quantity !== undefined ? (
+                            <Typography.Text type="secondary">
+                              数量：{event.quantity} {capabilities.formatUnitLabel(event.unit)}
+                            </Typography.Text>
+                          ) : null}
+                          {context.length ? (
+                            <Typography.Text type="secondary">{context.join(' · ')}</Typography.Text>
+                          ) : null}
+                          {event.missingContext?.length ? (
+                            <Typography.Text type="warning">
+                              缺少记录：{event.missingContext.join('、')}
+                            </Typography.Text>
+                          ) : null}
+                        </Space>
+                      </Card>
+                    ),
+                  };
+                })}
+              />
+            </>
+          ) : (
+            <Empty description="暂无可展示的追溯事件" />
+          )}
+        </Space>
+      ) : null}
+    </Flex>
+  );
+}
+
+/** @sunxu-layer business @sunxu-domain inventory traceability @sunxu-reason Composes a shared batch and finished-serial trace workflow in a host page. */
+export const TraceTimeline: React.FC<TraceTimelineProps> = (props) => (
+  <TraceTimelineContent {...props} active inline />
+);
+
+/** @sunxu-layer business @sunxu-domain inventory traceability @sunxu-reason Composes the shared trace workflow in a controlled overlay. */
+export const TraceTimelineDrawer: React.FC<TraceTimelineDrawerProps> = ({ open, onClose, ...props }) => (
+  <Drawer
+    title="追溯查询"
+    open={open}
+    onClose={onClose}
+    size="min(900px, 94vw)"
+    destroyOnHidden
+    styles={{ body: { padding: 20 } }}
+  >
+    <TraceTimelineContent {...props} active={open} />
+  </Drawer>
+);
+
+export type { TraceTimelineDrawerProps, TraceTimelineProps } from './trace-timeline-drawer-types';

@@ -132,7 +132,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ReportLogDetailDrawer`（`sunxu-web/business`） | 保留报工日志详情字段、权限门控、状态/日期/工价/报废率展示和来源跳转；日志数据及格式、导航由宿主注入 |
 | `ReportDynamicFields`（`sunxu-web/business`） | 保留预检驱动的工序/成品数量、批号、排产、报废、零报工及异常工时字段；服务端预检结果与数值格式由宿主提供 |
 | `ProductionReceiptSummaryCard`、`WorkOrderSplitModal`（`sunxu-web/business`） | 保留工单生产入库数量摘要、权限控制的列表入口和拆分数量边界/子工单回调；查询、导航、拆分服务、单位字典、字段帮助与提示由宿主注入 |
-| `TraceTimelineDrawer`（`sunxu-web/business`） | 保留批号和成品序列号追溯、方向选择、时间线关系/上下文/照片/备注、汇总和警告；查询、字典及格式化由宿主注入 |
+| `TraceTimeline`、`TraceTimelineDrawer`（`sunxu-web/business/inventory`） | 分别提供页内、抽屉承载，共享批号与成品序列号查询、追溯方向、记录时间线、照片预览和异常提示；查询、字典及格式化由宿主注入 |
 | 业务单据视图切换预设（`sunxu-web/business`） | 保留采购申请/退料/入库、销售订单/出库/退货、报价和生产领料各自的 `aria-label`，共享受控的明细/单据切换 |
 | `ScheduleGanttWidgets`、`ShiftBreakListField`（`sunxu-web/business`） | 保留排产当前时刻线、负荷热力格点击与班次休息时段增删；产能格式/颜色和时间字段策略由宿主提供 |
 | `AllowedEquipmentPriorityField`（`sunxu-web/business`） | 维护允许设备、优先级和按班次覆盖工时；新配置只选启用班次，已有停用班次值保留并禁用 |

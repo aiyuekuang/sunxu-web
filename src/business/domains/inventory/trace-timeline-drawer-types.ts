@@ -67,6 +67,7 @@ export interface TraceGraphNode {
 export interface TraceGraphEdge {
   from: string;
   to: string;
+  type?: string;
   label?: string | null;
 }
 
@@ -195,10 +196,15 @@ export interface TraceTimelineCapabilities {
   formatUnitLabel: (unit?: string | null) => ReactNode;
 }
 
-export interface TraceTimelineDrawerProps {
-  open: boolean;
+export interface TraceTimelineProps {
   initialIdentifierType?: TraceIdentifierType;
   initialIdentifier?: string;
-  onClose: () => void;
   capabilities: TraceTimelineCapabilities;
+  /** Renders the already loaded batch relationships above the event timeline. */
+  renderRelationships?: (graph: TraceGraph) => ReactNode;
+}
+
+export interface TraceTimelineDrawerProps extends Omit<TraceTimelineProps, 'renderRelationships'> {
+  open: boolean;
+  onClose: () => void;
 }
