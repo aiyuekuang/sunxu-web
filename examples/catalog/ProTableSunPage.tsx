@@ -1366,6 +1366,18 @@ export function ProTableSunPage() {
     pagination: { mode: 'cursor', defaultPageSize: 5, pageSizeOptions: [5, 10], showSizeChanger: cursorShowSizeChanger },
     states: { requestError: { title: '游标页加载失败', retryLabel: '重试' } },
   };
+  const firstRowToolbarSchema: ListSchema<DemoProduct, Record<never, never>> = {
+    id: 'product-first-row-toolbar-demo',
+    schemaVersion: 'product-first-row-toolbar-v1',
+    layout: 'page',
+    height: 'content',
+    rowKey: 'id',
+    fields: tableFields.filter((field) => field.key === 'code') as ListSchema<DemoProduct, Record<never, never>>['fields'],
+    table: { ariaLabel: '页面级列表首行工具栏示例', columnSettings: true, scroll: { x: 240 } },
+    toolbar: { controls: ['density'] },
+    pagination: { mode: 'offset', defaultPageSize: 5, showSizeChanger: false },
+    states: { empty: { 'no-data': { kind: 'no-data', title: '暂无产品' } } },
+  };
   const requestCursorProducts = async (
     params: ListRequestParams<Record<never, never>>,
   ): Promise<ListRequestResult<DemoProduct>> => {
@@ -1584,6 +1596,19 @@ export function ProTableSunPage() {
               }}
             />
           </div>
+        </Space>
+      </SectionCard>
+
+      <SectionCard title="页面级列表首行工具栏">
+        <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+          <Typography.Text type="secondary">
+            工具栏直接位于首行时，页面内距保持统一；结果区和工具栏前置行的间距仍由工作台管理。
+          </Typography.Text>
+          <ProTableSun<DemoProduct, Record<never, never>>
+            schema={firstRowToolbarSchema}
+            dataSource={seedProducts}
+            total={seedProducts.length}
+          />
         </Space>
       </SectionCard>
 

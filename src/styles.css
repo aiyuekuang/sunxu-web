@@ -1233,6 +1233,13 @@
   padding-block: 8px;
 }
 
+/* The page surface already owns the leading inset for a first-row result toolbar. */
+.sxw-crud-list-workbench--page-surface
+  .sxw-list-schema-workbench__toolbar
+  > .sxw-list-schema-workbench__result-toolbar:first-child {
+  padding-block-start: 0;
+}
+
 .sxw-list-schema-workbench__query-actions {
   display: flex;
   min-width: 0;
