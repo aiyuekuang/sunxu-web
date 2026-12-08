@@ -24,7 +24,7 @@
 | `ScreenContainer` | 页面根结构；提供一致的工作区内边距，并管理页面级直接子模块间距 | `main` + `--sxw-page-gap` |
 | `PageHeader` | 识别当前页面并放置页级动作 | AntD `Breadcrumb` / `Typography`；`headingLevel` 默认 1 |
 | `ListScreenContainer` | 组织特殊列表的标题、紧邻工具栏和单一结果区 | `ScreenContainer` + `PageHeader`；标准 CRUD 列表优先用 `ProTableSun` |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择和操作；表格默认显示行列分隔线，`table.bordered: false` 可关闭；布局与交互由工作台固定，服务与业务副作用由宿主注入 | AntD `Form` / `Table` / `Input` / `Select` / `Drawer` + Sunxu `StatusTabs` / `RowActions` |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择和操作；表格默认显示行列分隔线，空结果占位行下方保留通栏底线，`table.bordered: false` 可关闭；布局与交互由工作台固定，服务与业务副作用由宿主注入 | AntD `Form` / `Table` / `Input` / `Select` / `Drawer` + Sunxu `StatusTabs` / `RowActions` |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件与响应式栅格 | AntD `Form` / `Form.Item` 与基础输入控件；表单容器与提交流程由宿主提供 |
 | `ListKeywordSearch` | 统一单一关键词列表查询的输入、清空、提交和可选折叠呈现；查询字段、草稿与请求由宿主提供 | AntD 6.7 `Input.Search` + `Button` |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的筛选结果摘要 | AntD `Pagination.showTotal`；统计口径由宿主提供 |
