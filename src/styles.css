@@ -1235,8 +1235,7 @@
 
 /* The page surface already owns the leading inset for a first-row result toolbar. */
 .sxw-crud-list-workbench--page-surface
-  .sxw-list-schema-workbench__toolbar
-  > .sxw-list-schema-workbench__result-toolbar:first-child {
+  .sxw-list-schema-workbench__result-toolbar--first-row {
   padding-block-start: 0;
 }
 

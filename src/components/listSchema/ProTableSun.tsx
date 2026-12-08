@@ -3799,6 +3799,10 @@ function ProTableSunInstance<
   );
 
   const facet = schema.scopes?.facet;
+  const showScopeRow = Boolean(
+    (primaryTabs && !primaryTabsInToolbar) ||
+    (facet && (facetCompact || facet.placement === 'drawer'))
+  );
   const flatFacet = facet ? flattenFacet(facet.items) : [];
   const facetValue = facet ? query.applied.scopes[facet.key] ?? facet.defaultValue : undefined;
 
@@ -3840,16 +3844,23 @@ function ProTableSunInstance<
     </div>
   ) : null;
 
+  const resultToolbarIsFirstRow = !showScopeRow && !viewBar;
   const listToolbar = (
     <div className="sxw-list-schema-workbench__toolbar">
-      {(primaryTabs && !primaryTabsInToolbar) || (facet && (facetCompact || facet.placement === 'drawer')) ? (
+      {showScopeRow ? (
         <div className="sxw-list-schema-workbench__scope-row">
           {primaryTabsInToolbar ? null : primaryTabs}
           {facet && (facetCompact || facet.placement === 'drawer') ? <Button aria-label={facet.ariaLabel} icon={<FilterOutlined aria-hidden="true" />} onClick={() => setFacetOpen(true)}>{facet.label}</Button> : null}
         </div>
       ) : null}
       {viewBar ? <div className="sxw-list-schema-workbench__views">{viewBar}</div> : null}
-      <div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">
+      <div
+        ref={toolbarRowRef}
+        className={[
+          'sxw-list-schema-workbench__result-toolbar',
+          resultToolbarIsFirstRow ? 'sxw-list-schema-workbench__result-toolbar--first-row' : null,
+        ].filter(Boolean).join(' ')}
+      >
         <div ref={headingRef} className="sxw-list-schema-workbench__result-heading">
           {keywordSearch}
           {statusTabs}
