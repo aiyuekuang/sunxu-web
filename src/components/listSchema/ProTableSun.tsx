@@ -31,7 +31,6 @@ import {
   Tag,
   theme,
   Tooltip,
-  Tree,
   Typography,
 } from 'antd';
 import type {
@@ -71,6 +70,7 @@ import { SavedViewBar } from '../SavedViewBar';
 import type { SavedViewItem } from '../SavedViewBar';
 import { StatusTabs } from '../StatusTabs';
 import { ListFilterControl } from './FilterControl';
+import { ListFacetTree } from './ListFacetTree';
 import { getListCustomFilterRenderer } from './listCustomFilters';
 import { ColumnSettingsDrawer } from './ColumnSettingsDrawer';
 import { ViewApplySequence } from './viewApplySequence';
@@ -889,38 +889,6 @@ function hasFilterValue(value: unknown): boolean {
 
 function flattenFacet<Value>(items: readonly import('../listSchema.types').FacetNode<Value>[]): Array<{ key: string; value: Value; label: string }> {
   return items.flatMap(({ key, value, label, children }) => [{ key, value, label }, ...flattenFacet(children ?? [])]);
-}
-
-function toFacetTreeData<Value>(items: readonly FacetNode<Value>[]): Array<Record<string, unknown>> {
-  return items.map((item) => ({
-    key: item.key,
-    title: <span>{item.label}{item.count !== undefined ? <Typography.Text type="secondary"> ({item.count})</Typography.Text> : null}</span>,
-    disabled: item.disabled,
-    value: item.value,
-    children: item.children?.length ? toFacetTreeData(item.children) : undefined,
-  }));
-}
-
-function filterFacetTreeData<Value>(
-  items: readonly FacetNode<Value>[],
-  searchText: string,
-): Array<Record<string, unknown>> {
-  const normalizedSearch = searchText.trim().toLocaleLowerCase();
-  if (!normalizedSearch) return toFacetTreeData(items);
-  return items.flatMap((item) => {
-    const matches = item.label.toLocaleLowerCase().includes(normalizedSearch);
-    const children = matches
-      ? toFacetTreeData(item.children ?? [])
-      : filterFacetTreeData(item.children ?? [], normalizedSearch);
-    if (!matches && !children.length) return [];
-    return [{
-      key: item.key,
-      title: <span>{item.label}{item.count !== undefined ? <Typography.Text type="secondary"> ({item.count})</Typography.Text> : null}</span>,
-      disabled: item.disabled,
-      value: item.value,
-      children: children.length ? children : undefined,
-    }];
-  });
 }
 
 /**
@@ -3833,43 +3801,16 @@ function ProTableSunInstance<
   const facet = schema.scopes?.facet;
   const flatFacet = facet ? flattenFacet(facet.items) : [];
   const facetValue = facet ? query.applied.scopes[facet.key] ?? facet.defaultValue : undefined;
-  const facetTreeData = facet ? filterFacetTreeData(facet.items, facet.searchable ? facetSearch : '') : [];
-  const facetSelectedKeys = facet && facet.selection === 'multiple'
-    ? flatFacet.filter((item) => Array.isArray(facetValue) && facetValue.some((value) => Object.is(value, item.value))).map((item) => item.key)
-    : flatFacet.filter((item) => Object.is(item.value, facetValue)).map((item) => item.key);
 
   const renderFacet = facet ? (
-    <div className="sxw-list-schema-workbench__facet-content">
-      {facet.searchable ? (
-        <ListKeywordSearch
-          ariaLabel={`搜索${facet.ariaLabel}`}
-          placeholder={`搜索${facet.label}`}
-          size="small"
-          value={facetSearch}
-          onChange={(event) => setFacetSearch(event.target.value)}
-          onSearch={(value) => setFacetSearch(value)}
-        />
-      ) : null}
-      <Tree
-        aria-label={facet.ariaLabel}
-        checkable={facet.selection === 'multiple'}
-        defaultExpandedKeys={[...(facet.defaultExpandedKeys ?? [])]}
-        selectedKeys={facet.selection === 'multiple' ? undefined : facetSelectedKeys}
-        checkedKeys={facet.selection === 'multiple' ? facetSelectedKeys : undefined}
-        treeData={facetTreeData as any}
-        onSelect={(keys) => {
-          if (facet.selection === 'multiple') return;
-          const selected = flatFacet.find((item) => item.key === keys[0]);
-          onScopeChange(facet.key, selected?.value);
-        }}
-        onCheck={(keys) => {
-          if (facet.selection !== 'multiple') return;
-          const selectedKeys = Array.isArray(keys) ? keys : keys.checked;
-          const values = flatFacet.filter((item) => selectedKeys.includes(item.key)).map((item) => item.value);
-          onScopeChange(facet.key, values);
-        }}
+      <ListFacetTree
+        facet={facet}
+        flatItems={flatFacet}
+        value={facetValue}
+        searchText={facetSearch}
+        onSearchTextChange={setFacetSearch}
+        onChange={(value) => onScopeChange(facet.key, value)}
       />
-    </div>
   ) : null;
 
   const appliedFiltersSummary = activeFilters.length || query.applied.keyword ? (
