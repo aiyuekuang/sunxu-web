@@ -4362,6 +4362,11 @@ function ProTableSunInstance<
             header: { row: FILL_TABLE_CLASSES.headerRow },
             body: { wrapper: FILL_TABLE_CLASSES.body },
           }}
+          styles={{
+            section: schema.table.bordered !== false && shouldShowEmpty && tableData.length === 0
+              ? { borderBlockEnd: `1px solid ${token.colorBorderSecondary}` }
+              : undefined,
+          }}
           className="sxw-list-schema-workbench__table"
         />
       </div>
