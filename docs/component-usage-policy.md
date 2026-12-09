@@ -63,7 +63,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
 | 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
 | 页面级共用筛选 | [按场景接入字段](#按场景接入字段)中的 `PageFilterBar` 或 `FilterBar` | 同一页面的多个视图或结果区共用条件时，筛选条放在结果区上方。切换视图保持页面级条件。 |
-| 列表筛选（单个表格自己的条件） | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes`（由其内部筛选栏渲染） | 只承载该列表独有的关键词、字段筛选和状态范围，统一使用紧凑筛选栏；快捷条件入口采用 Ant Design 默认描边样式，关键词、状态范围、快捷条件和查询操作按表格密度同步控件尺寸；关键词固定在结果工具栏，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。页面级共用条件见[按场景接入字段](#按场景接入字段)，不重复写进 `ListSchema.query`；`filterPresentation` 暂时接受但不再切换外观 |
+| 列表筛选（单个表格自己的条件） | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes`（由其内部筛选栏渲染） | 只承载该列表独有的关键词、字段筛选和状态范围，统一使用紧凑筛选栏；快捷条件的内置字段直接使用 Ant Design 基础控件，注册的 renderer 按对应公开契约呈现；关键词、状态范围、快捷条件和查询操作按表格密度同步控件尺寸；关键词固定在结果工具栏，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。页面级共用条件见[按场景接入字段](#按场景接入字段)，不重复写进 `ListSchema.query`；`filterPresentation` 暂时接受但不再切换外观 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |
 | 只读状态标签 | `StatusTag` | 状态文案和语义颜色由宿主映射；不以颜色代替状态文字；筛选使用 `StatusTabs` |
 | 宿主状态字典映射成标签、徽标或文本 | `StatusDisplay`（`sunxu-web`） | 同一状态字典和呈现模式复用该组件；状态值、文案、权限和状态变更由宿主管理 |

@@ -53,6 +53,7 @@ export type ListFilterControlProps<
   renderers?: FilterRendererMap<Row, FilterValues, Key, Capabilities>;
   capabilities?: Readonly<Capabilities>;
   id: string;
+  ariaLabel?: string;
   errorId?: string;
   disabled?: boolean;
   size?: 'small' | 'middle' | 'large';
@@ -491,6 +492,7 @@ function ScopedListFilterControl<
   renderers,
   capabilities,
   id,
+  ariaLabel,
   errorId,
   disabled: externallyDisabled = false,
   size,
@@ -803,9 +805,10 @@ function ScopedListFilterControl<
         <Input
           id={id}
           size={size}
+          aria-label={ariaLabel}
           value={controlValue as string}
           disabled={disabled}
-          placeholder={filter?.placeholder}
+          placeholder={filter?.placeholder ?? ariaLabel}
           allowClear={allowClear}
           aria-describedby={describedBy}
           aria-invalid={invalid}
@@ -817,10 +820,11 @@ function ScopedListFilterControl<
         <InputNumber
           id={id}
           size={size}
+          aria-label={ariaLabel}
           value={controlValue as number | string | undefined}
           style={{ width: '100%' }}
           disabled={disabled}
-          placeholder={filter?.placeholder}
+          placeholder={filter?.placeholder ?? ariaLabel}
           allowClear={allowClear}
           min={controlProps?.min}
           precision={controlProps?.precision}
@@ -835,12 +839,13 @@ function ScopedListFilterControl<
         <Select<string, EncodedSelectOption>
           id={id}
           size={size}
+          aria-label={ariaLabel}
           value={encodedControlValue}
           options={selectOptions}
           disabled={disabled}
           placeholder={
             filter?.placeholder ??
-            (control === 'boolean' ? '全部' : undefined)
+            (control === 'boolean' ? '全部' : ariaLabel)
           }
           allowClear={allowClear}
           showSearch={showSearch}
@@ -863,11 +868,12 @@ function ScopedListFilterControl<
         <Select<string[], EncodedSelectOption>
           id={id}
           size={size}
+          aria-label={ariaLabel}
           mode="multiple"
           value={encodedMultipleValue}
           options={selectOptions}
           disabled={disabled}
-          placeholder={filter?.placeholder}
+          placeholder={filter?.placeholder ?? ariaLabel}
           allowClear={allowClear}
           showSearch={showSearch}
           optionFilterProp={controlProps?.optionFilterProp ?? 'label'}
@@ -889,10 +895,11 @@ function ScopedListFilterControl<
         <TreeSelect<string, EncodedTreeNode>
           id={id}
           size={size}
+          aria-label={ariaLabel}
           value={encodedControlValue}
           treeData={treeData}
           disabled={disabled}
-          placeholder={filter?.placeholder}
+          placeholder={filter?.placeholder ?? ariaLabel}
           allowClear={allowClear}
           showSearch={showSearch}
           treeNodeFilterProp={controlProps?.optionFilterProp ?? 'title'}
@@ -913,10 +920,11 @@ function ScopedListFilterControl<
         <DatePicker
           id={id}
           size={size}
+          aria-label={ariaLabel}
           value={controlValue as Dayjs | null}
           style={dateControlStyle}
           disabled={disabled}
-          placeholder={filter?.placeholder}
+          placeholder={filter?.placeholder ?? ariaLabel}
           allowClear={allowClear}
           format="YYYY-MM-DD"
           aria-describedby={describedBy}
@@ -939,6 +947,7 @@ function ScopedListFilterControl<
         <QuickDateRangePicker
           includeDefaultPresets={false}
           size={size}
+          aria-label={ariaLabel}
           id={{ start: `${id}-start`, end: `${id}-end` }}
           value={controlValue as [Dayjs | null, Dayjs | null] | null}
           style={dateControlStyle}
@@ -969,10 +978,11 @@ function ScopedListFilterControl<
         <DatePicker
           id={id}
           size={size}
+          aria-label={ariaLabel}
           value={controlValue as Dayjs | null}
           style={dateControlStyle}
           disabled={disabled}
-          placeholder={filter?.placeholder}
+          placeholder={filter?.placeholder ?? ariaLabel}
           allowClear={allowClear}
           format={API_DATE_TIME_FORMAT}
           showTime

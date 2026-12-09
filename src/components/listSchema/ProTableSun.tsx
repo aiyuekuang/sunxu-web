@@ -1,8 +1,6 @@
 import {
   ClearOutlined,
   ColumnHeightOutlined,
-  CloseCircleFilled,
-  DownOutlined,
   DownloadOutlined,
   FilterOutlined,
   FullscreenExitOutlined,
@@ -23,7 +21,6 @@ import {
   Form,
   Input,
   Modal,
-  Popover,
   Pagination,
   Segmented,
   Space,
@@ -873,15 +870,6 @@ function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, a
   return field.filter?.formatValueLabel?.(value) ?? defaultValueLabel(value, field);
 }
 
-function lightFilterSelectionCount(
-  value: unknown,
-  field: ListFieldSchema<any, any, any, any, any, any, any>,
-): number | undefined {
-  return field.filter?.control === 'multiSelect' && Array.isArray(value)
-    ? value.length
-    : undefined;
-}
-
 function hasFilterValue(value: unknown): boolean {
   if (value === undefined || value === null || value === '') return false;
   return !Array.isArray(value) || value.length > 0;
@@ -1012,7 +1000,6 @@ function ProTableSunInstance<
   const initialViewApplyClaimedRef = useRef(false);
   const [keywordDraft, setKeywordDraft] = useState(query.applied.keyword ?? '');
   const [filterOpen, setFilterOpen] = useState(false);
-  const [openLightFilterKey, setOpenLightFilterKey] = useState<string>();
   const [visibleLightFilterKeys, setVisibleLightFilterKeys] = useState<readonly string[]>([]);
   const [facetOpen, setFacetOpen] = useState(false);
   const [facetCompact, setFacetCompact] = useState(false);
@@ -1074,7 +1061,6 @@ function ProTableSunInstance<
   const resetMeasureRef = useRef<HTMLButtonElement>(null);
   const lightApplyMeasureRef = useRef<HTMLButtonElement>(null);
   const toolbarActionsRef = useRef<HTMLDivElement>(null);
-  const lightTriggerRefs = useRef(new Map<string, HTMLElement>());
   const visibleLightFilterKeysRef = useRef<readonly string[]>([]);
   const lastFitSignatureRef = useRef('');
   const fitShrinkBiasRef = useRef(0);
@@ -2004,12 +1990,12 @@ function ProTableSunInstance<
       const errorField = allFields.find((field) => field.key === fieldKey || stableSerialize(getFilterPath(field)) === stableSerialize(firstName));
       const selectedQuickKeys = [...visibleLightFilterKeysRef.current];
       const isQuickField = Boolean(errorField && selectedQuickKeys.includes(errorField.key));
-      const quickIndex = errorField ? selectedQuickKeys.indexOf(errorField.key) : -1;
-      const placement = errorField ? (submitSurface ?? (isQuickField ? 'quick' : 'advanced')) : 'advanced';
+      const placement = errorField
+        ? submitSurface === 'advanced' || !isQuickField ? 'advanced' : 'quick'
+        : 'advanced';
       if (placement === 'advanced' && errorField) setFilterOpen(true);
       if (errorField) {
         setPendingFilterFocus({ fieldKey: errorField.key, placement });
-        if (placement === 'quick') setOpenLightFilterKey(errorField.key);
       }
       return;
     }
@@ -3192,12 +3178,6 @@ function ProTableSunInstance<
       fitted.push(String(field.key));
     }
     lastFitSignatureRef.current = fitSignature;
-    if (openLightFilterKey && !fitted.includes(openLightFilterKey)) {
-      setOpenLightFilterKey(undefined);
-      setFilterSearch('');
-      setPendingFilterFocus({ fieldKey: openLightFilterKey, placement: 'advanced' });
-      setFilterOpen(true);
-    }
     setVisibleLightFilterKeys((current) => current.join('\u0000') === fitted.join('\u0000') ? current : fitted);
   };
 
@@ -3228,7 +3208,6 @@ function ProTableSunInstance<
     lightCandidateSignature,
     schema.query,
     lightQuickCandidates,
-    openLightFilterKey,
     showLightApplyButton,
     schema.toolbar,
     visibleLightFilterKeys,
@@ -3272,139 +3251,12 @@ function ProTableSunInstance<
     ? configuredDrawerWidth
     : 720;
 
-  const getLightFilterElement = (field: FilterableRuntimeField<Row, FilterValues, SchemaKey>) => {
-    const path = getFilterPath(field);
-    const label = field.filter?.label ?? field.title;
-    const panelId = `${queryFieldId}-light-panel-${domIdPart(field.key)}`;
-    return (
-      <Form.Item key={`light:${field.key}`} noStyle shouldUpdate>
-        {(formInstance: FormInstance<FilterValues>) => {
-          const values = formInstance.getFieldsValue(true) as Readonly<FilterValues>;
-          const draftValue = getPathValue(values, path);
-          const appliedValue = getPathValue(query.applied.values, path);
-          const hasAppliedValue = hasFilterValue(appliedValue);
-          const selectionCount = hasAppliedValue
-            ? lightFilterSelectionCount(appliedValue, field)
-            : undefined;
-          const formattedAppliedValue = hasAppliedValue && selectionCount === undefined
-            ? valueLabel(appliedValue, field)
-            : undefined;
-          const appliedLabel = selectionCount !== undefined
-            ? `${label}，已选 ${selectionCount} 项`
-            : formattedAppliedValue === undefined ? label : `${label}: ${formattedAppliedValue}`;
-          const dirty = stableSerialize(draftValue) !== stableSerialize(appliedValue);
-          const open = openLightFilterKey === field.key;
-          const discardOnDismiss = schema.query?.quickFilterDismissal === 'discard';
-          const closeAndReturnFocus = () => {
-            setOpenLightFilterKey(undefined);
-            window.requestAnimationFrame(() => lightTriggerRefs.current.get(field.key)?.focus());
-          };
-          const discardDraft = () => restoreFilterValues(queryRef.current.applied.values);
-          const cancel = () => {
-            discardDraft();
-            closeAndReturnFocus();
-          };
-          const apply = async () => {
-            await submitFilterValues(undefined, 'quick');
-            if (form.getFieldsError().some((item) => item.errors.length > 0)) return;
-            closeAndReturnFocus();
-          };
-          return (
-            <Popover
-              autoAdjustOverflow
-              open={open}
-              placement="bottomLeft"
-              trigger="click"
-              content={(
-                <div
-                  id={panelId}
-                  className="sxw-list-schema-workbench__light-filter-panel"
-                  role="group"
-                  aria-label={`筛选${label}`}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Escape') return;
-                    event.preventDefault();
-                    if (discardOnDismiss) discardDraft();
-                    closeAndReturnFocus();
-                  }}
-                >
-                  {getFilterElement(field, 'quick')}
-                  <div className="sxw-list-schema-workbench__light-filter-panel-actions">
-                    <Button size={tableControlSize} onClick={cancel}>取消</Button>
-                    <Button size={tableControlSize} type="primary" disabled={!queryInteractionsEnabled} onClick={() => void apply()}>应用</Button>
-                  </div>
-                </div>
-              )}
-              onOpenChange={(nextOpen) => {
-                if (nextOpen) {
-                  setOpenLightFilterKey(field.key);
-                } else {
-                  if (open && discardOnDismiss) discardDraft();
-                  setOpenLightFilterKey((current) => current === field.key ? undefined : current);
-                }
-              }}
-            >
-              <span className="sxw-list-schema-workbench__light-filter-item">
-                <Button
-                  ref={(node) => {
-                    if (node) lightTriggerRefs.current.set(field.key, node);
-                    else lightTriggerRefs.current.delete(field.key);
-                  }}
-                  aria-controls={panelId}
-                  aria-expanded={open}
-                  aria-label={`${appliedLabel}${dirty ? '，有未应用修改' : ''}`}
-                  className="sxw-list-schema-workbench__light-filter-trigger"
-                  data-active={hasAppliedValue ? 'true' : undefined}
-                  data-dirty={dirty ? 'true' : undefined}
-                  disabled={!queryInteractionsEnabled}
-                  size={tableControlSize}
-                  title={appliedLabel}
-                  type="default"
-                >
-                  <span className="sxw-list-schema-workbench__light-filter-trigger-label">
-                    <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
-                    {hasAppliedValue ? (
-                      selectionCount !== undefined ? (
-                        <span className="sxw-list-schema-workbench__light-filter-trigger-count" aria-hidden="true">{selectionCount}</span>
-                      ) : (
-                        <>
-                          <span className="sxw-list-schema-workbench__light-filter-trigger-separator" aria-hidden="true">:</span>
-                          <span className="sxw-list-schema-workbench__light-filter-trigger-value">{formattedAppliedValue}</span>
-                        </>
-                      )
-                    ) : null}
-                  </span>
-                  <DownOutlined className="sxw-list-schema-workbench__light-filter-trigger-arrow" aria-hidden="true" />
-                </Button>
-                {hasAppliedValue && field.filter?.clearable !== false ? (
-                  <Button
-                    aria-label={`清除${label}筛选`}
-                    className="sxw-list-schema-workbench__light-filter-clear"
-                    disabled={!queryInteractionsEnabled}
-                    icon={<CloseCircleFilled aria-hidden="true" />}
-                    size={tableControlSize}
-                    title={`清除${label}筛选`}
-                    type="text"
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      closeAndReturnFocus();
-                      clearAppliedFilter(field);
-                    }}
-                  />
-                ) : null}
-              </span>
-            </Popover>
-          );
-        }}
-      </Form.Item>
-    );
-  };
-
   const getFilterElement = (field: FilterableRuntimeField<Row, FilterValues, SchemaKey>, placement: 'quick' | 'advanced') => {
     const path = getFilterPath(field);
     const label = field.filter?.label ?? field.title;
     const id = `${queryFieldId}-${placement}-${domIdPart(field.key)}`;
     const labelTargetId = field.filter?.control === 'dateRange' ? `${id}-start` : id;
+    const quickFieldWidth = field.filter?.control === 'dateRange' ? 240 : 220;
     return (
       <Form.Item key={`${placement}:${field.key}`} noStyle shouldUpdate>
         {(formInstance: FormInstance<FilterValues>) => {
@@ -3417,6 +3269,7 @@ function ProTableSunInstance<
           return (
             <Form.Item
               name={path as any}
+              className={placement === 'quick' ? 'sxw-list-schema-workbench__quick-filter' : undefined}
               htmlFor={labelTargetId}
               label={label}
               colon={field.filter?.formItem?.colon}
@@ -3426,7 +3279,9 @@ function ProTableSunInstance<
               rules={field.filter?.rules as any}
               validateStatus={errors.length ? 'error' : undefined}
               help={errorId ? <span id={errorId}>{errors[0]}</span> : undefined}
-              style={{ minWidth: 190, marginBlockEnd: placement === 'advanced' ? 16 : 0, flex: '1 1 190px' }}
+              style={placement === 'quick'
+                ? { width: `min(${quickFieldWidth}px, 100%)`, maxWidth: quickFieldWidth, minWidth: 0, marginBlockEnd: 0, flex: `0 1 ${quickFieldWidth}px` }
+                : { minWidth: 190, marginBlockEnd: 16, flex: '1 1 190px' }}
             >
               <ListFilterControl
                 field={field}
@@ -3442,6 +3297,7 @@ function ProTableSunInstance<
                 renderers={propsRef.current.renderers?.filters}
                 capabilities={runtime.capabilities}
                 id={id}
+                ariaLabel={placement === 'quick' ? label : undefined}
                 errorId={errorId}
                 disabled={disabled}
                 size={placement === 'quick' ? tableControlSize : undefined}
@@ -3475,10 +3331,6 @@ function ProTableSunInstance<
 
   useEffect(() => {
     if (!pendingFilterFocus) return undefined;
-    if (pendingFilterFocus.placement === 'quick' && openLightFilterKey !== pendingFilterFocus.fieldKey) {
-      setOpenLightFilterKey(pendingFilterFocus.fieldKey);
-      return undefined;
-    }
     const frame = window.requestAnimationFrame(() => {
       const id = `${queryFieldId}-${pendingFilterFocus.placement}-${domIdPart(pendingFilterFocus.fieldKey)}`;
       const control = document.getElementById(id) ?? document.getElementById(`${id}-start`);
@@ -3489,7 +3341,7 @@ function ProTableSunInstance<
       }
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [filterOpen, filterSearch, openLightFilterKey, pendingFilterFocus, queryFieldId]);
+  }, [filterOpen, filterSearch, pendingFilterFocus, queryFieldId]);
 
   const focusFilterGroup = (groupKey: string) => {
     const group = document.getElementById(groupId(groupKey));
@@ -3681,7 +3533,6 @@ function ProTableSunInstance<
         style={listActionIconStyle}
         disabled={!queryInteractionsEnabled}
         onClick={() => {
-          setOpenLightFilterKey(undefined);
           void resetQuery();
         }}
       />
@@ -3868,7 +3719,7 @@ function ProTableSunInstance<
         <div ref={headingRef} className="sxw-list-schema-workbench__result-heading">
           {keywordSearch}
           {statusTabs}
-          {quickFields.map((field) => getLightFilterElement(field))}
+          {quickFields.map((field) => getFilterElement(field, 'quick'))}
           {hasSelectionActions ? (
           <Space size={8} wrap>
             <Typography.Text role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>

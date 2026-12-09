@@ -10,7 +10,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `ProTableSun.toolbar.overflow` 的菜单入口只显示三点图标；操作名称保留在读屏名称、悬停提示和菜单项中。
 
-`ProTableSun` 的内置日期类筛选控件与抽屉内的同列字段对齐，并填满快捷筛选弹层的字段区。
+`ProTableSun` 的内置日期类筛选控件使用 Ant Design 原生日期控件，并填满快捷筛选字段宽度与抽屉网格列。
 
 页面级 `ProTableSun` 的结果工具栏位于首行时，不再叠加额外的顶部留白；前置主范围行或视图栏时保留行间距，嵌入式列表保持原布局。
 
@@ -19,7 +19,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 页面标题、说明、面包屑和操作插槽。仅有操作时，工具在紧凑行内靠末端排列，并保留已有语义标题 |
 | `ListScreenContainer` | 页级工具由 `actions` 放入页头，`toolbar` 组织紧邻结果区的共用筛选或工具。语义标题默认隐藏，容器提供响应式横向内距。宿主外框下，首行工具栏及其前方的纯操作页头使用标准顶部留白 |
-| `ProTableSun` | 以 `ListSchema` 声明字段、查询（轻量多选项只显示已选数量角标）、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；Facet 树使用整行交互、紧凑层级缩进、对齐的数量和主题化选中态；表格默认显示行列分隔线，空结果占位行下方保留通栏底线，`table.bordered: false` 可关闭；页面布局使用标准横向内距，嵌入布局关闭内部横向内距并继承父容器留白；request capabilities 原子驱动列、汇总、renderer 和动作门控；视图快照的列配置和排序也遵循字段的能力门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；`toolbar.export.labelMode` 默认为 `icon-only`，用 `HeaderActionButton` 展示下载图标，并将解析后的导出名称用于 Tooltip 与 `aria-label`；需要可见标签时显式设为 `visible`；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；存在可见的声明式行操作时，显示固定在最右侧的 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可调整列宽的表格默认按 `schema.id` 将拖动宽度写入本地，显式保存列布局的活动视图优先于本地宽度；`columnWidthPersistenceKey` 可指定 key 或设为 false 关闭；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消；查询加载使用 Table 自带 loading，不叠加独立过期提示 |
+| `ProTableSun` | 以 `ListSchema` 声明字段、查询（内置快捷条件直接使用 AntD 基础控件）、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；Facet 树使用整行交互、紧凑层级缩进、对齐的数量和主题化选中态；表格默认显示行列分隔线，空结果占位行下方保留通栏底线，`table.bordered: false` 可关闭；页面布局使用标准横向内距，嵌入布局关闭内部横向内距并继承父容器留白；request capabilities 原子驱动列、汇总、renderer 和动作门控；视图快照的列配置和排序也遵循字段的能力门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；`toolbar.export.labelMode` 默认为 `icon-only`，用 `HeaderActionButton` 展示下载图标，并将解析后的导出名称用于 Tooltip 与 `aria-label`；需要可见标签时显式设为 `visible`；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；存在可见的声明式行操作时，显示固定在最右侧的 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可调整列宽的表格默认按 `schema.id` 将拖动宽度写入本地，显式保存列布局的活动视图优先于本地宽度；`columnWidthPersistenceKey` 可指定 key 或设为 false 关闭；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消；查询加载使用 Table 自带 loading，不叠加独立过期提示 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
 | `SavedViewBar` | 受控系统/个人视图切换和管理操作；选中视图仅改变文字颜色，不显示下划线；全部视图标签在选择区单行横向滚动；选择区与操作共用全宽底部分隔线，保存操作缩至 28px 并留有底边间距；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
@@ -205,7 +205,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `ProTableSun` 是标准列表的 schema 驱动复合根：字段 schema 分别描述列与筛选；`query` 控制关键词和筛选面，关键词显示在结果工具栏；页面级标题由宿主页面容器承载。`schema.id/schemaVersion` 标识列表定义并控制内部状态生命周期；request response capabilities 与数据、summary 一起原子提交，可由列/汇总 predicate、renderer 和 action availability 读取。`ActionKey` 泛型贯穿 schema、权限可见性和动作回调。`scopes` 描述分类/状态/层级目录，`table`、`pagination`、`selection`、`rowActions`、`toolbar`、`views` 和 `states` 配置结果区能力。列组按有效顺序定位和排序；`table.sortMode` 默认多列，必要时可声明单列模式以满足只接受一个排序字段的接口，视图和回调也会规范化为一个排序项。列偏好支持宽度与固定位置，摘要区分当前页与服务端筛选结果。查询服务、动态候选、权限结果、保存/偏好持久化和业务副作用由宿主控制器或回调接入；空结果可通过 request 结果的 `emptyKind: 'not-configured'` 区分未配置数据。标准工作台使用 AntD Form/Table；宿主受控的结果呈现控件可通过唯一 `toolbarLeadingContent` 接缝注入结果工具栏，位于 schema 主操作之前、次要动作之前。可运行组合示例见目录的“CRUD 列表工作台”页。列分组的组位置由第一个可见成员决定，组内成员按有效顺序展示；未锁定列可设 `fixed: false` 清除 schema 默认固定，密度入口仅位于结果工具栏。当前页 `count` 统计 `valueKey` 非空值，sum/min/max 仅处理有限数值；筛选结果摘要只采用 request 返回值。
 
-`ProTableSun` 统一使用紧凑筛选工具栏：关键词固定在结果工具栏，快捷筛选按钮使用 Ant Design 默认描边样式，并按容器宽度使用响应式栅格，优先单行、最多两行；超出容量的字段和高级字段进入同一个筛选抽屉。关键词搜索、状态 Tab、快捷筛选按钮、弹层内置控件及查询按钮跟随表格密度映射为 Ant Design `small/middle/large`；触屏端快捷筛选按钮和状态选项保留 44px 最小命中尺寸。筛选字段、草稿、验证、请求及保存视图统一由当前 `ListSchema` 管理；重置为带可访问名称和 Tooltip 的图标按钮。当前空结果展示已应用查询范围，宿主可通过 `ListRequestResult.emptyScope` 提供实际生效的隐含条件和规范化值。旧 schema 的 `query.filterPresentation` 保留用于过渡，但已废弃且不再切换样式。页面级条件使用独立的 `PageFilterSchema`，不进入列表查询。
+`ProTableSun` 统一使用紧凑筛选工具栏：关键词固定在结果工具栏，快捷字段直接显示原生 Ant Design 控件，并按容器宽度使用响应式栅格，优先单行、最多两行；超出容量的字段和高级字段进入同一个筛选抽屉。关键词搜索、状态 Tab、快捷控件及查询按钮跟随表格密度映射为 Ant Design `small/middle/large`；触屏端快捷控件和状态选项保留 44px 最小命中尺寸。筛选字段、草稿、验证、请求及保存视图统一由当前 `ListSchema` 管理；重置为带可访问名称和 Tooltip 的图标按钮。当前空结果展示已应用查询范围，宿主可通过 `ListRequestResult.emptyScope` 提供实际生效的隐含条件和规范化值。旧 schema 的 `query.filterPresentation` 保留用于过渡，但已废弃且不再切换样式。页面级条件使用独立的 `PageFilterSchema`，不进入列表查询。
 
 `query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩。字段默认排三列，在小于 768px 的视口排一列，页面可通过 `query.columns` 覆写列数。数字输入控件默认填满所在网格列。日期范围筛选沿用 Ant Design RangePicker，双月日历与预设超过空间时在浮层内滚动。
 
@@ -215,7 +215,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 快捷清除按钮与已应用筛选标签公用单项清除流程，清除上游条件时递归清除其依赖值，再提交一次查询。
 
-`filter.formatValueLabel` 统一生成已应用筛选值的显示文案。抽屉标签、快捷筛选的值文案和组件推导的空结果范围共用此配置。查询使用字段原始值。
+`filter.formatValueLabel` 统一生成已应用筛选值的显示文案。抽屉中的已应用条件摘要、移除按钮的可访问名称和组件推导的空结果范围共用此配置。查询使用字段原始值。
 
 关键词配置在 `ListSchema.query.keyword`，筛选字段配置在 `query.fields` 与字段的 `filter` schema；字段量较大时可启用分组和检索。`ListKeywordSearch` 仍用于不属于标准工作台的其他搜索组合。可运行组合示例见目录的“CRUD 列表工作台”页。
 
