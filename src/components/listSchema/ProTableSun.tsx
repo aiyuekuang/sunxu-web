@@ -1183,6 +1183,9 @@ function ProTableSunInstance<
     : columnStates, [columnStates, deviceWidths, schema, viewColumns]);
   const effectiveDensity = (activeViewOwnsDensity ? activeViewDraft?.density ?? activeViewRecord?.snapshot.density : undefined) ??
     preferences.density ?? schema.table.density ?? 'middle';
+  const tableControlSize = effectiveDensity === 'compact'
+    ? 'small'
+    : effectiveDensity === 'comfortable' ? 'large' : 'middle';
 
   const allFields = useMemo(
     () => [...schema.fields, ...(schema.dynamicFieldSets ?? []).flatMap((set) => set.fields)] as readonly RuntimeField<Row, FilterValues, SchemaKey>[],
@@ -3327,8 +3330,8 @@ function ProTableSunInstance<
                 >
                   {getFilterElement(field, 'quick')}
                   <div className="sxw-list-schema-workbench__light-filter-panel-actions">
-                    <Button size="small" onClick={cancel}>取消</Button>
-                    <Button size="small" type="primary" disabled={!queryInteractionsEnabled} onClick={() => void apply()}>应用</Button>
+                    <Button size={tableControlSize} onClick={cancel}>取消</Button>
+                    <Button size={tableControlSize} type="primary" disabled={!queryInteractionsEnabled} onClick={() => void apply()}>应用</Button>
                   </div>
                 </div>
               )}
@@ -3354,9 +3357,9 @@ function ProTableSunInstance<
                   data-active={hasAppliedValue ? 'true' : undefined}
                   data-dirty={dirty ? 'true' : undefined}
                   disabled={!queryInteractionsEnabled}
-                  size="middle"
+                  size={tableControlSize}
                   title={appliedLabel}
-                  type="text"
+                  type="default"
                 >
                   <span className="sxw-list-schema-workbench__light-filter-trigger-label">
                     <span className="sxw-list-schema-workbench__light-filter-trigger-name">{label}</span>
@@ -3379,7 +3382,7 @@ function ProTableSunInstance<
                     className="sxw-list-schema-workbench__light-filter-clear"
                     disabled={!queryInteractionsEnabled}
                     icon={<CloseCircleFilled aria-hidden="true" />}
-                    size="small"
+                    size={tableControlSize}
                     title={`清除${label}筛选`}
                     type="text"
                     onClick={(event) => {
@@ -3441,6 +3444,7 @@ function ProTableSunInstance<
                 id={id}
                 errorId={errorId}
                 disabled={disabled}
+                size={placement === 'quick' ? tableControlSize : undefined}
               />
             </Form.Item>
           );
@@ -3644,7 +3648,7 @@ function ProTableSunInstance<
       <ListKeywordSearch
         ariaLabel={keywordSchema.ariaLabel}
         placeholder={keywordSchema.placeholder}
-        size="middle"
+        size={tableControlSize}
         value={keywordDraft}
         mode="expanded"
         hasCommittedQuery={Boolean(query.applied.keyword)}
@@ -3662,7 +3666,7 @@ function ProTableSunInstance<
       ref={lightApplyMeasureRef}
       aria-label="查询筛选条件"
       disabled={!queryInteractionsEnabled}
-      size="small"
+      size={tableControlSize}
       type="primary"
       onClick={() => void submitFilterValues(undefined, 'quick')}
     >查询</Button>
@@ -3690,7 +3694,7 @@ function ProTableSunInstance<
         items={statusTabItems.map((item, index) => ({ key: String(index), label: item.label, count: item.count, disabled: item.disabled }))}
         value={optionKey(statusTabItems, currentStatusScopeValue)}
         onChange={(index) => onScopeChange(statusScope.key, statusTabItems[Number(index)]?.value)}
-        size="small"
+        size={tableControlSize}
       />
     </div>
   ) : null;
@@ -4315,7 +4319,7 @@ function ProTableSunInstance<
           columns={finalColumns}
           dataSource={tableData as Row[]}
           loading={resultLoading ? { spinning: true, delay: schema.states?.loading?.delayMs ?? 150, description: schema.states?.loading?.label } : false}
-          size={effectiveDensity === 'compact' ? 'small' : effectiveDensity === 'comfortable' ? 'large' : 'middle'}
+          size={tableControlSize}
           rowSelection={rowSelection}
           pagination={false}
           onChange={handleTableChange}

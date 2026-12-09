@@ -1,6 +1,7 @@
 import dayjs, { type Dayjs } from 'dayjs';
 import {
   Button,
+  ConfigProvider,
   DatePicker,
   Input,
   InputNumber,
@@ -54,6 +55,7 @@ export type ListFilterControlProps<
   id: string;
   errorId?: string;
   disabled?: boolean;
+  size?: 'small' | 'middle' | 'large';
 };
 
 type OptionRequest = { cursor?: string; append: boolean };
@@ -491,6 +493,7 @@ function ScopedListFilterControl<
   id,
   errorId,
   disabled: externallyDisabled = false,
+  size,
   remoteOptionsEnabled,
   dependenciesKey,
   fixedContextKey,
@@ -780,7 +783,7 @@ function ScopedListFilterControl<
         </Typography.Text>
       );
     }
-    return renderer({
+    const renderedControl = renderer({
       fieldKey: field.key,
       value: controlValue,
       onChange: changeValue,
@@ -789,6 +792,9 @@ function ScopedListFilterControl<
       errorId,
       capabilities,
     });
+    return size
+      ? <ConfigProvider componentSize={size}>{renderedControl}</ConfigProvider>
+      : renderedControl;
   }
 
   switch (control) {
@@ -796,6 +802,7 @@ function ScopedListFilterControl<
       return (
         <Input
           id={id}
+          size={size}
           value={controlValue as string}
           disabled={disabled}
           placeholder={filter?.placeholder}
@@ -809,6 +816,7 @@ function ScopedListFilterControl<
       return (
         <InputNumber
           id={id}
+          size={size}
           value={controlValue as number | string | undefined}
           style={{ width: '100%' }}
           disabled={disabled}
@@ -826,6 +834,7 @@ function ScopedListFilterControl<
       return (
         <Select<string, EncodedSelectOption>
           id={id}
+          size={size}
           value={encodedControlValue}
           options={selectOptions}
           disabled={disabled}
@@ -853,6 +862,7 @@ function ScopedListFilterControl<
       return (
         <Select<string[], EncodedSelectOption>
           id={id}
+          size={size}
           mode="multiple"
           value={encodedMultipleValue}
           options={selectOptions}
@@ -878,6 +888,7 @@ function ScopedListFilterControl<
       return (
         <TreeSelect<string, EncodedTreeNode>
           id={id}
+          size={size}
           value={encodedControlValue}
           treeData={treeData}
           disabled={disabled}
@@ -901,6 +912,7 @@ function ScopedListFilterControl<
       return (
         <DatePicker
           id={id}
+          size={size}
           value={controlValue as Dayjs | null}
           style={dateControlStyle}
           disabled={disabled}
@@ -926,6 +938,7 @@ function ScopedListFilterControl<
       return (
         <QuickDateRangePicker
           includeDefaultPresets={false}
+          size={size}
           id={{ start: `${id}-start`, end: `${id}-end` }}
           value={controlValue as [Dayjs | null, Dayjs | null] | null}
           style={dateControlStyle}
@@ -955,6 +968,7 @@ function ScopedListFilterControl<
       return (
         <DatePicker
           id={id}
+          size={size}
           value={controlValue as Dayjs | null}
           style={dateControlStyle}
           disabled={disabled}
