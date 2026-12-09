@@ -40,6 +40,28 @@ function projectTypeScriptNode(ts, sourceFile, original) {
       return result('Literal', { value: original.text });
     case ts.SyntaxKind.VariableDeclaration:
       return result('VariableDeclarator', { id: project(original.name), init: project(original.initializer), typeAnnotation: project(original.type) });
+    case ts.SyntaxKind.ArrowFunction:
+      return result('ArrowFunctionExpression', { params: original.parameters.map(project), body: project(original.body) });
+    case ts.SyntaxKind.FunctionExpression:
+      return result('FunctionExpression', { id: project(original.name), params: original.parameters.map(project), body: project(original.body) });
+    case ts.SyntaxKind.FunctionDeclaration:
+      return result('FunctionDeclaration', { id: project(original.name), params: original.parameters.map(project), body: project(original.body) });
+    case ts.SyntaxKind.CallExpression:
+      return result('CallExpression', { callee: project(original.expression), arguments: original.arguments.map(project) });
+    case ts.SyntaxKind.ReturnStatement:
+      return result('ReturnStatement', { argument: project(original.expression) });
+    case ts.SyntaxKind.ArrayLiteralExpression:
+      return result('ArrayExpression', { elements: original.elements.map(project) });
+    case ts.SyntaxKind.BinaryExpression:
+      return result('BinaryExpression', { left: project(original.left), right: project(original.right), operator: ts.SyntaxKind[original.operatorToken.kind] });
+    case ts.SyntaxKind.JsxElement:
+      return result('JSXElement', { openingElement: project(original.openingElement), children: original.children.map(project) });
+    case ts.SyntaxKind.JsxFragment:
+      return result('JSXFragment', { children: original.children.map(project) });
+    case ts.SyntaxKind.JsxText:
+      return result('JSXText', { text: original.text });
+    case ts.SyntaxKind.Block:
+      return result('BlockStatement', { body: original.statements.map(project) });
     case ts.SyntaxKind.ObjectLiteralExpression:
       return result('ObjectExpression', { properties: original.properties.map(project) });
     case ts.SyntaxKind.PropertyAssignment:
@@ -64,6 +86,8 @@ function projectTypeScriptNode(ts, sourceFile, original) {
     }
     case ts.SyntaxKind.ImportSpecifier:
       return result('ImportSpecifier', { imported: project(original.propertyName ?? original.name), local: project(original.name) });
+    case ts.SyntaxKind.NamespaceImport:
+      return result('ImportNamespaceSpecifier', { local: project(original.name) });
     case ts.SyntaxKind.ConditionalExpression:
       return result('ConditionalExpression', { consequent: project(original.whenTrue), alternate: project(original.whenFalse) });
     case ts.SyntaxKind.TypeReference:
@@ -167,6 +191,267 @@ function annotationOf(node) {
 function sourceLocation(source, position) {
   const lines = source.slice(0, position).split('\n');
   return { line: lines.length, column: lines.at(-1).length + 1 };
+}
+
+const queryControlNames = new Set([
+  'AutoComplete', 'Cascader', 'Checkbox', 'ColorPicker', 'DatePicker', 'Input',
+  'InputNumber', 'Mentions', 'Radio', 'RangePicker', 'Select', 'Slider',
+  'TimePicker', 'Transfer', 'TreeSelect', 'input', 'select', 'textarea',
+]);
+const toolbarActionNames = new Set([
+  'Badge', 'Button', 'Dropdown', 'Flex', 'Menu', 'PermissionButton',
+  'Popconfirm', 'Segmented', 'Space', 'Tag', 'Tooltip', 'Typography',
+]);
+const filterControlProps = new Set([
+  'allowClear', 'filterOption', 'optionFilterProp', 'showSearch', 'treeData',
+]);
+
+function astName(node) {
+  return node?.type === 'Identifier' || node?.type === 'JSXIdentifier'
+    ? node.name
+    : undefined;
+}
+
+function jsxNameParts(node) {
+  if (node?.type === 'JSXMemberExpression' || node?.type === 'MemberExpression') {
+    return [...jsxNameParts(node.object), ...jsxNameParts(node.property)];
+  }
+  const name = astName(node);
+  return name ? [name] : [];
+}
+
+function isFunctionNode(node) {
+  return ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(node?.type);
+}
+
+function findObjectValue(expression, name, variables, functions, visited = new Set()) {
+  const node = unwrap(expression);
+  if (!node || visited.has(node)) return undefined;
+  visited.add(node);
+  if (node.type === 'ObjectExpression') {
+    for (const property of node.properties) {
+      if (property.type === 'SpreadElement') {
+        const found = findObjectValue(property.argument, name, variables, functions, visited);
+        if (found) return found;
+      } else if (propertyName(property) === name) {
+        if (property.type === 'Property') return property.value;
+      }
+    }
+    return undefined;
+  }
+  if (node.type === 'Identifier') {
+    return findObjectValue(variables.get(node.name), name, variables, functions, visited);
+  }
+  if (node.type === 'CallExpression' && node.callee?.type === 'Identifier') {
+    const target = variables.get(node.callee.name) ?? functions.get(node.callee.name);
+    for (const returned of functionReturns(target)) {
+      const found = findObjectValue(returned, name, variables, functions, visited);
+      if (found) return found;
+    }
+  }
+  if (isFunctionNode(node)) {
+    for (const returned of functionReturns(node)) {
+      const found = findObjectValue(returned, name, variables, functions, visited);
+      if (found) return found;
+    }
+  }
+  return undefined;
+}
+
+function* functionReturns(fn) {
+  if (!fn) return;
+  if (fn.type === 'ArrowFunctionExpression' && fn.body?.type !== 'BlockStatement') {
+    yield fn.body;
+    return;
+  }
+  const visit = function* (node, root = false) {
+    if (!node || (!root && isFunctionNode(node))) return;
+    if (node.type === 'ReturnStatement' && node.argument) yield node.argument;
+    for (const child of Object.values(node)) {
+      if (Array.isArray(child)) {
+        for (const item of child) {
+          if (item && typeof item === 'object') yield* visit(item);
+        }
+      } else if (child && typeof child === 'object') {
+        yield* visit(child);
+      }
+    }
+  };
+  yield* visit(fn.body, true);
+}
+
+function findListToolbarFilterViolations(program, source) {
+  const variables = new Map();
+  const functions = new Map();
+  const listComponents = new Set(['ProTableSun']);
+  const componentAliases = new Map();
+  const namespaceImports = new Set();
+  const findings = new Map();
+  const activeReferences = new Set();
+
+  walk(program, (node) => {
+    if (node.type === 'VariableDeclarator' && astName(node.id)) {
+      variables.set(astName(node.id), node.init);
+    }
+    if (node.type === 'FunctionDeclaration' && astName(node.id)) {
+      functions.set(astName(node.id), node);
+    }
+    if (node.type === 'ImportSpecifier') {
+      const importedName = astName(node.imported);
+      const localName = astName(node.local);
+      if (importedName === 'ProTableSun' && localName) listComponents.add(localName);
+      if (importedName && localName) componentAliases.set(localName, importedName);
+    }
+    if (node.type === 'ImportNamespaceSpecifier' && astName(node.local)) {
+      namespaceImports.add(astName(node.local));
+    }
+  });
+
+  function report(node, control) {
+    findings.set(node.start, {
+      ...sourceLocation(source, node.start),
+      message: `toolbarLeadingContent 中发现「${control}」筛选控件。标准列表筛选必须声明在 ListSchema.fields[].filter 和 ListSchema.query.fields 中；工具栏只放列表操作或非查询视图切换。`,
+    });
+  }
+
+  function scanFunctionOutput(fn) {
+    for (const returned of functionReturns(fn)) scanRenderable(returned);
+  }
+
+  function scanComponent(name) {
+    const key = `component:${name}`;
+    if (activeReferences.has(key)) return;
+    const component = variables.get(name) ?? functions.get(name);
+    if (!isFunctionNode(component)) return;
+    activeReferences.add(key);
+    scanFunctionOutput(component);
+    activeReferences.delete(key);
+  }
+
+  function scanOpening(opening) {
+    const parts = jsxNameParts(opening.name);
+    const root = componentAliases.get(parts[0]) ?? parts[0];
+    const leaf = parts.at(-1);
+    const namespacedControl = parts.length > 1 && namespaceImports.has(parts[0]) && queryControlNames.has(parts[1]);
+    const control = namespacedControl
+      ? parts[1]
+      : queryControlNames.has(root)
+        ? root
+        : leaf && !/(?:Outlined|Filled|TwoTone)$/.test(leaf) && !toolbarActionNames.has(root) &&
+            !toolbarActionNames.has(leaf) &&
+            /(?:Filter|Picker|Select|Selector|Search|Range|Date|Query|Keyword|Combobox)$/i.test(leaf)
+          ? leaf
+          : undefined;
+    const hasFilterProp = (opening.attributes ?? []).some((attribute) =>
+      attribute.type === 'JSXAttribute' && filterControlProps.has(astName(attribute.name)),
+    );
+    if (control || hasFilterProp) report(opening, control ?? leaf ?? 'custom control');
+    if (parts.length === 1 && !toolbarActionNames.has(parts[0])) scanComponent(parts[0]);
+  }
+
+  function scanRenderable(input) {
+    const node = unwrap(input);
+    if (!node) return;
+    if (node.type === 'Identifier') {
+      const key = `variable:${node.name}`;
+      if (activeReferences.has(key)) return;
+      const initializer = variables.get(node.name);
+      if (initializer) {
+        activeReferences.add(key);
+        scanRenderable(initializer);
+        activeReferences.delete(key);
+      } else {
+        scanComponent(node.name);
+      }
+      return;
+    }
+    if (node.type === 'MemberExpression' || node.type === 'JSXMemberExpression') {
+      const member = astName(node.property);
+      if (member) scanRenderable(findObjectValue(node.object, member, variables, functions));
+      return;
+    }
+    if (node.type === 'CallExpression') {
+      if (node.callee?.type === 'Identifier') {
+        const name = node.callee.name;
+        const key = `call:${name}`;
+        const target = variables.get(name) ?? functions.get(name);
+        if (!activeReferences.has(key) && isFunctionNode(target)) {
+          activeReferences.add(key);
+          scanFunctionOutput(target);
+          activeReferences.delete(key);
+        }
+      } else if ((node.callee?.type === 'MemberExpression' || node.callee?.type === 'JSXMemberExpression') && astName(node.callee.property) === 'map') {
+        for (const argument of node.arguments ?? []) if (isFunctionNode(argument)) scanFunctionOutput(argument);
+      }
+      return;
+    }
+    if (node.type === 'JSXElement') {
+      scanOpening(node.openingElement);
+      for (const child of node.children ?? []) scanRenderable(child);
+      return;
+    }
+    if (node.type === 'JSXOpeningElement') {
+      scanOpening(node);
+      return;
+    }
+    if (node.type === 'JSXFragment') {
+      for (const child of node.children ?? []) scanRenderable(child);
+      return;
+    }
+    if (node.type === 'JSXExpressionContainer') {
+      scanRenderable(node.expression);
+      return;
+    }
+    if (node.type === 'ArrayExpression') {
+      for (const element of node.elements ?? []) scanRenderable(element);
+      return;
+    }
+    if (node.type === 'ConditionalExpression') {
+      scanRenderable(node.consequent);
+      scanRenderable(node.alternate);
+      return;
+    }
+    if (node.type === 'BinaryExpression' || node.type === 'LogicalExpression') {
+      scanRenderable(node.left);
+      scanRenderable(node.right);
+      return;
+    }
+    if (isFunctionNode(node)) scanFunctionOutput(node);
+  }
+
+  function scanSlot(expression) {
+    const node = unwrap(expression);
+    if (node?.type === 'JSXExpressionContainer') {
+      scanSlot(node.expression);
+    } else if (node?.type === 'MemberExpression' || node?.type === 'JSXMemberExpression') {
+      const member = astName(node.property);
+      if (member) scanRenderable(findObjectValue(node.object, member, variables, functions));
+    } else {
+      scanRenderable(node);
+    }
+  }
+
+  function scanPropsObject(expression) {
+    const slot = findObjectValue(expression, 'toolbarLeadingContent', variables, functions);
+    if (slot) scanSlot(slot);
+  }
+
+  walk(program, (node) => {
+    if (node.type !== 'JSXOpeningElement') return;
+    const parts = jsxNameParts(node.name);
+    const isList =
+      (parts.length === 1 && listComponents.has(parts[0])) ||
+      (parts.length === 2 && namespaceImports.has(parts[0]) && parts[1] === 'ProTableSun');
+    if (!isList) return;
+    for (const attribute of node.attributes ?? []) {
+      if (attribute.type === 'JSXAttribute' && astName(attribute.name) === 'toolbarLeadingContent') {
+        scanSlot(attribute.value);
+      }
+      if (attribute.type === 'JSXSpreadAttribute') scanPropsObject(attribute.argument);
+    }
+  });
+
+  return [...findings.entries()].sort(([left], [right]) => left - right).map(([, finding]) => finding);
 }
 
 export function findListCustomFilterViolations(file, source) {
@@ -294,7 +579,10 @@ export function findListCustomFilterViolations(file, source) {
     }
   });
 
-  return [...findings.entries()].sort(([left], [right]) => left - right).map(([, finding]) => finding);
+  return [
+    ...[...findings.entries()].sort(([left], [right]) => left - right).map(([, finding]) => finding),
+    ...findListToolbarFilterViolations(program, source),
+  ];
 }
 
 function* sourceFiles(path) {

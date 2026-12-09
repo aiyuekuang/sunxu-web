@@ -222,6 +222,7 @@
 - **加载反馈**：首次请求和查询切换使用 Ant Design Table 自带的 `loading` 状态；切换查询时保留最近一次成功结果，不再额外渲染过期结果提示。请求失败仍使用 `requestError` 展示错误与重试入口，且可用 `staleResult.label` 说明当前保留的数据来自上一次成功请求。
 
 - **统一筛选栏**：`ProTableSun` 只使用一套紧凑筛选工具栏；关键词通过 `query.keyword` 配置并固定在结果工具栏。快捷条件的内置字段直接在工具栏呈现对应的 Ant Design 基础控件；注册的自定义 renderer 按其公开契约呈现，不再用按钮打开筛选弹层；无显式占位文案时使用字段标签，字段标签仍提供可访问名称。关键词、状态 Tab、快捷筛选控件和查询按钮共用表格密度映射：`compact` → `small`、`middle` → `middle`、`comfortable` → `large`；触屏端快捷控件和状态选项仍保留 44px 最小命中尺寸。条件区使用响应式栅格，优先排成一行，最多两行；超出容量的条件与 `surface: 'advanced'` 字段进入同一个筛选抽屉。`inline`、`hybrid`、`advanced` 只控制快捷候选字段范围。状态 Tab 紧跟关键词，直接切换并查询。筛选入口角标统计抽屉中的已应用条件；筛选栏不额外增加已应用条件摘要行。`applyMode: 'change'` 在控件变更后自动提交；默认的 `submit` 模式保留草稿，由查询按钮或关键词搜索提交。未配置关键词且 `applyMode` 不是 `change` 时显示“查询”按钮。`query.quickFilterDismissal` 保留作旧 schema 源码兼容，不再生效。重置图标按 `resetScope/resetTo` 清理查询状态，并提供 Tooltip 与 `aria-label`。`query.filterPresentation` 暂时保留以兼容旧 schema，但已废弃且不再切换呈现。
+- **结果工具栏扩展**：`toolbarLeadingContent` 只承载列表操作和非查询的视图切换；日期、文本、选择等查询控件必须声明在 `ListSchema.fields[].filter` 和 `ListSchema.query.fields`。组件包提供 `check-list-custom-filters` AST 检查器，消费端必须把它接入 lint 和生产 build；它会拒绝工具栏中的常见查询控件，不能通过页面级忽略注释绕过。完整规则见[列表筛选硬约束](./list-filter-hard-contract.md)。
 
 - **异步能力与工具栏**：当动作依赖列表响应时，`actionAvailability.visibleWhen` 可在能力未知时隐藏动作。工具栏或导出动作的 `actionAvailability.label` 与显隐读取同一份已应用的结果能力。配置了 `visibleWhen` 的列、汇总和动作仅在回调明确返回 `true` 时显示。
 - **首次表头**：启用 `states.loading.deferHeaderUntilFirstResult` 后，请求模式的表头与列设置等待首次成功响应。适合按响应决定金额列等结构的台账。首次失败仍显示错误和重试，后续刷新保留已加载表头。

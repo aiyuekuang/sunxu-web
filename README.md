@@ -81,6 +81,22 @@ export function RecordsPage() {
 
 标准 CRUD 列表优先使用 `ProTableSun`：同一结果集可按需组合范围 Tab、独立目录/队列 Facet、宿主已有的视图、单一关键词、筛选和结果渲染器。组合维度是业务配置，不按 Tab/树/视图的排列新造工作台；状态、数据、权限、请求和持久化仍由宿主管理。跨端业务语义与原生端一致，界面按 Web/移动端适配；完整规则见[组件使用规范](https://github.com/aiyuekuang/sunxu-web/blob/main/docs/component-usage-policy.md)。
 
+## Standard list-filter contract
+
+Declare list query controls through `ListSchema.fields[].filter` and `ListSchema.query.fields`. `toolbarLeadingContent` is reserved for list actions and non-query view switches; do not put page-owned date pickers, selects, or search inputs there. Domain-specific filter behavior belongs in a registered schema filter or `optionSources`.
+
+The package ships the `check-list-custom-filters` AST checker. It checks custom renderer binding and rejects query controls in a standard list's `toolbarLeadingContent`. Consumers must invoke this component-owned command from both lint and production-build gates:
+
+```json
+{
+  "scripts": {
+    "check:sunxu-contract": "check-list-custom-filters src",
+    "lint": "npm run check:sunxu-contract && tsc --noEmit",
+    "build": "npm run check:sunxu-contract && your-existing-build-command"
+  }
+}
+```
+
 ## 本地开发
 
 ```bash
