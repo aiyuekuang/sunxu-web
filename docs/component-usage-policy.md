@@ -59,7 +59,7 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 多单位/多货主汇总较长，且要跟随结果行滚动 | `TableSummary fixed={false}` + AntD `Table.Summary.Cell` | 在数据行后显示并随表格纵向、横向滚动；用合并单元格承载分组摘要，固定操作列保持空白；由上游提供全筛选结果口径 |
 | 简短筛选摘要不需要跟随结果行滚动 | `PaginationSummary` + `paginationSummary` 插槽 | 放在分页栏左侧；只承载紧凑摘要。汇总来自上游同一查询，不使用当前页数据累加，也不与列合计重复展示同一指标 |
 | 单列表视口页（整页只有一张列表） | `ProTableSun` + `schema.height="fill"` | 分页和表头必须保持可见；工作台统一拥有表体纵向滚动高度；父级提供确定高度。不得用页面级 `:has()` CSS、`table-viewport-page` 类或外部高度测量控制标准工作台表体 |
-| 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；不得再包一层页面容器 |
+| 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；表格只约束横向滚动，纵向滚动由宿主页面承接；不得再包一层页面容器 |
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
 | 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
 | 页面级共用筛选 | [按场景接入字段](#按场景接入字段)中的 `PageFilterBar` 或 `FilterBar` | 同一页面的多个视图或结果区共用条件时，筛选条放在结果区上方。切换视图保持页面级条件。 |

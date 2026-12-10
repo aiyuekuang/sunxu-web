@@ -206,3 +206,9 @@ detail-ledger 适配仍由 `src/pages/purchase/requisitions/detail-ledger.test.t
 - `MaterialFilteredSelectOption` 暴露 `serialTrackingEnabled`，让宿主能继续使用序列号追踪约束。该值仍由宿主 API 提供。
 - 本地验证：`npm run typecheck`、`npm run build` 通过；寺冈 `mes-admin` 已切换到 0.5.14 vendor 包，完整生产构建通过。
 - 寺冈消费端 TypeScript 仍有 150 条既有诊断；与迁移前诊断清单对照，本次没有新增诊断，并清理了 9 条原有诊断。
+
+## ProTableSun 嵌入列表纵向滚动传递（2026-12-10）
+
+- `layout: 'embedded'` 的标准列表将纵向滚动交还宿主页面，只约束表格的横向滚动；`height: 'fill'` 列表继续由表体拥有纵向滚动，并保留工作区边界约束。
+- Sunxu Web 版本更新至 0.5.15，Tel Admin 通过本地 vendor 包同步此组件修复。
+- 本地验证：`npm run typecheck`、`npm run build:lib`、Tel Admin `npm run typecheck` 和 `npm run build` 通过；未启动浏览器，实际滚轮表现仍为 `UNVERIFIED`。

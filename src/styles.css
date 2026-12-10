@@ -1158,8 +1158,13 @@
   min-width: 0;
   max-width: 100%;
   overflow: auto;
-  overscroll-behavior: contain;
+  overscroll-behavior-x: contain;
   scrollbar-gutter: stable;
+}
+
+/* A fill workbench owns its viewport; embedded tables leave vertical scrolling to their page. */
+.sxw-crud-list-workbench--fill .sxw-list-schema-workbench__table-wrap {
+  overscroll-behavior: contain;
 }
 
 .sxw-list-schema-workbench__table-scroll-region:focus-visible {

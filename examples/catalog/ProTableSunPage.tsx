@@ -1581,7 +1581,7 @@ export function ProTableSunPage() {
       <SectionCard title="fill 模式：单列表视口页">
         <Space orientation="vertical" size={8} style={{ width: '100%' }}>
           <Typography.Text type="secondary">
-            宿主提供确定高度后，工作台填满父容器并在表格内部滚动；长页面中的子列表使用 content 高度。
+            固定高度列表由表体纵向滚动；内容高度列表随页面增长，纵向滚轮继续滚动页面。
           </Typography.Text>
           <div style={{ display: 'flex', height: 360, minHeight: 0, minWidth: 0 }}>
             <ProTableSun<DemoProduct, Record<never, never>>
