@@ -1,5 +1,13 @@
 # Sunxu Web 初始化与复用记录
 
+## sunxu-web@0.5.13 发布（2026-12-10）
+
+- 范围：发布列表快速筛选原生控件、筛选尺寸与可访问名称改进，以及 schema 筛选绑定检查；此前 0.5.12 后的 3 个 `main` 提交均包含在内。
+- 源码：`main` 提交 `d0cd373af9731f1c7d30e1a045877a93944185ff`，已推送到 `origin/main`。
+- 发布：npm `latest`；包摘要 `sha512-JrbSxYqStOkyflEoM+gwbpsIvHkUd1LzCpLF/YQil8tUxu83CLSEHdojEzAAfQlxlPkgzsohqGHLp2M7kXjiVw==`，SHA-1 `f95d26c5f9c34ba1ff86b5218a5defa018d22733`。
+- 验证：`npm run typecheck`、`npm run build`、`npm pack --dry-run` 及 registry 版本、标签、`gitHead` 和摘要回读通过。目录构建报告既有的 500 kB chunk 提示；npm 发布提示 `bin` 元数据规范化，registry 回读确认命令名和目标路径未改变。
+- 数据迁移/备份：无；此次仅发布组件库包，不修改运行时数据或服务端结构。回退版本为已发布的 `0.5.12`；本次发布成功，无需回退。
+
 ## Ant Design 弃用 API 清理（2026-12-07）
 
 - 将备份目录选择、物料图纸和打印记录中的 Ant Design `List` 迁移为 `Listy`，并显式声明每项的 `rowKey`；加载与空态由既有 `Spin` / `Empty` 承载。
