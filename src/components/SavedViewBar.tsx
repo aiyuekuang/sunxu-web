@@ -41,6 +41,8 @@ export type SavedViewChangeAction = (
 
 export type SavedViewBarProps = {
   views: readonly SavedViewItem[];
+  /** Selects the views kept as primary tabs; remaining views are available in More. */
+  primaryViewFilter?: (view: SavedViewItem) => boolean;
   activeViewId?: string;
   dirty?: boolean;
   loading?: boolean;
@@ -93,6 +95,7 @@ function scrollSavedViewIntoViewport(
  */
 export function SavedViewBar({
   views,
+  primaryViewFilter,
   activeViewId,
   dirty = false,
   loading = false,
@@ -111,6 +114,7 @@ export function SavedViewBar({
   const [pendingViewId, setPendingViewId] = useState<string>();
   const [switchDialogOpen, setSwitchDialogOpen] = useState(false);
   const [sortDialogOpen, setSortDialogOpen] = useState(false);
+  const [moreViewsOpen, setMoreViewsOpen] = useState(false);
   const [orderedViewIds, setOrderedViewIds] = useState<string[]>([]);
   const [nameDialog, setNameDialog] = useState<NameDialog>(null);
   const [nameValue, setNameValue] = useState('');
@@ -123,8 +127,15 @@ export function SavedViewBar({
   const scrollTabsRef = useRef<HTMLDivElement>(null);
 
   const activeView = views.find((view) => view.id === activeViewId);
+  const primaryViews: SavedViewItem[] = [];
+  const overflowViews: SavedViewItem[] = [];
+  for (const view of views) {
+    if (!primaryViewFilter || primaryViewFilter(view)) primaryViews.push(view);
+    else overflowViews.push(view);
+  }
+  const activeOverflowView = overflowViews.find((view) => view.id === activeViewId);
   const displayedError = externalError ?? error;
-  const viewLayoutKey = JSON.stringify(views.map(({ id, name }) => [id, name]));
+  const viewLayoutKey = JSON.stringify(primaryViews.map(({ id, name }) => [id, name]));
 
   const updateScrollPosition = useCallback(() => {
     const container = scrollTabsRef.current;
@@ -395,6 +406,13 @@ export function SavedViewBar({
     </span>
   );
 
+  const renderOverflowLabel = (view: SavedViewItem) => (
+    <span className="sxw-saved-view-bar__overflow-label">
+      {renderViewLabel(view)}
+      {renderViewMenuAction(view)}
+    </span>
+  );
+
   const sortAction = onReorder ? (
     <Tooltip title="调整视图栏顺序">
       <Button
@@ -440,7 +458,7 @@ export function SavedViewBar({
                   }
                 }}
               >
-                {views.map((view) => (
+                {primaryViews.map((view) => (
                   <div className="sxw-saved-view-bar__scroll-view" key={view.id}>
                     <Button
                       aria-pressed={view.id === activeViewId}
@@ -458,6 +476,44 @@ export function SavedViewBar({
               </div>
             </Spin>
           </div>
+          {overflowViews.length > 0 ? (
+            <Dropdown
+              open={moreViewsOpen}
+              onOpenChange={setMoreViewsOpen}
+              trigger={['click']}
+              menu={{
+                items: overflowViews.map((view) => ({
+                  key: view.id,
+                  label: renderOverflowLabel(view),
+                })),
+                selectedKeys: activeOverflowView ? [activeOverflowView.id] : [],
+                onClick: ({ key }) => requestChange(key),
+                style: {
+                  maxHeight: 'min(60vh, 400px)',
+                  maxWidth: 'min(calc(100vw - 32px), 360px)',
+                  overflowY: 'auto',
+                },
+              }}
+            >
+              <Button
+                aria-expanded={moreViewsOpen}
+                aria-label={activeOverflowView
+                  ? `更多视图，当前为${activeOverflowView.name}`
+                  : `更多视图，共${overflowViews.length}个`}
+                className="sxw-saved-view-bar__more-trigger"
+                disabled={loading || busy}
+                size="small"
+                type="text"
+              >
+                <span className="sxw-saved-view-bar__more-text">
+                  {activeOverflowView
+                    ? `更多：${activeOverflowView.name}`
+                    : `更多视图（${overflowViews.length}）`}
+                </span>
+                <DownOutlined aria-hidden="true" />
+              </Button>
+            </Dropdown>
+          ) : null}
         </div>
         <Space size={6} wrap className="sxw-saved-view-bar__actions">
           {sortAction}

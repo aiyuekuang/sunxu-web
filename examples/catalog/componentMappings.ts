@@ -11,7 +11,7 @@ export const componentMappings: ComponentMapping[] = [
   { source: '来源业务系统 · DocumentLineEditableTable + DocumentLineBatchSettings', target: 'EditableDetailTable + sunxu-web/business DocumentLineBatchSettingsButton', status: 'ADAPTED', note: '保留明细编辑与日期字符串 patch 契约；字段规则、请求和提交由宿主提供。' },
   { source: '来源业务系统 · RemoteSelect', target: 'RemoteSelect', status: 'ADAPTED', note: '保留 AntD Select 行为，服务端搜索关闭本地过滤并统一防抖。' },
   { source: '来源业务系统 · TableLongText', target: 'sunxu-web/business TableLongText + LongText', status: 'ADAPTED', note: '保留业务表格 class 与默认文案，全文查看由通用组件处理。' },
-  { source: '来源业务系统 · DocumentViewBar', target: 'SavedViewBar', status: 'ADAPTED', note: '适配视图切换、脏状态决策和视图管理交互；持久化与业务权限由宿主提供。' },
+  { source: '来源业务系统 · DocumentViewBar', target: 'SavedViewBar', status: 'ADAPTED', note: '通过 primaryViewFilter 将 canonical 状态标签与更多视图收纳在同一视图契约；脏状态决策、持久化与业务权限由宿主提供。' },
   { source: '来源业务系统 · DocumentFilterDrawer', target: 'ProTableSun.schema.query + fields[].filter', status: 'ADAPTED', note: '筛选字段、草稿、应用/重置/取消语义由统一 schema 工作台承载；查询请求由宿主管理。' },
   { source: '东健 CRM Web · 产品列表', target: 'ProTableSun + ListSchema', status: 'ADAPTED', note: '用 schema 组合主分类、状态分段、轻筛选、列表动作和 Ant Design Table；CRM 数据与增删改由宿主管理。' },
   { source: '来源业务系统 · patterns/DetailTable', target: 'sunxu-web/business DetailTable', status: 'ADAPTED', note: '保留业务明细表默认布局、列设置和固定列滚动；远程分页使用 remoteFn，隐式排序关闭以免只排序当前页。' },

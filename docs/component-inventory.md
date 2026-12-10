@@ -21,7 +21,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ListScreenContainer` | 页级工具由 `actions` 放入页头，`toolbar` 组织紧邻结果区的共用筛选或工具。语义标题默认隐藏，容器提供响应式横向内距。宿主外框下，首行工具栏及其前方的纯操作页头使用标准顶部留白 |
 | `ProTableSun` | 以 `ListSchema` 声明字段、查询（内置快捷条件直接使用 AntD 基础控件）、范围/状态、Facet、视图、AntD Table 列、树行默认展开、单列/多列排序、分页、外部跨页选择、工具栏、行操作、状态触发和无分页导出快照；Facet 树使用整行交互、紧凑层级缩进、对齐的数量和主题化选中态；表格默认显示行列分隔线，空结果占位行下方保留通栏底线，`table.bordered: false` 可关闭；页面布局使用标准横向内距，嵌入布局关闭内部横向内距并继承父容器留白；request capabilities 原子驱动列、汇总、renderer 和动作门控；视图快照的列配置和排序也遵循字段的能力门控；`table.ariaLabel` 必填并命名实际可滚动区域，该区域可由键盘聚焦；嵌入式列表将纵向滚动交给页面，`height: 'fill'` 列表由表体滚动；`schema.id/schemaVersion` 管理列表定义生命周期；低风险次要动作可用 `labelMode: 'icon-only'` 呈现无边框纯图标入口；`toolbar.export.labelMode` 默认为 `icon-only`，用 `HeaderActionButton` 展示下载图标，并将解析后的导出名称用于 Tooltip 与 `aria-label`；需要可见标签时显式设为 `visible`；筛选抽屉入口为无边框图标，角标避开 fill 工作面裁切边界；列宽由 `width` 指定默认值，省略宽度的列参与自适应；`minWidth/maxWidth` 同时约束拖拽与恢复的本地宽度；存在可见的声明式行操作时，显示固定在最右侧的 48px 三点菜单列；自定义操作列显式标记 `table.kind: 'actions'`；有筛选抽屉时已应用条件摘要位于抽屉内容顶部，不再单独占列表工具栏一行；可调整列宽的表格默认按 `schema.id` 将拖动宽度写入本地，显式保存列布局的活动视图优先于本地宽度；`columnWidthPersistenceKey` 可指定 key 或设为 false 关闭；校验宿主 handler 与 offset 总数，使用 AntD Form/Table 等基础控件实现固定列表工作区，不提供 `tableProps`、`renderTable` 或 Pro schema 兼容转换；SavedView `activeId` 驱动快照与查询/结果同步，异步应用可由新查询取消；查询加载使用 Table 自带 loading，不叠加独立过期提示 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件和响应式栅格；基于 AntD Form/基础控件，不包装或转换 ProForm |
-| `SavedViewBar` | 受控系统/个人视图切换和管理操作；选中视图仅改变文字颜色，不显示下划线；全部视图标签在选择区单行横向滚动；选择区与操作共用全宽底部分隔线，保存操作缩至 28px 并留有底边间距；支持 `trailingActions` 与排序/保存操作同行；宽屏同一行，窄容器下操作移至选择区下方 |
+| `SavedViewBar` | 受控系统/个人视图切换和管理操作；选中项仅改变文字颜色；默认全部标签单行横向滚动，可用 `primaryViewFilter` 将非主视图收纳到“更多”菜单；选择区与操作共用分隔线，窄容器下操作移至选择区下方 |
 | `EditableDetailTable` | 受控重复明细编辑、行选择和批量字段设置 |
 | `BatchFieldSettingsButton` | 选择批量覆盖字段并在确认后生成宿主 patch |
 | `RemoteSelect` | 搜索候选时由宿主请求并由组件防抖的 Select |
@@ -238,6 +238,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ActionMenu`, `PageHeader.headerActions` | `Dropdown` + `Menu` 或页面级按钮 |
 | `ActionToast`, `AppToast`, `ToastHost`, `MessageAlert` | `App.useApp()` 的 message / notification |
 | `Avatar`, `Badge`, `Divider`, `ProgressBar`, `Skeleton` | Ant Design 同名组件 |
+| 页面内章节定位 | 根出口直通的 Ant Design `Anchor`（含 `Anchor.Link`） |
 | `BottomSheet`, `ChoiceSheet`, `FullScreenModal`, `EntityPickerModal` | `Drawer` / `Modal` / `Select`，按任务语义选择 |
 | `ChipSelectField`, `PickerField`, `EntityPickerField` | `Select` / `Radio.Group` + `Form.Item` |
 | `CheckboxField` | `Checkbox` + `Form.Item` |
@@ -246,17 +247,20 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DrillDownTreePicker`, `TreePickerField` | `Cascader` / `TreeSelect` |
 | `EmptyState`, `LoadingView`, `ErrorView` | `Empty`, `Spin` / `Skeleton`, `Alert` / `Result` |
 | 列表内容行 | Ant Design `Listy`；使用 `items`、`itemRender` 和必填 `rowKey` |
+| 独立基础列表 | 根出口直通的 Ant Design `List` / `ListProps`；与 `Listy` 的滚动列表职责分开 |
 | `FormField`, `FormLabel`, `FormPage` | `Form.Item` / `ProForm` + `FormScreenContainer` |
 | `ListCard`, `ListSortSheet`, `MultiSelectBar` | `ProTable` / `ProCard`、table sorter、工具栏与 `rowSelection` |
 | `SearchBar`, `FilterQuickControl`, `FilterBar` | 单表关键词与筛选使用 `ProTableSun` 的查询配置，独立关键词使用 `ListKeywordSearch`，互斥状态筛选使用 `StatusTabs`，页面共用筛选使用 `PageFilterBar` 或 `FilterBar` |
 | `MetricCard`, `ChartPanel`, `DetailCard` | 本库语义容器；数据可视化引擎由宿主提供 |
 | `PhotoPicker`, `ScanCameraModal`, `ImagePreviewModal` | `Upload` / 原生文件输入、宿主相机能力、`Image.PreviewGroup` |
 | `QuickNumInput` | `InputNumber` |
+| 数值区间或阈值调节 | 根出口直通的 Ant Design `Slider`；同时公开 `SliderSingleProps`、`SliderRangeProps` 和 `SliderRef` |
+| 多步 Pro 表单 | 根出口直通的 `StepsForm`，同时公开 `StepsFormProps` 与 `StepFormProps` |
 | `ScanInput` | `Input`；扫码键盘/浏览器设备事件由宿主管理 |
 | `SelectableChip`, `EntityFilterChip` | `Checkbox.Button` / `Tag.CheckableTag`、`Select` |
 | `AudioPlayer` | 浏览器 `<audio controls>`，播放源由宿主提供 |
 | 地图/图表控件 | 供应商视图插槽；地图 SDK 和图表引擎不进入基础 peer 列表 |
-| AntD/Pro 原生控件、图标及关联类型 | 由 `src/upstream.ts` 从 `sunxu-web` 根出口直通上游公开 API；消费端统一经根出口导入 |
+| AntD/Pro 原生控件、图标及关联类型 | 由 `src/upstream.ts` 从 `sunxu-web` 根出口直通上游公开 API；包括 `ImageProps`、`ImageProgressConfig`、`PlaceholderType`、`RangePickerProps`、`SearchProps`、`DropdownProps` / `DropDownProps` 等常用类型 |
 
 直接映射项的业务请求、日期值、表单提交、文件权限与错误恢复由宿主管理。基础库通过上游公开组件提供交互状态，不再维护同义包装层。
 

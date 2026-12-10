@@ -1373,6 +1373,38 @@
   overflow: hidden;
 }
 
+.sxw-saved-view-bar__more-trigger {
+  flex: 0 0 auto;
+  max-inline-size: min(240px, 40vw);
+  white-space: nowrap;
+}
+
+.sxw-saved-view-bar__more-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sxw-saved-view-bar__overflow-label {
+  display: flex;
+  max-width: min(calc(100vw - 32px), 360px);
+  min-width: 160px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sxw-saved-view-bar__overflow-label .sxw-saved-view-bar__tab-label {
+  max-width: calc(100% - 36px);
+  flex: 1 1 auto;
+}
+
+.sxw-saved-view-bar__overflow-label .sxw-saved-view-bar__tab-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .sxw-saved-view-bar__tabs .sxw-saved-view-bar__tabs-spin,
 .sxw-saved-view-bar__tabs .sxw-saved-view-bar__tabs-spin-container {
   width: 100%;

@@ -6,6 +6,12 @@
 
 新增或变更 wrapper 时，同步记录职责、上游来源、API、状态、间距所有者、响应式规则、无障碍和已验证视口。本文列出的 wrapper 是当前公开自有层。
 
+## 上游直通根出口
+
+`src/upstream.ts` 将 Ant Design 与 Pro Components 的公开控件和类型直接导出到 `sunxu-web` 根路径；控件仍由上游库拥有状态、交互和无障碍行为。`List` 是 Ant Design 基础列表，`Listy` 是其独立的虚拟滚动列表组件，按数据量和滚动任务选择，两者不可互换。
+
+当前扩充的原生控件包括 `Anchor`、`Slider`、Ant Design `List` 和 Pro Components `StepsForm`。相关根类型包括 `AnchorProps`、`AnchorLinkProps`、`SliderSingleProps`、`SliderRangeProps`、`SliderRef`、`ListProps`、`StepsFormProps`、`StepFormProps`、`ImageProps`、`ImageProgressConfig`、`PlaceholderType`、`RangePickerProps`、`SearchProps`、`DropdownProps` 和兼容名称 `DropDownProps`。常用的 `DataNode`、`ColumnsType`、`ItemType`、`NamePath`、`RcFile`、`UploadFile` 与 `UploadProps` 也从该根路径导出。控件只做直通，不增加包装行为或宿主服务依赖。
+
 ## 组件分层
 
 - **原子组件**负责通用语义、令牌、无障碍和基础状态；不读取业务实体、权限、服务或流程。
@@ -20,7 +26,7 @@
 | 组件 | Layer / 稳定任务 | Source of truth |
 |---|---|---|
 | `SunxuWebProvider` | 主题基础；应用主题和 Ant Design 上下文 | AntD `ConfigProvider` / `App` + Sunxu semantic tokens |
-| Root upstream exports | `ConfigProvider`, `notification`, `Pagination`, Pro `SettingDrawer`, and the published feedback/input/table types | Direct Ant Design / Pro Components exports; state and behavior remain upstream |
+| Root upstream exports | `Anchor`, `Image`, `List`, `Slider`, `StepsForm`, `ConfigProvider`, `notification`, `Pagination`, Pro `SettingDrawer`, and the published control types | Direct Ant Design / Pro Components exports; state and behavior remain upstream |
 | `ScreenContainer` | 页面根结构；提供一致的工作区内边距，并管理页面级直接子模块间距 | `main` + `--sxw-page-gap` |
 | `PageHeader` | 识别当前页面并放置页级动作 | AntD `Breadcrumb` / `Typography`；`headingLevel` 默认 1 |
 | `ListScreenContainer` | 组织特殊列表的标题、紧邻工具栏和单一结果区 | `ScreenContainer` + `PageHeader`；标准 CRUD 列表优先用 `ProTableSun` |
@@ -28,7 +34,7 @@
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件与响应式栅格 | AntD `Form` / `Form.Item` 与基础输入控件；表单容器与提交流程由宿主提供 |
 | `ListKeywordSearch` | 统一单一关键词列表查询的输入、清空、提交和可选折叠呈现；查询字段、草稿与请求由宿主提供 | AntD 6.7 `Input.Search` + `Button` |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的筛选结果摘要 | AntD `Pagination.showTotal`；统计口径由宿主提供 |
-| `SavedViewBar` | 选择和管理受控的系统/个人列表视图；保留全部视图，单行横向滚动 | AntD Tabs / Button / Dropdown / Modal；滚动容器和视图数据/持久化分别由组件与宿主提供 |
+| `SavedViewBar` | 选择和管理受控的系统/个人列表视图；默认全部视图单行横向滚动，可将非主视图收纳到“更多”菜单 | AntD Button / Dropdown / Modal；视图布局由组件管理，视图数据与持久化由宿主提供 |
 | `DocumentKeywordSearch` | 提供单据搜索文案和临时草稿语义；复用通用列表关键词呈现 | `ListKeywordSearch`；单据字段和查询由宿主提供 |
 | `FormScreenContainer` | 分离可滚动表单内容和固定 footer | `ScreenContainer` + `StickyActionBar`；ProForm 归宿主 |
 | `DetailScreenContainer` | 组织详情内容和固定操作区 | `ScreenContainer` + `PageHeader` |
@@ -276,11 +282,12 @@
 ### `SavedViewBar`
 
 - **职责**：提供受控系统/个人视图切换、另存为、个人视图重命名/删除、设默认、相邻排序；未保存修改时提供保存并切换、放弃并切换、继续编辑。
-- **API**：`views: { id, name, scope: system | personal, isDefault? }[]`、`onChange` 必填；`activeViewId`、`dirty`、`loading` 受控；`overflow?: 'menu' | 'select' | 'scroll'` 选择溢出呈现方式，`maxVisible` 控制 menu/select 模式的可见数量；滚动模式呈现全部视图。`onSave`、`onSaveAs`、`onRename`、`onDelete`、`onSetDefault`、`onReorder` 可选；`trailingActions` 可插入与排序、保存相邻的宿主操作。操作回调可以同步或返回 Promise；返回 `false` 或 reject 表示未成功。
+- **API**：`views: { id, name, scope: system | personal, isDefault? }[]`、`onChange` 必填；`activeViewId`、`dirty`、`loading` 受控。可选 `primaryViewFilter(view)` 将视图分成主标签与“更多视图”菜单；过滤器只影响呈现，不删减可管理视图或改变顺序。省略时所有视图仍显示为单行横向滚动标签。`onSave`、`onSaveAs`、`onRename`、`onDelete`、`onSetDefault`、`onReorder` 可选；`trailingActions` 可插入与排序、保存相邻的宿主操作。操作回调可以同步或返回 Promise；返回 `false` 或 reject 表示未成功。
 - **状态/恢复**：加载中有 Spin 并禁止重复变更；回调失败保留当前视图，显示通用恢复提示并把原错误传给 `onActionError`。删除个人视图要求二次确认；系统视图不可重命名/删除；仅个人视图可保存覆盖。
+- **切换语义**：主标签和“更多视图”菜单都走同一个 `onChange(viewId)` 路径。`dirty` 时，组件保留待切换 ID 并显示保存/放弃/取消确认；保存成功后再调用 `onChange`，放弃时直接调用，取消时不切换。宿主将 `onChange` 实现为不再弹出第二次确认的应用动作。
 - **持久化与快照**：不读写本地存储或调用 API。宿主提供系统/个人视图和访问权限，并只保存允许的筛选、排序、列可见性/顺序/固定状态；不保存授权决定、选择行、临时抽屉草稿或业务动作。
-- **布局与可访问性**：视图按基线业务的紧凑间距排列，选中项仅以文字颜色变化标识，不显示下划线；每个可管理视图有独立菜单按钮。全部视图按钮位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图。选择区与右侧操作共用底部分隔线，保存操作垂直居中并缩至 28 px，给分隔线留出间距；宽屏同一行，工作区窄于 900px 时操作区移到选择区下方。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
-- **证据**：本次选中视图只变文字颜色的截图和 DOM 几何见 [`docs/verification/saved-view-text-color-2026-11-30/README.md`](./verification/saved-view-text-color-2026-11-30/README.md)；筛选角标不裁切及保存按钮尺寸的 Catalog 桌面/响应式截图和 DOM 几何见 [`docs/verification/filter-badge-save-toolbar-2026-11-30/README.md`](./verification/filter-badge-save-toolbar-2026-11-30/README.md)；既有复杂视图桌面与窄工作区记录见 `docs/verification/work-order-saved-view-layout-2026-11-29/README.md`，标签与操作同行的布局见 `docs/verification/saved-view-bar-inline-2026-11-28/README.md`，共享分隔线与底边对齐的修复前后截图及 DOM 审计账本见 `docs/verification/saved-view-bar-alignment-2026-11-28/README.md`，管理菜单、排序、未保存、另存和切换确认的既有记录见 `docs/verification/saved-view-bar-mes-alignment-2026-11-16/`。MES `/production/work-orders` 宿主路由因本地认证服务不可用标为 `UNVERIFIED`；未覆盖的键盘读屏流程、深色主题和其他视口仍标 `UNVERIFIED`。
+- **布局与可访问性**：视图按基线业务的紧凑间距排列，选中项仅以文字颜色变化标识，不显示下划线；每个可管理视图有独立菜单按钮。主标签位于单行原生横向滚动区，完整保留名称，选中项使用 `aria-pressed` 并在切换后滚入可见区域；存在溢出项时，“更多视图”入口保持在滚动区外并显示数量或当前溢出视图。更多菜单通过选中项状态标记当前视图，并保留相同的管理操作。主标签 Tab 顺序可到达选择和管理操作，方向键移动选择焦点，Home/End 定位首尾，Enter/Space 应用焦点视图；菜单由 Ant Design 管理键盘选择。选择区与右侧操作共用底部分隔线，保存操作垂直居中并缩至 28 px，给分隔线留出间距；宽屏同一行，工作区窄于 900px 时操作区移到选择区下方。管理菜单、排序和命名弹窗提供可读名称及键盘可操作的按钮。
+- **证据**：本次选中视图只变文字颜色的截图和 DOM 几何见 [`docs/verification/saved-view-text-color-2026-11-30/README.md`](./verification/saved-view-text-color-2026-11-30/README.md)；筛选角标不裁切及保存按钮尺寸的 Catalog 桌面/响应式截图和 DOM 几何见 [`docs/verification/filter-badge-save-toolbar-2026-11-30/README.md`](./verification/filter-badge-save-toolbar-2026-11-30/README.md)；既有复杂视图桌面与窄工作区记录见 `docs/verification/work-order-saved-view-layout-2026-11-29/README.md`，标签与操作同行的布局见 `docs/verification/saved-view-bar-inline-2026-11-28/README.md`，共享分隔线与底边对齐的修复前后截图及 DOM 审计账本见 `docs/verification/saved-view-bar-alignment-2026-11-28/README.md`，管理菜单、排序、未保存、另存和切换确认的既有记录见 `docs/verification/saved-view-bar-mes-alignment-2026-11-16/`。本次 `primaryViewFilter` 的溢出菜单路径已加入可运行目录，未做浏览器渲染与交互验收，标记 `UNVERIFIED`。MES `/production/work-orders` 宿主路由因本地认证服务不可用标为 `UNVERIFIED`；未覆盖的键盘读屏流程、深色主题和其他视口仍标 `UNVERIFIED`。
 
 ### `SchemaForm`
 

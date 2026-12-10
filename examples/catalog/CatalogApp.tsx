@@ -47,6 +47,11 @@ const EditableDetailTablePage = lazy(() =>
     default: module.EditableDetailTablePage,
   })),
 );
+const SavedViewBarPage = lazy(() =>
+  import('./SavedViewBarPage').then((module) => ({
+    default: module.SavedViewBarPage,
+  })),
+);
 const TextControlsPage = lazy(() =>
   import('./TextControlsPage').then((module) => ({
     default: module.TextControlsPage,
@@ -77,7 +82,7 @@ const ContainersPage = lazy(() => import('./ContainersPage').then((module) => ({
 const MappingsPage = lazy(() => import('./MappingsPage').then((module) => ({ default: module.MappingsPage })));
 const StatesPage = lazy(() => import('./StatesPage').then((module) => ({ default: module.StatesPage })));
 
-type PageKey = 'overview' | 'tokens' | 'containers' | 'mappings' | 'states' | 'text-controls' | 'editable-table' | 'crud-workbench' | 'form-schema' | 'page-filter' | 'table-summary' | 'business-suite' | 'host-controls' | 'resizable-table';
+type PageKey = 'overview' | 'tokens' | 'containers' | 'mappings' | 'states' | 'text-controls' | 'editable-table' | 'saved-views' | 'crud-workbench' | 'form-schema' | 'page-filter' | 'table-summary' | 'business-suite' | 'host-controls' | 'resizable-table';
 
 const navItems: MenuProps['items'] = [
   { key: 'overview', icon: <AppstoreOutlined aria-hidden="true" />, label: '组件总览' },
@@ -89,6 +94,7 @@ const navItems: MenuProps['items'] = [
     { key: 'states', icon: <AppstoreOutlined aria-hidden="true" />, label: '信息与状态' },
     { key: 'text-controls', icon: <CodeOutlined aria-hidden="true" />, label: '选择与文本' },
     { key: 'editable-table', icon: <BarsOutlined aria-hidden="true" />, label: '可编辑明细' },
+    { key: 'saved-views', icon: <BarsOutlined aria-hidden="true" />, label: '保存视图' },
     { key: 'crud-workbench', icon: <BarsOutlined aria-hidden="true" />, label: 'CRUD 列表工作台' },
     { key: 'form-schema', icon: <BarsOutlined aria-hidden="true" />, label: 'Schema 表单' },
     { key: 'page-filter', icon: <BarsOutlined aria-hidden="true" />, label: '页面级筛选' },
@@ -143,6 +149,7 @@ function CatalogWorkspace({
     states: '信息与状态',
     'text-controls': '选择与文本',
     'editable-table': '可编辑明细',
+    'saved-views': '保存视图',
     'crud-workbench': 'CRUD 列表工作台',
     'form-schema': 'Schema 表单',
     'page-filter': '页面级筛选',
@@ -211,6 +218,8 @@ function CatalogWorkspace({
                                 ? '查看远程候选搜索与长文本展开的公开组件契约。'
                             : page === 'editable-table'
                               ? '查看明细行编辑、选择和批量字段设置的公开契约。'
+                              : page === 'saved-views'
+                                ? '查看主状态视图标签、更多视图菜单与统一脏状态切换。'
                               : page === 'crud-workbench'
                                 ? '由 ListSchema 驱动分类、筛选、视图、工具栏、分页与 Ant Design Table；查询和业务动作由宿主注入。'
                                 : page === 'form-schema'
@@ -250,6 +259,8 @@ function CatalogWorkspace({
                 <TextControlsPage />
               ) : page === 'editable-table' ? (
                 <EditableDetailTablePage />
+              ) : page === 'saved-views' ? (
+                <SavedViewBarPage />
               ) : page === 'crud-workbench' ? (
                 <ProTableSunPage />
               ) : page === 'form-schema' ? (

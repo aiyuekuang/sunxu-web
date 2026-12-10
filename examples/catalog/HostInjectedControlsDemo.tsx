@@ -1,11 +1,32 @@
 import { useCallback, useMemo, useState } from 'react';
 import {
+  Anchor,
   App,
   Button as SunxuButton,
+  CameraOutlined,
+  DatePicker,
+  Dropdown as SunxuDropdown,
+  Image,
+  Input as SunxuInput,
+  List,
   Pagination,
   ProForm,
+  ProFormText,
   SettingDrawer,
+  Slider,
+  StepsForm,
   notification as sunxuNotification,
+} from '../../src';
+import type {
+  AnchorProps,
+  DropDownProps,
+  ImageProps,
+  ListProps,
+  RangePickerProps,
+  SearchProps,
+  SliderSingleProps,
+  StepFormProps,
+  StepsFormProps,
 } from '../../src';
 import {
   Alert,
@@ -55,6 +76,8 @@ export function HostInjectedControlsDemo() {
     fixedHeader: true, fixSiderbar: true, splitMenus: false,
   });
   const [rootPaginationPage, setRootPaginationPage] = useState(1);
+  const [rootSliderValue, setRootSliderValue] = useState(40);
+  const [rootStepFeedback, setRootStepFeedback] = useState('尚未提交分步表单');
   const [rootNotification, notificationContextHolder] = sunxuNotification.useNotification();
   const app = App.useApp();
   const [quickRange, setQuickRange] = useState<[string, string]>(['2026-11-21', '2026-11-21']);
@@ -67,6 +90,54 @@ export function HostInjectedControlsDemo() {
   const [simulateExportError, setSimulateExportError] = useState(false);
   const [exportFeedback, setExportFeedback] = useState('尚未执行导出');
   const [nativeForm] = Form.useForm();
+  const rootAnchorProps: AnchorProps = {
+    affix: false,
+    items: [
+      { key: 'range', href: '#root-upstream-range', title: '日期范围' },
+      { key: 'slider', href: '#root-upstream-slider', title: '数值调节' },
+    ],
+  };
+  const rootRangePickerProps: RangePickerProps = {
+    placeholder: ['开始日期', '结束日期'],
+  };
+  const rootSearchProps: SearchProps = {
+    placeholder: '搜索列表项',
+    allowClear: true,
+    style: { width: 220 },
+  };
+  const rootDropdownProps: DropDownProps = {
+    menu: { items: [{ key: 'refresh', label: '刷新示例' }] },
+    trigger: ['click'],
+  };
+  const rootImageProps: ImageProps = {
+    alt: 'Sunxu Web 图片出口示例',
+    width: 88,
+    height: 48,
+    preview: false,
+    src: 'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2288%22 height=%2248%22%3E%3Crect width=%2288%22 height=%2248%22 fill=%22%23e6f7ec%22/%3E%3Ctext x=%2244%22 y=%2230%22 text-anchor=%22middle%22 font-size=%2216%22 fill=%22%23007d35%22%3ESXW%3C/text%3E%3C/svg%3E',
+  };
+  const rootListProps: ListProps<string> = {
+    size: 'small',
+    dataSource: ['基础列表项一', '基础列表项二'],
+    renderItem: (item) => <List.Item>{item}</List.Item>,
+  };
+  const rootSliderProps: SliderSingleProps = {
+    min: 0,
+    max: 100,
+    value: rootSliderValue,
+    onChange: setRootSliderValue,
+  };
+  const rootStepsFormProps: StepsFormProps = {
+    stepsProps: { size: 'small' },
+    onFinish: async () => {
+      setRootStepFeedback('Pro StepsForm 已完成');
+      return true;
+    },
+  };
+  const rootFirstStepProps: StepFormProps = {
+    name: 'basic',
+    title: '基本信息',
+  };
 
   const dictionaryRetry = useCallback(() => {
     setDictionaryPhase('ready');
@@ -138,6 +209,59 @@ export function HostInjectedControlsDemo() {
           settings={layoutSettings as never}
           onSettingChange={(next) => setLayoutSettings(next as Record<string, unknown>)}
         />
+      </SectionCard>
+      <SectionCard title="Ant Design / Pro 根出口补充">
+        <Typography.Paragraph type="secondary">
+          基础控件和关联类型均可从 `sunxu-web` 根路径导入；组件状态与交互仍由上游实现。
+        </Typography.Paragraph>
+        <Row gutter={[16, 16]}>
+          <Col xs={24} xl={12}>
+            <SectionCard title="Anchor、List、Image 与类型出口">
+              <Space orientation="vertical" size={12} style={{ width: '100%' }}>
+                <Anchor {...rootAnchorProps} />
+                <div id="root-upstream-range">
+                  <DatePicker.RangePicker {...rootRangePickerProps} />
+                </div>
+                <div id="root-upstream-slider">
+                  <Space orientation="vertical" size={4} style={{ width: '100%' }}>
+                    <Typography.Text>滑块值：{rootSliderValue}</Typography.Text>
+                    <Slider {...rootSliderProps} />
+                  </Space>
+                </div>
+                <Space wrap align="start">
+                  <List {...rootListProps} />
+                  <Image {...rootImageProps} />
+                  <CameraOutlined aria-hidden="true" />
+                </Space>
+                <Space wrap>
+                  <SunxuInput.Search {...rootSearchProps} />
+                  <SunxuDropdown {...rootDropdownProps}>
+                    <Button>更多操作</Button>
+                  </SunxuDropdown>
+                </Space>
+              </Space>
+            </SectionCard>
+          </Col>
+          <Col xs={24} xl={12}>
+            <SectionCard title="StepsForm 根出口">
+              <StepsForm {...rootStepsFormProps}>
+                <StepsForm.StepForm {...rootFirstStepProps}>
+                  <ProFormText
+                    name="documentName"
+                    label="单据名称"
+                    rules={[{ required: true, message: '请输入单据名称' }]}
+                  />
+                </StepsForm.StepForm>
+                <StepsForm.StepForm name="confirm" title="确认">
+                  <Typography.Text>检查后提交目录示例表单。</Typography.Text>
+                </StepsForm.StepForm>
+              </StepsForm>
+              <Typography.Text type="secondary" aria-live="polite">
+                {rootStepFeedback}
+              </Typography.Text>
+            </SectionCard>
+          </Col>
+        </Row>
       </SectionCard>
       <SectionCard title="宿主注入能力组件">
         <Typography.Paragraph type="secondary">

@@ -27,6 +27,7 @@ export {
   BuildOutlined,
   CalculatorOutlined,
   CalendarOutlined,
+  CameraOutlined,
   CaretRightOutlined,
   CarryOutOutlined,
   CheckCircleFilled,
@@ -168,6 +169,8 @@ export {
 } from '@ant-design/icons';
 
 export type {
+  StepFormProps,
+  StepsFormProps,
   ActionType,
   ColumnsState,
   MenuDataItem,
@@ -211,21 +214,32 @@ export {
   ProList,
   ProTable,
   QueryFilter,
+  StepsForm,
   StatisticCard,
   getMenuData,
 } from '@ant-design/pro-components';
 
 export type {
+  AnchorLinkProps,
+  AnchorProps,
   ButtonProps,
   CollapseProps,
   DropdownProps,
+  DropdownProps as DropDownProps,
   FormInstance,
   FormItemProps,
+  ImageProgressConfig,
+  ImageProps,
   InputProps,
   InputRef,
+  ListProps,
   MenuProps,
+  PlaceholderType,
   RefSelectProps,
   SelectProps,
+  SliderRangeProps,
+  SliderRef,
+  SliderSingleProps,
   TableColumnsType,
   TablePaginationConfig,
   TableProps,
@@ -235,6 +249,8 @@ export type {
   UploadProps,
 } from 'antd';
 
+export type { RangePickerProps } from 'antd/es/date-picker';
+export type { SearchProps } from 'antd/es/input';
 export type { ColumnsType } from 'antd/es/table';
 export type { BaseOptionType, DefaultOptionType } from 'antd/es/select';
 export type { DataNode } from 'antd/es/tree';
@@ -250,6 +266,7 @@ export type { UploadChangeParam } from 'antd/es/upload/interface';
 export {
   App,
   Alert,
+  Anchor,
   AutoComplete,
   Avatar,
   Badge,
@@ -274,6 +291,7 @@ export {
   Image,
   Input,
   InputNumber,
+  List,
   Listy,
   Modal,
   message,
@@ -289,6 +307,7 @@ export {
   Select,
   Skeleton,
   Space,
+  Slider,
   Spin,
   Splitter,
   Statistic,
