@@ -256,6 +256,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `SelectableChip`, `EntityFilterChip` | `Checkbox.Button` / `Tag.CheckableTag`、`Select` |
 | `AudioPlayer` | 浏览器 `<audio controls>`，播放源由宿主提供 |
 | 地图/图表控件 | 供应商视图插槽；地图 SDK 和图表引擎不进入基础 peer 列表 |
+| AntD/Pro 原生控件、图标及关联类型 | 由 `src/upstream.ts` 从 `sunxu-web` 根出口直通上游公开 API；消费端统一经根出口导入 |
 
 直接映射项的业务请求、日期值、表单提交、文件权限与错误恢复由宿主管理。基础库通过上游公开组件提供交互状态，不再维护同义包装层。
 

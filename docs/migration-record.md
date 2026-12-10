@@ -15,6 +15,12 @@
 - `DocumentModalForm` 不再接受或转换 `maskClosable`，仅通过 `modalProps.mask.closable` 控制遮罩；`destroyOnClose` 和 `Statistic.valueStyle` 在当前运行时代码中没有直接用法。
 - 验证范围：全仓源码二次搜索、类型检查和构建；真实页面渲染未在本任务中运行。
 
+## 上游直通出口类型覆盖补齐（2026-12-10）
+
+- 在 `src/upstream.ts` 补齐接入项目已使用的 Ant Design 输入、表格、上传、菜单类型，以及 Pro Components 表单、布局和查询类型/工具；新增缺少的通用图标直通出口。
+- 保持这些出口为上游原生 API；不新增组件包装或宿主业务行为。Ant Design `List` 继续使用 `Listy` 公开契约。
+- 验证：`npm run build:lib` 通过；未运行测试。该改动尚未发布到 npm。
+
 ## 行操作菜单重复嵌套（2026-11-28）
 
 - Tel Admin 客户列表将完整的 `RowActions` 返回在 `ResizableProTable` 的 `option` 列；适配器此前只识别 `TableActions`，把 `RowActions` 再当作普通动作包进 `TableActions`，导致出现双层三点菜单。

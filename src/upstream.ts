@@ -109,6 +109,7 @@ export {
   MobileOutlined,
   MoreOutlined,
   NodeIndexOutlined,
+  NumberOutlined,
   NotificationOutlined,
   PartitionOutlined,
   PauseOutlined,
@@ -141,6 +142,7 @@ export {
   SplitCellsOutlined,
   StarFilled,
   StarOutlined,
+  SortAscendingOutlined,
   StopOutlined,
   SwapOutlined,
   SyncOutlined,
@@ -168,8 +170,12 @@ export {
 export type {
   ActionType,
   ColumnsState,
+  MenuDataItem,
+  ModalFormProps,
+  ParamsType,
   ProColumns,
   ProFormInstance,
+  ProFormProps,
   ProFormRef,
   ProFormSelectProps,
   ProLayoutProps,
@@ -206,6 +212,7 @@ export {
   ProTable,
   QueryFilter,
   StatisticCard,
+  getMenuData,
 } from '@ant-design/pro-components';
 
 export type {
@@ -214,14 +221,18 @@ export type {
   DropdownProps,
   FormInstance,
   FormItemProps,
+  InputProps,
   InputRef,
   MenuProps,
+  RefSelectProps,
   SelectProps,
   TableColumnsType,
   TablePaginationConfig,
+  TableProps,
   TabsProps,
   ThemeConfig,
   UploadFile,
+  UploadProps,
 } from 'antd';
 
 export type { ColumnsType } from 'antd/es/table';
@@ -230,6 +241,11 @@ export type { DataNode } from 'antd/es/tree';
 export type { RcFile } from 'antd/es/upload/interface';
 export type { MessageInstance } from 'antd/es/message/interface';
 export type { NotificationInstance } from 'antd/es/notification/interface';
+export type { NamePath } from 'antd/es/form/interface';
+export type { TextAreaRef } from 'antd/es/input/TextArea';
+export type { ItemType } from 'antd/es/menu/interface';
+export type { TableRowSelection } from 'antd/es/table/interface';
+export type { UploadChangeParam } from 'antd/es/upload/interface';
 
 export {
   App,
