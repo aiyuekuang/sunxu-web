@@ -332,7 +332,7 @@ export function materialSelectColumnProps(
 ) {
   return {
     valueType: 'select' as const,
-    renderFormItem: () => (
+    formItemRender: () => (
       <MaterialFilteredSelect
         request={request}
         placeholder={placeholder}

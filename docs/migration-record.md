@@ -199,3 +199,10 @@ detail-ledger 适配仍由 `src/pages/purchase/requisitions/detail-ledger.test.t
 - 新增 `npm test`，以 Node 内置测试运行器串行执行仓库 `.test.mjs` 用例，并在 GitHub Actions 中运行测试、类型检查和构建。
 - 本地验证：`npm test` 66 项通过，`npm run typecheck` 通过，`npm run build` 通过；Catalog 浏览器 E2 在 1440×900 与 390×844 检查表格边界、表体分页几何和横向溢出。截图、DOM 几何与运行时提示见 [`docs/verification/sunxu-web-hardening-2026-11-24/`](./verification/sunxu-web-hardening-2026-11-24/)。Catalog 表格示例记录了列宽适配提示，Pro Components LightFilter 内部仍触发 Ant Design `labelAlign` 弃用提示；详见证据 README。
 - 真实 MES Admin 路由/API/权限接线、深色主题、键盘与读屏器流程仍为 `UNVERIFIED`；宿主迁移 `fitContainerHeight` 后再移除兼容 API。
+
+## MES Admin Sunxu Web 契约补齐（2026-12-10）
+
+- Pro Components 3 的 MaterialFilteredSelect 搜索列使用 `formItemRender`；ResizableTable 通过 `search: false` 判断隐藏搜索栏，保持 Pro 3 API 行为。
+- `MaterialFilteredSelectOption` 暴露 `serialTrackingEnabled`，让宿主能继续使用序列号追踪约束。该值仍由宿主 API 提供。
+- 本地验证：`npm run typecheck`、`npm run build` 通过；寺冈 `mes-admin` 已切换到 0.5.14 vendor 包，完整生产构建通过。
+- 寺冈消费端 TypeScript 仍有 150 条既有诊断；与迁移前诊断清单对照，本次没有新增诊断，并清理了 9 条原有诊断。

@@ -1554,7 +1554,7 @@ function hasSearchFieldIdentity(column: Record<string, unknown>) {
 }
 
 function isSearchableColumn(column: Record<string, unknown>) {
-  if (column.hideInSearch === true || column.search === false) return false;
+  if (column.search === false) return false;
   if (column.valueType === 'option') return false;
   return hasSearchFieldIdentity(column);
 }

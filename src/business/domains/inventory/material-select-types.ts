@@ -16,6 +16,8 @@ export interface MaterialFilteredSelectOption {
   categoryName?: string | null;
   spec?: string | null;
   hasBatchTracking?: boolean | null;
+  /** Whether serialized unit tracking is required for this material. */
+  serialTrackingEnabled?: boolean | null;
   /** 有效保质期天数，供收货批号规则提示。 */
   shelfLifeDays?: number | null;
   traceabilityMode?: string | null;
