@@ -14,6 +14,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 页面级 `ProTableSun` 的结果工具栏位于首行时，不再叠加额外的顶部留白；前置主范围行或视图栏时保留行间距，嵌入式列表保持原布局。
 
+`ProTableSun` 的 `height: 'fill'` 由共享工作台把确定高度传递到 Spin、Table 与真实表体滚动区；短数据和空数据也填满表头与分页之间的空间，列表页不需要逐页补高度。
+
 | 组件 | Web 实现 |
 |---|---|
 | `ScreenContainer` | Web 工作区主区和统一内边距 |

@@ -392,6 +392,7 @@ const FILL_TABLE_CLASSES = {
   root: 'sxw-crud-list-workbench__fill-table-root',
   section: 'sxw-crud-list-workbench__fill-table-section',
   headerRow: 'sxw-crud-list-workbench__fill-table-header-row',
+  flexItem: 'sxw-crud-list-workbench__fill-flex-item',
   body: 'sxw-crud-list-workbench__fill-table-body',
 } as const;
 const antFixed = (position?: 'start' | 'end' | false) =>
@@ -1080,10 +1081,34 @@ function ProTableSunInstance<
         node.removeAttribute('data-sxw-list-scroll-region');
         node.classList.remove('sxw-list-schema-workbench__table-scroll-region');
       });
+      container.querySelectorAll<HTMLElement>(`.${FILL_TABLE_CLASSES.body}`).forEach((node) => {
+        node.classList.remove(FILL_TABLE_CLASSES.body);
+      });
+      container.querySelectorAll<HTMLElement>(`.${FILL_TABLE_CLASSES.flexItem}`).forEach((node) => {
+        node.classList.remove(FILL_TABLE_CLASSES.flexItem);
+      });
     };
     let resizeObserver: ResizeObserver | undefined;
     const syncScrollableRegion = () => {
       const candidates = [...container.querySelectorAll<HTMLElement>('.ant-table-content, .ant-table-body')];
+      const tableRoot = container.querySelector<HTMLElement>(`.${FILL_TABLE_CLASSES.root}`);
+      const fillBody = schema.height === 'fill'
+        ? tableRoot?.querySelector<HTMLElement>('.ant-table-body')
+        : undefined;
+      const fillPath = new Set<HTMLElement>();
+      let fillPathNode = fillBody?.parentElement;
+      while (fillPathNode && fillPathNode !== container) {
+        fillPath.add(fillPathNode);
+        fillPathNode = fillPathNode.parentElement;
+      }
+      container.querySelectorAll<HTMLElement>(`.${FILL_TABLE_CLASSES.flexItem}`).forEach((node) => {
+        if (!fillPath.has(node)) node.classList.remove(FILL_TABLE_CLASSES.flexItem);
+      });
+      fillPath.forEach((node) => node.classList.add(FILL_TABLE_CLASSES.flexItem));
+      container.querySelectorAll<HTMLElement>(`.${FILL_TABLE_CLASSES.body}`).forEach((node) => {
+        if (node !== fillBody) node.classList.remove(FILL_TABLE_CLASSES.body);
+      });
+      fillBody?.classList.add(FILL_TABLE_CLASSES.body);
       const horizontal = candidates.find((node) => {
         const overflow = getComputedStyle(node).overflowX;
         return (overflow === 'auto' || overflow === 'scroll' || overflow === 'overlay') &&
@@ -1124,7 +1149,7 @@ function ProTableSunInstance<
       resizeObserver?.disconnect();
       cleanOwnedAttributes();
     };
-  }, [schema.id, schema.schemaVersion, schema.table.ariaLabel]);
+  }, [schema.height, schema.id, schema.schemaVersion, schema.table.ariaLabel]);
 
   useEffect(() => {
     const element = rootRef.current;
@@ -4189,7 +4214,6 @@ function ProTableSunInstance<
             root: FILL_TABLE_CLASSES.root,
             section: FILL_TABLE_CLASSES.section,
             header: { row: FILL_TABLE_CLASSES.headerRow },
-            body: { wrapper: FILL_TABLE_CLASSES.body },
           }}
           styles={{
             section: schema.table.bordered !== false && shouldShowEmpty && tableData.length === 0

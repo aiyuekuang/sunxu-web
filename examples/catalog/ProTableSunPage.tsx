@@ -591,6 +591,7 @@ export function ProTableSunPage() {
   const [lightFilterCount, setLightFilterCount] = useState(7);
   const [lightFilterWidth, setLightFilterWidth] = useState<'wide' | 'medium' | 'narrow'>('wide');
   const [stateScenario, setStateScenario] = useState<DemoStateScenario>('normal');
+  const [fillRowsMode, setFillRowsMode] = useState<'many' | 'one' | 'empty'>('many');
   const [abortedRequestCount, setAbortedRequestCount] = useState(0);
   const [failNextRequest, setFailNextRequest] = useState(false);
   const emptyStaleInitialQueryKeyRef = useRef<string | undefined>(undefined);
@@ -1355,6 +1356,11 @@ export function ProTableSunPage() {
     pagination: { mode: 'offset', defaultPageSize: 5, showSizeChanger: false },
     states: { empty: { 'no-data': { kind: 'no-data', title: '暂无产品' } } },
   };
+  const fillRows = fillRowsMode === 'empty'
+    ? []
+    : fillRowsMode === 'one'
+      ? products.slice(0, 1)
+      : products;
 
   const cursorSchema: ListSchema<DemoProduct, Record<never, never>> = {
     id: 'product-cursor-demo',
@@ -1581,19 +1587,24 @@ export function ProTableSunPage() {
       <SectionCard title="fill 模式：单列表视口页">
         <Space orientation="vertical" size={8} style={{ width: '100%' }}>
           <Typography.Text type="secondary">
-            固定高度列表由表体纵向滚动；内容高度列表随页面增长，纵向滚轮继续滚动页面。
+            切换完整、单条和空数据，验证短结果与空态下表体仍填满剩余高度；表头和分页保持可见。
           </Typography.Text>
+          <Segmented
+            aria-label="切换填充表格数据量"
+            value={fillRowsMode}
+            onChange={(value) => setFillRowsMode(value as typeof fillRowsMode)}
+            options={[
+              { label: '多条数据', value: 'many' },
+              { label: '单条数据', value: 'one' },
+              { label: '空数据', value: 'empty' },
+            ]}
+          />
           <div style={{ display: 'flex', height: 360, minHeight: 0, minWidth: 0 }}>
             <ProTableSun<DemoProduct, Record<never, never>>
               schema={fillSchema}
               optionSources={optionSources}
-              request={async (params) => {
-                if (params.pagination.mode === 'none') return { data: products, total: products.length };
-                const page = params.pagination.mode === 'offset' ? params.pagination.current : 1;
-                const pageSize = params.pagination.pageSize;
-                const offset = (page - 1) * pageSize;
-                return { data: products.slice(offset, offset + pageSize), total: products.length };
-              }}
+              dataSource={fillRows}
+              total={fillRows.length}
             />
           </div>
         </Space>
