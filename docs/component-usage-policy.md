@@ -58,10 +58,10 @@ Sunxu Web 的基础控件权威来源是 Ant Design，复杂表单和数据页�
 | 同单位/同币种字段与表格列一一对应 | `TableSummary`（默认 `fixed`）+ AntD `Table.Summary.Cell` | 可加字段放在对应列下方并固定在表格底部；汇总单元格按最终可见列顺序提供 |
 | 多单位/多货主汇总较长，且要跟随结果行滚动 | `TableSummary fixed={false}` + AntD `Table.Summary.Cell` | 在数据行后显示并随表格纵向、横向滚动；用合并单元格承载分组摘要，固定操作列保持空白；由上游提供全筛选结果口径 |
 | 简短筛选摘要不需要跟随结果行滚动 | `PaginationSummary` + `paginationSummary` 插槽 | 放在分页栏左侧；只承载紧凑摘要。汇总来自上游同一查询，不使用当前页数据累加，也不与列合计重复展示同一指标 |
-| 单列表视口页（整页只有一张列表） | `ProTableSun` + `schema.height="fill"` | 分页和表头必须保持可见；工作台统一拥有表体纵向滚动高度；父级提供确定高度。不得用页面级 `:has()` CSS、`table-viewport-page` 类或外部高度测量控制标准工作台表体 |
-| 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不拥有页面外框、不渲染页头、不强制 `min-height: 100%`；表格只约束横向滚动，纵向滚动由宿主页面承接；不得再包一层页面容器 |
+| 单列表视口页（整页只有一张列表） | 路由页直接返回 `ProTableSun` + `schema.height="fill"`，标题和页级操作走 `pageHeader`，原容器工具栏走 `pageToolbar`，提示或统计内容走 `pageContentBefore` | `ProTableSun` 自带 `ListScreenContainer`；禁止在外面再包 `ListScreenContainer` 或页面级 `<div>`。共享工作台拥有表体纵向滚动高度；宿主通用路由容器根据 `.sxw-screen--fill` 保留确定高度，所有中间 flex 子项设 `min-height: 0`。不要逐页补高度或用外部测量重写表格高度 |
+| 页面内嵌列表（Tab 面板、卡片、长页面中的子列表） | `ProTableSun` + `schema.layout="embedded"` | 不传 `pageHeader`、`pageToolbar`、`pageContentBefore`，不拥有页面外框；纵向滚动由宿主页面承接。不要用 `ListScreenContainer` 再包标准 `ProTableSun`；需要分组标题时用 `SectionCard` 等信息区容器 |
 | 多模块统计/分析工作区（指标、对比、趋势、明细等并列区块） | `ScreenContainer` | 区块作为页面根容器的直接子项，由共享页面间距统一分隔；不要用 `ListScreenContainer` 包住多个页面模块，也不要为页面补局部 margin |
-| 特殊或只读列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若结果需要多个内部子块，由结果组件自己组合布局。不得把列表操作单独放在远置的页头行 |
+| 特殊或只读原生列表 | `ListScreenContainer`；若有筛选，工具须在结果区紧邻 `toolbar` 内 | 仅用于不由 `ProTableSun` 提供完整工作台的结果组件。默认提供标准内容横向内距；仅父级已拥有内距或明确需要全宽时设置 `inlineInset={false}`。`children` 表示一个完整结果区；若使用标准 CRUD `ProTableSun`，由它自己拥有列表容器 |
 | 页面级共用筛选 | [按场景接入字段](#按场景接入字段)中的 `PageFilterBar` 或 `FilterBar` | 同一页面的多个视图或结果区共用条件时，筛选条放在结果区上方。切换视图保持页面级条件。 |
 | 列表筛选（单个表格自己的条件） | `ProTableSun` 的 `ListSchema.query`、字段 `filter` 和 `scopes`（由其内部筛选栏渲染） | 只承载该列表独有的关键词、字段筛选和状态范围，统一使用紧凑筛选栏；快捷条件的内置字段直接使用 Ant Design 基础控件，注册的 renderer 按对应公开契约呈现；关键词、状态范围、快捷条件和查询操作按表格密度同步控件尺寸；关键词固定在结果工具栏，快捷条件栅格优先单行、最多两行，超出容量的条件进入同一个筛选抽屉。`inline` / `hybrid` / `advanced` 只选择快捷字段范围；`frequency`、`surface`、`groups`、`columns` 和 `searchable` 配置候选优先级、字段面、分组和检索；必填查询上下文设 `filter.clearable: false`，清空其他筛选时保留该值；请求和候选数据源由宿主提供。页面级共用条件见[按场景接入字段](#按场景接入字段)，不重复写进 `ListSchema.query`；`filterPresentation` 暂时接受但不再切换外观 |
 | 互斥状态筛选 | `StatusTabs` | 不用可导航的页面 Tab 冒充结果集合筛选；不在标签旁堆叠重复说明 |

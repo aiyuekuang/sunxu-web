@@ -6,9 +6,11 @@ import {
   FilterBar,
   FormScreenContainer,
   ListScreenContainer,
+  ProTableSun,
   ScreenContainer,
   SectionCard,
   StatusTabs,
+  type ListSchema,
 } from '../../src';
 
 const demoRows = [
@@ -29,6 +31,36 @@ const demoColumns: ProColumns<(typeof demoRows)[number]>[] = [
   },
   { title: '组件契约', dataIndex: 'owner', width: 132 },
 ];
+
+const routeListSchema = {
+  id: 'container-route-list-root',
+  schemaVersion: 1,
+  layout: 'embedded',
+  height: 'content',
+  rowKey: 'code',
+  fields: [
+    { key: 'code', title: '编号', dataIndex: 'code', table: { width: 120 } },
+    { key: 'name', title: '示例任务', dataIndex: 'name', table: { ellipsis: true } },
+    { key: 'status', title: '状态', dataIndex: 'status', table: { width: 112 } },
+    { key: 'owner', title: '组件契约', dataIndex: 'owner', table: { width: 132 } },
+  ],
+  table: { ariaLabel: '标准列表路由根示例', scroll: { x: 620 } },
+  pagination: { mode: 'none' },
+} satisfies ListSchema<(typeof demoRows)[number], Record<never, never>>;
+
+function RouteListPageExample() {
+  return (
+    <ProTableSun
+      schema={routeListSchema}
+      pageHeader={{
+        title: '标准列表路由根',
+        titleVisuallyHidden: false,
+        description: '标题和列表容器由 ProTableSun 自己管理。',
+      }}
+      request={async () => ({ data: demoRows })}
+    />
+  );
+}
 
 export function ContainersPage({ onMessage }: { onMessage: (text: string) => void }) {
   const [status, setStatus] = useState('全部');
@@ -96,6 +128,13 @@ export function ContainersPage({ onMessage }: { onMessage: (text: string) => voi
           pagination={{ pageSize: 5, showSizeChanger: false }}
         />
       </ListScreenContainer>
+
+      <SectionCard title="标准 CRUD 路由根">
+        <Typography.Text type="secondary">
+          页面文件直接返回 ProTableSun，不再额外套 ListScreenContainer 或 div；页标题通过 pageHeader 提供。
+        </Typography.Text>
+        <RouteListPageExample />
+      </SectionCard>
 
       <ScreenContainer as="section" frame="none">
         <Typography.Text type="secondary">

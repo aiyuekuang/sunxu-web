@@ -64,6 +64,10 @@ export type ListScreenContainerProps = Omit<ScreenContainerProps, 'children'> & 
   description?: ReactNode;
   actions?: ReactNode;
   breadcrumbs?: PageHeaderProps['breadcrumbs'];
+  /** Route-level controls shown after the page header and before the list toolbar. */
+  pageToolbar?: ReactNode;
+  /** Route-level notices or summary content shown before the list toolbar. */
+  pageContentBefore?: ReactNode;
   toolbar?: ReactNode;
   children: ReactNode;
 };
@@ -75,6 +79,8 @@ export function ListScreenContainer({
   description,
   actions,
   breadcrumbs,
+  pageToolbar,
+  pageContentBefore,
   toolbar,
   children,
   className,
@@ -107,6 +113,19 @@ export function ListScreenContainer({
           actions={actions}
           breadcrumbs={breadcrumbs}
         />
+      ) : null}
+      {pageToolbar ? (
+        <div
+          className="sxw-list-screen__toolbar sxw-list-screen__toolbar--page"
+          style={{ minWidth: 0, flexWrap: 'wrap', gap: 8 }}
+        >
+          {pageToolbar}
+        </div>
+      ) : null}
+      {pageContentBefore ? (
+        <div className="sxw-list-screen__content-before">
+          {pageContentBefore}
+        </div>
       ) : null}
       {toolbar ? (
         <div

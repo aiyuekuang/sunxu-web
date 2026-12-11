@@ -461,6 +461,11 @@
   margin-bottom: -4px;
 }
 
+.sxw-list-screen__content-before {
+  min-width: 0;
+  flex: 0 0 auto;
+}
+
 .sxw-crud-list-workbench {
   container-name: sxw-crud-list;
   container-type: inline-size;

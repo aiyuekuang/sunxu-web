@@ -1,5 +1,6 @@
 import type { FormRule } from 'antd';
 import type { Key as ReactKey, ReactNode, Ref } from 'react';
+import type { PageHeaderProps } from './PageHeader';
 import type { RegisteredRendererKey } from './registeredRendererKey';
 import type { RegisteredListFilter } from './listSchema/listCustomFilters';
 
@@ -694,6 +695,12 @@ export type ProTableSunProps<
   ActionKey extends string = string,
 > = {
   schema: ListSchema<Row, FilterValues, Summary, Key, ValuePaths, Capabilities, ActionKey>;
+  /** Route-page header. Supplying it makes ProTableSun own the page-level list container; do not wrap it in another ListScreenContainer. */
+  pageHeader?: Pick<PageHeaderProps, 'title' | 'headingLevel' | 'titleVisuallyHidden' | 'description' | 'breadcrumbs' | 'actions'>;
+  /** Route-level controls rendered between the page header and the list toolbar. */
+  pageToolbar?: ReactNode;
+  /** Route-level notices or summary content rendered before the list toolbar. */
+  pageContentBefore?: ReactNode;
   /** Host-owned list actions or non-query view switches; query controls belong in the ListSchema query. */
   toolbarLeadingContent?: ReactNode;
   /** Semantic container element; defaults to section. */

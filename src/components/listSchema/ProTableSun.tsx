@@ -4252,16 +4252,19 @@ function ProTableSunInstance<
   return (
     <Form form={form} initialValues={query.applied.values as FilterValues} component={false} layout="vertical" onValuesChange={onFilterValuesChange} onFinish={(values) => void submitFilterValues(values as FilterValues)}>
       <ListScreenContainer
+        {...props.pageHeader}
         as={props.as ?? 'section'}
-        frame={schema.layout === 'embedded' ? 'none' : 'inherit'}
-        inlineInset={schema.layout !== 'embedded'}
+        frame={schema.layout === 'embedded' && props.pageHeader === undefined ? 'none' : 'inherit'}
+        inlineInset={schema.layout !== 'embedded' || props.pageHeader !== undefined}
         fill={schema.height === 'fill'}
+        pageToolbar={props.pageToolbar}
+        pageContentBefore={props.pageContentBefore}
         toolbar={listToolbar}
-        style={schema.layout === 'embedded' ? { backgroundColor: 'transparent' } : undefined}
+        style={schema.layout === 'embedded' && props.pageHeader === undefined ? { backgroundColor: 'transparent' } : undefined}
         className={[
           'sxw-crud-list-workbench',
           'sxw-list-schema-workbench',
-          schema.layout === 'embedded' ? 'sxw-crud-list-workbench--embedded' : 'sxw-crud-list-workbench--page-surface',
+          schema.layout === 'embedded' && props.pageHeader === undefined ? 'sxw-crud-list-workbench--embedded' : 'sxw-crud-list-workbench--page-surface',
           schema.height === 'fill' ? 'sxw-crud-list-workbench--fill' : '',
           facet && !facetCompact && facet.placement === 'sidebar' ? 'sxw-crud-list-workbench--with-facet' : '',
           props.className,

@@ -212,3 +212,11 @@ detail-ledger 适配仍由 `src/pages/purchase/requisitions/detail-ledger.test.t
 - `layout: 'embedded'` 的标准列表将纵向滚动交还宿主页面，只约束表格的横向滚动；`height: 'fill'` 列表继续由表体拥有纵向滚动，并保留工作区边界约束。
 - Sunxu Web 版本更新至 0.5.15，Tel Admin 通过本地 vendor 包同步此组件修复。
 - 本地验证：`npm run typecheck`、`npm run build:lib`、Tel Admin `npm run typecheck` 和 `npm run build` 通过；未启动浏览器，实际滚轮表现仍为 `UNVERIFIED`。
+
+## ProTableSun 路由容器所有权与填充高度契约（2026-12-11）
+
+- `ProTableSun` 新增 `pageHeader`、`pageToolbar`、`pageContentBefore`，让标准列表路由直接由组件拥有页面容器、标题和列表前置内容；消费端不得在路由页外层重复添加页面 `div` 或 `ListScreenContainer`。
+- `schema.height="fill"` 的 `.sxw-screen--fill` 成为消费端路由壳的高度协作标记；Sunxu Web 用法规则与寺冈 MES 全路由静态扫描禁止重复容器，并检查通用宿主保留填充高度。Sunxu Web 更新至 0.5.17。
+- 寺冈 MES 已迁移 84 个管理端列表路由，五个多区块报表保留内容高度，两处抽屉明细保留受限填充容器；其他多列表标签页和详情面板保留各自边界。
+- 本地验证：Sunxu Web `npm run typecheck`、`npm run build:lib`，MES Admin `npm run check:table-layout`、84 个受影响页面 Biome 检查、`git diff --check` 通过。整站 Admin 构建被并行 Baan 工单同步改动中的缺失生成客户端导出阻断，与本次高度修复无关。
+- 未启动浏览器，实际页面 DOM 几何/溢出仍为 `UNVERIFIED`；本轮未部署或推送，待授权运行态验收。

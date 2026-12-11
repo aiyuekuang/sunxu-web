@@ -143,6 +143,21 @@ function componentJSXNames(functionNode, visitorKeys) {
   return names;
 }
 
+function hasProTableSunInsideListScreenContainer(functionNode, visitorKeys, imports) {
+  let found = false;
+  visitWithinFunction(functionNode.body, visitorKeys, (node) => {
+    if (node.type !== 'JSXElement') return;
+    const containerName = node.openingElement.name;
+    if (containerName.type !== 'JSXIdentifier' || !matchesExpected(containerName.name, [{ source: 'sunxu-web', name: 'ListScreenContainer' }], imports)) return;
+    visitWithinFunction(node, visitorKeys, (child) => {
+      if (child.type !== 'JSXOpeningElement' && child.type !== 'JSXElement') return;
+      const name = child.type === 'JSXElement' ? child.openingElement.name : child.name;
+      if (name.type === 'JSXIdentifier' && matchesExpected(name.name, [{ source: 'sunxu-web', name: 'ProTableSun' }], imports)) found = true;
+    });
+  });
+  return found;
+}
+
 function importBindings(sourceCode) {
   const bindings = new Map();
   for (const statement of sourceCode.ast.body) {
@@ -218,6 +233,7 @@ function createPageContainerRule() {
         invalidPage: 'Screen "{{name}}" has an unsupported @sunxu-page value "{{page}}".',
         customReason: 'A custom screen "{{name}}" must explain why standard page containers do not fit with @sunxu-reason.',
         container: 'Screen "{{name}}" is marked @sunxu-page {{page}} and must return the matching Sunxu Web container as its outer page root.',
+        wrappedList: 'List screen "{{name}}" wraps ProTableSun in ListScreenContainer. ProTableSun already owns that container; return it directly and pass page title/actions with pageHeader.',
       },
     },
     create(context) {
@@ -249,6 +265,10 @@ function createPageContainerRule() {
           }
           if (page === 'custom' && !hasTag(doc, 'sunxu-reason')) {
             context.report({ node, messageId: 'customReason', data: { name: component.name } });
+          }
+          if (page === 'list' && hasProTableSunInsideListScreenContainer(component.fn, visitorKeys, imports)) {
+            context.report({ node, messageId: 'wrappedList', data: { name: component.name } });
+            continue;
           }
           const roots = returnedRootNames(component.fn, visitorKeys);
           if (!roots.some((root) => matchesExpected(root, expected, imports))) {

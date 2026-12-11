@@ -5,7 +5,7 @@ ESLint rules for enforcing Sunxu Web page-container, component-usage, and busine
 ## Rules
 
 - `sunxu-web/component-classification`: exported components in configured directories declare `@sunxu-layer atomic`, `composite`, or `business`. Business components also need `@sunxu-domain` and `@sunxu-reason`.
-- `sunxu-web/page-container`: exported screens must declare `@sunxu-page` and return the matching Sunxu Web page container as their outer root.
+- `sunxu-web/page-container`: exported screens must declare `@sunxu-page` and return the matching Sunxu Web page container as their outer root. A standard CRUD list returns `ProTableSun` directly; wrapping it in `ListScreenContainer` is reported because `ProTableSun` already owns that container.
 - `sunxu-web/required-components`: each declared `@sunxu-use` feature must be backed by the matching Sunxu Web or Ant Design component in the component's JSX.
 
 The [component catalog](./component-catalog.json) supplies both the component finder and the page and feature contracts. See `docs/component-usage-policy.md` for the responsibilities and composition rules behind each scene.
@@ -56,4 +56,4 @@ export function InventoryListPage() {
 }
 ```
 
-Use `page-filters` for conditions shared by several result areas, such as a `PageFilterBar`. Use `schema-form` for a record form composed with `SchemaForm`. The owning component declares each feature. `page-container` checks direct JSX roots, and `required-components` checks component imports and JSX, including nested JSX callbacks.
+Use `page-filters` for conditions shared by several result areas, such as a `PageFilterBar`. Use `schema-form` for a record form composed with `SchemaForm`. The owning component declares each feature. A list route returns `ProTableSun` directly and passes its page title/actions through `pageHeader`; a former route-container toolbar goes through `pageToolbar`, while list-toolbar controls use `toolbarLeadingContent`. The shared component owns `ListScreenContainer`. `page-container` checks direct JSX roots and rejects duplicate list containers, while `required-components` checks component imports and JSX, including nested JSX callbacks.
