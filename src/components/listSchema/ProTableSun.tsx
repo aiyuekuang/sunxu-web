@@ -3755,11 +3755,9 @@ function ProTableSunInstance<
           {keywordSearch}
           {statusTabs}
           {quickFields.map((field) => getFilterElement(field, 'quick'))}
-        </div>
-        {hasSelectionActions ? (
-          <div className="sxw-list-schema-workbench__selection-actions" role="group" aria-label="已选记录操作">
-            <Typography.Text strong role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
-            <Space size={6} wrap className="sxw-list-schema-workbench__selection-action-list">
+          {hasSelectionActions ? (
+            <Space size={6} wrap className="sxw-list-schema-workbench__selection-actions">
+              <Typography.Text className="sxw-list-schema-workbench__selection-count" role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
               {visibleBatchActions.map((action) => (
                 <Tooltip key={action.key} title={actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined}>
                   <span>
@@ -3790,8 +3788,8 @@ function ProTableSunInstance<
               ) : null}
               <Button type="link" size="small" onClick={() => props.selectionController?.onChange({ selectedRowKeys: [], selectedRows: [], selectedRowsCoverage: 'all-selected' }, 'clear')}>清除选择</Button>
             </Space>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
         <div className="sxw-list-schema-workbench__query-actions">
           {filterButton}
           {lightApplyButton}
