@@ -257,6 +257,7 @@ const tableFields = [
     filter: {
       control: 'multiSelect',
       label: '单位',
+      groupKey: 'basic',
       surface: 'quick',
       frequency: 'high',
       options: unitOptions,
@@ -332,6 +333,7 @@ const tableFields = [
     filter: {
       control: 'select',
       label: '嵌套分类',
+      groupKey: 'criteria',
       surface: 'advanced',
       options: baseTypeOptions,
       valuePath: ['criteria', 'category'],
@@ -343,6 +345,7 @@ const tableFields = [
     filter: {
       control: 'select',
       label: '嵌套单位',
+      groupKey: 'criteria',
       surface: 'advanced',
       optionSourceKey: 'product-units',
       valuePath: ['criteria', 'unit'],
@@ -359,6 +362,7 @@ const tableFields = [
     filter: {
       control: 'text',
       label: '嵌套规格关键字',
+      groupKey: 'criteria',
       surface: 'advanced',
       valuePath: ['criteria', 'material'],
       dependencies: ['nestedUnit'],
@@ -370,6 +374,7 @@ const tableFields = [
     filter: {
       control: 'text',
       label: '保留的嵌套值',
+      groupKey: 'criteria',
       surface: 'advanced',
       valuePath: ['criteria', 'pinned'],
       dependencies: ['nestedCategory'],
@@ -538,7 +543,7 @@ const controlledDraftSchema: ProductListSchema = {
     mode: 'advanced',
     ariaLabel: '受控查询草稿筛选',
     fields: ['nestedCategory', 'nestedUnit', 'nestedLeaf', 'nestedPinned'],
-    groups: [{ key: 'basic', label: '嵌套条件' }],
+    groups: [{ key: 'criteria', label: '嵌套条件' }],
     searchable: true,
     drawerWidth: 560,
     columns: { default: 2 },
@@ -680,6 +685,7 @@ export function ProTableSunPage() {
         title: '建档日期',
         filter: {
           control: 'dateRange',
+          groupKey: 'dates',
           surface: 'advanced',
           dependencies: ['createdDate'],
           clearOnDependencyChange: true,
@@ -698,13 +704,14 @@ export function ProTableSunPage() {
           title: '指定建档日期',
           filter: {
             control: 'date',
+            groupKey: 'dates',
             surface: 'advanced',
             dependencies: ['createdDateRange'],
             clearOnDependencyChange: true,
           },
         },
         createdDateRange,
-        { key: 'createdDateTime', title: '建档时间', filter: { control: 'dateTime', surface: 'advanced' } },
+        { key: 'createdDateTime', title: '建档时间', filter: { control: 'dateTime', groupKey: 'dates', surface: 'advanced' } },
       ] as ProductSummarySchema['fields'];
     }
     return (isCustomActionColumn ? [
@@ -764,6 +771,8 @@ export function ProTableSunPage() {
       groups: [
         { key: 'basic', label: '基础信息' },
         { key: 'completeness', label: '资料完整度' },
+        { key: 'criteria', label: '嵌套条件' },
+        { key: 'dates', label: '建档时间' },
       ],
       keyword: {
         ariaLabel: '搜索产品名称、编码或规格',

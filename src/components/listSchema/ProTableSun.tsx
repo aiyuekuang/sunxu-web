@@ -3272,11 +3272,16 @@ function ProTableSunInstance<
       </span>
     </Tooltip>
   ) : null;
-  const filteredDrawerFields = drawerFields.filter((field) => {
-    if (!filterSearch.trim()) return true;
-    return `${field.filter?.label ?? field.title} ${field.key} ${field.filter?.groupKey ?? ''}`.toLocaleLowerCase().includes(filterSearch.trim().toLocaleLowerCase());
-  });
   const filterGroups = schema.query?.groups ?? [];
+  const searchTerm = filterSearch.trim().toLocaleLowerCase();
+  const filteredDrawerFields = drawerFields.filter((field) => {
+    if (!searchTerm) return true;
+    const groupKey = field.filter?.groupKey;
+    const groupLabel = filterGroups.find((group) => group.key === groupKey)?.label;
+    return [field.filter?.label ?? field.title, field.key, groupKey, groupLabel].some(
+      (value) => value?.toLocaleLowerCase().includes(searchTerm),
+    );
+  });
   const groupId = (key: string) => `${queryFieldId}-group-${domIdPart(key)}`;
   const filterBreakpoint = viewportWidth < 576 ? 'xs' : viewportWidth < 768 ? 'sm' : viewportWidth < 992 ? 'md' : viewportWidth < 1200 ? 'lg' : viewportWidth < 1600 ? 'xl' : 'xxl';
   const filterGridColumns = schema.query?.columns?.breakpoints?.[filterBreakpoint] ??
@@ -3316,7 +3321,7 @@ function ProTableSunInstance<
               help={errorId ? <span id={errorId}>{errors[0]}</span> : undefined}
               style={placement === 'quick'
                 ? { width: `min(${quickFieldWidth}px, 100%)`, maxWidth: quickFieldWidth, minWidth: 0, marginBlockEnd: 0, flex: `0 1 ${quickFieldWidth}px` }
-                : { minWidth: 190, marginBlockEnd: 16, flex: '1 1 190px' }}
+                : { minWidth: 0, marginBlockEnd: 0 }}
             >
               <ListFilterControl
                 field={field}
@@ -3380,11 +3385,58 @@ function ProTableSunInstance<
 
   const focusFilterGroup = (groupKey: string) => {
     const group = document.getElementById(groupId(groupKey));
-    group?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    window.setTimeout(() => {
-      const firstControl = group?.querySelector<HTMLElement>('input:not([disabled]), textarea:not([disabled]), button:not([disabled]), [role="combobox"], [tabindex]:not([tabindex="-1"])');
-      (firstControl ?? group)?.focus();
-    }, 0);
+    if (!group) return;
+    const firstControl = group.querySelector<HTMLElement>(
+      'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), button:not([disabled]), [role="combobox"]:not([aria-disabled="true"]), [tabindex]:not([tabindex="-1"])',
+    );
+    (firstControl ?? group).focus({ preventScroll: true });
+    group.scrollIntoView({ block: 'start', inline: 'nearest' });
+  };
+
+  const renderDrawerGroups = (values?: Readonly<FilterValues>) => {
+    const groups = values
+      ? advancedGroupedFields.map((group) => ({
+          ...group,
+          fields: group.fields.filter((field) => field.filter?.visibleWhen?.(values) ?? true),
+        })).filter((group) => group.fields.length)
+      : advancedGroupedFields;
+    if (!groups.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" />;
+
+    const targets = groups.filter((group) => group.label);
+    return (
+      <>
+        {targets.length > 1 ? (
+          <nav className="sxw-list-schema-workbench__filter-nav" aria-label="跳转到筛选分组">
+            {targets.map((group) => (
+              <Button
+                key={group.key}
+                type="link"
+                size="small"
+                htmlType="button"
+                aria-controls={groupId(group.key)}
+                onClick={() => focusFilterGroup(group.key)}
+              >
+                {group.label}
+              </Button>
+            ))}
+          </nav>
+        ) : null}
+        {groups.map((group) => (
+          <section
+            key={group.key}
+            id={group.label ? groupId(group.key) : undefined}
+            tabIndex={-1}
+            className="sxw-list-schema-workbench__filter-group"
+            aria-label={group.label}
+          >
+            {group.label ? <Typography.Title level={5} style={{ margin: 0 }}>{group.label}</Typography.Title> : null}
+            <div className="sxw-list-schema-workbench__filter-grid" style={{ gridTemplateColumns: `repeat(${filterGridColumns}, minmax(0, 1fr))` }}>
+              {group.fields.map((field) => getFilterElement(field, 'advanced'))}
+            </div>
+          </section>
+        ))}
+      </>
+    );
   };
 
   const viewItemsForBar: SavedViewItem[] = useMemo(() => viewItems
@@ -4374,15 +4426,11 @@ function ProTableSunInstance<
                 />
               </div>
             ) : null}
-            {filterGroups.length > 0 ? <Segmented aria-label="跳转到筛选分组" options={advancedGroupedFields.flatMap((group) => group.label ? [{ label: group.label, value: group.key }] : [])} onChange={(value) => focusFilterGroup(String(value))} /> : null}
-            {advancedGroupedFields.length ? advancedGroupedFields.map((group) => (
-              <section key={group.key} id={group.label ? groupId(group.key) : undefined} tabIndex={-1} className="sxw-list-schema-workbench__filter-group" aria-label={group.label}>
-                {group.label ? <Typography.Title level={5}>{group.label}</Typography.Title> : null}
-                <div className="sxw-list-schema-workbench__filter-grid" style={{ gridTemplateColumns: `repeat(${filterGridColumns}, minmax(0, 1fr))` }}>
-                  {group.fields.map((field) => getFilterElement(field, 'advanced'))}
-                </div>
-              </section>
-            )) : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" />}
+            {filteredDrawerFields.some((field) => field.filter?.visibleWhen) ? (
+              <Form.Item noStyle shouldUpdate>
+                {(instance: FormInstance<FilterValues>) => renderDrawerGroups(instance.getFieldsValue(true))}
+              </Form.Item>
+            ) : renderDrawerGroups()}
           </div>
         </Drawer>
       ) : null}
