@@ -38,6 +38,7 @@ export function buildBatchMaterialOption(
     categoryName: material.materialCategory?.name ?? material.category,
     spec: material.spec,
     hasBatchTracking: material.hasBatchTracking,
+    serialTrackingEnabled: material.serialTrackingEnabled,
     shelfLifeDays:
       material.shelfLifeDays ?? material.family?.defaultShelfLifeDays ?? null,
     traceabilityMode: material.traceabilityMode,

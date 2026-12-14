@@ -13,6 +13,7 @@ import {
   type MaterialFamilyRecord,
   type MaterialFilteredSelectOption,
   type MaterialSelectorCustomFieldDefinition,
+  type MaterialSelectCapabilities,
 } from '../../src/business';
 
 const demoMaterials: MaterialFilteredSelectOption[] = [
@@ -108,10 +109,13 @@ const demoCustomFields: MaterialSelectorCustomFieldDefinition[] = [
   },
 ];
 
+type RegisterScan = NonNullable<MaterialSelectCapabilities['registerScanGun']>;
+type ScanHandler = { onScan: Parameters<RegisterScan>[0]; options: Parameters<RegisterScan>[1] };
+
 function DemoScanBridge({
   handlersRef,
 }: {
-  handlersRef: MutableRefObject<Set<(code: string) => void>>;
+  handlersRef: MutableRefObject<Set<ScanHandler>>;
 }) {
   useEffect(() => {
     let buffer = '';
@@ -138,12 +142,20 @@ function DemoScanBridge({
         return;
       }
 
-      if (event.key === 'Enter' || event.key === 'NumpadEnter' || event.key === 'Tab') {
+      const handler = Array.from(handlersRef.current).find(
+        ({ options }) => options?.acceptEvent?.(event) !== false,
+      );
+      if (!handler) {
+        reset();
+        return;
+      }
+      if ((handler.options?.endKeys ?? ['Enter', 'NumpadEnter', 'Tab']).includes(event.key)) {
         if (buffer.length >= 3) {
           event.preventDefault();
           const code = buffer.trim();
           reset();
-          handlersRef.current.forEach((handler) => handler(code));
+          if (handler.options?.stopEndKeyPropagation) event.stopImmediatePropagation();
+          handler.onScan(code);
         } else {
           reset();
         }
@@ -179,7 +191,7 @@ export function MaterialSelectorDemo() {
   const [filteredValue, setFilteredValue] = useState<string>();
   const [selectedFilteredOption, setSelectedFilteredOption] =
     useState<MaterialFilteredSelectOption>();
-  const scanHandlersRef = useRef(new Set<(code: string) => void>());
+  const scanHandlersRef = useRef(new Set<ScanHandler>());
   const selectedMaterialSummary = selectedMaterialId
     ? demoMaterials.find((material) => material.value === selectedMaterialId)
         ?.label ?? selectedMaterialId
@@ -233,9 +245,10 @@ export function MaterialSelectorDemo() {
     [],
   );
 
-  const registerScanGun = useCallback((onScan: (code: string) => void) => {
-    scanHandlersRef.current.add(onScan);
-    return () => scanHandlersRef.current.delete(onScan);
+  const registerScanGun = useCallback<RegisterScan>((onScan, options) => {
+    const handler = { onScan, options };
+    scanHandlersRef.current.add(handler);
+    return () => scanHandlersRef.current.delete(handler);
   }, []);
 
   const materialSelectCapabilities = useMemo(

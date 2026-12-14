@@ -4,6 +4,7 @@ import { SectionCard } from '../../src';
 import {
   BatchMaterialAddButton,
   BusinessUiProvider,
+  buildBatchMaterialOption,
   type BatchMaterialRecord,
 } from '../../src/business';
 import { createDemoMaterialTablePickerCapabilities } from './MaterialTablePickerDemo';
@@ -13,6 +14,7 @@ interface DemoMaterialRow {
   materialId?: string;
   materialName?: string;
   quantity?: number;
+  serialTrackingEnabled?: boolean | null;
 }
 
 const initialRows: DemoMaterialRow[] = [
@@ -43,6 +45,7 @@ export function BatchMaterialAddButtonDemo() {
               materialId: material.id,
               materialName: material.name ?? undefined,
               quantity,
+              serialTrackingEnabled: buildBatchMaterialOption(material).serialTrackingEnabled,
             })}
             getMaterialId={(row) => row.materialId}
             isEmptyRow={(row) => !row.materialId}
@@ -63,6 +66,7 @@ export function BatchMaterialAddButtonDemo() {
                 {row.materialId
                   ? `${row.materialName}：${row.quantity}`
                   : '空白占位行'}
+                {row.serialTrackingEnabled && '（按序列号追踪）'}
               </Typography.Text>
             ))}
             <Typography.Text role="status" aria-live="polite">

@@ -739,6 +739,11 @@ export type ProTableSunProps<
   onExport?: (
     context: ExportActionContext<Row, FilterValues, Capabilities>,
   ) => void | ListActionResult | Promise<void | ListActionResult>;
+  /** Derive related draft fields after a user edit and dependency clears, before applying the query. */
+  getFilterPatch?: (
+    changed: Readonly<Partial<FilterValues>>,
+    draft: Readonly<Partial<FilterValues>>,
+  ) => Partial<FilterValues> | undefined;
   onQueryChange?: (
     query: ListRequestParams<FilterValues>,
     source:

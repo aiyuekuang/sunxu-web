@@ -101,8 +101,17 @@ export interface MaterialSelectCapabilities {
   findMaterialByBarcode?: (params: {
     barcode: string;
   }) => Promise<MaterialBarcodeRecord>;
-  /** Keyboard-wedge scanner bridge; host implementation follows host useScanGun behavior. */
-  registerScanGun?: (onScan: (code: string) => void) => () => void;
+  /** Keyboard-wedge hosts can scope scans to the focused input and consume the terminator. */
+  registerScanGun?: (
+    onScan: (code: string) => void,
+    options?: {
+      acceptEvent?: (event: Event) => boolean;
+      endKeys?: string[];
+      stopEndKeyPropagation?: boolean;
+      /** Restore the input before invoking onScan so scan text cannot become a search. */
+      restoreInput?: boolean;
+    },
+  ) => () => void;
   loadSelectorCustomFields?: () => Promise<MaterialSelectorCustomFieldDefinition[]>;
   renderConfigEntryLabel?: (
     props: MaterialConfigEntryLabelProps,

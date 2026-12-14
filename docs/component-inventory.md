@@ -8,6 +8,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 这些组件表达 Sunxu 现有契约在 Web 端的可复用缺口：
 
+`ProTableSun` 的筛选依赖支持双向互斥，宿主可通过 `getFilterPatch` 在编辑筛选草稿时同步关联字段。
+
 `ProTableSun.toolbar.overflow` 的菜单入口只显示三点图标；操作名称保留在读屏名称、悬停提示和菜单项中。
 
 `ProTableSun` 的内置日期类筛选控件使用 Ant Design 原生日期控件，并填满快捷筛选字段宽度与抽屉网格列。
@@ -56,7 +58,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DateText`、`UserText`（`sunxu-web/business`） | 业务日期格式与用户姓名/账号回退展示 |
 | `DefaultRouteHint`（`sunxu-web/business`） | 宿主注入工艺路线候选请求，提示未手选时的推荐路线 |
 | `CustomerMaterialCell`（`sunxu-web/business`） | 同时保留销售单据客户物料别名与内部物料身份，并提供一致排序值 |
-| `MaterialFilteredSelect`、`MaterialSelectField`、`MaterialMultiSelectField`（`sunxu-web/business`） | 保留业务物料远程搜索、级联筛选、扫码候选校验、单位与自定义字段摘要；API、字典、权限、配置入口和扫码设备由宿主注入 |
+| `MaterialFilteredSelect`、`MaterialSelectField`、`MaterialMultiSelectField`（`sunxu-web/business`） | 保留业务物料远程搜索、级联筛选、聚焦扫码、过期回填保护、候选校验、单位与自定义字段摘要；API、字典、权限、配置入口和扫码设备由宿主注入 |
 | `MasterDataQuickCreateSelect`（`sunxu-web/business`） | 保留客户/供应商 ProForm 关联选择、候选内快捷新建、创建后权威 ID 与默认值回填；新建表单、API、权限和配置链接由宿主注入 |
 | `CustomerQuickCreateDrawer`、`CustomerFormFields`（`sunxu-web/business`） | 保留客户名称/联系人及渠道、等级/行业/收款字典、销售员回显、信用额度和创建后客户/销售员/收款条件回填；创建服务、字段帮助和字典能力由 `BusinessUiProvider` 注入 |
 | `SupplierQuickCreateDrawer`、`SupplierFormFields`（`sunxu-web/business`） | 保留供应商联系人、评级/供应品类/付款条件字典、采购员回显、交货周期和创建后回填；创建服务、字段帮助和字典能力由 `BusinessUiProvider` 注入 |
@@ -173,7 +175,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `FundsTransactionModals`、`FinanceInvoiceCurrencyRepairModal`、`FinanceInvoiceCancelModal`、`CreditNoteRefundModal`（`sunxu-web/business`） | 保留资金流水导入/记账、币别修复、发票取消和贷项退款操作；新增/导入 Modal 支持成对受控 `open` / `onOpenChange`，省略时保留内置触发器；权限、API、日期和导航由宿主注入 |
 | `PaymentRequestActionModals`、`ExportTemplateModal`、`SendStatementModal`（`sunxu-web/business`） | 保留付款申请调整/执行、对账单导出模板配置与发送；付款账户/方式、权限、模板文件/上传/下载和通知由宿主注入 |
 | `MaterialTablePicker`（`sunxu-web/business`） | 支持物料分类、搜索、服务端分页单/多选、跨页记录回显、数量录入、库存汇总和缩略图预览；物料/分类/库存请求、单位字典与分页设置由宿主注入 |
-| `BatchMaterialAddButton`（`sunxu-web/business`） | 将批量选中的新物料追加为明细行，过滤已存在项、移除空占位行、保留数量并限制最大行数；行结构与明细联动由宿主提供 |
+| `BatchMaterialAddButton`（`sunxu-web/business`） | 将批量选中的新物料追加为明细行，过滤已存在项、移除空占位行、保留数量和序列号追踪标志并限制最大行数；行结构与明细联动由宿主提供 |
 | `EntityThumbnail`（`sunxu-web/business`） | 实体缩略图、主题控件高度默认尺寸、空图/损坏图回退、预览和表格行事件隔离 |
 | `DrawingFilesInline`、`FileUrlsInline`、`DrawingFilesGallery`、`PdfPreviewDrawer`（`sunxu-web/business`） | 业务图纸/附件上传、订单头附件关联、分组预览/打印和 PDF 分页缩放；文件代理、原名解析和上传由宿主注入 |
 | `MaterialDrawingsPanel`（`sunxu-web/business`） | 保留物料图纸/附件列表、图片/PDF/GLB 预览、受权限控制的上传/删除及上传策略校验；文件请求、授权 URL 和预览 renderer 由宿主注入，可接入套件 `GlbModelViewer` |

@@ -1944,6 +1944,8 @@ function ProTableSunInstance<
       for (const field of queryFields) {
         if (field.filter?.clearOnDependencyChange === false) continue;
         const fieldPath = getFilterPath(field);
+        // A circular dependency must not clear the field that initiated the edit.
+        if (changedPaths.some((path) => valuePathsOverlap(path, fieldPath))) continue;
         if (clearedPaths.some((path) => valuePathsOverlap(path, fieldPath))) continue;
         const dependencyChanged = (field.filter?.dependencies ?? []).some((dependency) => {
           const dependencyField = fieldsByKey.get(dependency);
@@ -1982,6 +1984,8 @@ function ProTableSunInstance<
 
   const onFilterValuesChange = useCallback((changedValues: Partial<FilterValues>, _allValues: FilterValues) => {
     clearDependentFilterValues(collectChangedValuePaths(changedValues));
+    const patch = propsRef.current.getFilterPatch?.(changedValues, form.getFieldsValue(true));
+    if (patch) form.setFieldsValue(patch as FilterValues);
     if (schema.query?.applyMode === 'change' && queryInteractionsEnabled) {
       clearFilterChangeTimer();
       filterChangeTimerRef.current = window.setTimeout(() => {
@@ -1989,7 +1993,7 @@ function ProTableSunInstance<
         void submitFilterValuesRef.current();
       }, 300);
     }
-  }, [clearDependentFilterValues, clearFilterChangeTimer, queryInteractionsEnabled, schema.query?.applyMode]);
+  }, [clearDependentFilterValues, clearFilterChangeTimer, form, queryInteractionsEnabled, schema.query?.applyMode]);
 
   const submitFilterValues = useCallback(async (values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string, statusScopeValue?: unknown) => {
     clearFilterChangeTimer();

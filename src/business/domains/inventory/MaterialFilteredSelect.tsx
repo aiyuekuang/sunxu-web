@@ -1,5 +1,5 @@
 import { ProForm } from '@ant-design/pro-components';
-import type { FormItemProps, SelectProps } from 'antd';
+import type { FormItemProps, RefSelectProps, SelectProps } from 'antd';
 import { App, Button, Form, Select } from 'antd';
 import React, {
   type ReactNode,
@@ -580,6 +580,15 @@ export function MaterialFilteredSelect({
   const [entityLoading, setEntityLoading] = useState(false);
   const [searchValue, setSearchValue] = useState('');
   const [scanEnabled, setScanEnabled] = useState(false);
+  const entitySelectRef = useRef<RefSelectProps>(null);
+  const scanRequestIdRef = useRef(0);
+  const findMaterialByBarcode = materialSelectCapabilities?.findMaterialByBarcode;
+  const scanSource = useMemo(
+    () => ({ request, requestKey, disabled, mode, canUseFilters, findMaterialByBarcode }),
+    [request, requestKey, disabled, mode, canUseFilters, findMaterialByBarcode],
+  );
+  const scanSourceRef = useRef(scanSource);
+  scanSourceRef.current = scanSource;
   // §7.4 选择器副信息：物料自定义字段中 displayJson.showInSelector=true 的启用字段，
   // 按 displayJson.sortOrder 排序，最多取 3 个。挂载时加载一次。
   const [selectorCustomFields, setSelectorCustomFields] = useState<
@@ -900,6 +909,7 @@ export function MaterialFilteredSelect({
 
   const handleBaseTypeChange = useCallback(
     (nextValue: MaterialBaseType | undefined) => {
+      scanRequestIdRef.current += 1;
       setBaseType(nextValue);
       setCategoryId((current) => {
         if (!current) return current;
@@ -921,6 +931,7 @@ export function MaterialFilteredSelect({
 
   const handleCategoryChange = useCallback(
     (nextValue: string | undefined) => {
+      scanRequestIdRef.current += 1;
       setCategoryId(nextValue);
       const nextCategory = nextValue ? categoryMap[nextValue] : undefined;
       if (nextCategory) {
@@ -940,6 +951,7 @@ export function MaterialFilteredSelect({
 
   const handleFamilyChange = useCallback(
     (nextValue: string | undefined) => {
+      scanRequestIdRef.current += 1;
       setFamilyId(nextValue);
       const nextFamily = nextValue ? familyMap[nextValue] : undefined;
       if (nextFamily?.baseType) {
@@ -954,6 +966,7 @@ export function MaterialFilteredSelect({
 
   const handleSearch = useCallback(
     (keyword: string) => {
+      scanRequestIdRef.current += 1;
       searchRef.current = keyword;
       setSearchValue(keyword);
       if (!isRemoteSelectSnapshotCurrent(keyword, optionsKeywordRef.current)) {
@@ -988,6 +1001,7 @@ export function MaterialFilteredSelect({
         message.warning(STALE_REMOTE_SELECT_MESSAGE);
         return;
       }
+      scanRequestIdRef.current += 1;
       if (Array.isArray(nextValue)) {
         const nextOptions = selectedEntityOptions.filter((option) =>
           nextValue.includes(option.value),
@@ -1023,15 +1037,20 @@ export function MaterialFilteredSelect({
 
   const handleScan = useCallback(
     async (code: string) => {
+      const requestId = ++scanRequestIdRef.current;
+      const source = scanSourceRef.current;
+      const isCurrent = () =>
+        !unmountedRef.current &&
+        requestId === scanRequestIdRef.current &&
+        source === scanSourceRef.current;
       try {
-        const findMaterialByBarcode =
-          materialSelectCapabilities?.findMaterialByBarcode;
         if (!findMaterialByBarcode) {
           throw new Error('物料扫码查询能力未配置');
         }
         const material = await findMaterialByBarcode({
           barcode: code,
         });
+        if (!isCurrent()) return;
         const scanRequestParams: Record<string, unknown> = {
           keyWords: material.code || code,
         };
@@ -1044,7 +1063,8 @@ export function MaterialFilteredSelect({
         if (canUseFilters && material.familyId) {
           scanRequestParams.familyId = material.familyId;
         }
-        const allowedOptions = await requestRef.current(scanRequestParams);
+        const allowedOptions = await source.request(scanRequestParams);
+        if (!isCurrent()) return;
         const allowedOption = allowedOptions.find(
           (option) => option.value === material.id,
         );
@@ -1091,6 +1111,7 @@ export function MaterialFilteredSelect({
           resetSearchAfterSelection();
         }
       } catch (error) {
+        if (!isCurrent()) return;
         const errorMessage =
           error instanceof Error ? error.message : `未匹配物料条码：${code}`;
         message.warning(errorMessage);
@@ -1104,7 +1125,7 @@ export function MaterialFilteredSelect({
       onChange,
       onOptionSelected,
       onValuesChange,
-      materialSelectCapabilities,
+      findMaterialByBarcode,
       resetSearchAfterSelection,
       selectedEntityOptions,
       selectedValues,
@@ -1116,9 +1137,21 @@ export function MaterialFilteredSelect({
   const registerScanGun = materialSelectCapabilities?.registerScanGun;
   useEffect(() => {
     if (!scanEnabled || disabled || !registerScanGun) return;
-    return registerScanGun((code) => {
-      void handleScanRef.current(code);
-    });
+    const unregister = registerScanGun(
+      (code) => handleScanRef.current(code),
+      {
+        acceptEvent: (event) =>
+          event.target instanceof HTMLInputElement &&
+          event.target === document.activeElement &&
+          entitySelectRef.current?.nativeElement.contains(event.target) === true,
+        stopEndKeyPropagation: true,
+        restoreInput: true,
+      },
+    );
+    return () => {
+      scanRequestIdRef.current += 1;
+      unregister();
+    };
   }, [disabled, registerScanGun, scanEnabled]);
 
   const hasActiveFilters =
@@ -1134,6 +1167,7 @@ export function MaterialFilteredSelect({
 
   const entitySelectNode = (
     <Select
+      ref={entitySelectRef}
       showSearch
       mode={mode}
       maxTagCount={maxTagCount}
@@ -1149,7 +1183,10 @@ export function MaterialFilteredSelect({
       filterOption={false}
       onSearch={handleSearch}
       onFocus={() => setScanEnabled(true)}
-      onBlur={() => setScanEnabled(false)}
+      onBlur={() => {
+        scanRequestIdRef.current += 1;
+        setScanEnabled(false);
+      }}
       allowClear
       popupMatchSelectWidth={false}
       styles={{ popup: { root: { minWidth: selectDropdownMinWidth } } }}

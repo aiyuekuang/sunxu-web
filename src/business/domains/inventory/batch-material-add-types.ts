@@ -8,6 +8,7 @@ export interface BatchMaterialRecord extends MaterialPickerRecord {
   category?: string | null;
   materialCategory?: { name?: string | null } | null;
   hasBatchTracking?: boolean | null;
+  serialTrackingEnabled?: boolean | null;
   shelfLifeDays?: number | null;
   family?: { defaultShelfLifeDays?: number | null } | null;
   traceabilityMode?: string | null;

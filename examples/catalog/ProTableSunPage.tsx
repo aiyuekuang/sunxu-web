@@ -1511,6 +1511,11 @@ export function ProTableSunPage() {
             }}
             fixedContext={{ parentId: fixedContextParent }}
             optionSources={optionSources}
+            getFilterPatch={(changed) => {
+              if (changed.createdDate) return { createdDateRange: undefined };
+              if (changed.createdDateRange) return { createdDate: undefined };
+              return undefined;
+            }}
             onQueryChange={(next, source) => setLastQueryTransition(`${source}；父级 ${String(next.applied.fixedContext.parentId ?? '无')}；筛选 ${JSON.stringify(next.applied.values)}；排序 ${JSON.stringify(next.applied.sort)}`)}
             viewController={viewController}
             selectionController={isComplex ? selectionController : undefined}

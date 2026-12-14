@@ -5,13 +5,14 @@ import {
   MaterialTablePicker,
   BusinessUiProvider,
   type MaterialCategoryNode,
+  type BatchMaterialRecord,
   type MaterialPickerRecord,
   type MaterialTablePickerCapabilities,
   type MaterialTablePickerMode,
   type MaterialTablePickerSelection,
 } from '../../src/business';
 
-const demoMaterials: MaterialPickerRecord[] = [
+const demoMaterials: BatchMaterialRecord[] = [
   {
     id: 'material-alu-01',
     code: 'RM-AL-0081',
@@ -29,6 +30,7 @@ const demoMaterials: MaterialPickerRecord[] = [
     spec: '厚 1.5 mm',
     unit: 'PC',
     currentStockQty: 88,
+    serialTrackingEnabled: true,
   },
   {
     id: 'material-box-03',
