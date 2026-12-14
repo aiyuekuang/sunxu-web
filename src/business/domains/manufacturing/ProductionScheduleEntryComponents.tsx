@@ -89,6 +89,10 @@ function dateValue(value?: string | null) {
   return parsed.isValid() ? parsed : undefined;
 }
 
+function sameMinute(value: ScheduleEntryFormValues['plannedEnd'], original?: string | null) {
+  return !!value && !!original && dayjs(value).isSame(original, 'minute');
+}
+
 /**
  * @sunxu-layer business
  * @sunxu-domain manufacturing
@@ -98,6 +102,7 @@ export function EntryFormDrawer({
   open,
   onOpenChange,
   editingEntry,
+  preserveDurationOnMove = false,
   onSuccess,
   prefillWorkOrderId,
   prefillWorkCenterId,
@@ -107,6 +112,14 @@ export function EntryFormDrawer({
   const [form] = Form.useForm<ScheduleEntryFormValues>();
   const isEdit = !!editingEntry;
   const isConfirmedEdit = editingEntry?.status === 'confirmed';
+  const preserveDuration = isEdit && preserveDurationOnMove;
+  const requireEnd = !isConfirmedEdit && !preserveDuration;
+  const plannedStart = Form.useWatch('plannedStart', form);
+  const equipmentId = Form.useWatch('equipmentId', form);
+  const moved = preserveDuration && (
+    !sameMinute(plannedStart, editingEntry.plannedStart) ||
+    equipmentId !== (editingEntry.equipmentId ?? undefined)
+  );
   const workOrderId = Form.useWatch('workOrderId', form);
   const operationId = Form.useWatch('operationId', form);
   const workCenterId = Form.useWatch('workCenterId', form);
@@ -240,18 +253,20 @@ export function EntryFormDrawer({
     if (isEdit ? !capabilities.canUpdate : !capabilities.canCreate) { capabilities.notify('error', '当前账号无权修改排产记录'); return false; }
     const startValue = values.plannedStart;
     const endValue = values.plannedEnd;
-    if (!startValue || (!isConfirmedEdit && !endValue)) { capabilities.notify('error', '请填写开始和结束时间'); return; }
+    if (!startValue || (requireEnd && !endValue)) { capabilities.notify('error', '请填写开始和结束时间'); return; }
     const start = dayjs(startValue);
     const end = endValue ? dayjs(endValue) : undefined;
-    if (!start.isValid() || start.isBefore(dayjs())) { capabilities.notify('error', '开始时间不能早于当前时间'); return; }
-    if (!isConfirmedEdit && (!end?.isValid() || !end.isAfter(start))) { capabilities.notify('error', '结束时间必须晚于开始时间'); return; }
+    const submitEnd = !isConfirmedEdit && !!end && (!preserveDuration || !sameMinute(end, editingEntry.plannedEnd));
+    const unchangedStart = preserveDuration && sameMinute(start, editingEntry.plannedStart);
+    if (!start.isValid() || (!unchangedStart && start.isBefore(dayjs()))) { capabilities.notify('error', '开始时间不能早于当前时间'); return; }
+    if (submitEnd && (!end.isValid() || !end.isAfter(start))) { capabilities.notify('error', '结束时间必须晚于开始时间'); return; }
     if (!isEdit && !values.workOrderId) { capabilities.notify('error', '请先选择工单'); return; }
     setSaving(true);
     try {
       if (editingEntry) {
         const updated = await capabilities.update(editingEntry.id, {
           plannedStart: capabilities.serializeDateTime(start.toDate()),
-          ...(isConfirmedEdit ? {} : { plannedEnd: capabilities.serializeDateTime(end!.toDate()) }),
+          ...(submitEnd ? { plannedEnd: capabilities.serializeDateTime(end.toDate()) } : {}),
           assigneeId: values.assigneeId,
           equipmentId: values.equipmentId,
         });
@@ -311,7 +326,22 @@ export function EntryFormDrawer({
         </>}
         {isEdit && <Form.Item name="equipmentId" label={<span>设备{capabilities.fieldHelp?.equipmentId}</span>}><Select allowClear showSearch placeholder="可选，更换设备" loading={equipmentLoading} options={equipmentOptions} notFoundContent={equipmentLoading ? <Spin size="small" /> : <Space orientation="vertical" align="center">暂无可选设备{capabilities.openConfiguration && <Button type="link" size="small" onClick={() => capabilities.openConfiguration?.('equipment')}>配置设备</Button>}</Space>} onDropdownVisibleChange={(visible) => { if (visible && !equipmentOptions.length) void loadEquipmentOptions(); }} onSearch={(keyword) => void loadEquipmentOptions(keyword)} /></Form.Item>}
         <Form.Item name="plannedStart" label={<span>计划开始时间{capabilities.fieldHelp?.plannedStart}</span>} rules={fieldRules(true, '请选择开始时间')}><DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} /></Form.Item>
-        <Form.Item name="plannedEnd" label={<span>计划结束时间{capabilities.fieldHelp?.plannedEnd}</span>} rules={fieldRules(!isConfirmedEdit, '请选择结束时间')} extra={isConfirmedEdit ? '已确认排产调整关键字段后会自动回退为待确认，并按原工时重算结束时间' : undefined}><DatePicker showTime format="YYYY-MM-DD HH:mm" style={{ width: '100%' }} disabled={isConfirmedEdit} /></Form.Item>
+        <Form.Item
+          name="plannedEnd"
+          label={<span>计划结束时间{capabilities.fieldHelp?.plannedEnd}</span>}
+          rules={fieldRules(requireEnd, '请选择结束时间')}
+          getValueProps={moved ? (value) => ({ value: sameMinute(value, editingEntry.plannedEnd) ? null : value }) : undefined}
+          extra={isConfirmedEdit ? (preserveDuration ? '调整开始时间或设备后需重新确认排产' : '已确认排产调整关键字段后会自动回退为待确认，并按原工时重算结束时间') : undefined}
+        >
+          <DatePicker
+            showTime
+            format="YYYY-MM-DD HH:mm"
+            style={{ width: '100%' }}
+            placeholder={preserveDuration ? (moved ? '保存后按班次计算' : '留空沿用原安排') : undefined}
+            defaultPickerValue={moved && plannedStart ? dayjs(plannedStart) : undefined}
+            disabled={isConfirmedEdit}
+          />
+        </Form.Item>
         <Form.Item name="assigneeId" label={<span>执行人{capabilities.fieldHelp?.assigneeId}</span>}><Select showSearch allowClear placeholder="可选，选择执行人" loading={assigneeLoading} options={assigneeOptions} onSearch={(keyword) => void capabilities.loadAssignees({ keyword }).then(setAssigneeOptions).catch((error: unknown) => capabilities.reportError(error, { operation: 'search-assignees' }))} /></Form.Item>
       </Form>
     </Drawer>

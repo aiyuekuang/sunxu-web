@@ -458,7 +458,7 @@
   { "name": "ConfigLabel", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "展示业务配置项标签和帮助" },
   { "name": "ConfigOptionText", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "展示业务配置选项的可读名称" },
   { "name": "DefaultRouteHint", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "宿主注入工艺路线候选请求，提示未手选时的推荐路线" },
-  { "name": "EntryFormDrawer", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "保留自动/计划排产、计划与外协摘要、瓶颈/方案分析、人工排程表单与台账（列设置与列宽使用共享 `ResizableProTable`）、甘特交互；策略/API/权限/字典/导航/提交由业务宿主注入" },
+  { "name": "EntryFormDrawer", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "保留自动/计划排产、计划与外协摘要、瓶颈/方案分析、人工排程表单（可选平移保留工时）与台账（列设置与列宽使用共享 `ResizableProTable`）、甘特交互；策略/API/权限/字典/导航/提交由业务宿主注入" },
   { "name": "EntryList", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "保留自动/计划排产、计划与外协摘要、瓶颈/方案分析、人工排程表单与台账（列设置与列宽使用共享 `ResizableProTable`）、甘特交互；策略/API/权限/字典/导航/提交由业务宿主注入" },
   { "name": "ExceptionFormModal", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "维护按公司/工作中心/供应商归属的班次和日期例外，保留校验、服务端分页筛选、权限动作及历史入口" },
   { "name": "ExceptionTable", "source": "sunxu-web/business/manufacturing", "layer": "business", "summary": "维护按公司/工作中心/供应商归属的班次和日期例外，保留校验、服务端分页筛选、权限动作及历史入口" },

@@ -399,6 +399,8 @@ export interface EntryFormDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   editingEntry: ScheduleEntryRecord | null;
+  /** 编辑时仅提交手动改过的结束时间，由宿主按班次推算平移后的结束时间。 */
+  preserveDurationOnMove?: boolean;
   onSuccess: () => void;
   prefillWorkOrderId?: string;
   prefillWorkCenterId?: string;
