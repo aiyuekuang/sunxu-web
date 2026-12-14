@@ -372,7 +372,13 @@ function collectDependencyCycles(fields: readonly ListFieldSchema<any, any, any,
   const visit = (key: string) => {
     const cycleStart = visiting.indexOf(key);
     if (cycleStart >= 0) {
-      for (const cycleKey of visiting.slice(cycleStart)) cycles.add(cycleKey);
+      const cycle = visiting.slice(cycleStart);
+      // An explicit pair clears the opposite selection, never the original edit.
+      const exclusivePair = cycle.length === 2 && cycle.every((fieldKey) => {
+        const filter = byKey.get(fieldKey)?.filter;
+        return filter?.clearOnDependencyChange === true && filter.dependencies?.length === 1;
+      });
+      if (!exclusivePair) for (const cycleKey of cycle) cycles.add(cycleKey);
       return;
     }
     if (visited.has(key)) return;

@@ -681,6 +681,8 @@ export function ProTableSunPage() {
         filter: {
           control: 'dateRange',
           surface: 'advanced',
+          dependencies: ['createdDate'],
+          clearOnDependencyChange: true,
           formatValueLabel: (value) => value
             ?.map((date) => date.replace(/-(\d{2})-(\d{2})$/, '年$1月$2日'))
             .join(' 至 '),
@@ -691,7 +693,16 @@ export function ProTableSunPage() {
       };
       return [
         ...fields,
-        { key: 'createdDate', title: '指定建档日期', filter: { control: 'date', surface: 'advanced' } },
+        {
+          key: 'createdDate',
+          title: '指定建档日期',
+          filter: {
+            control: 'date',
+            surface: 'advanced',
+            dependencies: ['createdDateRange'],
+            clearOnDependencyChange: true,
+          },
+        },
         createdDateRange,
         { key: 'createdDateTime', title: '建档时间', filter: { control: 'dateTime', surface: 'advanced' } },
       ] as ProductSummarySchema['fields'];
@@ -1512,8 +1523,8 @@ export function ProTableSunPage() {
             fixedContext={{ parentId: fixedContextParent }}
             optionSources={optionSources}
             getFilterPatch={(changed) => {
-              if (changed.createdDate) return { createdDateRange: undefined };
-              if (changed.createdDateRange) return { createdDate: undefined };
+              if (changed.createdDateTime) return { createdDate: undefined, createdDateRange: undefined };
+              if (changed.createdDate || changed.createdDateRange) return { createdDateTime: undefined };
               return undefined;
             }}
             onQueryChange={(next, source) => setLastQueryTransition(`${source}；父级 ${String(next.applied.fixedContext.parentId ?? '无')}；筛选 ${JSON.stringify(next.applied.values)}；排序 ${JSON.stringify(next.applied.sort)}`)}

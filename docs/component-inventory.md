@@ -8,7 +8,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 这些组件表达 Sunxu 现有契约在 Web 端的可复用缺口：
 
-`ProTableSun` 的筛选依赖支持双向互斥，宿主可通过 `getFilterPatch` 在编辑筛选草稿时同步关联字段。
+`ProTableSun` 的两个筛选字段仅依赖彼此并显式启用变更清除时支持双向互斥，宿主可通过 `getFilterPatch` 在编辑筛选草稿时同步关联字段。
 
 `ProTableSun.toolbar.overflow` 的菜单入口只显示三点图标；操作名称保留在读屏名称、悬停提示和菜单项中。
 
