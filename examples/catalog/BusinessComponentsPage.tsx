@@ -8,6 +8,7 @@ import {
   DocumentLineBatchSettingsButton,
   DocumentLineQuantityInput,
   DocumentModalForm,
+  markDocumentModalFormDirty,
   AmountPolicySnapshotTag,
   AmountText,
   CustomerMaterialCell,
@@ -276,6 +277,7 @@ export function BusinessComponentsPage() {
   const [documentModalMode, setDocumentModalMode] =
     useState<DocumentModalDemoMode>('workspace');
   const [lastSubmittedNote, setLastSubmittedNote] = useState('尚未提交');
+  const [documentForm] = Form.useForm<{ note: string }>();
   const [permissionAction, setPermissionAction] = useState('尚未触发操作');
   const [showAmounts, setShowAmounts] = useState(false);
   const [documentKeyword, setDocumentKeyword] = useState('');
@@ -894,6 +896,7 @@ export function BusinessComponentsPage() {
           </Space>
         </SectionCard>
         <DocumentModalForm<{ note: string }>
+          form={documentForm}
           title="编辑入库单"
           width={documentModalMode === 'fixed' ? 520 : undefined}
           viewportFullscreen={documentModalMode === 'viewport'}
@@ -905,6 +908,18 @@ export function BusinessComponentsPage() {
             return true;
           }}
         >
+          <Button
+            onClick={() => {
+              const currentNote = documentForm.getFieldValue('note') ?? '';
+              documentForm.setFieldValue(
+                'note',
+                `${currentNote} 程序化更新`,
+              );
+              markDocumentModalFormDirty(documentForm);
+            }}
+          >
+            程序化写入备注
+          </Button>
           <Form.Item name="note" label="单据备注">
             <Input.TextArea rows={4} />
           </Form.Item>

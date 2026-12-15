@@ -1,6 +1,10 @@
 import { CloseOutlined, MinusOutlined } from '@ant-design/icons';
-import { ModalForm, type ModalFormProps } from '@ant-design/pro-components';
-import { App, type FormInstance, type ModalProps } from 'antd';
+import {
+  ModalForm,
+  type ModalFormProps,
+  type ProFormRef,
+} from '@ant-design/pro-components';
+import { App, Form, type FormInstance, type ModalProps } from 'antd';
 import React from 'react';
 import {
   mergeDocumentModalPanelStyle,
@@ -8,6 +12,7 @@ import {
 } from '../../documentModalStyles';
 import {
   registerDocumentModalFormLeaveGuard,
+  registerDocumentModalFormDirtyMarker,
   notifyDocumentModalFormStateChange,
 } from './DocumentModalFormLifecycle';
 
@@ -20,11 +25,121 @@ type DocumentFormSession<T, U> = {
   onFinish: ModalFormProps<T, U>['onFinish'];
 };
 
+type DocumentFormChildrenRenderer<T, U> = Extract<
+  NonNullable<ModalFormProps<T, U>['children']>,
+  (...args: never[]) => unknown
+>;
+
 type DocumentSection = {
   id: string;
   label: string;
   element: HTMLElement;
 };
+
+function DocumentModalFormDirtyBridge<T>({
+  onFormInstance,
+}: {
+  onFormInstance: (form: FormInstance<T>) => () => void;
+}) {
+  const form = Form.useFormInstance<T>();
+  React.useEffect(() => onFormInstance(form), [form, onFormInstance]);
+  return null;
+}
+
+function cloneFormSnapshot(value: unknown, seen = new WeakMap<object, unknown>()): unknown {
+  if (value === null || typeof value !== 'object') return value;
+  const existing = seen.get(value);
+  if (existing !== undefined) return existing;
+
+  if (Array.isArray(value)) {
+    const copy: unknown[] = [];
+    seen.set(value, copy);
+    value.forEach((item) => copy.push(cloneFormSnapshot(item, seen)));
+    return copy;
+  }
+
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== Object.prototype && prototype !== null) return value;
+
+  const copy: Record<string, unknown> = Object.create(prototype);
+  seen.set(value, copy);
+  for (const key of Object.keys(value)) {
+    const item = (value as Record<string, unknown>)[key];
+    if (item !== undefined) copy[key] = cloneFormSnapshot(item, seen);
+  }
+  return copy;
+}
+
+function areFormSnapshotsEqual(
+  left: unknown,
+  right: unknown,
+  seen = new WeakMap<object, object>(),
+): boolean {
+  if (Object.is(left, right)) return true;
+  if (
+    left === null ||
+    right === null ||
+    typeof left !== 'object' ||
+    typeof right !== 'object'
+  ) {
+    return false;
+  }
+
+  const previous = seen.get(left);
+  if (previous) return previous === right;
+  seen.set(left, right);
+
+  if (left instanceof Date || right instanceof Date) {
+    return (
+      left instanceof Date &&
+      right instanceof Date &&
+      left.getTime() === right.getTime()
+    );
+  }
+
+  if (Array.isArray(left) || Array.isArray(right)) {
+    return (
+      Array.isArray(left) &&
+      Array.isArray(right) &&
+      left.length === right.length &&
+      left.every((value, index) =>
+        areFormSnapshotsEqual(value, right[index], seen),
+      )
+    );
+  }
+
+  const leftValue = (left as { valueOf?: () => unknown }).valueOf?.();
+  const rightValue = (right as { valueOf?: () => unknown }).valueOf?.();
+  if (leftValue !== left || rightValue !== right) {
+    return Object.is(leftValue, rightValue);
+  }
+
+  const leftPrototype = Object.getPrototypeOf(left);
+  const rightPrototype = Object.getPrototypeOf(right);
+  if (
+    leftPrototype !== rightPrototype ||
+    (leftPrototype !== Object.prototype && leftPrototype !== null)
+  ) {
+    return false;
+  }
+
+  const leftRecord = left as Record<string, unknown>;
+  const rightRecord = right as Record<string, unknown>;
+  const leftKeys = Object.keys(leftRecord).filter(
+    (key) => leftRecord[key] !== undefined,
+  );
+  const rightKeys = Object.keys(rightRecord).filter(
+    (key) => rightRecord[key] !== undefined,
+  );
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every(
+      (key) =>
+        Object.hasOwn(rightRecord, key) &&
+        areFormSnapshotsEqual(leftRecord[key], rightRecord[key], seen),
+    )
+  );
+}
 
 function resolveDocumentIdentity<T>(
   documentKey: React.Key | null | undefined,
@@ -126,6 +241,13 @@ export function DocumentModalForm<
   const closeAcceptedRef = React.useRef(false);
   const pendingModalCancelRef = React.useRef<(() => void) | null>(null);
   const draftValuesRef = React.useRef<Partial<T> | null>(null);
+  const initialFormValuesRef = React.useRef<unknown>(undefined);
+  const hasInitialFormValuesRef = React.useRef(false);
+  const currentFormInstanceRef = React.useRef<FormInstance<T> | undefined>(
+    undefined,
+  );
+  const internalFormRef = React.useRef<ProFormRef<T> | undefined>(undefined);
+  const activeFormRef = rest.formRef ?? internalFormRef;
   const pendingExternalValuesRef = React.useRef<Partial<T> | null>(null);
   const preserveExternalValuesTimerRef = React.useRef<number | null>(null);
   const previousRequestedOpenRef = React.useRef(open ?? internalOpen);
@@ -224,9 +346,49 @@ export function DocumentModalForm<
   }, [confirmLeave, discardForLeave]);
 
   const getExternalForm = React.useCallback(() => {
-    const form = rest.form ?? rest.formRef?.current;
+    const form =
+      rest.form ?? currentFormInstanceRef.current ?? activeFormRef.current;
     return form as FormInstance<T> | undefined;
-  }, [rest.form, rest.formRef]);
+  }, [activeFormRef, rest.form]);
+
+  const updateDirtyFromForm = React.useCallback(
+    (form: FormInstance<T>) => {
+      const values = form.getFieldsValue(true);
+      if (!hasInitialFormValuesRef.current) {
+        setDirtyState(true);
+      } else {
+        setDirtyState(
+          !areFormSnapshotsEqual(values, initialFormValuesRef.current),
+        );
+      }
+      if (dirtyRef.current) draftValuesRef.current = values as Partial<T>;
+    },
+    [setDirtyState],
+  );
+
+  const registerDirtyForm = React.useCallback(
+    (form: FormInstance<T>) => {
+      currentFormInstanceRef.current = form;
+      const unregister = registerDocumentModalFormDirtyMarker(form, () =>
+        updateDirtyFromForm(form),
+      );
+      return () => {
+        if (currentFormInstanceRef.current === form) {
+          currentFormInstanceRef.current = undefined;
+        }
+        unregister();
+      };
+    },
+    [updateDirtyFromForm],
+  );
+
+  React.useEffect(() => {
+    const form = getExternalForm();
+    if (!form) return;
+    return registerDocumentModalFormDirtyMarker(form, () =>
+      updateDirtyFromForm(form),
+    );
+  }, [getExternalForm, sessionEpoch, updateDirtyFromForm]);
 
   const preserveExternalDraft = React.useCallback(() => {
     const form = getExternalForm();
@@ -438,10 +600,24 @@ export function DocumentModalForm<
   const handleValuesChange: NonNullable<
     ModalFormProps<T, U>['onValuesChange']
   > = (...args) => {
-    setDirtyState(true);
-    onValuesChange?.(...args);
     const form = getExternalForm();
-    if (form) draftValuesRef.current = form.getFieldsValue(true) as Partial<T>;
+    if (form) updateDirtyFromForm(form);
+    else setDirtyState(true);
+    onValuesChange?.(...args);
+  };
+
+  const handleInit: NonNullable<ModalFormProps<T, U>['onInit']> = (
+    values,
+    form,
+  ) => {
+    const activeForm =
+      rest.form ?? currentFormInstanceRef.current ?? form;
+    initialFormValuesRef.current = cloneFormSnapshot(
+      activeForm.getFieldsValue(true),
+    );
+    hasInitialFormValuesRef.current = true;
+    setDirtyState(false);
+    rest.onInit?.(values, form);
   };
 
   const handleFinish: NonNullable<ModalFormProps<T, U>['onFinish']> = async (
@@ -476,53 +652,71 @@ export function DocumentModalForm<
     modalProps?.onCancel?.(event);
   };
 
-  const formChildren =
-    isFullScreen && typeof displayedSession.children !== 'function' ? (
-      <div className="sxw-document-modal__form-content document-form-content">
-        <nav
-          className="sxw-document-modal__section-navigation"
-          aria-label="表单分组导航"
-          hidden={!showSectionNavigation}
-        >
-          {sections.map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              className="sxw-document-modal__section-navigation-item"
-              aria-current={
-                activeSectionId === section.id ? 'location' : undefined
-              }
-              onClick={() => {
-                const body = formMainRef.current?.closest(
-                  '.ant-modal-body',
-                ) as HTMLElement | null;
-                if (!body || !section.element.isConnected) return;
+  const renderFunctionChildren =
+    typeof displayedSession.children === 'function'
+      ? (displayedSession.children as DocumentFormChildrenRenderer<T, U>)
+      : null;
+  const staticChildren = renderFunctionChildren
+    ? null
+    : (displayedSession.children as React.ReactNode);
+  const formChildren = renderFunctionChildren ? (
+    (...args: Parameters<DocumentFormChildrenRenderer<T, U>>) => (
+      <>
+        <DocumentModalFormDirtyBridge onFormInstance={registerDirtyForm} />
+        {renderFunctionChildren(...args)}
+      </>
+    )
+  ) : (
+    <>
+      <DocumentModalFormDirtyBridge onFormInstance={registerDirtyForm} />
+      {isFullScreen ? (
+        <div className="sxw-document-modal__form-content document-form-content">
+          <nav
+            className="sxw-document-modal__section-navigation"
+            aria-label="表单分组导航"
+            hidden={!showSectionNavigation}
+          >
+            {sections.map((section) => (
+              <button
+                key={section.id}
+                type="button"
+                className="sxw-document-modal__section-navigation-item"
+                aria-current={
+                  activeSectionId === section.id ? 'location' : undefined
+                }
+                onClick={() => {
+                  const body = formMainRef.current?.closest(
+                    '.ant-modal-body',
+                  ) as HTMLElement | null;
+                  if (!body || !section.element.isConnected) return;
 
-                const top =
-                  body.scrollTop +
-                  section.element.getBoundingClientRect().top -
-                  body.getBoundingClientRect().top -
-                  12;
-                const behavior = window.matchMedia(
-                  '(prefers-reduced-motion: reduce)',
-                ).matches
-                  ? 'auto'
-                  : 'smooth';
-                body.scrollTo({ top, behavior });
-                setActiveSectionId(section.id);
-              }}
-            >
-              {section.label}
-            </button>
-          ))}
-        </nav>
-        <div className="sxw-document-modal__form-main" ref={formMainRef}>
-          {displayedSession.children}
+                  const top =
+                    body.scrollTop +
+                    section.element.getBoundingClientRect().top -
+                    body.getBoundingClientRect().top -
+                    12;
+                  const behavior = window.matchMedia(
+                    '(prefers-reduced-motion: reduce)',
+                  ).matches
+                    ? 'auto'
+                    : 'smooth';
+                  body.scrollTo({ top, behavior });
+                  setActiveSectionId(section.id);
+                }}
+              >
+                {section.label}
+              </button>
+            ))}
+          </nav>
+          <div className="sxw-document-modal__form-main" ref={formMainRef}>
+            {staticChildren}
+          </div>
         </div>
-      </div>
-    ) : (
-      displayedSession.children
-    );
+      ) : (
+        staticChildren
+      )}
+    </>
+  );
 
   React.useEffect(() => {
     if (!isFullScreen || typeof displayedSession.children === 'function') {
@@ -709,10 +903,12 @@ export function DocumentModalForm<
       <ModalForm<T, U>
         key={formSessionKey}
         {...rest}
+        formRef={activeFormRef}
         initialValues={displayedSession.initialValues}
         params={displayedSession.params}
         request={displayedSession.request}
         onValuesChange={handleValuesChange}
+        onInit={handleInit}
         onFinish={handleFinish}
         title={titleNode}
         open={resolvedOpen}

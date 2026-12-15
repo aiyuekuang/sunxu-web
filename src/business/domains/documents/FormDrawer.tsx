@@ -158,7 +158,7 @@ export function FormDrawer<
         initialValues={initialValues as V & Record<string, unknown>}
         onFinish={handleFinish}
         onFinishFailed={handleFinishFailed}
-        scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
+        scrollToFirstError={{ behavior: 'smooth', block: 'center', focus: true }}
       >
         {children}
       </DocumentModalForm>

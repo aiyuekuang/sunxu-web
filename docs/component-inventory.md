@@ -32,7 +32,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `LongText` | 表格长文本截断和全文查看；按字符上限或实际宽度溢出显示全文入口 |
 | `ContextualHelp`（`sunxu-web`） | 统一图标触发器、说明内容、可访问名称和 hover/focus 行为；触屏点击聚焦后显示，目标至少 44×44px；文案由宿主提供 |
 | `PermissionButton`（`sunxu-web/business`） | 业务宿主注入权限判断；统一确认、异步 loading、成功提示和错误恢复 |
-| `DocumentModalForm`（`sunxu-web/business`） | 业务单据表单全屏容器、长表单分组定位、未保存退出确认、`documentKey` 切换保护、最小化草稿保留与还原 |
+| `DocumentModalForm`（`sunxu-web/business`） | 业务单据表单全屏容器、长表单分组定位、未保存退出确认、`documentKey` 切换保护、最小化草稿保留与还原；程序化改值通过 `markDocumentModalFormDirty(form)` 接入草稿保护 |
 | `mergeDocumentModalStyles`、`mergeDocumentModalPanelStyle`（`sunxu-web/business`） | 合并业务单据表单、公式工作台、视口/工作区浮层和 Ant Design 语义样式槽 |
 | `DocumentCustomFieldPanel`（`sunxu-web/business`） | 保留单据自定义字段区的空态隐藏、错误展示和单据切换隔离；字段结构与编辑器由宿主渲染 |
 | `DocumentLedgerViewSwitch`（`sunxu-web/business`） | 单据列表与只读明细间的默认受控切换；也可由业务列表和明细台账注入同一个领域切换组件；页面状态、路由和列表刷新由宿主管理 |

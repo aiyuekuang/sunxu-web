@@ -1,3 +1,5 @@
+import type { FormInstance } from 'antd';
+
 type DocumentModalFormLeaveGuard = {
   isBusy: () => boolean;
   isDirty: () => boolean;
@@ -11,8 +13,33 @@ type RegisteredLeaveGuard = DocumentModalFormLeaveGuard & {
 };
 
 const leaveGuards = new Map<symbol, RegisteredLeaveGuard>();
+const formDirtyMarkers = new WeakMap<FormInstance, () => void>();
 const listeners = new Set<() => void>();
 let registryVersion = 0;
+
+/**
+ * Register a form instance so host actions that update values through the
+ * programmatic Form API can participate in the document draft guard.
+ */
+export function registerDocumentModalFormDirtyMarker(
+  form: FormInstance,
+  markDirty: () => void,
+): () => void {
+  formDirtyMarkers.set(form, markDirty);
+  return () => {
+    if (formDirtyMarkers.get(form) === markDirty) {
+      formDirtyMarkers.delete(form);
+    }
+  };
+}
+
+/** Mark a DocumentModalForm dirty after a user-triggered programmatic update. */
+export function markDocumentModalFormDirty(
+  form: FormInstance | null | undefined,
+): void {
+  if (!form) return;
+  formDirtyMarkers.get(form)?.();
+}
 
 function normalizeRoutePath(path: string): string {
   const normalized = path.toLowerCase().replace(/\/+$/, '');

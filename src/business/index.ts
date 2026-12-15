@@ -62,6 +62,7 @@ export * from './domains/sales/quotation-form-drawer-types';
 export * from './domains/sales/QuotationBindMaterialsModal';
 export * from './domains/sales/quotation-bind-materials-modal-types';
 export * from './domains/documents/DocumentModalForm';
+export { markDocumentModalFormDirty } from './domains/documents/DocumentModalFormLifecycle';
 export {
   mergeDocumentModalPanelStyle,
   mergeDocumentModalStyles,
