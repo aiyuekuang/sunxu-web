@@ -1,4 +1,5 @@
 import { Space, Tag, Typography } from 'antd';
+import { useRef } from 'react';
 import {
   ResizableTable as Table,
   type ResizableTableProps,
@@ -58,6 +59,7 @@ export function ImportPreviewTable({
   fields: readonly ImportWorkbenchField[];
   receipts?: ImportWorkbenchResult['receipts'];
 }) {
+  const wrapper = useRef<HTMLDivElement>(null);
   const receiptByRow = new Map(
     receipts?.map((receipt) => [receipt.sourceRowNo, receipt.businessNo]),
   );
@@ -83,8 +85,8 @@ export function ImportPreviewTable({
               action === 'error'
                 ? 'error'
                 : action === 'update'
-                ? 'warning'
-                : undefined
+                  ? 'warning'
+                  : undefined
             }
           >
             {importActionLabel(row)}
@@ -109,9 +111,17 @@ export function ImportPreviewTable({
     columns.push({
       title: '校验提示',
       key: 'issues',
-      width: 244,
+      minWidth: 224,
       render: (_, row) => (
-        <Space orientation="vertical" size={0}>
+        <Space
+          orientation="vertical"
+          size={0}
+          style={{
+            maxWidth: 340,
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere',
+          }}
+        >
           {(row.errorJson ?? row.errors)?.map((text, i) => (
             <Typography.Text type="danger" key={i}>
               {text}
@@ -139,8 +149,17 @@ export function ImportPreviewTable({
     columns.push({
       key: field.key,
       title: field.label,
-      width: 145,
-      render: (_, row) => importValue(row.mappedJson?.[field.key]),
+      ...(field === populated[0] && !hasIssues
+        ? { minWidth: 145 }
+        : { width: 145 }),
+      render: (_, row) => (
+        <Typography.Text
+          style={{ display: 'block', width: '100%', maxWidth: 240 }}
+          ellipsis={{ tooltip: true }}
+        >
+          {importValue(row.mappedJson?.[field.key])}
+        </Typography.Text>
+      ),
     });
   }
   if (hasChanges)
@@ -151,18 +170,41 @@ export function ImportPreviewTable({
       render: (_, row) => renderChanges(row, fields),
     });
   return (
-    <Table<ImportWorkbenchRow>
-      rowKey="sourceRowNo"
-      size="small"
-      showRowIndex={false}
-      columns={columns}
-      dataSource={rows}
-      pagination={{
-        pageSize: 20,
-        showSizeChanger: false,
-        hideOnSinglePage: true,
+    <div
+      ref={wrapper}
+      role="region"
+      aria-label="Excel 预览明细"
+      tabIndex={0}
+      onKeyDown={(event) => {
+        if (
+          event.target !== event.currentTarget ||
+          !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)
+        )
+          return;
+        const scroll = wrapper.current?.querySelector<HTMLElement>(
+          '.ant-table-body,.ant-table-content',
+        );
+        if (!scroll || scroll.scrollWidth <= scroll.clientWidth) return;
+        event.preventDefault();
+        if (event.key === 'Home') scroll.scrollLeft = 0;
+        else if (event.key === 'End') scroll.scrollLeft = scroll.scrollWidth;
+        else scroll.scrollLeft += event.key === 'ArrowLeft' ? -140 : 140;
       }}
-      scroll={{ x: 'max-content', y: '42dvh' }}
-    />
+      style={{ maxWidth: '100%', minWidth: 0 }}
+    >
+      <Table<ImportWorkbenchRow>
+        rowKey="sourceRowNo"
+        size="small"
+        showRowIndex={false}
+        columns={columns}
+        dataSource={rows}
+        pagination={{
+          pageSize: 20,
+          showSizeChanger: false,
+          hideOnSinglePage: true,
+        }}
+        scroll={{ x: 'max-content', y: '42dvh' }}
+      />
+    </div>
   );
 }

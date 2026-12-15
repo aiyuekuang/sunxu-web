@@ -86,6 +86,10 @@ export function CreateStockCountModal({
       }}
       modalProps={{
         destroyOnHidden: true,
+        centered: true,
+        styles: {
+          body: { maxHeight: 'calc(100dvh - 176px)', overflowY: 'auto' },
+        },
         afterOpenChange: (shown) => {
           if (shown && focusImport && initialWarehouseId)
             scopeRef.current?.focus();
@@ -173,8 +177,8 @@ export function CreateStockCountModal({
               lines.length - filled.length
             } 行`
           : focusImport
-          ? '选择仓库后导入盘点明细'
-          : '不添加明细时，按所选仓库或仓位的现有库存生成盘点范围'}
+            ? '选择仓库后导入盘点明细'
+            : '不添加明细时，按所选仓库或仓位的现有库存生成盘点范围'}
         {filled.length
           ? `。开始时间 ${time}，创建后暂存实盘数，审核前不调整库存`
           : null}

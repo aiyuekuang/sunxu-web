@@ -431,7 +431,7 @@ export function StockCountLineFormList<
                   {
                     title: '物料名称',
                     dataIndex: ['importDisplay', 'materialName'],
-                    width: 150,
+                    minWidth: 150,
                   },
                   {
                     title: '物料编码',

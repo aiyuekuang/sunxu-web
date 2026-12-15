@@ -157,7 +157,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `CustomerMaterialDispositionForm`、`CustomerMaterialDispositionReverseModal`（`sunxu-web/business/inventory`） | 保留来源余额、批次校验、自定义字段和冲正；处置表单在工作区全屏按来源、处置明细、物流与说明分组；服务与权限由宿主注入 |
 | `ImportDrawer`（`sunxu-web/business`） | 保留模板下载、Excel 上传、Base64 导入、导入结果/错误展示和继续导入；导入/模板服务与刷新回调由调用方提供 |
 | `BackupDirectoryPicker`（`sunxu-web/business`） | 保留服务器目录浏览、路径输入/上级跳转、失败重试、最近存在目录提示和当前目录选择；文件系统访问由宿主服务注入 |
-| `ImportWorkbenchDrawer`（`sunxu-web/business/documents`） | 单目标或多目标的模板、更新列、工作表和列匹配、分行预览、差异、校对表、警告确认与执行回执，服务由 `BusinessUiProvider` 注入，原单带入共用同一文件区 |
+| `ImportWorkbenchDrawer`（`sunxu-web/business/documents`） | 单目标或多目标的模板、更新列、工作表和列匹配、分行预览、差异、校对表、警告分类确认、执行中查询与回执恢复，服务由 `BusinessUiProvider` 注入，原单带入共用同一文件区 |
 | `AllowedEquipmentPriorityField`（`sunxu-web/business`） | 保留允许设备范围、设备优先级排序、默认/班次单件工时配置和工序默认工时继承；设备/班次请求、设备类型字典与分页策略由 `BusinessUiProvider` 注入 |
 | `DocumentBomOpenButton`、`DocumentBomDrawer`（`sunxu-web/business`） | 提供单据 BOM 权限降级、查看/编辑/导入、层级明细、文件/物料交互、校验与保存；API、字典、字段 schema、路线策略及选择器由宿主注入 |
 | `InfoCard`、`DetailHeader`、`DetailTable`、`TabsPanel`、`BatchSelectionSummary`、`FormDrawer`（`sunxu-web/business`） | 保留信息字段权限与格式、详情标题/状态/操作槽（默认吸顶，偏移由 `--sxw-sticky-top` 提供）、明细表默认、页签内容、批量单据摘要，以及新增/编辑表单的消息和弹窗生命周期 |

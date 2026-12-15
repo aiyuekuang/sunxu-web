@@ -15,6 +15,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useImportWorkbenchCapabilities } from '../../providers/BusinessUiProvider';
 import { downloadBlob } from '../../utils/downloadBlob';
 import { ImportPreviewTable } from './ImportPreviewTable';
+import { useImportRecovery } from './useImportRecovery';
 import {
   completePreviewRows,
   fileToBase64,
@@ -27,7 +28,6 @@ import type {
   ImportWorkbenchField,
   ImportWorkbenchOptions,
   ImportWorkbenchPreview,
-  ImportWorkbenchRecent,
   ImportWorkbenchResult,
   ImportWorkbenchRow,
   ImportWorkbenchScope,
@@ -105,7 +105,8 @@ export function ImportFilePanel({
   const [mappings, setMappings] = useState<ImportWorkbenchColumnMapping[]>();
   const [edits, setEdits] = useState<ImportWorkbenchColumnMapping[]>([]);
   const [sheetNames, setSheetNames] = useState<string[]>([]);
-  const [recent, setRecent] = useState<ImportWorkbenchRecent>();
+  const [confirmedCodes, setConfirmedCodes] = useState<string[]>([]);
+  const [warningFilter, setWarningFilter] = useState<string>();
   const [mappingOpen, setMappingOpen] = useState(false);
   const [sheetName, setSheetName] = useState<string>();
   const [countedAt, setCountedAt] = useState<string>();
@@ -128,22 +129,21 @@ export function ImportFilePanel({
   const busyRef = useRef(false);
   const needsUpdates = mode === 'update' || mode === 'upsert';
   const fieldRequest = api?.requestFields;
-  const recentRequest = api?.requestRecent;
-  const orderId = context?.orderId;
-  const warehouseId = context?.warehouseId;
-  useEffect(() => {
-    setRecent(undefined);
-    if (!mode || !recentRequest || (mode === 'fill' && !warehouseId)) return;
-    let active = true;
-    void recentRequest({ targetType, context: { warehouseId, orderId } })
-      .then((value) => {
-        if (active) setRecent(value);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [targetType, mode, recentRequest, orderId, warehouseId]);
+  const recovery = useImportRecovery(
+    api?.requestRecent,
+    { targetType, mode, context },
+    !file && !result,
+    (response) => {
+      setError('');
+      setResult(response);
+      setFilter('all');
+      if (preview?.jobId)
+        api?.acknowledgeResult?.(preview.jobId, { targetType, mode, context });
+      onComplete?.(response);
+      if (!response.errors?.length) onSuccess?.();
+    },
+  );
+  const { recent } = recovery;
   useEffect(() => {
     const version = ++generation.current;
     if (needsUpdates && fieldRequest) {
@@ -214,6 +214,9 @@ export function ImportFilePanel({
   };
   const check = (source: File, fresh = false, sheet?: string) =>
     run('preview', async (active) => {
+      recovery.clear();
+      setConfirmedCodes([]);
+      setWarningFilter(undefined);
       setFile(source);
       setPreview(undefined);
       setRows([]);
@@ -279,6 +282,9 @@ export function ImportFilePanel({
     });
 
   const nextFile = () => {
+    recovery.clear();
+    setConfirmedCodes([]);
+    setWarningFilter(undefined);
     setError('');
     setFile(undefined);
     setRows([]);
@@ -326,11 +332,41 @@ export function ImportFilePanel({
   const applyCount = sampleOnly ? totalRows : changedRows.length;
   const errors = preview?.summary?.errorRows ?? 0;
   const warnings = preview?.summary?.warningRows ?? 0;
-  const mustConfirm = Boolean(warnings || preview?.needsCountConfirmation);
+  const groups = preview?.warningGroups ?? [];
+  const activeGroup = groups.find((g) => g.code === warningFilter);
+  const groupRows = activeGroup ? new Set(activeGroup.sourceRowNos) : undefined;
+  const mustConfirm = Boolean(
+    preview?.needsCountConfirmation || (warnings && !groups.length),
+  );
+  const groupsConfirmed = groups.every((g) => confirmedCodes.includes(g.code));
+  const openReceipt = () =>
+    run('feedback', async (active) => {
+      if (!recent?.result) return;
+      const response = recent.result;
+      const [savedRows, savedFields] = await Promise.all([
+        completePreviewRows(
+          api,
+          { jobId: recent.id, summary: { totalRows: recent.totalRows } },
+          active,
+        ),
+        api.requestFields?.({ targetType }),
+      ]);
+      if (!active()) return;
+      setRows(savedRows);
+      setPreview({ jobId: recent.id, fields: savedFields });
+      setResult(response);
+      setFilter('all');
+      api.acknowledgeResult?.(recent.id, scope);
+      recovery.clear();
+      onComplete?.(response);
+      if (!response.errors?.length) onSuccess?.();
+    });
   const canApply = Boolean(
     jobId &&
     !changed &&
     requestedFields?.length !== 0 &&
+    groupsConfirmed &&
+    !recovery.checking &&
     !preview?.needsMapping &&
     !preview?.needsCountedAt &&
     !result &&
@@ -351,21 +387,32 @@ export function ImportFilePanel({
           countedAt,
         });
         if (active() && applied) {
-          setRecent(undefined);
+          recovery.clear();
           nextFile();
         }
         return;
       }
-      const response = await api.execute({
-        id: jobId,
-        allowWarnings,
-        planVersion: preview.planVersion,
-        clientRequestId: preview.planVersion != null ? jobId : undefined,
-      });
+      let response: ImportWorkbenchResult;
+      try {
+        response = await api.execute(
+          {
+            id: jobId,
+            allowWarnings: groups.length ? groupsConfirmed : allowWarnings,
+            confirmedWarningCodes: groups.length ? confirmedCodes : undefined,
+            planVersion: preview.planVersion,
+            clientRequestId: preview.planVersion != null ? jobId : undefined,
+          },
+          scope,
+        );
+      } catch (reason) {
+        if (active() && mode && api.requestRecent) recovery.track(jobId);
+        throw reason;
+      }
       if (!active()) return;
       const imported = response.importedRows ?? 0;
+      if (mode) api.acknowledgeResult?.(jobId, scope);
 
-      setRecent(undefined);
+      recovery.clear();
       setResult(response);
       setFilter('all');
       onComplete?.(response);
@@ -384,13 +431,14 @@ export function ImportFilePanel({
         onSuccess?.();
       }
     });
-  const blocked = !!busy || disabled;
+  const blocked = !!busy || disabled || recovery.checking;
   const visibleRows =
     filter === 'all'
       ? rows
       : rows.filter((row) =>
           filter === 'warning'
-            ? row.status === 'warning'
+            ? row.status === 'warning' &&
+              (!groupRows || groupRows.has(row.sourceRowNo))
             : importAction(row) === filter,
         );
   const resultFields = preview?.fields ?? fields;
@@ -465,10 +513,10 @@ export function ImportFilePanel({
               value={part}
               disabled={blocked || !!file}
               onChange={setPart}
-              style={{ minWidth: 218 }}
+              style={{ width: 'min(328px, 66vw)' }}
               options={Array.from({ length: partCount }, (_, index) => ({
                 value: index + 1,
-                label: `第 ${index + 1}/${partCount} 包 · ${index * size + 1}–${Math.min((index + 1) * size, updateCountTotal)} 条`,
+                label: `第 ${index + 1}/${partCount} 包 · ${index * size + 1}–${Math.min((index + 1) * size, updateCountTotal)} 条（共 ${updateCountTotal} 条）`,
               }))}
             />
           )}
@@ -480,7 +528,7 @@ export function ImportFilePanel({
               onClick={() => requestTemplate(true)}
             >
               {split
-                ? `下载本包（共 ${updateCountTotal} 条）`
+                ? `下载本包 ${Math.min(size, updateCountTotal - (part - 1) * size)} 条`
                 : scopeIds?.length
                   ? `下载所选 ${scopeIds.length} 条`
                   : updateTotal != null
@@ -567,21 +615,68 @@ export function ImportFilePanel({
             </Button>
           )}
       </Space>
-      {!file && !result && recent && api.requestFeedback && (
-        <Button
-          type="link"
-          style={{
-            alignSelf: 'start',
-            maxWidth: '100%',
-            height: 'auto',
-            whiteSpace: 'normal',
-            overflowWrap: 'anywhere',
-          }}
-          disabled={blocked}
-          onClick={() => requestFeedback(recent.id)}
-        >
-          下载上次校对表 · {recent.fileName} · {recent.updatedAt}
-        </Button>
+      {!result && recovery.unreachable && (
+        <Alert
+          showIcon
+          type="warning"
+          title={
+            recovery.checking
+              ? '暂时无法核对执行结果，请勿重复导入'
+              : '暂时无法获取上次导入结果'
+          }
+          action={<Button onClick={recovery.retry}>重新查询</Button>}
+        />
+      )}
+      {!result && recovery.checking && !recovery.unreachable && (
+        <div role="status">
+          <Button
+            type="link"
+            onClick={recovery.retry}
+            style={{
+              height: 'auto',
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
+            }}
+          >
+            {recent?.processing
+              ? `正在导入 ${recent.fileName} · ${recent.updatedAt}`
+              : '正在核对导入结果'}{' '}
+            · 刷新
+          </Button>
+        </div>
+      )}
+      {!file &&
+        !result &&
+        recent &&
+        !recovery.checking &&
+        !recent.unsubmitted &&
+        (recent.result || api.requestFeedback) && (
+          <Button
+            type="link"
+            style={{
+              alignSelf: 'start',
+              maxWidth: '100%',
+              height: 'auto',
+              whiteSpace: 'normal',
+              overflowWrap: 'anywhere',
+            }}
+            disabled={blocked}
+            onClick={() =>
+              recent.result ? openReceipt() : requestFeedback(recent.id)
+            }
+          >
+            {recent.result
+              ? `查看上次结果（已导入 ${recent.result.importedRows ?? 0} 行）`
+              : '下载上次校对表'}{' '}
+            · {recent.fileName} · {recent.updatedAt}
+          </Button>
+        )}
+      {!file && !result && recent?.unsubmitted && (
+        <Alert
+          type="info"
+          showIcon
+          title={`${recent.fileName} 尚未写入，请重新上传核对`}
+        />
       )}
       {file && preview?.redirectOrder && (
         <Alert
@@ -719,7 +814,9 @@ export function ImportFilePanel({
         role={error || errors ? 'alert' : 'status'}
         aria-live="polite"
       >
-        {error && <Alert type="error" showIcon title={error} />}
+        {error && !recovery.checking && (
+          <Alert type="error" showIcon title={error} />
+        )}
         {preview?.summary && jobId && !result && (
           <Space wrap>
             <Button
@@ -757,8 +854,13 @@ export function ImportFilePanel({
             {warnings > 0 && (
               <Button
                 size="small"
-                type={filter === 'warning' ? 'primary' : 'default'}
-                onClick={() => setFilter('warning')}
+                type={
+                  filter === 'warning' && !activeGroup ? 'primary' : 'default'
+                }
+                onClick={() => {
+                  setWarningFilter(undefined);
+                  setFilter('warning');
+                }}
               >
                 警告 {warnings}
               </Button>
@@ -768,6 +870,41 @@ export function ImportFilePanel({
                 已更改，请重新预览
               </Typography.Text>
             )}
+            {!!groups.length &&
+              !errors &&
+              !!changedRows.length &&
+              groups.map((group) => (
+                <Space key={group.code} size={2} wrap>
+                  <Checkbox
+                    checked={confirmedCodes.includes(group.code)}
+                    disabled={blocked || changed}
+                    onChange={(e) =>
+                      setConfirmedCodes((current) =>
+                        e.target.checked
+                          ? [...current, group.code]
+                          : current.filter((code) => code !== group.code),
+                      )
+                    }
+                  >
+                    确认{group.label}
+                  </Checkbox>
+                  <Button
+                    type={
+                      filter === 'warning' && activeGroup?.code === group.code
+                        ? 'primary'
+                        : 'link'
+                    }
+                    size="small"
+                    aria-label={`查看${group.label} ${group.sourceRowNos.length} 行`}
+                    onClick={() => {
+                      setWarningFilter(group.code);
+                      setFilter('warning');
+                    }}
+                  >
+                    {group.sourceRowNos.length} 行
+                  </Button>
+                </Space>
+              ))}
             {mustConfirm && !!changedRows.length && !errors && (
               <Checkbox
                 checked={allowWarnings}
@@ -818,7 +955,7 @@ export function ImportFilePanel({
       </div>
       {preview && rows.length > 0 && (
         <ImportPreviewTable
-          key={filter}
+          key={filter === 'warning' ? filter + (warningFilter ?? '') : filter}
           fields={columns}
           rows={visibleRows}
           receipts={result?.receipts}

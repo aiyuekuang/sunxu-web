@@ -83,6 +83,7 @@ export interface ImportWorkbenchPreview {
   fields?: ImportWorkbenchField[];
   mappings?: ImportWorkbenchColumnMapping[];
   sheetNames?: string[];
+  warningGroups?: { code: string; label: string; sourceRowNos: number[] }[];
   needsMapping?: boolean;
   needsCountedAt?: boolean;
   needsCountConfirmation?: boolean;
@@ -105,12 +106,20 @@ export interface ImportWorkbenchRecent {
   id: string;
   fileName: string;
   updatedAt: string;
+  processing?: boolean;
+  totalRows?: number;
+  result?: ImportWorkbenchResult;
+  unsubmitted?: boolean;
 }
 
 export interface ImportWorkbenchCapabilities {
   requestRecent?: (
-    params: Pick<ImportWorkbenchScope, 'targetType' | 'context'>,
+    params: Pick<ImportWorkbenchScope, 'targetType' | 'context'> & {
+      jobId?: string;
+    },
+    signal?: AbortSignal,
   ) => Promise<ImportWorkbenchRecent | undefined>;
+  acknowledgeResult?: (id: string, scope: ImportWorkbenchScope) => void;
   requestTemplate: (
     params: ImportWorkbenchScope & {
       templateKind?: 'update';
@@ -132,12 +141,16 @@ export interface ImportWorkbenchCapabilities {
     page: number;
     pageSize: number;
   }) => Promise<{ list?: ImportWorkbenchRow[]; total?: number }>;
-  execute: (params: {
-    id: string;
-    allowWarnings: boolean;
-    planVersion?: number;
-    clientRequestId?: string;
-  }) => Promise<ImportWorkbenchResult>;
+  execute: (
+    params: {
+      id: string;
+      allowWarnings: boolean;
+      confirmedWarningCodes?: string[];
+      planVersion?: number;
+      clientRequestId?: string;
+    },
+    scope?: ImportWorkbenchScope,
+  ) => Promise<ImportWorkbenchResult>;
   requestFeedback?: (params: { id: string }) => Promise<unknown>;
   requestFields?: (params: {
     targetType: ImportTargetType;

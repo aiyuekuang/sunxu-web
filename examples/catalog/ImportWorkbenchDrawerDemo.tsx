@@ -1,10 +1,11 @@
-import { Button, Space, Typography } from 'antd';
-import { useState } from 'react';
+import { Button, Checkbox, Space, Typography } from 'antd';
+import { useRef, useState } from 'react';
 import { SectionCard } from '../../src';
 import {
   BusinessUiProvider,
   ImportWorkbenchDrawer,
   type ImportWorkbenchCapabilities,
+  type ImportWorkbenchResult,
 } from '../../src/business';
 
 const demoCapabilities: ImportWorkbenchCapabilities = {
@@ -40,6 +41,11 @@ export function ImportWorkbenchDrawerDemo() {
   const [open, setOpen] = useState(false);
   const [update, setUpdate] = useState(false);
   const [partial, setPartial] = useState(false);
+  const [interrupt, setInterrupt] = useState(false);
+  const pending = useRef<{
+    running: boolean;
+    result: ImportWorkbenchResult;
+  } | null>(null);
   const [lastAction, setLastAction] = useState('尚未执行导入');
 
   return (
@@ -68,6 +74,12 @@ export function ImportWorkbenchDrawerDemo() {
         >
           分组部分成功
         </Button>
+        <Checkbox
+          checked={interrupt}
+          onChange={(e) => setInterrupt(e.target.checked)}
+        >
+          模拟仓位导入回执中断
+        </Checkbox>
         <Typography.Text role="status" aria-live="polite">
           {lastAction}
         </Typography.Text>
@@ -110,6 +122,13 @@ export function ImportWorkbenchDrawerDemo() {
           preview: async () => ({
             jobId: 'demo-locations',
             planVersion: 1,
+            warningGroups: [
+              {
+                code: 'location_hierarchy',
+                label: '调整仓位层级或下级路径',
+                sourceRowNos: [2],
+              },
+            ],
             fields: [
               { key: 'code', label: '仓位编码' },
               { key: 'name', label: '名称', writable: true },
@@ -117,7 +136,8 @@ export function ImportWorkbenchDrawerDemo() {
             rows: [
               {
                 sourceRowNo: 2,
-                status: 'valid',
+                status: 'warning',
+                warnings: ['修改名称后，下级仓位路径将同步更新'],
                 mappedJson: {
                   code: 'A1',
                   name: '东侧一排',
@@ -133,21 +153,50 @@ export function ImportWorkbenchDrawerDemo() {
             ],
             summary: {
               totalRows: 2,
-              validRows: 2,
+              validRows: 1,
               errorRows: 0,
-              warningRows: 0,
+              warningRows: 1,
             },
           }),
-          execute: async () => ({
-            importedRows: partial ? 1 : 2,
-            errors: partial ? ['第 3 行仓位已存在，请重新预览'] : [],
-            receipts: [
-              { sourceRowNo: 2, businessId: 'demo-1', businessNo: 'A1' },
-              ...(partial
-                ? []
-                : [{ sourceRowNo: 3, businessId: 'demo-2', businessNo: 'B2' }]),
-            ],
-          }),
+          requestRecent: async ({ jobId }) => {
+            if (!pending.current || (jobId && jobId !== 'demo-locations'))
+              return;
+            const { running, result } = pending.current;
+            pending.current.running = false;
+            return {
+              id: 'demo-locations',
+              fileName: '仓位.xlsx',
+              updatedAt: '刚刚',
+              processing: running,
+              result: running ? undefined : result,
+            };
+          },
+          acknowledgeResult: () => {
+            pending.current = null;
+          },
+          execute: async () => {
+            const result = {
+              importedRows: partial ? 1 : 2,
+              errors: partial ? ['第 3 行仓位已存在，请重新预览'] : [],
+              receipts: [
+                { sourceRowNo: 2, businessId: 'demo-1', businessNo: 'A1' },
+                ...(partial
+                  ? []
+                  : [
+                      {
+                        sourceRowNo: 3,
+                        businessId: 'demo-2',
+                        businessNo: 'B2',
+                      },
+                    ]),
+              ],
+            };
+            if (interrupt) {
+              pending.current = { running: true, result };
+              throw new Error('回执中断，正在核对原任务');
+            }
+            return result;
+          },
         }}
       >
         <ImportWorkbenchDrawer
