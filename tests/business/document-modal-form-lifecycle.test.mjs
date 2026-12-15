@@ -59,6 +59,10 @@ describe('DocumentModalForm lifecycle contract', () => {
     assert.match(componentSource, /cloneFormSnapshot\(/);
     assert.match(componentSource, /areFormSnapshotsEqual\(/);
     assert.match(componentSource, /registerDocumentModalFormDirtyMarker/);
+    assert.match(
+      componentSource,
+      /afterOpenChange: \(nextOpen\) => \{[\s\S]*?modalProps\?\.afterOpenChange\?\.\(nextOpen\)[\s\S]*?captureFormBaseline\(\)/,
+    );
   });
 
   it('moves focus to the first invalid field in the full-screen adapter', () => {

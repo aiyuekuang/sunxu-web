@@ -351,6 +351,20 @@ export function DocumentModalForm<
     return form as FormInstance<T> | undefined;
   }, [activeFormRef, rest.form]);
 
+  const captureFormBaseline = React.useCallback(
+    (form?: FormInstance<T>, force = false) => {
+      if (dirtyRef.current && !force) return;
+      const activeForm = form ?? getExternalForm();
+      if (!activeForm) return;
+      initialFormValuesRef.current = cloneFormSnapshot(
+        activeForm.getFieldsValue(true),
+      );
+      hasInitialFormValuesRef.current = true;
+      setDirtyState(false);
+    },
+    [getExternalForm, setDirtyState],
+  );
+
   const updateDirtyFromForm = React.useCallback(
     (form: FormInstance<T>) => {
       const values = form.getFieldsValue(true);
@@ -610,13 +624,10 @@ export function DocumentModalForm<
     values,
     form,
   ) => {
-    const activeForm =
-      rest.form ?? currentFormInstanceRef.current ?? form;
-    initialFormValuesRef.current = cloneFormSnapshot(
-      activeForm.getFieldsValue(true),
+    captureFormBaseline(
+      rest.form ?? currentFormInstanceRef.current ?? form,
+      true,
     );
-    hasInitialFormValuesRef.current = true;
-    setDirtyState(false);
     rest.onInit?.(values, form);
   };
 
@@ -920,6 +931,10 @@ export function DocumentModalForm<
           centered: false,
           closable: false,
           ...modalProps,
+          afterOpenChange: (nextOpen) => {
+            modalProps?.afterOpenChange?.(nextOpen);
+            if (nextOpen) captureFormBaseline();
+          },
           onCancel: handleModalCancel,
           getContainer: shouldRenderInsideTab
             ? false
