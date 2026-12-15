@@ -1,6 +1,5 @@
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons';
 import {
-  ModalForm,
   ProFormDateTimePicker,
   ProFormDigit,
   ProFormSelect,
@@ -10,6 +9,7 @@ import {
 import {
   Alert,
   Button,
+  Divider,
   Form,
   Space,
   Steps,
@@ -20,6 +20,7 @@ import {
 import type { UploadFile } from 'antd/es/upload';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useEffect, useMemo, useState } from 'react';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { ResizableTable as Table } from '../shared/ResizableTable';
 import type {
   WorkOrderBatchOperation,
@@ -495,7 +496,8 @@ export function WorkOrderBatchReportModal({
       };
     }
 
-    void capabilities.loadCurrentEquipmentSession()
+    void capabilities
+      .loadCurrentEquipmentSession()
       .then((session) => {
         if (!cancelled) setCurrentSessionEquipmentId(session?.equipmentId);
       })
@@ -568,9 +570,7 @@ export function WorkOrderBatchReportModal({
     }
     if (nextTotalQty > currentConstraint.maxQty) {
       capabilities.notify.info(
-        `工序「${currentOperation.operationName}」最多可报 ${formatQty(
-          currentConstraint.maxQty,
-        )} ${unit}`,
+        `工序「${currentOperation.operationName}」最多可报 ${formatQty(currentConstraint.maxQty)} ${unit}`,
       );
       return false;
     }
@@ -669,7 +669,9 @@ export function WorkOrderBatchReportModal({
         operationName: operation.operationName,
         sequence: operation.sequence,
         scheduleEntryId: scheduleSlots.length > 1 ? slot?.id : undefined,
-        scheduleSlotLabel: slot ? capabilities.formatScheduleSlotLabel(slot) : undefined,
+        scheduleSlotLabel: slot
+          ? capabilities.formatScheduleSlotLabel(slot)
+          : undefined,
         equipmentId:
           slot?.equipmentId ??
           getOperationEquipmentId(operation) ??
@@ -729,9 +731,7 @@ export function WorkOrderBatchReportModal({
       }
       if (total > constraint.maxQty) {
         jumpBack(
-          `工序「${operation.operationName}」的良品和报废合计不能超过 ${formatQty(
-            constraint.maxQty,
-          )} ${unit}`,
+          `工序「${operation.operationName}」的良品和报废合计不能超过 ${formatQty(constraint.maxQty)} ${unit}`,
         );
         return false;
       }
@@ -802,15 +802,15 @@ export function WorkOrderBatchReportModal({
           };
         }),
       );
-      const result = await capabilities.batchReport(
-        {
-          workOrderId,
-          items,
-        },
-      );
+      const result = await capabilities.batchReport({
+        workOrderId,
+        items,
+      });
       const failedResults = result.results.filter((item) => !item.success);
       if (failedResults.length === 0) {
-        capabilities.notify.success(`批量报工完成，共 ${result.summary.success} 道工序`);
+        capabilities.notify.success(
+          `批量报工完成，共 ${result.summary.success} 道工序`,
+        );
       } else {
         const operationNameById = new Map(
           reportableOperations.map((operation) => [
@@ -823,14 +823,17 @@ export function WorkOrderBatchReportModal({
           failed: result.summary.failed,
           failures: failedResults.map((item) => ({
             operationId: item.operationId,
-            operationName: operationNameById.get(item.operationId) ?? item.operationId,
+            operationName:
+              operationNameById.get(item.operationId) ?? item.operationId,
             error: item.error || '后端未返回失败原因',
           })),
         });
       }
       onSuccess();
     } catch (error) {
-      capabilities.notify.error(capabilities.getErrorMessage(error, '批量报工失败'));
+      capabilities.notify.error(
+        capabilities.getErrorMessage(error, '批量报工失败'),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -862,7 +865,7 @@ export function WorkOrderBatchReportModal({
   ];
 
   return (
-    <ModalForm<BatchReportFormValues>
+    <DocumentModalForm<BatchReportFormValues>
       title={`批量报工 — ${orderNo}`}
       open={open}
       form={form}
@@ -923,8 +926,6 @@ export function WorkOrderBatchReportModal({
       }}
       modalProps={{
         destroyOnHidden: true,
-        ...capabilities.scrollableModalProps,
-        width: 860,
       }}
     >
       <Steps
@@ -952,11 +953,15 @@ export function WorkOrderBatchReportModal({
         />
       ) : (
         <>
+          <Divider orientation="horizontal" titlePlacement="start">报工人员与来源订单</Divider>
           <ProFormSelect
             name="reporterId"
             {...capabilities.getReportFieldHelpProps('报工人', 'reporterId')}
             showSearch
-            request={withKnownWorkOrderOptions(capabilities.requestReporterOptions, reporterKnownOptions)}
+            request={withKnownWorkOrderOptions(
+              capabilities.requestReporterOptions,
+              reporterKnownOptions,
+            )}
             fieldProps={{
               optionFilterProp: 'label',
               onChange: (value) =>
@@ -998,6 +1003,7 @@ export function WorkOrderBatchReportModal({
 
           {stage === 'input' && currentOperation ? (
             <>
+              <Divider orientation="horizontal" titlePlacement="start">工序与现场资源</Divider>
               <Alert
                 type="info"
                 showIcon
@@ -1047,7 +1053,9 @@ export function WorkOrderBatchReportModal({
                 >
                   已自动绑定排产实例：
                   <Typography.Text strong>
-                    {capabilities.formatScheduleSlotLabel(autoBoundScheduleSlot)}
+                    {capabilities.formatScheduleSlotLabel(
+                      autoBoundScheduleSlot,
+                    )}
                   </Typography.Text>
                   {capabilities.formatScheduleSlotHint(autoBoundScheduleSlot)
                     ? `（${capabilities.formatScheduleSlotHint(autoBoundScheduleSlot)}）`
@@ -1059,12 +1067,14 @@ export function WorkOrderBatchReportModal({
                   type="secondary"
                   style={{ display: 'block', marginBottom: 16 }}
                 >
-                  当前实例：{capabilities.formatScheduleSlotLabel(selectedScheduleSlot)}
+                  当前实例：
+                  {capabilities.formatScheduleSlotLabel(selectedScheduleSlot)}
                   {capabilities.formatScheduleSlotHint(selectedScheduleSlot)
                     ? `（${capabilities.formatScheduleSlotHint(selectedScheduleSlot)}）`
                     : ''}
                 </Typography.Text>
               ) : null}
+              <Divider orientation="horizontal" titlePlacement="start">发生时间与设备</Divider>
               <ProFormDateTimePicker
                 name="occurredAt"
                 {...capabilities.getReportFieldHelpProps(
@@ -1080,18 +1090,24 @@ export function WorkOrderBatchReportModal({
               />
               <ProFormSelect
                 name="equipmentId"
-                {...capabilities.getReportFieldHelpProps('使用设备', 'equipmentId')}
+                {...capabilities.getReportFieldHelpProps(
+                  '使用设备',
+                  'equipmentId',
+                )}
                 showSearch
                 request={async (params, requestProps) => {
                   const pageSize = currentOperation.allowedEquipmentIds?.length
                     ? Math.max(50, currentOperation.allowedEquipmentIds.length)
                     : 50;
                   const options =
-                    await capabilities.requestAvailableEquipmentOptions({
-                      ...params,
-                      pageSize,
-                      equipmentType: currentOperation.equipmentType,
-                    }, requestProps);
+                    await capabilities.requestAvailableEquipmentOptions(
+                      {
+                        ...params,
+                        pageSize,
+                        equipmentType: currentOperation.equipmentType,
+                      },
+                      requestProps,
+                    );
                   return currentOperation.allowedEquipmentIds?.length
                     ? options.filter(
                         (option) =>
@@ -1105,9 +1121,13 @@ export function WorkOrderBatchReportModal({
                 fieldProps={{ optionFilterProp: 'label', allowClear: true }}
                 extra="优先带出排产实例、工序或当前上机设备，可按实际情况修改。"
               />
+              <Divider orientation="horizontal" titlePlacement="start">本次产量与质量</Divider>
               <ProFormDigit
                 name="completedQty"
-                {...capabilities.getReportFieldHelpProps('良品数量', 'completedQty')}
+                {...capabilities.getReportFieldHelpProps(
+                  '良品数量',
+                  'completedQty',
+                )}
                 min={0}
                 max={completedMax}
                 fieldProps={{ precision: 4 }}
@@ -1115,7 +1135,10 @@ export function WorkOrderBatchReportModal({
               />
               <ProFormDigit
                 name="scrappedQty"
-                {...capabilities.getReportFieldHelpProps('报废数量', 'scrappedQty')}
+                {...capabilities.getReportFieldHelpProps(
+                  '报废数量',
+                  'scrappedQty',
+                )}
                 min={0}
                 max={scrappedMax}
                 fieldProps={{ precision: 4 }}
@@ -1123,10 +1146,14 @@ export function WorkOrderBatchReportModal({
               />
               <ProFormSwitch
                 name="isAuxiliary"
-                {...capabilities.getReportFieldHelpProps('辅操报工', 'isAuxiliary')}
+                {...capabilities.getReportFieldHelpProps(
+                  '辅操报工',
+                  'isAuxiliary',
+                )}
               />
               {scrappedQty > 0 ? (
                 <>
+                  <Divider orientation="horizontal" titlePlacement="start">报废原因与照片</Divider>
                   <ProFormTextArea
                     name="scrapReason"
                     {...capabilities.getAutoFieldHelpProps('报废原因')}
@@ -1165,6 +1192,7 @@ export function WorkOrderBatchReportModal({
                   <Button icon={<UploadOutlined />}>选择照片</Button>
                 </Upload>
               </Form.Item>
+              <Divider orientation="horizontal" titlePlacement="start">现场备注</Divider>
               <ProFormTextArea
                 name="remark"
                 {...capabilities.getAutoFieldHelpProps('备注')}
@@ -1260,6 +1288,6 @@ export function WorkOrderBatchReportModal({
           ) : null}
         </>
       )}
-    </ModalForm>
+    </DocumentModalForm>
   );
 }

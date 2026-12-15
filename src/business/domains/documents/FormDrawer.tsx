@@ -2,7 +2,10 @@ import { DrawerForm } from '@ant-design/pro-components';
 import { App, Form } from 'antd';
 import React from 'react';
 import { DocumentModalForm } from './DocumentModalForm';
-import { withSharedFieldHelp, type SharedFieldHelpKey } from './shared-field-help';
+import {
+  withSharedFieldHelp,
+  type SharedFieldHelpKey,
+} from './shared-field-help';
 
 export interface FormDrawerProps<
   T = Record<string, unknown>,
@@ -33,9 +36,17 @@ interface FormFinishFailedInfo {
   errorFields?: Array<{ errors?: string[] }>;
 }
 
-function readErrorMetadata(error: unknown): { name?: string; response?: unknown; message?: string } {
+function readErrorMetadata(error: unknown): {
+  name?: string;
+  response?: unknown;
+  message?: string;
+} {
   if (!error || typeof error !== 'object') return {};
-  const record = error as { name?: unknown; response?: unknown; message?: unknown };
+  const record = error as {
+    name?: unknown;
+    response?: unknown;
+    message?: unknown;
+  };
   return {
     name: typeof record.name === 'string' ? record.name : undefined,
     response: record.response,
@@ -93,15 +104,19 @@ export function FormDrawer<
       : '';
 
   React.useEffect(() => {
+    if (variant === 'documentModal') return;
     form.resetFields();
     if (!open) return;
     const nextInitialValues = initialValuesRef.current;
-    if (nextInitialValues) form.setFieldsValue(nextInitialValues as V & Record<string, unknown>);
-  }, [form, open, isEdit, recordIdentity]);
+    if (nextInitialValues)
+      form.setFieldsValue(nextInitialValues as V & Record<string, unknown>);
+  }, [form, open, isEdit, recordIdentity, variant]);
 
   const handleFinish = async (values: V): Promise<boolean> => {
     try {
-      const finalValues = transformValues ? transformValues(values, isEdit) : values;
+      const finalValues = transformValues
+        ? transformValues(values, isEdit)
+        : values;
       if (isEdit && updateFn) {
         await updateFn(finalValues);
         message.success('更新成功');
@@ -122,7 +137,8 @@ export function FormDrawer<
   };
 
   const handleFinishFailed = (info: FormFinishFailedInfo) => {
-    const errorCount = info.errorFields?.filter((field) => field.errors?.length).length ?? 0;
+    const errorCount =
+      info.errorFields?.filter((field) => field.errors?.length).length ?? 0;
     message.warning(
       errorCount > 1
         ? `还有 ${errorCount} 项未通过校验，请按红色提示补齐后再提交`
@@ -133,9 +149,9 @@ export function FormDrawer<
   if (variant === 'documentModal') {
     return (
       <DocumentModalForm<V, Record<string, unknown>>
-        form={form}
         name={name}
         title={displayTitleNode}
+        documentKey={isEdit ? recordIdentity || 'edit' : 'create'}
         open={open}
         onOpenChange={onOpenChange}
         modalProps={modalProps}

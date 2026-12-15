@@ -1,6 +1,5 @@
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import {
-  DrawerForm,
   ProFormDatePicker,
   ProFormSelect,
   ProFormText,
@@ -10,6 +9,7 @@ import {
   Button,
   Card,
   Col,
+  Divider,
   Form,
   Input,
   InputNumber,
@@ -19,6 +19,7 @@ import {
 import dayjs, { type Dayjs } from 'dayjs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DocumentLineCustomFieldFormItems } from '../documents/DocumentLineCustomFieldFormItems';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { StockBalancePreview } from '../inventory/StockBalancePreview';
 import { StockLocationInlineSelector } from '../inventory/StockLocationSelectField';
 import type {
@@ -350,11 +351,10 @@ export function PurchaseReturnEditDrawer({
   };
 
   return (
-    <DrawerForm<EditFormValues>
+    <DocumentModalForm<EditFormValues>
       title="编辑"
       form={form}
       open={open}
-      width={920}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onClose();
       }}
@@ -363,8 +363,9 @@ export function PurchaseReturnEditDrawer({
         searchConfig: { submitText: '保存', resetText: '取消' },
         submitButtonProps: { loading },
       }}
-      drawerProps={{ destroyOnHidden: true }}
+      modalProps={{ destroyOnHidden: true }}
     >
+      <Divider orientation="horizontal" titlePlacement="start">退货信息</Divider>
       <Row gutter={12}>
         {isIndependentReturn ? (
           <>
@@ -399,7 +400,8 @@ export function PurchaseReturnEditDrawer({
                 name: 'sourcePurchaseOrderId',
                 label: '来源采购订单',
                 configTarget: 'purchaseOrders',
-                onOpenConfig: () => capabilities.openConfigEntry('purchaseOrders'),
+                onOpenConfig: () =>
+                  capabilities.openConfigEntry('purchaseOrders'),
                 showSearch: true,
                 debounceTime: 300,
                 fieldProps: { filterOption: false, allowClear: true },
@@ -413,9 +415,7 @@ export function PurchaseReturnEditDrawer({
                     pageSize: 20,
                   });
                   return (response?.list ?? []).map((order) => ({
-                    label: `${order.orderNo}${
-                      order.supplier?.name ? ` / ${order.supplier.name}` : ''
-                    }`,
+                    label: `${order.orderNo}${order.supplier?.name ? ` / ${order.supplier.name}` : ''}`,
                     value: order.id,
                   }));
                 },
@@ -477,6 +477,7 @@ export function PurchaseReturnEditDrawer({
           style={{ marginBottom: 12 }}
         />
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">退货明细</Divider>
       <Form.List name="items">
         {(fields, { remove }) => (
           <>
@@ -575,7 +576,8 @@ export function PurchaseReturnEditDrawer({
                           typeCode: 'currency',
                           name: [field.name, 'currency'],
                           label: '币别',
-                          onOpenConfig: () => capabilities.openConfigEntry('dictionary'),
+                          onOpenConfig: () =>
+                            capabilities.openConfigEntry('dictionary'),
                           rules: [
                             ({ getFieldValue }) => ({
                               validator: async (_rule, value) => {
@@ -731,7 +733,9 @@ export function PurchaseReturnEditDrawer({
                               </Col>
                               <Col span={12}>
                                 <StockBalancePreview
-                                  capabilities={capabilities.stockBalancePreview}
+                                  capabilities={
+                                    capabilities.stockBalancePreview
+                                  }
                                   warehouseId={watchedWarehouseId}
                                   materialId={item?.materialId}
                                   locationId={item?.locationId}
@@ -777,7 +781,8 @@ export function PurchaseReturnEditDrawer({
                         showConfigEntry: field.name === 0,
                         label: field.name === 0 ? '扣款项目' : '',
                         name: [field.name, 'deductionItemCode'],
-                        onOpenConfig: () => capabilities.openConfigEntry('dictionary'),
+                        onOpenConfig: () =>
+                          capabilities.openConfigEntry('dictionary'),
                         rules: [{ required: true, message: '请选择扣款项目' }],
                         children: (
                           <Select
@@ -875,6 +880,6 @@ export function PurchaseReturnEditDrawer({
           </Form.List>
         </Card>
       ) : null}
-    </DrawerForm>
+    </DocumentModalForm>
   );
 }

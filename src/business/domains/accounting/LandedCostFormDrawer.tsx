@@ -4,7 +4,6 @@ import type {
   ProFormSelectProps,
 } from '@ant-design/pro-components';
 import {
-  DrawerForm,
   ProFormDatePicker,
   ProFormDependency,
   ProFormDigit,
@@ -14,29 +13,30 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, Button, Card, Form, Typography } from 'antd';
-import dayjs from 'dayjs';
+import { Alert, Button, Card, Divider, Form, Typography } from 'antd';
 import type { Dayjs } from 'dayjs';
+import dayjs from 'dayjs';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ContextualHelp } from '../../../components/ContextualHelp';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { ResizableProTable } from '../shared/ResizableTable';
-import { buildLandedCostAllocationPreview } from './landedCostAllocationPreview';
 import type {
   LandedCostAllocationBasis,
   LandedCostAllocationDraft,
-  LandedCostAllocationPreviewLine,
   LandedCostAllocationPolicy,
   LandedCostAllocationPreview,
+  LandedCostAllocationPreviewLine,
+  LandedCostConfigEntryFieldLabelProps,
   LandedCostCreatePayload,
   LandedCostFormDrawerProps,
   LandedCostFormValues,
-  LandedCostRecord,
   LandedCostReceiptDetail,
   LandedCostReceiptItem,
-  LandedCostUpdatePayload,
-  LandedCostConfigEntryFieldLabelProps,
+  LandedCostRecord,
   LandedCostSelectRequest,
+  LandedCostUpdatePayload,
 } from './landed-cost-components-types';
+import { buildLandedCostAllocationPreview } from './landedCostAllocationPreview';
 
 const DEFAULT_FORM_VALUES: LandedCostFormValues = {
   currency: 'CNY',
@@ -55,7 +55,9 @@ const ALLOCATION_BASIS_LABEL: Record<LandedCostAllocationBasis, string> = {
 
 function toFormValues(detail: LandedCostRecord): LandedCostFormValues {
   const receiptOrderIds = [
-    ...new Set(detail.allocations.map((allocation) => allocation.receiptOrderId)),
+    ...new Set(
+      detail.allocations.map((allocation) => allocation.receiptOrderId),
+    ),
   ];
   const allocations: LandedCostAllocationDraft[] = detail.allocations.map(
     (allocation) => ({
@@ -137,7 +139,8 @@ function getAllocationBasisUnavailableReason(
   policy: LandedCostAllocationPolicy | undefined,
   basis: LandedCostAllocationBasis | undefined,
 ): string | undefined {
-  if (!basis || policy?.supportedAllocationBases.includes(basis)) return undefined;
+  if (!basis || policy?.supportedAllocationBases.includes(basis))
+    return undefined;
   return policy?.unavailableAllocationBases.find((item) => item.basis === basis)
     ?.reason;
 }
@@ -184,9 +187,13 @@ function buildLandedCostPayload(
     ...(values.taxRate == null ? {} : { taxRate: values.taxRate }),
     ...(values.taxAmount == null ? {} : { taxAmount: values.taxAmount }),
     currency,
-    ...(values.exchangeRate == null ? {} : { exchangeRate: values.exchangeRate }),
+    ...(values.exchangeRate == null
+      ? {}
+      : { exchangeRate: values.exchangeRate }),
     businessDate,
-    ...(values.allocationBasis ? { allocationBasis: values.allocationBasis } : {}),
+    ...(values.allocationBasis
+      ? { allocationBasis: values.allocationBasis }
+      : {}),
     allocations: allocations.map((allocation) => ({
       receiptItemId: allocation.receiptItemId,
       ...(effectiveAllocationBasis === 'manual'
@@ -233,7 +240,10 @@ function AllocationPreviewPanel({
 }) {
   if (!preview) {
     return (
-      <Typography.Text type="secondary" style={{ display: 'block', marginTop: 16 }}>
+      <Typography.Text
+        type="secondary"
+        style={{ display: 'block', marginTop: 16 }}
+      >
         请选择或配置分摊方式后显示预计分摊金额；提交时仍以服务端重新核对的结果为准。
       </Typography.Text>
     );
@@ -311,12 +321,8 @@ function AllocationPreviewPanel({
       />
       <Typography.Paragraph type="secondary" style={{ margin: '12px 0 0' }}>
         {isManual
-          ? `已分摊 ${formatAmount(preview.allocatedAmount)}，待分摊 ${formatAmount(
-              preview.pendingAmount,
-            )}`
-          : `分摊基数合计 ${preview.totalBase ?? '-'}，预计分摊合计 ${formatAmount(
-              preview.allocatedAmount,
-            )}`}
+          ? `已分摊 ${formatAmount(preview.allocatedAmount)}，待分摊 ${formatAmount(preview.pendingAmount)}`
+          : `分摊基数合计 ${preview.totalBase ?? '-'}，预计分摊合计 ${formatAmount(preview.allocatedAmount)}`}
         。预览只供核对，提交时以服务端重新计算和校验的结果为准。
       </Typography.Paragraph>
     </Card>
@@ -411,7 +417,10 @@ function HostConfiguredProFormSelect({
       const params = args[0] as Record<string, unknown>;
       const sourceParams = { ...params };
       delete sourceParams.configEntryRefreshVersion;
-      const sourceArgs = [sourceParams, ...args.slice(1)] as Parameters<LandedCostSelectRequest>;
+      const sourceArgs = [
+        sourceParams,
+        ...args.slice(1),
+      ] as Parameters<LandedCostSelectRequest>;
       try {
         const options = await sourceRequest(...sourceArgs);
         if (requestId === requestIdRef.current && !hasSearchKeyword(params)) {
@@ -430,7 +439,13 @@ function HostConfiguredProFormSelect({
         throw error;
       }
     },
-    [currentValue, disabled, readonly, rest.fieldProps?.disabled, sourceRequest],
+    [
+      currentValue,
+      disabled,
+      readonly,
+      rest.fieldProps?.disabled,
+      sourceRequest,
+    ],
   );
 
   return (
@@ -579,7 +594,8 @@ export function LandedCostFormDrawer({
           .filter((item) => Number(item.quantity) > 0)
           .map((item) => ({
             ...allocationDraftFromReceipt(receipt, item),
-            allocationAmount: previousByReceiptItem.get(item.id)?.allocationAmount,
+            allocationAmount: previousByReceiptItem.get(item.id)
+              ?.allocationAmount,
           })),
       );
       formRef.current?.setFieldsValue({ allocations });
@@ -591,7 +607,13 @@ export function LandedCostFormDrawer({
     if (!open || landedCostId || !initialReceiptOrderId) return;
     form.setFieldsValue({ receiptOrderIds: [initialReceiptOrderId] });
     void synchronizeAllocationTargets([initialReceiptOrderId]);
-  }, [form, initialReceiptOrderId, landedCostId, open, synchronizeAllocationTargets]);
+  }, [
+    form,
+    initialReceiptOrderId,
+    landedCostId,
+    open,
+    synchronizeAllocationTargets,
+  ]);
 
   const configuredAllocationBasis = expenseType?.defaultAllocationBasis;
   const configuredBasisLabel = useMemo(
@@ -603,34 +625,35 @@ export function LandedCostFormDrawer({
   );
   const allocationBasisOptions = useMemo(
     () =>
-      Object.entries(capabilities.allocationBasisEnum).map(([value, option]) => {
-        const basis = isAllocationBasis(value) ? value : undefined;
-        const unavailableReason = getAllocationBasisUnavailableReason(
-          allocationPolicy,
-          basis,
-        );
-        const supported =
-          basis !== undefined &&
-          allocationPolicy?.supportedAllocationBases.includes(basis) === true;
-        return {
-          value,
-          label: option.text,
-          disabled: !supported,
-          title: unavailableReason,
-        };
-      }),
+      Object.entries(capabilities.allocationBasisEnum).map(
+        ([value, option]) => {
+          const basis = isAllocationBasis(value) ? value : undefined;
+          const unavailableReason = getAllocationBasisUnavailableReason(
+            allocationPolicy,
+            basis,
+          );
+          const supported =
+            basis !== undefined &&
+            allocationPolicy?.supportedAllocationBases.includes(basis) === true;
+          return {
+            value,
+            label: option.text,
+            disabled: !supported,
+            title: unavailableReason,
+          };
+        },
+      ),
     [allocationPolicy, capabilities.allocationBasisEnum],
   );
 
   return (
-    <DrawerForm<LandedCostFormValues>
+    <DocumentModalForm<LandedCostFormValues>
       form={form}
       formRef={formRef}
       open={open}
       onOpenChange={onOpenChange}
       title={landedCostId ? '编辑' : '新增'}
-      width={760}
-      drawerProps={{ destroyOnHidden: true }}
+      modalProps={{ destroyOnHidden: true }}
       onFinish={async (values) => {
         if (!allocationPolicy) {
           capabilities.notify(
@@ -686,6 +709,7 @@ export function LandedCostFormDrawer({
       <Typography.Paragraph type="secondary">
         仅可选择已确认采购入库单明细；确认后将生成承运商应付，错误请通过红字冲销处理。
       </Typography.Paragraph>
+      <Divider orientation="horizontal" titlePlacement="start">费用与税额</Divider>
       <HostConfiguredProFormSelect
         name="expenseTypeId"
         label="费用类型"
@@ -770,6 +794,7 @@ export function LandedCostFormDrawer({
             : '留空时由后端按费用类型配置处理；未配置时按金额分摊。'
         }
       />
+      <Divider orientation="horizontal" titlePlacement="start">入库来源与分摊</Divider>
       <ProFormDependency
         name={[
           'expenseTypeId',
@@ -827,7 +852,9 @@ export function LandedCostFormDrawer({
                 label="采购入库单"
                 target="purchaseReceipts"
                 request={capabilities.requestReceiptOptions}
-                renderConfigEntryFieldLabel={capabilities.renderConfigEntryFieldLabel}
+                renderConfigEntryFieldLabel={
+                  capabilities.renderConfigEntryFieldLabel
+                }
                 rules={[{ required: true, type: 'array', min: 1 }]}
                 fieldProps={{
                   mode: 'multiple',
@@ -856,9 +883,13 @@ export function LandedCostFormDrawer({
                       width: '100%',
                     }}
                   >
-                    <div style={{ flex: '1 1 auto', minWidth: 0 }}>{listDom}</div>
+                    <div style={{ flex: '1 1 auto', minWidth: 0 }}>
+                      {listDom}
+                    </div>
                     {action ? (
-                      <div style={{ flex: '0 0 auto', paddingTop: 30 }}>{action}</div>
+                      <div style={{ flex: '0 0 auto', paddingTop: 30 }}>
+                        {action}
+                      </div>
                     ) : null}
                   </div>
                 )}
@@ -877,7 +908,9 @@ export function LandedCostFormDrawer({
               >
                 <ProFormText name="receiptItemId" hidden />
                 <ProFormText name="receiptOrderId" hidden />
-                <ProFormGroup spaceProps={{ style: { width: '100%' }, wrap: true }}>
+                <ProFormGroup
+                  spaceProps={{ style: { width: '100%' }, wrap: true }}
+                >
                   <ProFormText name="display" label="入库明细" readonly />
                   {effectiveAllocationBasis === 'manual' ? (
                     <ProFormDigit
@@ -903,7 +936,12 @@ export function LandedCostFormDrawer({
           );
         }}
       </ProFormDependency>
-      <ProFormTextArea name="remark" label="备注" fieldProps={{ maxLength: 1000 }} />
-    </DrawerForm>
+      <Divider orientation="horizontal" titlePlacement="start">备注</Divider>
+      <ProFormTextArea
+        name="remark"
+        label="备注"
+        fieldProps={{ maxLength: 1000 }}
+      />
+    </DocumentModalForm>
   );
 }

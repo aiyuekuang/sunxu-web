@@ -1,6 +1,5 @@
 /** @sunxu-layer business @sunxu-domain accounting @sunxu-reason Preserves manual and source-draft expense collection forms, allocation basis rules, work-order allocation editing, date validation, and feedback while the host supplies selectors, requests, and date normalization. */
 import {
-  ModalForm,
   ProFormDatePicker,
   ProFormDependency,
   ProFormDigit,
@@ -10,7 +9,8 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Col, Row } from 'antd';
+import { Col, Divider, Row } from 'antd';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { PRODUCT_COST_ALLOCATION_BASIS_OPTIONS } from './accounting-options';
 import type {
   AllocateProductCostExpenseCollectionValues,
@@ -21,7 +21,10 @@ import type {
 
 function ManualAllocationFields({
   requestWorkOrderOptions,
-}: Pick<ExpenseCollectionModalProps['capabilities'], 'requestWorkOrderOptions'>) {
+}: Pick<
+  ExpenseCollectionModalProps['capabilities'],
+  'requestWorkOrderOptions'
+>) {
   return (
     <ProFormDependency name={['allocationBasis']}>
       {({ allocationBasis }) =>
@@ -43,7 +46,9 @@ function ManualAllocationFields({
               >
                 <div style={{ flex: '1 1 auto', minWidth: 0 }}>{listDom}</div>
                 {action ? (
-                  <div style={{ flex: '0 0 auto', paddingTop: 30 }}>{action}</div>
+                  <div style={{ flex: '0 0 auto', paddingTop: 30 }}>
+                    {action}
+                  </div>
                 ) : null}
               </div>
             )}
@@ -94,9 +99,8 @@ export function ExpenseCollectionModal({
   if (editingDetail) {
     const { collection, manualAllocations } = editingDetail;
     return (
-      <ModalForm<AllocateProductCostExpenseCollectionValues>
+      <DocumentModalForm<AllocateProductCostExpenseCollectionValues>
         title={`编辑费用分配 — ${collection.collectionNo}`}
-        width={720}
         open={open}
         onOpenChange={onOpenChange}
         modalProps={{ destroyOnHidden: true }}
@@ -127,6 +131,7 @@ export function ExpenseCollectionModal({
           }
         }}
       >
+        <Divider orientation="horizontal" titlePlacement="start">分摊日期与计算方式</Divider>
         <Row gutter={16}>
           <Col span={12}>
             <ProFormDatePicker
@@ -144,17 +149,17 @@ export function ExpenseCollectionModal({
             />
           </Col>
         </Row>
+        <Divider orientation="horizontal" titlePlacement="start">工单手工分配</Divider>
         <ManualAllocationFields
           requestWorkOrderOptions={capabilities.requestWorkOrderOptions}
         />
-      </ModalForm>
+      </DocumentModalForm>
     );
   }
 
   return (
-    <ModalForm<CreateProductCostExpenseCollectionValues>
+    <DocumentModalForm<CreateProductCostExpenseCollectionValues>
       title="新增费用归集单"
-      width={760}
       open={open}
       onOpenChange={onOpenChange}
       modalProps={{ destroyOnHidden: true }}
@@ -182,6 +187,7 @@ export function ExpenseCollectionModal({
         }
       }}
     >
+      <Divider orientation="horizontal" titlePlacement="start">账簿、期间与费用来源</Divider>
       <Row gutter={16}>
         <Col span={12}>
           {capabilities.renderAccountingBookField({
@@ -244,9 +250,10 @@ export function ExpenseCollectionModal({
           <ProFormTextArea name="remark" label="备注" />
         </Col>
       </Row>
+      <Divider orientation="horizontal" titlePlacement="start">工单分摊</Divider>
       <ManualAllocationFields
         requestWorkOrderOptions={capabilities.requestWorkOrderOptions}
       />
-    </ModalForm>
+    </DocumentModalForm>
   );
 }

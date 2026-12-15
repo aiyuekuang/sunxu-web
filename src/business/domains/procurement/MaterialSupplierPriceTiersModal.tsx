@@ -1,44 +1,32 @@
 import { PlusOutlined } from '@ant-design/icons';
+import type { ActionType, ProColumns } from '@ant-design/pro-components';
 import {
-  ModalForm,
   ProFormDigit,
   ProFormSelect,
   ProFormSwitch,
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, App, Button, Modal, Space, Tag } from 'antd';
+import { Alert, App, Button, Divider, Modal, Space, Tag } from 'antd';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ActionType, ProColumns } from '@ant-design/pro-components';
-import { ResizableProTable } from '../shared/ResizableTable';
-import { RowActions, type RowActionItem } from '../../../components/RowActions';
-import { todayBusinessDate } from '../../utils/businessDate';
-import { formatUnitLabel } from '../../utils/qty-unit';
+import { type RowActionItem, RowActions } from '../../../components/RowActions';
 import {
   useAmountMask,
   useSupplierPriceTierCapabilities,
 } from '../../providers/BusinessUiProvider';
+import { todayBusinessDate } from '../../utils/businessDate';
+import { formatUnitLabel } from '../../utils/qty-unit';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
+import { ResizableProTable } from '../shared/ResizableTable';
 import type {
   MaterialSupplierPriceTierFormValues,
-  SupplierPriceTierOption,
   SupplierPriceTierContext,
   SupplierPriceTierMutation,
+  SupplierPriceTierOption,
   SupplierPriceTierRecord,
 } from './supplier-price-tier-types';
 
 const DEFAULT_CURRENCY = 'CNY';
-const SCROLLABLE_FORM_MODAL_PROPS = {
-  centered: true,
-  destroyOnHidden: true,
-  styles: {
-    body: {
-      maxHeight: 'calc(100vh - 200px)',
-      overflowX: 'hidden' as const,
-      overflowY: 'auto' as const,
-    },
-  },
-};
-
 function optionalText(value?: string | null) {
   const normalized = value?.trim();
   return normalized || undefined;
@@ -176,8 +164,7 @@ export function MaterialSupplierPriceTiersModal({
       title: '默认',
       dataIndex: 'isDefault',
       width: 70,
-      render: (value: unknown) =>
-        value ? <Tag color="blue">是</Tag> : '-',
+      render: (value: unknown) => (value ? <Tag color="blue">是</Tag> : '-'),
     },
     {
       title: '状态',
@@ -219,7 +206,10 @@ export function MaterialSupplierPriceTiersModal({
           actions.push({
             key: 'delete',
             kind: 'delete',
-            confirm: { title: `确认删除「${getMaterialGradeLabel(record.grade)}」价目？`, okText: '删除' },
+            confirm: {
+              title: `确认删除「${getMaterialGradeLabel(record.grade)}」价目？`,
+              okText: '删除',
+            },
             onClick: () => handleDelete(record),
           });
         }
@@ -300,20 +290,15 @@ export function MaterialSupplierPriceTiersModal({
             scroll={{ x: 1160 }}
           />
         ) : (
-          <Alert
-            type="error"
-            showIcon
-            message="供应商价目服务未配置"
-          />
+          <Alert type="error" showIcon message="供应商价目服务未配置" />
         )}
       </Modal>
 
       {renderForm && materialSupplier && capabilities && (
-        <ModalForm<MaterialSupplierPriceTierFormValues>
+        <DocumentModalForm<MaterialSupplierPriceTierFormValues>
           open={priceTierFormOpen}
           title={editingPriceTier ? '编辑' : '新增'}
-          width={560}
-          modalProps={SCROLLABLE_FORM_MODAL_PROPS}
+          modalProps={{ destroyOnHidden: true }}
           onOpenChange={(open) => {
             setPriceTierFormOpen(open);
             if (!open) setEditingPriceTier(null);
@@ -322,8 +307,7 @@ export function MaterialSupplierPriceTiersModal({
             editingPriceTier
               ? { ...editingPriceTier, grade: editingPriceTier.grade ?? '' }
               : {
-                  currency:
-                    capabilities.defaultCurrency ?? DEFAULT_CURRENCY,
+                  currency: capabilities.defaultCurrency ?? DEFAULT_CURRENCY,
                   validFrom: todayBusinessDate(),
                   status: 'active',
                   priceIncludesTax: false,
@@ -402,6 +386,7 @@ export function MaterialSupplierPriceTiersModal({
             return true;
           }}
         >
+          <Divider orientation="horizontal" titlePlacement="start">价格与计价单位</Divider>
           <ProFormSelect
             name="grade"
             label="物料等级"
@@ -435,7 +420,8 @@ export function MaterialSupplierPriceTiersModal({
                 pageSize: 100,
               });
               const baseUnit =
-                materialSupplier.material?.unit ?? response?.list?.[0]?.baseUnit;
+                materialSupplier.material?.unit ??
+                response?.list?.[0]?.baseUnit;
               const options: SupplierPriceTierOption[] = [];
               if (baseUnit) {
                 const baseUnitLabel = formatUnitLabel(
@@ -477,6 +463,7 @@ export function MaterialSupplierPriceTiersModal({
               return [...(options ?? capabilities.currencyOptions ?? [])];
             }}
           />
+          <Divider orientation="horizontal" titlePlacement="start">币税与有效期</Divider>
           <ProFormDigit
             name="taxRate"
             label="税率（%）"
@@ -501,6 +488,7 @@ export function MaterialSupplierPriceTiersModal({
             label="失效日期"
             placeholder="YYYY-MM-DD"
           />
+          <Divider orientation="horizontal" titlePlacement="start">数量阶梯与供应条件</Divider>
           <ProFormDigit
             name="minOrderQty"
             label="起订量"
@@ -551,6 +539,7 @@ export function MaterialSupplierPriceTiersModal({
               ]}
             />
           )}
+          <Divider orientation="horizontal" titlePlacement="start">供应商物料信息</Divider>
           <ProFormText name="supplierMaterialCode" label="供应商物料编号" />
           <ProFormText name="supplierModelCode" label="供应商型号编码/牌号" />
           <ProFormText name="supplierSpec" label="供应商规格描述" />
@@ -560,7 +549,7 @@ export function MaterialSupplierPriceTiersModal({
             tooltip={capabilities.remarksTooltip}
             fieldProps={{ rows: 2 }}
           />
-        </ModalForm>
+        </DocumentModalForm>
       )}
     </>
   );

@@ -1,5 +1,4 @@
 import {
-  ModalForm,
   ProFormDatePicker,
   ProFormDigit,
   ProFormGroup,
@@ -8,8 +7,9 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, Form } from 'antd';
+import { Alert, Divider, Form } from 'antd';
 import dayjs from 'dayjs';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import {
   BatchMaterialAddButton,
   buildBatchMaterialOption,
@@ -17,12 +17,12 @@ import {
 import { MaterialSelectField } from './MaterialFilteredSelect';
 import { StockLocationDependencyField } from './StockLocationSelectField';
 import type {
+  StockTransferMaterial,
   StockTransferModalProps,
   StockTransferOrderFormValues,
   StockTransferOrderItemFormValue,
   StockTransferOrderItemRecord,
   StockTransferOrderPayload,
-  StockTransferMaterial,
 } from './stock-transfer-types';
 
 export type {
@@ -105,25 +105,14 @@ export function StockTransferModal({
     : { items: [{ qty: 1 }], plannedDate: dayjs() };
 
   return (
-    <ModalForm<StockTransferOrderFormValues>
+    <DocumentModalForm<StockTransferOrderFormValues>
       key={`stock-transfer-order-${editingOrder?.id ?? 'new'}`}
       title={isEditing ? '编辑调拨草稿' : '新建调拨草稿'}
-      width={1040}
       form={form}
       open={open}
       onOpenChange={onOpenChange}
       initialValues={initialValues}
-      modalProps={{
-        destroyOnHidden: true,
-        centered: true,
-        styles: {
-          body: {
-            maxHeight: 'calc(100vh - 200px)',
-            overflowX: 'hidden',
-            overflowY: 'auto',
-          },
-        },
-      }}
+      modalProps={{ destroyOnHidden: true }}
       submitter={{
         searchConfig: { submitText: isEditing ? '保存修改' : '保存草稿' },
       }}
@@ -152,6 +141,7 @@ export function StockTransferModal({
         message="保存草稿仅记录计划，不会扣减或增加库存；待实物实际调拨后，再执行确认调拨。"
         style={{ marginBottom: 16 }}
       />
+      <Divider orientation="horizontal" titlePlacement="start">调拨仓库</Divider>
       <ProFormGroup>
         <ProFormSelect
           name="fromWarehouseId"
@@ -175,6 +165,7 @@ export function StockTransferModal({
         />
       </ProFormGroup>
 
+      <Divider orientation="horizontal" titlePlacement="start">计划日期与库位</Divider>
       <ProFormGroup>
         <ProFormDatePicker
           name="plannedDate"
@@ -215,6 +206,7 @@ export function StockTransferModal({
           createRow={createStockTransferItemFormValue}
         />
       </div>
+      <Divider orientation="horizontal" titlePlacement="start">物料与数量</Divider>
       <ProFormList
         name="items"
         label="调拨明细（最多 100 行）"
@@ -301,6 +293,6 @@ export function StockTransferModal({
         fieldProps={{ rows: 2, maxLength: 1000 }}
         placeholder="可填写调拨原因或用途"
       />
-    </ModalForm>
+    </DocumentModalForm>
   );
 }

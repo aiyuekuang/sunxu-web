@@ -1,27 +1,19 @@
 import {
-  DrawerForm,
   type ProColumns,
   ProFormDigit,
   ProFormSelect,
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Button, Form, Row, Tag } from 'antd';
+import { Button, Divider, Form, Row, Tag } from 'antd';
 import type { ReactElement } from 'react';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { renderCustomFieldCell } from '../documents/CustomFieldCell';
 import { DocumentLineCustomFieldFormItems } from '../documents/DocumentLineCustomFieldFormItems';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
+import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 import { MasterDataQuickCreateSelect } from '../shared/MasterDataQuickCreateSelect';
 import { ResizableProTable as ProTable } from '../shared/ResizableTable';
-import { StockBusinessDateField } from './StockBusinessDateField';
-import { StockLocationDependencyField } from './StockLocationSelectField';
-import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 import type {
   CustomerMaterialDispositionAvailableSource,
   CustomerMaterialDispositionFormLine,
@@ -29,6 +21,8 @@ import type {
   CustomerMaterialDispositionFormValues,
   CustomerMaterialDispositionSelectOption,
 } from './customer-material-disposition-types';
+import { StockBusinessDateField } from './StockBusinessDateField';
+import { StockLocationDependencyField } from './StockLocationSelectField';
 
 interface CustomValuePayload {
   customFieldSchemaVersion: number;
@@ -204,9 +198,8 @@ export function CustomerMaterialDispositionForm({
   const requestIdRef = useRef<string | null>(null);
   const capabilitiesRef = useRef(capabilities);
   capabilitiesRef.current = capabilities;
-  const [lineCustomFieldSchema, setLineCustomFieldSchema] = useState<
-    DocumentLineCustomFieldSchema | null
-  >();
+  const [lineCustomFieldSchema, setLineCustomFieldSchema] =
+    useState<DocumentLineCustomFieldSchema | null>();
   const [availableSources, setAvailableSources] = useState<
     CustomerMaterialDispositionAvailableSource[]
   >([]);
@@ -394,7 +387,9 @@ export function CustomerMaterialDispositionForm({
     [form, lines],
   );
 
-  const lineColumns = useMemo<ProColumns<CustomerMaterialDispositionFormLine>[]>(
+  const lineColumns = useMemo<
+    ProColumns<CustomerMaterialDispositionFormLine>[]
+  >(
     () => [
       { title: '来源', dataIndex: 'sourceLabel', width: 190, ellipsis: true },
       { title: '物料', dataIndex: 'materialLabel', width: 220, ellipsis: true },
@@ -444,12 +439,11 @@ export function CustomerMaterialDispositionForm({
   );
 
   return (
-    <DrawerForm<CustomerMaterialDispositionFormValues>
+    <DocumentModalForm<CustomerMaterialDispositionFormValues>
       title="新增"
       open={open}
       form={form}
-      width={920}
-      drawerProps={{ destroyOnHidden: true }}
+      modalProps={{ destroyOnHidden: true }}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onClose();
       }}
@@ -496,6 +490,7 @@ export function CustomerMaterialDispositionForm({
         }
       }}
     >
+      <Divider orientation="horizontal" titlePlacement="start">来源与处置方式</Divider>
       <MasterDataQuickCreateSelect
         name="customerId"
         quickCreateEntity="customer"
@@ -632,16 +627,13 @@ export function CustomerMaterialDispositionForm({
           {editingLineIndex === null ? '加入处置明细' : '更新处置明细'}
         </Button>
         {editingLineIndex !== null ? (
-          <Button
-            type="link"
-            htmlType="button"
-            onClick={clearLineEditor}
-          >
+          <Button type="link" htmlType="button" onClick={clearLineEditor}>
             取消编辑
           </Button>
         ) : null}
       </Form.Item>
 
+      <Divider orientation="horizontal" titlePlacement="start">处置明细</Divider>
       <ProTable<CustomerMaterialDispositionFormLine>
         columns={lineColumns}
         dataSource={lines}
@@ -653,6 +645,7 @@ export function CustomerMaterialDispositionForm({
         locale={{ emptyText: '请先添加至少一条处置明细' }}
       />
 
+      <Divider orientation="horizontal" titlePlacement="start">物流与说明</Divider>
       <ProFormText
         name="reasonCode"
         {...capabilities.getFieldHelpProps('原因码')}
@@ -666,6 +659,6 @@ export function CustomerMaterialDispositionForm({
         {...capabilities.getFieldHelpProps('处置备注')}
         fieldProps={{ rows: 3 }}
       />
-    </DrawerForm>
+    </DocumentModalForm>
   );
 }

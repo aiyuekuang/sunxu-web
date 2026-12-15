@@ -32,7 +32,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `LongText` | 表格长文本截断和全文查看；按字符上限或实际宽度溢出显示全文入口 |
 | `ContextualHelp`（`sunxu-web`） | 统一图标触发器、说明内容、可访问名称和 hover/focus 行为；触屏点击聚焦后显示，目标至少 44×44px；文案由宿主提供 |
 | `PermissionButton`（`sunxu-web/business`） | 业务宿主注入权限判断；统一确认、异步 loading、成功提示和错误恢复 |
-| `DocumentModalForm`（`sunxu-web/business`） | 业务单据表单全屏容器、当前工作区定位、最小化草稿保留与还原 |
+| `DocumentModalForm`（`sunxu-web/business`） | 业务单据表单全屏容器、长表单分组定位、未保存退出确认、`documentKey` 切换保护、最小化草稿保留与还原 |
 | `mergeDocumentModalStyles`、`mergeDocumentModalPanelStyle`（`sunxu-web/business`） | 合并业务单据表单、公式工作台、视口/工作区浮层和 Ant Design 语义样式槽 |
 | `DocumentCustomFieldPanel`（`sunxu-web/business`） | 保留单据自定义字段区的空态隐藏、错误展示和单据切换隔离；字段结构与编辑器由宿主渲染 |
 | `DocumentLedgerViewSwitch`（`sunxu-web/business`） | 单据列表与只读明细间的默认受控切换；也可由业务列表和明细台账注入同一个领域切换组件；页面状态、路由和列表刷新由宿主管理 |
@@ -59,9 +59,9 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DefaultRouteHint`（`sunxu-web/business`） | 宿主注入工艺路线候选请求，提示未手选时的推荐路线 |
 | `CustomerMaterialCell`（`sunxu-web/business`） | 同时保留销售单据客户物料别名与内部物料身份，并提供一致排序值 |
 | `MaterialFilteredSelect`、`MaterialSelectField`、`MaterialMultiSelectField`（`sunxu-web/business`） | 保留业务物料远程搜索、级联筛选、聚焦扫码、过期回填保护、候选校验、单位与自定义字段摘要；API、字典、权限、配置入口和扫码设备由宿主注入 |
-| `MasterDataQuickCreateSelect`（`sunxu-web/business`） | 保留客户/供应商 ProForm 关联选择、候选内快捷新建、创建后权威 ID 与默认值回填；新建表单、API、权限和配置链接由宿主注入 |
-| `CustomerQuickCreateDrawer`、`CustomerFormFields`（`sunxu-web/business`） | 保留客户名称/联系人及渠道、等级/行业/收款字典、销售员回显、信用额度和创建后客户/销售员/收款条件回填；创建服务、字段帮助和字典能力由 `BusinessUiProvider` 注入 |
-| `SupplierQuickCreateDrawer`、`SupplierFormFields`（`sunxu-web/business`） | 保留供应商联系人、评级/供应品类/付款条件字典、采购员回显、交货周期和创建后回填；创建服务、字段帮助和字典能力由 `BusinessUiProvider` 注入 |
+| `MasterDataQuickCreateSelect`（`sunxu-web/business`） | 保留客户/供应商 ProForm 关联选择、候选内快捷新建、创建后权威 ID 与默认值回填；快捷建档使用工作区全屏并按资料、联系方式、合作条件和备注分组；API、权限和配置链接由宿主注入 |
+| `CustomerQuickCreateDrawer`、`CustomerFormFields`（`sunxu-web/business`） | 保留客户名称/联系人及渠道、等级/行业/收款字典、销售员回显、信用额度和创建后客户/销售员/收款条件回填；字段按基本资料、联系方式、合作条件和备注分组；创建服务、字段帮助和字典能力由 `BusinessUiProvider` 注入 |
+| `SupplierQuickCreateDrawer`、`SupplierFormFields`（`sunxu-web/business`） | 保留供应商联系人、评级/供应品类/付款条件字典、采购员回显、交货周期和创建后回填；字段按基本资料、联系方式、合作条件和备注分组；创建服务、字段帮助和字典能力由 `BusinessUiProvider` 注入 |
 | `AccountingBookField`、`FiscalPeriodField`、`VoucherWordField`、`AccountField`（`sunxu-web/business`） | 会计账簿/期间/凭证字/科目远程选择、账簿联动和默认值；服务端列表、权限与基础资料配置路由由宿主注入 |
 | 业务会计选项（`sunxu-web/business`） | 会计记录状态、汇率、核算维度、财务字段用途、费用类别、分摊依据、触发事件、税类及现金/银行选项与标签映射 |
 | `PurchaseReceiptCapacitySummary`（`sunxu-web/business`） | 保留采购订单量、已收量、待收量及业务单位格式；数量与单位字典由宿主提供 |
@@ -70,26 +70,26 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `IncomingInspectionCell`（`sunxu-web/business`） | 展示来料检验状态与原因；状态字典、授权结果和检验单导航由宿主注入 |
 | `IncomingInspectionPolicyCard`（`sunxu-web/business`） | 保留物料档案 IQC 政策说明和检验方案维护指引 |
 | `PurchaseReturnOutboundModal`（`sunxu-web/business`） | 保留采购退货出库数量、日期、退款账户、批次/仓位及库存预览；查询、出库请求和副作用由宿主注入 |
-| `PurchaseReturnEditDrawer`（`sunxu-web/business`） | 保留采购退货来源/独立表单差异、扣款与金额校验、自定义字段和库存预览；价格权限、服务、仓位候选、字典及消息由宿主注入 |
+| `PurchaseReturnEditDrawer`（`sunxu-web/business`） | 保留采购退货来源/独立表单差异、扣款与金额校验、自定义字段和库存预览；在工作区全屏按退货信息、明细和扣款分组；价格权限、服务、仓位候选、字典及消息由宿主注入 |
 | `ReverseLandedCostModal`（`sunxu-web/business`） | 保留采购附加费用冲销说明、必填原因、业务日期与成功回调；冲销服务和日期转换由宿主注入 |
-| `LandedCostFormDrawer`、`LandedCostDetailDrawer`、`LandedCostReceiptContextCard`（`sunxu-web/business`） | 保留采购附加费用创建/编辑、分摊与冲销明细、采购入库上下文及会计来源处理；服务、权限、状态和金额格式由宿主注入 |
-| `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
+| `LandedCostFormDrawer`、`LandedCostDetailDrawer`、`LandedCostReceiptContextCard`（`sunxu-web/business`） | 保留采购附加费用创建/编辑、分摊与冲销明细、采购入库上下文及会计来源处理；创建/编辑在工作区全屏按费用税额、入库来源、分摊和备注分组；服务、权限、状态和金额格式由宿主注入 |
+| `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；退货编辑在工作区全屏按退货信息、明细和扣款分组，短动作保留原窗口；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
 | `SaleOrderShipActionModal`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
 | `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入。订单行标准标签可由宿主覆盖 |
 | `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情及执行操作，数据和权限由宿主注入 |
-| `PackageSpecManager`、`PackageUnitCreateDrawer`（`sunxu-web/business`） | 保留包装规格维护、可包装来源筛选、箱规建议、创建校验和权限门控；数据请求、字典、配置入口和消息由宿主注入 |
+| `PackageSpecManager`、`PackageUnitCreateDrawer`（`sunxu-web/business`） | 保留包装规格维护、可包装来源筛选、箱规建议、创建校验和权限门控；规格表单在工作区全屏按物料包装、数量范围和状态分组；数据请求、字典、配置入口和消息由宿主注入 |
 | `SaleOrderFulfillmentScenarioField`、`SaleOrderSettlementModeField`（`sunxu-web/business/sales`） | 复用 ProForm 字段，允许宿主覆盖显示标签并保留履约、结算联动 |
 | `CustomerOrderPortalQrModal`（`sunxu-web/business`） | 保留客户门户二维码、全局展示配置、字段选择和库存可见性设置；权限、请求、门户 URL、二维码 renderer 与消息由宿主注入 |
 | `VoiceBroadcastSettingsPanel`（`sunxu-web/business`） | 保留大屏语音播报间隔、异常/生产事件类型设置、待播数量提示与清理已播记录；偏好存储和清理确认由宿主注入 |
 | `SendQuotationModal`、`QuotationFormDrawer`、`QuotationBindMaterialsModal`（`sunxu-web/business`） | 保留报价编辑、邮件/分享发送、客户料号与物料绑定流程；新建时可选填报价单号，留空自动生成；价格、权限、字典、API 和上传由宿主注入 |
-| `PurchaseReceiptActionModal`、`PurchaseOrderViewSwitch`、`SendPurchaseOrderModal`、`RequisitionFormModal`、`CreateInquiryDrawer`、`ConvertToOrderDrawer`、`SendActionModal`、`SendAttachmentRow`（`sunxu-web/business`） | 保留采购收货动作、采购单发送、请购编辑/询价/转订单和通用邮件附件交互；新建请购/询价支持手填单号并默认自动生成；所有请求、权限、附件下载与副作用由宿主注入 |
+| `PurchaseReceiptActionModal`、`PurchaseOrderViewSwitch`、`SendPurchaseOrderModal`、`RequisitionFormModal`、`CreateInquiryDrawer`、`ConvertToOrderDrawer`、`SendActionModal`、`SendAttachmentRow`（`sunxu-web/business`） | 保留采购收货动作、采购单发送、请购编辑/询价/转订单和通用邮件附件交互；采购收货在工作区全屏按收货信息、收货明细和备注分组；新建请购/询价支持手填单号并默认自动生成；所有请求、权限、附件下载与副作用由宿主注入 |
 | `BomExpansionCreateModal`（`sunxu-web/business`） | 保留 BOM 展开预览、来源/告警核对、物料行调整与生成请购单；申请号可选填，留空自动生成；预览/创建服务、物料候选、权限、单位字典和反馈由宿主注入 |
 | `BomImportWorkbenchDrawer`（`sunxu-web/business`） | 保留 BOM 映射方案、mapped data 行诊断、物料候选确认/忽略与执行；导入服务、字典、字段帮助和反馈由宿主注入 |
 | `BusinessInvoiceCoverageCard`（`sunxu-web/business`） | 保留采购/销售来源单据发票覆盖、金额权限显隐、待定价拦截、待红冲提示、草稿续填和发票生成；权限、请求及携带来源返回地址的导航由业务宿主注入 |
-| `BusinessInvoiceCreateDrawer`、`BusinessInvoiceEditDrawer`、`BusinessInvoiceLineFormList`、`BusinessInvoiceMatchDrawer`、`InvoiceSourceCandidateTable`、`InvoiceSourceBatchModal`（`sunxu-web/business`） | 保留发票创建/编辑、来源匹配、明细表单、候选筛选、分组拆并/移动及批量预检；API、权限、字典、格式与通知由宿主注入 |
+| `BusinessInvoiceCreateDrawer`、`BusinessInvoiceEditDrawer`、`BusinessInvoiceLineFormList`、`BusinessInvoiceMatchDrawer`、`InvoiceSourceCandidateTable`、`InvoiceSourceBatchModal`（`sunxu-web/business`） | 保留发票创建/编辑、来源匹配、明细表单、候选筛选、分组拆并/移动及批量预检；发票创建/编辑在工作区全屏按发票信息、来源、明细和备注分组；API、权限、字典、格式与通知由宿主注入 |
 | `BusinessInvoiceLineTable`、`BusinessInvoiceRelationsLedger`、`ProductCostResultsTable`（`sunxu-web/business`） | 保留发票明细列、来源关系台账和产品成本结果列表；单位/金额格式、状态词条、分页请求和查看权限/导航由宿主注入 |
 | `BusinessInvoiceDetailLedgerProTable`、`BusinessInvoiceOpeningImportDrawer`（`sunxu-web/business/accounting`） | 单一 ProTableSun schema 承接发票台账筛选（含来源方式）/汇总/导出；codec 映射既有 purchase/sales 视图资源，期初发票 CSV 导入保留原业务 drawer；服务、权限、格式和副作用由宿主注入 |
-| `InventoryOpeningBalancePanel`、`InventoryResultTable`、`InventoryStockSummaryTable`、`OpeningWipModal`、`ClosingWipModal`、`ExpenseCollectionModal`、`ProductCostCollectionsPanel`（`sunxu-web/business`） | 保留存货期初/结果/库存汇总、期初/期末在产品及费用归集工作流；API、权限、分页、格式化、刷新和反馈由宿主注入 |
+| `InventoryOpeningBalancePanel`、`InventoryResultTable`、`InventoryStockSummaryTable`、`OpeningWipModal`、`ClosingWipModal`、`ExpenseCollectionModal`、`ProductCostCollectionsPanel`（`sunxu-web/business`） | 保留存货期初/结果/库存汇总、期初/期末在产品及费用归集工作流；费用归集在工作区全屏按来源、日期、账簿和分配信息分组；API、权限、分页、格式化、刷新和反馈由宿主注入 |
 | `ExpenseBillLinesEditableTable`、`FundsTransactionDrawer`（`sunxu-web/business`） | 保留费用明细编辑/公式预览/合计和资金流水详情；入库来源、服务、字段格式、状态文案与反馈由宿主注入 |
 | `ScanAwareInput`（`sunxu-web/business`） | 保留聚焦后键盘楔子扫码监听、原生 input 事件回填、异步扫码回调、失焦/禁用停用和业务源码的扫码判定参数 |
 | `WarehouseRemoteSelect`（`sunxu-web/business/inventory`） | 保留仓库远程搜索、范围/类型族筛选、历史值回显、稳定排序以及选中后 ID/名称双值回传。仓库服务由宿主注入 |
@@ -102,9 +102,9 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `MaterialPriceSection`（`sunxu-web/business`） | 保留参考进价/售价编辑、价格边界只读展示、移动加权平均成本、币别缺失提示和价格管理跳转；更新服务、权限结果与路由由宿主注入 |
 | `ProductionBomSelect`（`sunxu-web/business`） | 保留 BOM 远程候选、物料/销售订单依赖、唯一候选自动选中、搜索竞态隔离、字段帮助和配置页回访刷新；BOM 服务、字段帮助与配置权限/路由由宿主注入 |
 | `ProcessOperationInspectionRulesForm`（`sunxu-web/business`） | 保留工艺/标准工序默认 IPQC 模板和物料专属模板配置、历史条件规则兼容及重复物料校验；模板/物料查询、配置入口和反馈由宿主注入 |
-| `FqcRulesPanel`（`sunxu-web/business`） | 保留成品检验规则筛选、服务端列表、健康告警和规则新增/编辑/删除；规则服务、权限、字典和配置入口由宿主注入 |
+| `FqcRulesPanel`（`sunxu-web/business`） | 保留成品检验规则筛选、服务端列表、健康告警和规则新增/编辑/删除；规则新增/编辑在工作区全屏按适用范围、检验设置和启用状态分组；规则服务、权限、字典和配置入口由宿主注入 |
 | `MaterialSupplierPriceTierSummary`（`sunxu-web/business`） | 按物料等级、默认标记和优先级展示最多三项供应商阶梯价，金额脱敏和等级字典由宿主注入 |
-| `MaterialSupplierPriceTiersModal`（`sunxu-web/business`） | 查询和维护物料-供应商阶梯价；服务请求、权限结果、币种/等级字典、单位换算和备注帮助由宿主注入 |
+| `MaterialSupplierPriceTiersModal`（`sunxu-web/business`） | 查询和维护物料-供应商阶梯价；阶梯价新增/编辑在工作区全屏按单价、币税、有效期、数量区间和供应商物料信息分组；服务请求、权限结果、币种/等级字典、单位换算和备注帮助由宿主注入 |
 | `CustomFieldFormSection`（`sunxu-web/business`） | 按业务自定义字段 schema 生成动态表单、校验、编辑值回填和运行时元数据；字段 schema/value API 与错误格式由宿主注入 |
 | `FormulaDesigner`（`sunxu-web/business`） | 保留字段/函数/运算符目录、表达式编辑、样例预览、类型诊断和依赖字段；schema、公式预览与错误格式由宿主注入 |
 | `CustomFieldValuePanel`（`sunxu-web/business`） | 展示详情/公式字段、计算异常、空态和编辑抽屉；schema/value 查询、保存和错误文案由宿主注入 |
@@ -122,7 +122,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `DashboardShortcutConfigModal`（`sunxu-web/business`） | 维护仪表盘固定/自定义快捷入口、显隐/排序、编辑和权限结果；保存、入口定义和反馈由宿主注入 |
 | `CompleteMaintenanceFields`（`sunxu-web/business`） | 保留保养步骤结果/备注、必拍照片校验和整体完成备注；设备字段帮助文案由业务宿主注入 |
 | `EquipmentFaultVerifyModal`（`sunxu-web/business`） | 保留故障验收通过/退回维修、必填说明、提交反馈及成功回调；验收服务、字段帮助与通知由宿主注入 |
-| `QualityInspectionSubmitModal`、`QualityInspectionDefectModal`（`sunxu-web/business`） | 保留检验提交表单、数量/结论联动、缺陷覆盖校验与缺陷新增；计算、字典、服务和反馈由宿主注入 |
+| `QualityInspectionSubmitModal`、`QualityInspectionDefectModal`（`sunxu-web/business`） | 保留检验提交表单、数量/结论联动、缺陷覆盖校验与缺陷新增；检验提交在工作区全屏按检验人员、结果、检验项目和结论分组，缺陷新增保留原窗口；计算、字典、服务和反馈由宿主注入 |
 | `QualityInspectionItemResultFields`（`sunxu-web/business`） | 保留数值多测量、选择/文本/人工判定、自定义字段、备注和必拍照片校验；文本项支持隐藏判定的 `record_only` 模式，模板规则和动态字段由宿主提供 |
 | `AiAnalysisCard`（`sunxu-web/business`） | 展示拍照质检 AI 建议、依据、照片、模型/提示词版本、失败信息与服务端拒绝项；分析查询和时间格式由宿主注入 |
 | `OqcSourceDeliveryCard`（`sunxu-web/business`） | 展示自动 OQC 关联的销售出库单/明细、出库数量/批次/位置和数据缺失/失败状态；销售出库查询、单位/状态字典与数值格式由宿主注入 |
@@ -131,7 +131,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `OrderQualityRequirementsSection`、`OrderQualityRequirementsReadOnly`（`sunxu-web/business/quality`） | 归并基线 MES 销售订单和采购订单共用的专属质检要求编辑、通用模板预览、参考照片及详情只读区；物料适用性、匹配请求、字典、上传和通知由宿主注入 |
 | `ScrapDeductionPolicySection`、`MaterialScrapDeductionPolicySection`（`sunxu-web/business`） | 保留公司级报废扣款策略和物料覆盖/继承编辑；权限、策略 API 与保存提示由宿主注入 |
 | `SelectedWorkOrdersTable`、`ProductionBatchNoField`、`WorkOrderAllocatedSerialsButton`（`sunxu-web/business`） | 保留批量工单核对、报工批号输入/扫码和已分配序列号查询；物料显示、批号候选和序列号服务由宿主注入 |
-| `WorkOrderReportModal`、`WorkOrderReportDirectModal`、`WorkOrderFormDrawer/Fields`、`WorkOrderListProgress/RiskTags`（`sunxu-web/business`） | 保留工序/整单报工、工单表单、动态字段与列表进度风险摘要；新建工单号可留空自动生成或填写自定义编号，编辑不开放改号；工单 API、公司内唯一校验、权限、序列/仓位/批号候选及副作用由宿主注入 |
+| `WorkOrderReportModal`、`WorkOrderReportDirectModal`、`WorkOrderBatchReportModal`、`WorkOrderFormDrawer/Fields`、`WorkOrderListProgress/RiskTags`（`sunxu-web/business`） | 保留单工序、整单和批量报工、工单表单、动态字段与列表进度风险摘要；整单/工序/批量报工在工作区全屏按来源、人员工时、产量质量、报废追溯分组；新建工单号可留空自动生成或填写自定义编号，编辑不开放改号；工单 API、公司内唯一校验、权限、序列/仓位/批号候选及副作用由宿主注入 |
 | `WorkOrderBatchReportModal`、`WorkOrderMaterialShortageSection`（`sunxu-web/business/manufacturing`） | 保留多工序批量报工和工单缺料补料闭环；齐套摘要接收宿主结果与可选预警；数据/API、权限、上传、打印、字段帮助和消息由宿主注入 |
 | `WorkOrderTemporaryReportQrPrint`（`sunxu-web/business`） | 保留临时报工码资格、门户 URL、动态文案转义、六码分页和打印窗口；二维码 renderer 与窗口策略由宿主注入 |
 | `OutsourcingProgressDrawer`（`sunxu-web/business/procurement`） | 管理外协供应商进度及临时报告二维码，由宿主提供权限和服务 |
@@ -153,8 +153,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `CreateStockCountModal`、`StockCountDetailDrawer`（`sunxu-web/business`） | 保留盘点单创建、明/盲盘详情、行维护、实盘录入、提交/审核过账/冲正/取消与自定义字段；DTO、服务、权限、字典、日期、打印和提示由宿主注入 |
 | `PurchaseRequisitionItemsTable`（`sunxu-web/business`） | 保留采购申请展开行的物料优先列序、数量回退、建议采购上下文和缺失到货日期提示；单位、数量、日期格式由宿主注入 |
 | `PurchaseReceiptDetailLedger`（`sunxu-web/business/procurement`） | 通过 `ProTableSun` 渲染采购入库流水，保留筛选、汇总、动态字段、视图、导出与行操作 |
-| `StockTransferModal`、`StockTransferActionModals`（`sunxu-web/business`） | 保留仓库调拨单编辑、物料批量加入、确认/取消/撤销流程和明细校验；仓库/物料/库存服务及权限由宿主注入 |
-| `CustomerMaterialDispositionForm`、`CustomerMaterialDispositionReverseModal`（`sunxu-web/business/inventory`） | 保留来源余额、批次校验、自定义字段和冲正，服务与权限由宿主注入 |
+| `StockTransferModal`、`StockTransferActionModals`（`sunxu-web/business`） | 保留仓库调拨单编辑、物料批量加入、确认/取消/撤销流程和明细校验；调拨编辑在工作区全屏按调拨仓库、日期库位与物料数量分组；仓库/物料/库存服务及权限由宿主注入 |
+| `CustomerMaterialDispositionForm`、`CustomerMaterialDispositionReverseModal`（`sunxu-web/business/inventory`） | 保留来源余额、批次校验、自定义字段和冲正；处置表单在工作区全屏按来源、处置明细、物流与说明分组；服务与权限由宿主注入 |
 | `ImportDrawer`（`sunxu-web/business`） | 保留模板下载、Excel 上传、Base64 导入、导入结果/错误展示和继续导入；导入/模板服务与刷新回调由调用方提供 |
 | `BackupDirectoryPicker`（`sunxu-web/business`） | 保留服务器目录浏览、路径输入/上级跳转、失败重试、最近存在目录提示和当前目录选择；文件系统访问由宿主服务注入 |
 | `ImportWorkbenchDrawer`（`sunxu-web/business`） | 保留单/多目标快速导入、权限过滤、模板下载、Excel 预览、警告行策略、错误/警告明细和确认执行；导入服务由 `BusinessUiProvider` 注入 |
@@ -171,9 +171,9 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | 业务打印选项适配器（`sunxu-web/business`） | 输出打印业务/模板/纸型选项与模板类型文案；打印业务、场景、已发布模板、纸型请求由宿主注入 |
 | 业务标签模板（物料、批次、设备、包装单元、工装、工单） | 保留模板字段和条码值映射；QR 绘制、单位字典与工单内部二维码编码由宿主提供 |
 | `AccountImportModal`、`OpeningBalanceImportModal`、`LedgerQueryContext`、`NarrativeSummaryTable`、`TrialBalanceButton`、`PurchaseAccrualDetailDrawer`、`PurchaseAccrualPreviewDrawer`（`sunxu-web/business`） | 保留会计导入、总账筛选/摘要/试算及采购暂估详情/冲销预览；摘要台账使用 `ProTableSun` 混合筛选和关键词搜索；权限、请求、文件、分页、字典、导航和通知由宿主注入 |
-| `AccountingReconciliationModals`、`BookModal`、`AccountModal`、`ProductCostWipPanels`（`sunxu-web/business`） | 保留银行对账、账簿/科目表单及期初/期末在产品处理；账簿/科目支持 `open` / `onOpenChange` 和 `trigger={null}`；API、字典、权限、刷新和 WIP 表单宿主能力由调用方注入 |
-| `FundsTransactionModals`、`FinanceInvoiceCurrencyRepairModal`、`FinanceInvoiceCancelModal`、`CreditNoteRefundModal`（`sunxu-web/business`） | 保留资金流水导入/记账、币别修复、发票取消和贷项退款操作；新增/导入 Modal 支持成对受控 `open` / `onOpenChange`，省略时保留内置触发器；权限、API、日期和导航由宿主注入 |
-| `PaymentRequestActionModals`、`ExportTemplateModal`、`SendStatementModal`（`sunxu-web/business`） | 保留付款申请调整/执行、对账单导出模板配置与发送；付款账户/方式、权限、模板文件/上传/下载和通知由宿主注入 |
+| `AccountingReconciliationModals`、`BookModal`、`AccountModal`、`ProductCostWipPanels`（`sunxu-web/business`） | 保留银行对账、账簿/科目表单及期初/期末在产品处理；账簿/科目编辑在工作区全屏按账簿信息、币种、期间与记账控制分组，并支持 `open` / `onOpenChange` 和 `trigger={null}`；API、字典、权限、刷新和 WIP 表单宿主能力由调用方注入 |
+| `FundsTransactionModals`、`FinanceInvoiceCurrencyRepairModal`、`FinanceInvoiceCancelModal`、`CreditNoteRefundModal`（`sunxu-web/business`） | 保留资金流水导入/记账、币别修复、发票取消和贷项退款操作；资金流水手工新增和贷项退款在工作区全屏按账户金额、日期往来与支付信息分组，文件导入及短动作保留原窗口；权限、API、日期和导航由宿主注入 |
+| `PaymentRequestActionModals`、`ExportTemplateModal`、`SendStatementModal`（`sunxu-web/business`） | 保留付款申请调整/执行、对账单导出模板配置与发送；付款申请编辑在工作区全屏按申请与付款计划、方式和说明分组，实际付款执行及其他短动作保留原窗口；付款账户/方式、权限、模板文件/上传/下载和通知由宿主注入 |
 | `MaterialTablePicker`（`sunxu-web/business`） | 支持物料分类、搜索、服务端分页单/多选、跨页记录回显、数量录入、库存汇总和缩略图预览；物料/分类/库存请求、单位字典与分页设置由宿主注入 |
 | `BatchMaterialAddButton`（`sunxu-web/business`） | 将批量选中的新物料追加为明细行，过滤已存在项、移除空占位行、保留数量和序列号追踪标志并限制最大行数；行结构与明细联动由宿主提供 |
 | `EntityThumbnail`（`sunxu-web/business`） | 实体缩略图、主题控件高度默认尺寸、空图/损坏图回退、预览和表格行事件隔离 |

@@ -1,13 +1,13 @@
 /** @sunxu-layer business @sunxu-domain accounting @sunxu-reason Preserves host accounting book create/edit fields and locks historic organization and currency values while leaving requests and permission decisions with the host. */
 import {
-  ModalForm,
   ProFormDependency,
   ProFormSelect,
   ProFormSwitch,
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Button } from 'antd';
+import { Button, Divider } from 'antd';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import type {
   AccountingBookFormValues,
   AccountingBookModalCapabilities,
@@ -33,20 +33,20 @@ export function BookModal({
     record?.isPrimary === true && record.status === 'active';
 
   return (
-    <ModalForm<AccountingBookFormValues>
+    <DocumentModalForm<AccountingBookFormValues>
       title={isEdit ? '编辑' : '新增'}
       open={open}
       onOpenChange={onOpenChange}
       trigger={
-        trigger === undefined
-          ? capabilities.canManage
-            ? (
-                <Button type={isEdit ? 'link' : 'primary'}>
-                  {isEdit ? '编辑' : '新增'}
-                </Button>
-              )
-            : undefined
-          : trigger ?? undefined
+        trigger === undefined ? (
+          capabilities.canManage ? (
+            <Button type={isEdit ? 'link' : 'primary'}>
+              {isEdit ? '编辑' : '新增'}
+            </Button>
+          ) : undefined
+        ) : (
+          (trigger ?? undefined)
+        )
       }
       initialValues={
         record
@@ -84,6 +84,7 @@ export function BookModal({
         return true;
       }}
     >
+      <Divider orientation="horizontal" titlePlacement="start">账簿标识</Divider>
       <ProFormText
         name="code"
         label="账簿编码"
@@ -91,6 +92,7 @@ export function BookModal({
         rules={[{ required: !isEdit, message: '请输入账簿编码' }]}
       />
       <ProFormText name="name" label="账簿名称" rules={[{ required: true }]} />
+      <Divider orientation="horizontal" titlePlacement="start">所属组织与账务类型</Divider>
       {capabilities.renderOrganizationSelect({
         name: 'accountingOrganizationCode',
         label: '所属会计组织',
@@ -109,6 +111,7 @@ export function BookModal({
         fieldProps={{ disabled: isCurrentPrimary }}
         rules={[{ required: true }]}
       />
+      <Divider orientation="horizontal" titlePlacement="start">本位币与启停状态</Divider>
       {capabilities.renderBaseCurrencySelect({
         name: 'baseCurrencyCode',
         label: '本位币',
@@ -147,6 +150,6 @@ export function BookModal({
         )}
       </ProFormDependency>
       <ProFormTextArea name="remark" label="备注" />
-    </ModalForm>
+    </DocumentModalForm>
   );
 }

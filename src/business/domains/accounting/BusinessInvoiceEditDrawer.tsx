@@ -1,15 +1,15 @@
 /** @sunxu-layer business @sunxu-domain accounting @sunxu-reason Preserves invoice edit fields, allocation-based locks, opening migration fields, custom line data, and validation while the host supplies category, partner, unit, and persistence capabilities. */
 import {
-  DrawerForm,
   ProFormDatePicker,
   ProFormGroup,
   ProFormSelect,
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert } from 'antd';
-import { BusinessInvoiceLineFormList } from './BusinessInvoiceLineFormList';
+import { Alert, Divider } from 'antd';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { BUSINESS_INVOICE_NUMBER_FORM_RULE } from './BusinessInvoiceCreateDrawer';
+import { BusinessInvoiceLineFormList } from './BusinessInvoiceLineFormList';
 import type {
   BusinessInvoiceEditDrawerProps,
   BusinessInvoiceFormValues,
@@ -46,8 +46,7 @@ export function BusinessInvoiceEditDrawer({
     externalSystem: record.externalSystem ?? undefined,
     externalDocumentId: record.externalDocumentId ?? undefined,
     externalDocumentNo: record.externalDocumentNo ?? undefined,
-    externalOriginalDocumentId:
-      record.externalOriginalDocumentId ?? undefined,
+    externalOriginalDocumentId: record.externalOriginalDocumentId ?? undefined,
     importBatchNo: record.importBatchNo ?? undefined,
     remarks: record.remarks ?? undefined,
     lines: record.lines.map((line) => ({
@@ -67,15 +66,15 @@ export function BusinessInvoiceEditDrawer({
   };
 
   return (
-    <DrawerForm<BusinessInvoiceFormValues>
+    <DocumentModalForm<BusinessInvoiceFormValues>
       title="编辑"
       open={open}
       onOpenChange={onOpenChange}
-      width={920}
       initialValues={initialValues}
-      drawerProps={{ destroyOnHidden: true }}
+      modalProps={{ destroyOnHidden: true }}
       onFinish={onFinish}
     >
+      <Divider orientation="horizontal" titlePlacement="start">票据与往来信息</Divider>
       <ProFormGroup>
         <ProFormText name="documentNo" label="登记单号" width="md" disabled />
         <ProFormText
@@ -123,17 +122,29 @@ export function BusinessInvoiceEditDrawer({
         />
       ) : null}
       {record.sourceMode === 'opening_unmatched' ? (
-        <ProFormGroup>
-          <ProFormText name="externalSystem" label="原系统" width="sm" />
-          <ProFormText name="externalDocumentId" label="原单据ID" width="md" />
-          <ProFormText name="externalDocumentNo" label="原单据号" width="md" />
-          <ProFormText
-            name="externalOriginalDocumentId"
-            label="旧系统原蓝票ID"
-            width="md"
-          />
-        </ProFormGroup>
+        <>
+          <Divider orientation="horizontal" titlePlacement="start">外部来源信息</Divider>
+          <ProFormGroup>
+            <ProFormText name="externalSystem" label="原系统" width="sm" />
+            <ProFormText
+              name="externalDocumentId"
+              label="原单据ID"
+              width="md"
+            />
+            <ProFormText
+              name="externalDocumentNo"
+              label="原单据号"
+              width="md"
+            />
+            <ProFormText
+              name="externalOriginalDocumentId"
+              label="旧系统原蓝票ID"
+              width="md"
+            />
+          </ProFormGroup>
+        </>
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">发票明细与来源分摊</Divider>
       <BusinessInvoiceLineFormList
         objectType={isPurchase ? 'purchase_invoice_line' : 'sales_invoice_line'}
         locked={locked}
@@ -142,7 +153,8 @@ export function BusinessInvoiceEditDrawer({
         lineCustomFieldSchema={capabilities.lineCustomFieldSchema}
         renderUnitField={capabilities.renderUnitField}
       />
+      <Divider orientation="horizontal" titlePlacement="start">补充说明</Divider>
       <ProFormTextArea name="remarks" label="备注" />
-    </DrawerForm>
+    </DocumentModalForm>
   );
 }

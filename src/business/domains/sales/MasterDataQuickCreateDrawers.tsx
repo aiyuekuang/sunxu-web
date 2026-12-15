@@ -3,11 +3,11 @@ import {
   ProFormSelect,
   ProFormText,
   ProFormTextArea,
-  DrawerForm,
 } from '@ant-design/pro-components';
-import { App } from 'antd';
+import { App, Divider } from 'antd';
 import type { ReactNode } from 'react';
 import { useMasterDataQuickCreateCapabilities } from '../../providers/BusinessUiProvider';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import type {
   MasterDataQuickCreateOption,
   QuickCreateOption,
@@ -51,9 +51,11 @@ function getFieldHelpProps(
   group?: 'common' | 'sales' | 'purchase',
   helpKey?: string,
 ): Record<string, unknown> {
-  return capabilities?.forms?.getFieldHelpProps?.(label, group, helpKey) ?? {
-    label,
-  };
+  return (
+    capabilities?.forms?.getFieldHelpProps?.(label, group, helpKey) ?? {
+      label,
+    }
+  );
 }
 
 function DictionaryField({
@@ -74,7 +76,12 @@ function DictionaryField({
   helpKey?: string;
 }) {
   const capabilities = useMasterDataQuickCreateCapabilities();
-  const fieldHelpProps = getFieldHelpProps(capabilities, label, helpGroup, helpKey);
+  const fieldHelpProps = getFieldHelpProps(
+    capabilities,
+    label,
+    helpGroup,
+    helpKey,
+  );
   const props = {
     name,
     label: (fieldHelpProps.label as ReactNode | undefined) ?? label,
@@ -131,22 +138,43 @@ export function CustomerFormFields({
   const capabilities = useMasterDataQuickCreateCapabilities();
   return (
     <>
+      <Divider orientation="horizontal" titlePlacement="start">客户基本资料</Divider>
       <ProFormText
         name="name"
         {...getFieldHelpProps(capabilities, '客户名称')}
         rules={[{ required: true, message: '请输入客户名称' }]}
       />
-      <ProFormText name="shortName" {...getFieldHelpProps(capabilities, '简称')} />
-      <ProFormText name="contactName" {...getFieldHelpProps(capabilities, '联系人')} />
-      <ProFormText name="contactPhone" {...getFieldHelpProps(capabilities, '联系电话')} />
+      <ProFormText
+        name="shortName"
+        {...getFieldHelpProps(capabilities, '简称')}
+      />
+      <Divider orientation="horizontal" titlePlacement="start">联系方式</Divider>
+      <ProFormText
+        name="contactName"
+        {...getFieldHelpProps(capabilities, '联系人')}
+      />
+      <ProFormText
+        name="contactPhone"
+        {...getFieldHelpProps(capabilities, '联系电话')}
+      />
       <ProFormText
         name="contactEmail"
         {...getFieldHelpProps(capabilities, '邮箱')}
         rules={[{ type: 'email', message: '请输入有效邮箱' }]}
       />
-      <ProFormText name="contactWechat" {...getFieldHelpProps(capabilities, '微信号')} />
-      <ProFormText name="contactWecom" {...getFieldHelpProps(capabilities, '企业微信账号')} />
-      <ProFormText name="contactFeishu" {...getFieldHelpProps(capabilities, '飞书账号')} />
+      <ProFormText
+        name="contactWechat"
+        {...getFieldHelpProps(capabilities, '微信号')}
+      />
+      <ProFormText
+        name="contactWecom"
+        {...getFieldHelpProps(capabilities, '企业微信账号')}
+      />
+      <ProFormText
+        name="contactFeishu"
+        {...getFieldHelpProps(capabilities, '飞书账号')}
+      />
+      <Divider orientation="horizontal" titlePlacement="start">客户等级与合作条件</Divider>
       <DictionaryField name="level" label="等级" typeCode="customer_level" />
       <DictionaryField
         name="industry"
@@ -168,19 +196,36 @@ export function CustomerFormFields({
         showSearch
         debounceTime={300}
         request={withCurrentOption(
-          (params) => capabilities?.forms?.requestUserOptions?.(params) ?? Promise.resolve([]),
+          (params) =>
+            capabilities?.forms?.requestUserOptions?.(params) ??
+            Promise.resolve([]),
           currentSalesRep,
         )}
-        fieldProps={{ filterOption: false, placeholder: '默认显示50条，可搜索更多' }}
+        fieldProps={{
+          filterOption: false,
+          placeholder: '默认显示50条，可搜索更多',
+        }}
       />
       <ProFormDigit
         name="creditLimit"
-        {...getFieldHelpProps(capabilities, '信用额度', 'sales', 'customerCreditLimit')}
+        {...getFieldHelpProps(
+          capabilities,
+          '信用额度',
+          'sales',
+          'customerCreditLimit',
+        )}
         min={0}
         fieldProps={{ precision: 2, prefix: '¥' }}
       />
-      <ProFormText name="address" {...getFieldHelpProps(capabilities, '地址')} />
-      <ProFormTextArea name="remarks" {...getFieldHelpProps(capabilities, '备注')} />
+      <Divider orientation="horizontal" titlePlacement="start">地址与备注</Divider>
+      <ProFormText
+        name="address"
+        {...getFieldHelpProps(capabilities, '地址')}
+      />
+      <ProFormTextArea
+        name="remarks"
+        {...getFieldHelpProps(capabilities, '备注')}
+      />
     </>
   );
 }
@@ -196,19 +241,31 @@ export function SupplierFormFields({
   const capabilities = useMasterDataQuickCreateCapabilities();
   return (
     <>
+      <Divider orientation="horizontal" titlePlacement="start">供应商基本资料</Divider>
       <ProFormText
         name="name"
         {...getFieldHelpProps(capabilities, '供应商名称')}
         rules={[{ required: true, message: '请输入供应商名称' }]}
       />
-      <ProFormText name="shortName" {...getFieldHelpProps(capabilities, '简称')} />
-      <ProFormText name="contactName" {...getFieldHelpProps(capabilities, '联系人')} />
-      <ProFormText name="contactPhone" {...getFieldHelpProps(capabilities, '联系电话')} />
+      <ProFormText
+        name="shortName"
+        {...getFieldHelpProps(capabilities, '简称')}
+      />
+      <Divider orientation="horizontal" titlePlacement="start">联系方式</Divider>
+      <ProFormText
+        name="contactName"
+        {...getFieldHelpProps(capabilities, '联系人')}
+      />
+      <ProFormText
+        name="contactPhone"
+        {...getFieldHelpProps(capabilities, '联系电话')}
+      />
       <ProFormText
         name="contactEmail"
         {...getFieldHelpProps(capabilities, '邮箱')}
         rules={[{ type: 'email', message: '请输入有效邮箱' }]}
       />
+      <Divider orientation="horizontal" titlePlacement="start">供应品类与合作条件</Divider>
       <DictionaryField name="rating" label="评级" typeCode="supplier_rating" />
       <DictionaryField
         name="category"
@@ -230,19 +287,36 @@ export function SupplierFormFields({
         showSearch
         debounceTime={300}
         request={withCurrentOption(
-          (params) => capabilities?.forms?.requestUserOptions?.(params) ?? Promise.resolve([]),
+          (params) =>
+            capabilities?.forms?.requestUserOptions?.(params) ??
+            Promise.resolve([]),
           currentPurchasingRep,
         )}
-        fieldProps={{ filterOption: false, placeholder: '默认显示50条，可搜索更多' }}
+        fieldProps={{
+          filterOption: false,
+          placeholder: '默认显示50条，可搜索更多',
+        }}
       />
       <ProFormDigit
         name="leadTimeDays"
-        {...getFieldHelpProps(capabilities, '交货周期(天)', 'purchase', 'supplierLeadTimeDays')}
+        {...getFieldHelpProps(
+          capabilities,
+          '交货周期(天)',
+          'purchase',
+          'supplierLeadTimeDays',
+        )}
         min={0}
         fieldProps={{ precision: 0 }}
       />
-      <ProFormText name="address" {...getFieldHelpProps(capabilities, '地址')} />
-      <ProFormTextArea name="remarks" {...getFieldHelpProps(capabilities, '备注')} />
+      <Divider orientation="horizontal" titlePlacement="start">地址与备注</Divider>
+      <ProFormText
+        name="address"
+        {...getFieldHelpProps(capabilities, '地址')}
+      />
+      <ProFormTextArea
+        name="remarks"
+        {...getFieldHelpProps(capabilities, '备注')}
+      />
     </>
   );
 }
@@ -252,7 +326,7 @@ function isRequestErrorHandled(error: unknown): boolean {
   return 'response' in error || ('name' in error && error.name === 'BizError');
 }
 
-function QuickCreateDrawerForm({
+function QuickCreateDocumentForm({
   title,
   name,
   open,
@@ -266,30 +340,31 @@ function QuickCreateDrawerForm({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onFinish: (values: Record<string, unknown>) => Promise<boolean>;
-  onFinishFailed: (info: { errorFields?: Array<{ errors?: string[] }> }) => void;
+  onFinishFailed: (info: {
+    errorFields?: Array<{ errors?: string[] }>;
+  }) => void;
   children: ReactNode;
 }) {
   return (
-    <DrawerForm<Record<string, unknown>>
+    <DocumentModalForm<Record<string, unknown>>
       title={title}
       name={name}
       open={open}
       onOpenChange={onOpenChange}
-      width={600}
-      drawerProps={{ destroyOnHidden: true }}
+      modalProps={{ destroyOnHidden: true }}
       onFinish={onFinish}
       onFinishFailed={onFinishFailed}
       scrollToFirstError={{ behavior: 'smooth', block: 'center' }}
     >
       {children}
-    </DrawerForm>
+    </DocumentModalForm>
   );
 }
 
 /**
  * @sunxu-layer business
  * @sunxu-domain sales
- * @sunxu-reason Preserves customer quick-create submission, authority ID/default-value callback, and DrawerForm validation lifecycle.
+ * @sunxu-reason Preserves customer quick-create submission, authority ID/default-value callback, and DocumentModalForm validation lifecycle.
  */
 export function CustomerQuickCreateDrawer({
   open,
@@ -321,26 +396,31 @@ export function CustomerQuickCreateDrawer({
     }
   };
   return (
-    <QuickCreateDrawerForm
+    <QuickCreateDocumentForm
       title="客户"
       name="quickCreateCustomer"
       open={open}
       onOpenChange={onOpenChange}
       onFinish={onFinish}
       onFinishFailed={(info) => {
-        const count = info.errorFields?.filter((field) => field.errors?.length).length ?? 0;
-        message.warning(count > 1 ? `还有 ${count} 项未通过校验，请按红色提示补齐后再提交` : '请按红色提示补齐后再提交');
+        const count =
+          info.errorFields?.filter((field) => field.errors?.length).length ?? 0;
+        message.warning(
+          count > 1
+            ? `还有 ${count} 项未通过校验，请按红色提示补齐后再提交`
+            : '请按红色提示补齐后再提交',
+        );
       }}
     >
       <CustomerFormFields />
-    </QuickCreateDrawerForm>
+    </QuickCreateDocumentForm>
   );
 }
 
 /**
  * @sunxu-layer business
  * @sunxu-domain sales
- * @sunxu-reason Preserves supplier quick-create submission, authority ID callback, and DrawerForm validation lifecycle.
+ * @sunxu-reason Preserves supplier quick-create submission, authority ID callback, and DocumentModalForm validation lifecycle.
  */
 export function SupplierQuickCreateDrawer({
   open,
@@ -367,18 +447,23 @@ export function SupplierQuickCreateDrawer({
     }
   };
   return (
-    <QuickCreateDrawerForm
+    <QuickCreateDocumentForm
       title="供应商"
       name="quickCreateSupplier"
       open={open}
       onOpenChange={onOpenChange}
       onFinish={onFinish}
       onFinishFailed={(info) => {
-        const count = info.errorFields?.filter((field) => field.errors?.length).length ?? 0;
-        message.warning(count > 1 ? `还有 ${count} 项未通过校验，请按红色提示补齐后再提交` : '请按红色提示补齐后再提交');
+        const count =
+          info.errorFields?.filter((field) => field.errors?.length).length ?? 0;
+        message.warning(
+          count > 1
+            ? `还有 ${count} 项未通过校验，请按红色提示补齐后再提交`
+            : '请按红色提示补齐后再提交',
+        );
       }}
     >
       <SupplierFormFields />
-    </QuickCreateDrawerForm>
+    </QuickCreateDocumentForm>
   );
 }

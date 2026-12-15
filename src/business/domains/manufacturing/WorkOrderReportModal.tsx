@@ -1,16 +1,28 @@
 import { CloseOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
 import {
-  ModalForm,
   ProFormDateTimePicker,
   ProFormDigit,
   ProFormSelect,
   ProFormSwitch,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, App, Button, Form, Tag, Typography, Upload } from 'antd';
+import {
+  Alert,
+  App,
+  Button,
+  Divider,
+  Form,
+  Tag,
+  Typography,
+  Upload,
+} from 'antd';
 import type { UploadFile } from 'antd/es/upload';
 import dayjs, { type Dayjs } from 'dayjs';
 import React, { useEffect, useMemo, useState } from 'react';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
+import { StockLocationSelectField } from '../inventory/StockLocationSelectField';
+import { ProductionBatchNoField } from './ProductionBatchNoField';
+import { WorkOrderAllocatedSerialsButton } from './WorkOrderAllocatedSerialsButton';
 import type {
   EquipmentSession,
   OperationScheduleSlotDto,
@@ -24,9 +36,6 @@ import type {
   WorkOrderReportCapabilities,
   WorkOrderReportResultVo,
 } from './work-order-report-types';
-import { ProductionBatchNoField } from './ProductionBatchNoField';
-import { StockLocationSelectField } from '../inventory/StockLocationSelectField';
-import { WorkOrderAllocatedSerialsButton } from './WorkOrderAllocatedSerialsButton';
 import {
   useWorkOrderScrapPolicyPreview,
   withKnownWorkOrderOptions,
@@ -196,10 +205,7 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
     },
     {
       value: currentUserId ?? null,
-      label:
-        currentUser?.realName ||
-        currentUser?.username ||
-        null,
+      label: currentUser?.realName || currentUser?.username || null,
     },
   ];
   const [
@@ -218,8 +224,9 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
       scrappedSerialNumbers: undefined,
     });
   }, [form, open]);
-  const [currentSession, setCurrentSession] =
-    useState<EquipmentSession | null>(null);
+  const [currentSession, setCurrentSession] = useState<EquipmentSession | null>(
+    null,
+  );
   const [scrapPhotoFileList, setScrapPhotoFileList] = useState<UploadFile[]>(
     [],
   );
@@ -275,27 +282,36 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
       : completedQty;
   const convertedScrappedQty =
     op && showOperationReportQtyFields
-      ? capabilities.convertOperationQtyToProductQty(reportedOperationScrappedQty, op)
+      ? capabilities.convertOperationQtyToProductQty(
+          reportedOperationScrappedQty,
+          op,
+        )
       : scrappedQty;
   const totalQty = convertedCompletedQty + convertedScrappedQty;
   const scrapReasonWatch = Form.useWatch('scrapReason', form);
   // 报废策略实时预检（与后端报工拦截同源）：命中要求照片时在提交前驱动必填与提示
-  const scrapPolicyPreview = useWorkOrderScrapPolicyPreview({
-    enabled: open && showQuantityFields,
-    materialId,
-    customerId: customerId ?? undefined,
-    operationId: op?.id ?? undefined,
-    processOperationId: op?.processOperationId ?? undefined,
-    scrapReason:
-      typeof scrapReasonWatch === 'string'
-        ? scrapReasonWatch.trim() || undefined
-        : undefined,
-    completedQty: convertedCompletedQty,
-    scrappedQty: convertedScrappedQty,
-    plannedQty: op?.plannedQty ?? undefined,
-  }, capabilities.previewScrapPolicy);
+  const scrapPolicyPreview = useWorkOrderScrapPolicyPreview(
+    {
+      enabled: open && showQuantityFields,
+      materialId,
+      customerId: customerId ?? undefined,
+      operationId: op?.id ?? undefined,
+      processOperationId: op?.processOperationId ?? undefined,
+      scrapReason:
+        typeof scrapReasonWatch === 'string'
+          ? scrapReasonWatch.trim() || undefined
+          : undefined,
+      completedQty: convertedCompletedQty,
+      scrappedQty: convertedScrappedQty,
+      plannedQty: op?.plannedQty ?? undefined,
+    },
+    capabilities.previewScrapPolicy,
+  );
   const scrapPhotoRequired = Boolean(scrapPolicyPreview?.requiresPhoto);
-  const productUnitLabel = capabilities.formatUnitLabel(productUnit, materialUnitLabelMap);
+  const productUnitLabel = capabilities.formatUnitLabel(
+    productUnit,
+    materialUnitLabelMap,
+  );
   const operationReportUnit = op
     ? capabilities.getOperationReportUnitLabel(op, productUnit, {
         productUnitLabelMap: materialUnitLabelMap,
@@ -328,9 +344,7 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
   const outputLimitHint =
     reportBlockReason && maxQty != null && maxQty <= 0
       ? reportBlockReason
-      : `当前最多可报 ${
-          maxQty ?? 0
-        }。如实际多做成品，请先追加投产或补加工单；如果只是加工次数，请记录执行量。`;
+      : `当前最多可报 ${maxQty ?? 0}。如实际多做成品，请先追加投产或补加工单；如果只是加工次数，请记录执行量。`;
   const isFinalOperation = executionCapability?.isTerminalOperation === true;
   const needsProductSerials =
     traceabilityMode === 'serial' && isFinalOperation && showQuantityFields;
@@ -441,7 +455,8 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
       };
     }
 
-    void capabilities.loadCurrentEquipmentSession()
+    void capabilities
+      .loadCurrentEquipmentSession()
       .then((session) => {
         if (cancelled) return;
         setCurrentSession(session ?? null);
@@ -568,7 +583,10 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
     );
     const currentConvertedCompletedQty =
       showOperationReportQtyFields && op
-        ? capabilities.convertOperationQtyToProductQty(currentReportedOperationQty, op)
+        ? capabilities.convertOperationQtyToProductQty(
+            currentReportedOperationQty,
+            op,
+          )
         : currentCompletedQty;
     const currentConvertedScrappedQty =
       showOperationReportQtyFields && op
@@ -864,7 +882,7 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
   };
 
   return (
-    <ModalForm
+    <DocumentModalForm
       title={`${modalActionTitle} — ${op?.operationName ?? ''}`}
       open={open}
       form={form}
@@ -896,8 +914,6 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
       submitter={{ submitButtonProps: { disabled: batchOptionsLoading } }}
       modalProps={{
         destroyOnHidden: true,
-        ...capabilities.scrollableModalProps,
-        width: 480,
       }}
       initialValues={{
         reporterId: defaultReporterId,
@@ -911,17 +927,31 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
       {op ? (
         <div style={{ marginBottom: 16 }}>
           <Tag
-            color={capabilities.statusColor(operationOutputMode, capabilities.outputModeLabels)}
+            color={capabilities.statusColor(
+              operationOutputMode,
+              capabilities.outputModeLabels,
+            )}
           >
             {capabilities.outputModeLabels[operationOutputMode]?.text ??
               operationOutputMode}
           </Tag>
-          <Tag color={capabilities.statusColor(payMode, capabilities.payModeLabels)}>
+          <Tag
+            color={capabilities.statusColor(
+              payMode,
+              capabilities.payModeLabels,
+            )}
+          >
             {capabilities.payModeLabels[payMode]?.text ?? payMode}
           </Tag>
           {showTimeFields ? (
-            <Tag color={capabilities.statusColor(timeCaptureMode, capabilities.timeCaptureModeLabels)}>
-              {capabilities.timeCaptureModeLabels[timeCaptureMode]?.text ?? timeCaptureMode}
+            <Tag
+              color={capabilities.statusColor(
+                timeCaptureMode,
+                capabilities.timeCaptureModeLabels,
+              )}
+            >
+              {capabilities.timeCaptureModeLabels[timeCaptureMode]?.text ??
+                timeCaptureMode}
             </Tag>
           ) : null}
           {payPreviewText ? (
@@ -979,9 +1009,7 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
           style={{ display: 'block', marginBottom: 16 }}
         >
           {showOperationReportQtyFields
-            ? `本次报 ${operationReportTotalQty} ${operationReportUnit}，折算产品 ${totalQty} ${
-                productUnitLabel
-              }`
+            ? `本次报 ${operationReportTotalQty} ${operationReportUnit}，折算产品 ${totalQty} ${productUnitLabel}`
             : `本次合计 ${totalQty}`}
           ，报后剩余 {remainingAfterReport} {productUnitLabel}
           {operationReportRemainingAfter !== undefined
@@ -998,10 +1026,14 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
           {reportBlockReason}
         </Typography.Text>
       )}
+      <Divider orientation="horizontal" titlePlacement="start">报工来源与排产</Divider>
       {requiresScheduleEntrySelection ? (
         <ProFormSelect
           name="scheduleEntryId"
-          {...capabilities.getReportFieldHelpProps('排产实例', 'scheduleEntryId')}
+          {...capabilities.getReportFieldHelpProps(
+            '排产实例',
+            'scheduleEntryId',
+          )}
           rules={[{ required: true, message: '请选择具体排产实例' }]}
           options={scheduleSlotOptions}
           showSearch
@@ -1063,10 +1095,14 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
             {capabilities.formatScheduleSlotLabel(selectedScheduleSlot)}
           </Typography.Text>
           {capabilities.formatScheduleSlotHint(selectedScheduleSlot) ? (
-            <> （{capabilities.formatScheduleSlotHint(selectedScheduleSlot)}）</>
+            <>
+              {' '}
+              （{capabilities.formatScheduleSlotHint(selectedScheduleSlot)}）
+            </>
           ) : null}
         </Typography.Text>
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">发生时间与入库安排</Divider>
       <ProFormDateTimePicker
         name="occurredAt"
         {...capabilities.getReportFieldHelpProps('实际发生时间', 'occurredAt')}
@@ -1189,6 +1225,7 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
           requiredMessage="当前入库仓要求选择入库仓位"
         />
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">人员、设备与工时</Divider>
       <ProFormSelect
         name="reporterId"
         {...capabilities.getReportFieldHelpProps('报工人', 'reporterId')}
@@ -1208,11 +1245,14 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
           const pageSize = op?.allowedEquipmentIds?.length
             ? Math.max(50, op.allowedEquipmentIds.length)
             : 50;
-          const options = await capabilities.requestAvailableEquipmentOptions({
-            ...(params ?? {}),
-            pageSize,
-            equipmentType: op?.equipmentType ?? undefined,
-          }, requestProps);
+          const options = await capabilities.requestAvailableEquipmentOptions(
+            {
+              ...(params ?? {}),
+              pageSize,
+              equipmentType: op?.equipmentType ?? undefined,
+            },
+            requestProps,
+          );
           return options.filter((equipment) => {
             if (!op?.allowedEquipmentIds?.length) return true;
             return (
@@ -1275,7 +1315,9 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
               />
               <ProFormSwitch
                 name="abnormalDurationConfirmed"
-                {...capabilities.getAutoFieldHelpProps('异常工时确认（跨日作业 / 事后补录）')}
+                {...capabilities.getAutoFieldHelpProps(
+                  '异常工时确认（跨日作业 / 事后补录）',
+                )}
               />
               <ProFormTextArea
                 name="abnormalDurationNote"
@@ -1300,6 +1342,7 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
           extra="可选；仅记录本次实测值，不从有效工时推算。"
         />
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">产量与质量记录</Divider>
       {showExecutionQuantityFields ? (
         <>
           <ProFormDigit
@@ -1354,7 +1397,9 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
             <>
               <ProFormDigit
                 name="reportedOperationQty"
-                {...capabilities.getAutoFieldHelpProps(`良品报工量(${operationReportUnit})`)}
+                {...capabilities.getAutoFieldHelpProps(
+                  `良品报工量(${operationReportUnit})`,
+                )}
                 min={0}
                 extra={
                   operationReportMaxQty != null
@@ -1365,7 +1410,9 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
               />
               <ProFormDigit
                 name="reportedOperationScrappedQty"
-                {...capabilities.getAutoFieldHelpProps(`报废报工量(${operationReportUnit})`)}
+                {...capabilities.getAutoFieldHelpProps(
+                  `报废报工量(${operationReportUnit})`,
+                )}
                 min={0}
                 fieldProps={{ precision: executionInputScale }}
               />
@@ -1381,7 +1428,10 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
             <>
               <ProFormDigit
                 name="completedQty"
-                {...capabilities.getReportFieldHelpProps('良品数量', 'completedQty')}
+                {...capabilities.getReportFieldHelpProps(
+                  '良品数量',
+                  'completedQty',
+                )}
                 min={0}
                 extra={
                   completedMax != null ? `最多 ${completedMax}` : undefined
@@ -1390,7 +1440,10 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
               />
               <ProFormDigit
                 name="scrappedQty"
-                {...capabilities.getReportFieldHelpProps('报废数量', 'scrappedQty')}
+                {...capabilities.getReportFieldHelpProps(
+                  '报废数量',
+                  'scrappedQty',
+                )}
                 min={0}
                 extra={scrappedMax != null ? `最多 ${scrappedMax}` : undefined}
                 fieldProps={{ precision: executionInputScale }}
@@ -1456,6 +1509,7 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
       ) : null}
       {showQuantityFields && convertedScrappedQty > 0 ? (
         <>
+          <Divider orientation="horizontal" titlePlacement="start">报废与追溯</Divider>
           <ProFormTextArea
             name="scrapReason"
             {...capabilities.getAutoFieldHelpProps('报废原因')}
@@ -1520,12 +1574,13 @@ const WorkOrderReportModal: React.FC<WorkOrderReportModalProps> = ({
           onLoadingChange={setBatchOptionsLoading}
         />
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">补充说明</Divider>
       <ProFormTextArea
         name="remark"
         {...capabilities.getAutoFieldHelpProps('备注')}
         fieldProps={{ rows: 3 }}
       />
-    </ModalForm>
+    </DocumentModalForm>
   );
 };
 

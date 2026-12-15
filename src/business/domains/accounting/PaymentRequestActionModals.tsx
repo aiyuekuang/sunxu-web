@@ -7,14 +7,15 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert } from 'antd';
+import { Alert, Divider } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useRef, useState } from 'react';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import type {
   PaymentRequestActionModalsProps,
+  PaymentRequestExecuteFormValues,
   PaymentRequestFundsAccountSelectOption,
   PaymentRequestUpdateFormValues,
-  PaymentRequestExecuteFormValues,
 } from './payment-request-action-modals-types';
 
 /** Keeps edit and execution actions tied to the selected payment request. */
@@ -70,7 +71,7 @@ export function PaymentRequestActionModals<TPayment>({
 
   return (
     <>
-      <ModalForm<PaymentRequestUpdateFormValues>
+      <DocumentModalForm<PaymentRequestUpdateFormValues>
         key={`edit-${request.id}`}
         title="编辑"
         open={editOpen}
@@ -120,6 +121,7 @@ export function PaymentRequestActionModals<TPayment>({
             message="付款账户加载失败，请关闭后重试"
           />
         ) : null}
+        <Divider orientation="horizontal" titlePlacement="start">申请金额与付款计划</Divider>
         <ProFormDigit
           name="amount"
           label="申请金额"
@@ -133,10 +135,11 @@ export function PaymentRequestActionModals<TPayment>({
           options={fundsAccounts}
           fieldProps={{ loading: fundsAccountsLoading }}
         />
+        <Divider orientation="horizontal" titlePlacement="start">付款方式与说明</Divider>
         {capabilities.renderPaymentMethodField(paymentMethodFieldProps)}
         <ProFormText name="referenceNo" label="参考号" />
         <ProFormTextArea name="description" label="付款事由" />
-      </ModalForm>
+      </DocumentModalForm>
 
       <ModalForm<PaymentRequestExecuteFormValues>
         key={`execute-${request.id}`}

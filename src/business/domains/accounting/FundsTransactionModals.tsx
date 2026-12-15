@@ -6,14 +6,15 @@ import {
   ProFormDigit,
   type ProFormInstance,
   ProFormSelect,
+  type ProFormSelectProps,
   ProFormText,
   ProFormTextArea,
   ProFormUploadDragger,
-  type ProFormSelectProps,
 } from '@ant-design/pro-components';
-import { Button } from 'antd';
+import { Button, Divider } from 'antd';
 import dayjs from 'dayjs';
 import { useRef } from 'react';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import type {
   CreateFundsTransactionModalProps,
   FundsCounterpartyType,
@@ -23,7 +24,9 @@ import type {
   FundsTransactionImportModalProps,
 } from './funds-transaction-modals-types';
 
-function isFundsCounterpartyType(value: unknown): value is FundsCounterpartyType {
+function isFundsCounterpartyType(
+  value: unknown,
+): value is FundsCounterpartyType {
   return (
     value === 'customer' ||
     value === 'supplier' ||
@@ -125,7 +128,7 @@ export function CreateFundsTransactionModal({
   if (!capabilities.canCreate) return null;
 
   return (
-    <ModalForm<FundsTransactionCreateFormValues>
+    <DocumentModalForm<FundsTransactionCreateFormValues>
       title="新增"
       layout="vertical"
       open={open}
@@ -133,11 +136,12 @@ export function CreateFundsTransactionModal({
       trigger={
         open === undefined ? <Button type="primary">新增</Button> : undefined
       }
-      modalProps={{ destroyOnHidden: true, ...capabilities.scrollableModalProps }}
+      modalProps={{ destroyOnHidden: true }}
       formRef={formRef}
       onFinish={async (values) => {
         const isMasterDataCounterparty =
-          Boolean(values.counterpartyType) && values.counterpartyType !== 'other';
+          Boolean(values.counterpartyType) &&
+          values.counterpartyType !== 'other';
         await capabilities.createTransaction({
           ...values,
           counterpartyId: isMasterDataCounterparty
@@ -152,6 +156,7 @@ export function CreateFundsTransactionModal({
         return true;
       }}
     >
+      <Divider orientation="horizontal" titlePlacement="start">账户、方向与金额</Divider>
       {capabilities.renderFundsAccountSelect({
         name: 'accountId',
         label: '资金账户',
@@ -165,7 +170,8 @@ export function CreateFundsTransactionModal({
         options={[...capabilities.directionOptions]}
         rules={[{ required: true }]}
         fieldProps={{
-          onChange: () => formRef.current?.setFieldValue('categoryId', undefined),
+          onChange: () =>
+            formRef.current?.setFieldValue('categoryId', undefined),
         }}
       />
       <ProFormDigit
@@ -192,9 +198,7 @@ export function CreateFundsTransactionModal({
                 isActive: true,
               });
               return categories.map((category) => ({
-                label: `${category.name}${
-                  category.code ? `（${category.code}）` : ''
-                }${
+                label: `${category.name}${category.code ? `（${category.code}）` : ''}${
                   category.costNature === 'inventory_cost'
                     ? '（需采购附加费用分摊）'
                     : ''
@@ -223,6 +227,7 @@ export function CreateFundsTransactionModal({
           });
         }}
       </ProFormDependency>
+      <Divider orientation="horizontal" titlePlacement="start">日期与往来对象</Divider>
       <ProFormDatePicker
         name="bizDate"
         label="业务日期"
@@ -262,7 +267,9 @@ export function CreateFundsTransactionModal({
               : counterpartyType === 'supplier'
                 ? 'supplier'
                 : 'systemUsers';
-          const request: NonNullable<ProFormSelectProps['request']> = async ({ keyWords }) =>
+          const request: NonNullable<ProFormSelectProps['request']> = async ({
+            keyWords,
+          }) =>
             capabilities.requestCounterpartyOptions({
               type: counterpartyType,
               keyWords,
@@ -279,7 +286,8 @@ export function CreateFundsTransactionModal({
           });
         }}
       </ProFormDependency>
+      <Divider orientation="horizontal" titlePlacement="start">备注</Divider>
       <ProFormTextArea name="remark" label="备注" />
-    </ModalForm>
+    </DocumentModalForm>
   );
 }

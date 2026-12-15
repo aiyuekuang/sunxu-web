@@ -1,15 +1,15 @@
 /** @sunxu-layer business @sunxu-domain accounting @sunxu-reason Keeps credit-note refunds as explicit cash actions with same-currency account selection, balance validation, dictionary-backed methods, and completion callbacks supplied by the host. */
 import {
-  ModalForm,
   ProFormDatePicker,
   ProFormDigit,
   ProFormSelect,
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert } from 'antd';
+import { Alert, Divider } from 'antd';
 import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import type {
   CreditNoteRefundFormValues,
   CreditNoteRefundModalProps,
@@ -52,7 +52,8 @@ export function CreditNoteRefundModal<TPayment>({
           accounts
             .filter(
               (account) =>
-                !creditNote.currency || account.currency === creditNote.currency,
+                !creditNote.currency ||
+                account.currency === creditNote.currency,
             )
             .map((account) => ({
               label: `${account.name}（${account.code}｜${account.currency}）`,
@@ -75,11 +76,10 @@ export function CreditNoteRefundModal<TPayment>({
   if (!creditNote) return null;
 
   return (
-    <ModalForm<CreditNoteRefundFormValues>
+    <DocumentModalForm<CreditNoteRefundFormValues>
       key={creditNote.id}
       title={`登记${actionLabel}`}
       open={open}
-      width={560}
       onOpenChange={onOpenChange}
       modalProps={{ destroyOnHidden: true }}
       initialValues={{
@@ -93,7 +93,9 @@ export function CreditNoteRefundModal<TPayment>({
           return false;
         }
         if (fundsAccounts.length === 0) {
-          capabilities.notifyError('没有可用的同币种资金账户，请先维护资金账户');
+          capabilities.notifyError(
+            '没有可用的同币种资金账户，请先维护资金账户',
+          );
           return false;
         }
 
@@ -103,7 +105,9 @@ export function CreditNoteRefundModal<TPayment>({
           amount <= 0 ||
           amount > availableAmount
         ) {
-          capabilities.notifyError('退款金额必须大于 0，且不能超过贷项可用余额');
+          capabilities.notifyError(
+            '退款金额必须大于 0，且不能超过贷项可用余额',
+          );
           return false;
         }
 
@@ -142,6 +146,7 @@ export function CreditNoteRefundModal<TPayment>({
           description="退款是真实资金动作。请先到“经营出纳 → 资金账户”新增或启用对应币种账户。"
         />
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">退款金额与资金账户</Divider>
       <ProFormDigit
         name="amount"
         label="退款金额"
@@ -161,6 +166,7 @@ export function CreditNoteRefundModal<TPayment>({
         fieldProps={{ loading: accountsLoading, disabled: accountsLoading }}
         rules={[{ required: true, message: '请选择资金账户' }]}
       />
+      <Divider orientation="horizontal" titlePlacement="start">收付款信息</Divider>
       <ProFormDatePicker
         name="paymentDate"
         label={isCustomerCredit ? '实际退款日期' : '实际收款日期'}
@@ -173,6 +179,6 @@ export function CreditNoteRefundModal<TPayment>({
       })}
       <ProFormText name="referenceNo" label="银行流水号/支票号" />
       <ProFormTextArea name="description" label="退款说明" />
-    </ModalForm>
+    </DocumentModalForm>
   );
 }

@@ -10,6 +10,7 @@ export * from './SendActionModal';
 export * from './SendAttachmentRow';
 export * from './send-action-modal-types';
 export * from './DocumentModalForm';
+export * from './DocumentModalFormLifecycle';
 export * from './DocumentLineBatchSettingsButton';
 export * from './DocumentLineQuantityInput';
 export * from './ReasonActionModal';

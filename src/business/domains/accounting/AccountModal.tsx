@@ -1,6 +1,5 @@
 /** @sunxu-layer business @sunxu-domain accounting @sunxu-reason Preserves host account create/edit constraints and dimension validation while the host supplies accounting selectors, permissions, and persistence. */
 import {
-  ModalForm,
   ProFormDependency,
   ProFormDigit,
   ProFormGroup,
@@ -10,13 +9,14 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Button } from 'antd';
+import { Button, Divider } from 'antd';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import type {
-  AccountModalProps,
   AccountingAccountFormValues,
   AccountingAccountModalCapabilities,
   AccountingAccountRecord,
   AccountingDimensionRequirement,
+  AccountModalProps,
 } from './accounting-account-modal-types';
 
 function hasRepeatedDimensionType(
@@ -43,20 +43,20 @@ export function AccountModal({
   const isEdit = Boolean(record);
 
   return (
-    <ModalForm<AccountingAccountFormValues>
+    <DocumentModalForm<AccountingAccountFormValues>
       title={isEdit ? '编辑' : '新增'}
       open={open}
       onOpenChange={onOpenChange}
       trigger={
-        trigger === undefined
-          ? capabilities.canManage
-            ? (
-                <Button type={isEdit ? 'link' : 'primary'}>
-                  {isEdit ? '编辑' : '新增'}
-                </Button>
-              )
-            : undefined
-          : trigger ?? undefined
+        trigger === undefined ? (
+          capabilities.canManage ? (
+            <Button type={isEdit ? 'link' : 'primary'}>
+              {isEdit ? '编辑' : '新增'}
+            </Button>
+          ) : undefined
+        ) : (
+          (trigger ?? undefined)
+        )
       }
       initialValues={{
         ...(record
@@ -86,7 +86,7 @@ export function AccountModal({
           (requirement) => requirement.requirement !== 'none',
         ),
       }}
-      modalProps={{ destroyOnHidden: true, ...capabilities.scrollableModalProps }}
+      modalProps={{ destroyOnHidden: true }}
       onFinish={async (values) => {
         if (hasRepeatedDimensionType(values.dimensionRequirements)) {
           capabilities.notifyError('同一个核算维度只能添加一次');
@@ -103,6 +103,7 @@ export function AccountModal({
         return true;
       }}
     >
+      <Divider orientation="horizontal" titlePlacement="start">科目归属与属性</Divider>
       <ProFormText
         name="code"
         label="科目编码"
@@ -154,12 +155,14 @@ export function AccountModal({
             configTarget: 'accountingAccounts',
             configWhen: () => Boolean(accountingBookCode),
             disabled: !accountingBookCode,
-            placeholder: accountingBookCode
-              ? '留空为一级科目'
-              : '请先选择账簿',
+            placeholder: accountingBookCode ? '留空为一级科目' : '请先选择账簿',
             tooltip:
               '仅显示当前账簿中与科目类型一致、启用的非末级且不可记账科目；保存时仍会校验级次和层级关系。',
-            fieldProps: { allowClear: true, showSearch: true, filterOption: false },
+            fieldProps: {
+              allowClear: true,
+              showSearch: true,
+              filterOption: false,
+            },
           })
         }
       </ProFormDependency>
@@ -177,6 +180,7 @@ export function AccountModal({
         fieldProps={{ precision: 0 }}
         rules={[{ required: true }]}
       />
+      <Divider orientation="horizontal" titlePlacement="start">币种与辅助核算</Divider>
       {capabilities.renderCurrencySelect({
         name: 'currencyCode',
         label: '币种',
@@ -216,7 +220,10 @@ export function AccountModal({
         )}
         rules={[
           {
-            validator: async (_, requirements?: AccountingDimensionRequirement[]) => {
+            validator: async (
+              _,
+              requirements?: AccountingDimensionRequirement[],
+            ) => {
               if (hasRepeatedDimensionType(requirements)) {
                 throw new Error('同一个核算维度只能添加一次');
               }
@@ -246,6 +253,7 @@ export function AccountModal({
           />
         </ProFormGroup>
       </ProFormList>
+      <Divider orientation="horizontal" titlePlacement="start">记账控制与说明</Divider>
       <ProFormSwitch name="isLeaf" label="明细（末级）科目" />
       <ProFormSwitch name="allowPosting" label="允许记账" />
       <ProFormSelect
@@ -254,7 +262,7 @@ export function AccountModal({
         options={[...capabilities.statusOptions]}
       />
       <ProFormTextArea name="remark" label="备注" />
-    </ModalForm>
+    </DocumentModalForm>
   );
 }
 

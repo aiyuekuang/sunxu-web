@@ -67,7 +67,7 @@
 | `BatchFieldSettingsButton` | 让用户勾选要覆盖的字段并应用到已选行 | AntD Modal / 表单控件；patch builder 由宿主提供 |
 | `RemoteSelect` | 用 AntD Select 展示远程候选并防抖搜索 | AntD Select；`onSearch` 由宿主提供 |
 | `MaterialFilteredSelect` / `MaterialSelectField` / `MaterialMultiSelectField` | 保留业务物料筛选、单/多选字段和扫码候选校验 | AntD Select + Pro Components `ProForm.Item`；数据和宿主集成由 `BusinessUiProvider` 注入 |
-| `MasterDataQuickCreateSelect` | 在客户/供应商关联候选下拉中新增主数据并回填当前 ProForm 字段 | Pro Components `ProFormSelect` + AntD Select / Drawer；宿主 `fieldProps.popupRender` 先渲染，再由组件追加快捷新建入口；新建表单、权限和配置路由由 `BusinessUiProvider` 注入 |
+| `MasterDataQuickCreateSelect` | 在客户/供应商关联候选下拉中新增主数据并回填当前 ProForm 字段 | Pro Components `ProFormSelect` + host `DocumentModalForm` 工作区全屏；客户/供应商字段按基本资料、联系方式、合作条件和备注分组；宿主 `fieldProps.popupRender` 先渲染，再由组件追加快捷新建入口；新建表单、权限和配置路由由 `BusinessUiProvider` 注入 |
 | `AccountingBookField` / `FiscalPeriodField` / `VoucherWordField` / `AccountField` | 会计账簿、期间、凭证字和科目字段；按账簿联动候选、默认值与空数据配置入口 | Pro Components `ProFormSelect`；业务列表服务和配置路由由 `BusinessUiProvider.accountingSelectorCapabilities` 注入 |
 | `PurchaseReceiptCapacitySummary` | 显示采购订单量、已收量和待收量，并按业务数量/单位口径格式化 | AntD `Space` / `Typography.Text`；单位标签映射由宿主传入 |
 | `GeneratePurchaseReceiptBatchNoButton` | 按采购收货批号规则请求系统批号，并回填当前明细 | AntD `Button` / `Tooltip` / `App`；批号请求由 `BusinessUiProvider.purchaseReceiptCapabilities` 注入 |
@@ -75,14 +75,14 @@
 | `IncomingInspectionCell` | 显示来料检验结果和原因；有权限时提供检验单导航 | AntD Tag / Tooltip / Button；状态标签、权限结果和导航回调由宿主提供 |
 | `IncomingInspectionPolicyCard` | 提醒物料档案不再控制 IQC 触发，检验方案配置入口由业务维护 | AntD `Card` / `Typography.Text`；由业务套件保留的静态政策说明 |
 | `PurchaseReturnOutboundModal` | 录入采购退货出库、退款账户、日期、批次/仓位并显示库存预览 | AntD `Modal` / ProForm + 业务库存选择器；账户/出库服务、权限、日期规范化和成功提示由宿主注入 |
-| `PurchaseReturnEditDrawer` | 编辑采购退货来源行/独立退货明细、扣款及自定义字段 | Pro `DrawerForm` / AntD Form / 业务库存选择器；订单与仓位候选、服务、价格权限、金额计算、字典和提示由宿主注入 |
-| `PurchaseReceiptActionModal` / `PurchaseOrderViewSwitch` / `SendPurchaseOrderModal` | 承载采购入库动作、采购订单视图切换和发送采购订单 | Pro `ModalForm` / AntD；采购动作 API、授权结果、邮件发送/附件、通知与刷新由宿主注入 |
+| `PurchaseReturnEditDrawer` | 编辑采购退货来源行/独立退货明细、扣款及自定义字段 | Pro `DocumentModalForm` / AntD Form，退货信息、明细与扣款分组 / 业务库存选择器；订单与仓位候选、服务、价格权限、金额计算、字典和提示由宿主注入 |
+| `PurchaseReceiptActionModal` / `PurchaseOrderViewSwitch` / `SendPurchaseOrderModal` | 承载采购入库动作、采购订单视图切换和发送采购订单 | `PurchaseReceiptActionModal` 使用 Pro `DocumentModalForm`，按收货信息、收货明细与备注分组；视图切换、发送等短动作保留原窗口；采购动作 API、授权结果、邮件发送/附件、通知与刷新由宿主注入 |
 | `RequisitionFormModal` / `CreateInquiryDrawer` / `ConvertToOrderDrawer` | 编辑请购单、从请购创建询价和转换采购订单；新建请购/询价可选填单号，留空自动生成 | ProForm / AntD Drawer；字典、候选查询、权限、路由及提交服务由宿主注入 |
 | `BomExpansionCreateModal` | 从选定物料预览 BOM 展开结果与来源/警告，并生成请购单；可选填申请号，留空自动生成 | host `OrderItemEditor` / `BatchMaterialAddButton` / `ResizableTable` / `DocumentModalForm`；预览/创建、物料候选、权限、字典与反馈由宿主注入 |
 | `BomImportWorkbenchDrawer` | 选择 BOM 导入映射方案，预览源/映射行，确认或忽略待建物料候选并执行导入 | AntD Drawer / `ModalForm` / host `ResizableTable`；映射/预览/执行/候选服务、字典、字段帮助和消息由宿主注入 |
 | `PurchaseInquiryActionModals` | 登记报价、比价定标、绑定物料并从询价转换订单 | ProForm / AntD Modal + host `MaterialFilteredSelect`；详情/比价/报价/绑定/转换服务、权限、配置入口和提示由宿主注入 |
 | `SendActionModal` / `SendAttachmentRow` | 发送业务单据并管理附件预览与下载 | AntD Modal / Upload；收件人、邮件服务、附件授权和下载能力由宿主注入 |
-| `SaleReturnReceiveModal` / `SaleReturnReverseModal` / `SaleReturnStockConversionDrawer` / `SaleReturnEditDrawer` | 处理销售退货收货、冲正、库存转换和退货编辑 | AntD / ProForm + 业务字段适配；服务、选项/字典、价格权限、自定义字段和反馈由宿主注入 |
+| `SaleReturnReceiveModal` / `SaleReturnReverseModal` / `SaleReturnStockConversionDrawer` / `SaleReturnEditDrawer` | 处理销售退货收货、冲正、库存转换和退货编辑 | `DocumentModalForm` 用于退货编辑，按退货信息、明细和扣款分组；收货、冲正等短动作保留原窗口；服务、选项/字典、价格权限、自定义字段和反馈由宿主注入 |
 | `SaleOrderShipActionModal` / `ConvertToProductionDrawer` | 提供销售订单出库入口和转生产抽屉 | AntD / host `DocumentModalForm`；编辑器、单据/审批/转换 API、权限、字典、打印和导航由宿主注入 |
 | `SaleDeliveryItemsPanel` / `SaleDeliveryEditorModal` / `ProductSerialPicker` / `PackageUnitPickerModal` / `SaleOrderLineEditableTable` | 编辑销售出库明细和订单行，选择可用成品序列号及包装单元 | ProForm / AntD / 业务表格；出库/订单记录、库存/价格、权限、字典、自定义字段与物料/BOM/图纸选择器由宿主注入。`SaleOrderLineEditableTable` 可通过 `resolveFieldLabel(fieldKey, fallback)` 更新内置标准列、相应输入提示和批量编辑标题 |
 | `SaleOrderFulfillmentScenarioField` / `SaleOrderSettlementModeField` | 编辑履约与结算字段 | 通过可选 `label` 更新 ProForm 字段标签，默认保留内置名称；候选值、联动策略与禁用状态遵循现有能力配置。 |
@@ -92,13 +92,13 @@
 | `BusinessInvoiceCoverageCard` | 展示采购/销售来源单据的开票覆盖、关联发票、待定价与待红冲信息，并续填草稿或生成发票 | AntD `Card` / `Alert` / `Modal` / `App` + host `ResizableProTable`；权限、覆盖/生成请求及保留返回地址的发票导航由 `BusinessUiProvider.businessInvoiceCoverageCapabilities` 注入 |
 | `BusinessInvoiceLineTable` | 显示业务发票行、金额/数量及自定义字段；保留采购/销售列变体 | host `ResizableTable`；金额/单位格式、明细列和价格可见性由宿主提供 |
 | `BusinessInvoiceRelationsLedger` | 分页呈现往来关系与会计/发票状态，提供授权详情入口 | host `ResizableProTable`；数据、字典、权限和导航由宿主提供 |
-| `BusinessInvoiceCreateDrawer` / `BusinessInvoiceEditDrawer` / `BusinessInvoiceLineFormList` | 创建/编辑业务发票及动态明细 | ProForm / AntD `Form.List`；来源字段、自定义字段 schema、字典、金额/数量格式、API 与成功回调由宿主注入 |
+| `BusinessInvoiceCreateDrawer` / `BusinessInvoiceEditDrawer` / `BusinessInvoiceLineFormList` | 创建/编辑业务发票及动态明细 | Pro `DocumentModalForm` / AntD `Form.List`，发票信息、来源信息、发票明细与备注分组；来源字段、自定义字段 schema、字典、金额/数量格式、API 与成功回调由宿主注入 |
 | `BusinessInvoiceMatchDrawer` / `InvoiceSourceCandidateTable` / `InvoiceSourceBatchModal` | 单笔来源匹配、候选筛选与多来源批量发票分组 | host `ResizableTable` / ProForm / AntD Drawer；来源查询、预检、价格权限、分组提交和通知由宿主注入 |
 | `BusinessInvoiceDetailLedgerProTable` / `BusinessInvoiceOpeningImportDrawer` | 用单一 ProTableSun schema 呈现采购/销售发票明细、汇总、导出和期初 CSV 导入 | `createBusinessInvoiceDetailLedgerProTable` + `ProTableSun` / AntD Drawer / Upload；请求、权限、状态/格式、路由、视图 resource/controller 和副作用由宿主注入 |
 | `ProductCostResultsTable` | 服务端分页、排序呈现产品成本结果和汇总状态 | host `ResizableProTable`；查询、金额格式、状态词条和分页配置由宿主提供 |
 | `InventoryOpeningBalancePanel` / `InventoryResultTable` / `InventoryStockSummaryTable` | 维护存货期初、查看核算结果和库存余额汇总 | host `ResizableProTable` / AntD；查询/导入服务、权限、分页、数量/金额格式和提示由宿主注入 |
 | `OpeningWipModal` / `ClosingWipModal` | 按在产品类型维护期初与期末金额、数量及明细 | Pro `ModalForm` / `Form.List`；字典、金额汇总、服务、权限与刷新由宿主注入 |
-| `ExpenseCollectionModal` / `ProductCostCollectionsPanel` | 维护费用归集记录并触发成本归集，展示当期已归集状态 | ProForm / host `ResizableProTable`；服务、权限、状态/科目格式、分页和提示由宿主注入 |
+| `ExpenseCollectionModal` / `ProductCostCollectionsPanel` | 维护费用归集记录并触发成本归集，展示当期已归集状态 | Pro `DocumentModalForm` / host `ResizableProTable`，归集与分配字段按业务分组；服务、权限、状态/科目格式、分页和提示由宿主注入 |
 | `ScanAwareInput` | 输入框聚焦时识别键盘楔子扫码流，写回扫描码并通知宿主；失焦或禁用后停止监听 | AntD `Input`；按键间隔、最短码长、空闲重置与结束键采用 host `useScanGun` 源码契约 |
 | `WarehouseRemoteSelect` | 远程搜索仓库并按候选范围/类型族收窄；当前值缺少首屏选项时仍显示历史名称，变更时回传仓库 ID 与名称 | 通用 `RemoteSelect`；仓库请求与类型族合并由 `BusinessUiProvider.warehouseRemoteSelectCapabilities` 注入 |
 | `BatchSuggestInput` | 按物料/仓库/货主条件远程搜索批次；出库过滤已耗尽/过期批次，入库排除已耗用批次；扫码精确匹配时回传批次记录 | AntD `AutoComplete` / `Spin` + host `useScanGun`；批次列表和状态文案由 `BusinessUiProvider.batchSuggestCapabilities` 注入 |
@@ -110,11 +110,11 @@
 | `PriceControlPrecheckButton` | 确认/发送前展示服务端价格提醒、阻断和审批结果；支持页面前置校验、无原始预检权限回退、例外申请、二次确认与失败对话框 | host `PermissionButton` + AntD `Modal` / `Alert`；原始权限、预检/例外 API 和错误消息由 `BusinessUiProvider.priceControlCapabilities` 注入 |
 | `MaterialPriceSection` | 编辑物料参考进价/售价并展示有权限的价格上下界、币别、移动加权平均成本及币别提示；跳转到物料价格规则或销售价目 | Ant Design `Form` / `InputNumber`；价格更新服务、权限结果和路由导航由宿主 props 注入 |
 | `SaleDeliveryDocumentActionDrawer` | 查看销售出库单及其明细并处理授权动作 | Ant Design Drawer；详情请求和 `renderActions` 由宿主注入 |
-| `PackageSpecManager` / `PackageUnitCreateDrawer` | 管理物料包装规格，并按批次/生产入库/库存来源创建包装单元；保留查询、删除确认、字段校验、建议箱规和来源筛选 | AntD / ProForm / host `ResizableProTable`；服务、权限、字段选项、配置入口及反馈由宿主 capabilities 注入 |
+| `PackageSpecManager` / `PackageUnitCreateDrawer` | 管理物料包装规格，并按批次/生产入库/库存来源创建包装单元；保留查询、删除确认、字段校验、建议箱规和来源筛选 | AntD / Pro `DocumentModalForm` / host `ResizableProTable`，规格维护按物料包装、数量范围和状态分组；服务、权限、字段选项、配置入口及反馈由宿主 capabilities 注入 |
 | `ExpenseBillLinesEditableTable` / `FundsTransactionDrawer` | 编辑费用单明细并展示资金流水详情；保留必填/数值校验、来源快照、自定义字段、公式预览、合计与空值回退 | host `DocumentLineEditableTable` / AntD Drawer；入库单搜索、公式预览、流水查询与格式化由宿主 capabilities 注入 |
 | `ProductionBomSelect` | 提供宿主 BOM ProForm 字段；保留物料/销售订单联动、唯一候选自动选中、关键词参数、请求竞态保护、字段说明及返回配置页后的重新请求 | Pro Components `ProFormSelect`；BOM 请求、`bomHeaderId` 字段帮助和有权限时的 BOM 配置标签由 `BusinessUiProvider.productionBomSelectCapabilities` 注入 |
 | `MaterialSupplierPriceTierSummary` | 供应商阶梯价只读摘要；等级、默认状态和优先级排序后显示前三项与剩余项数量 | Ant Design `Space` / `Tag`；等级字典、默认币种和金额脱敏由 `BusinessUiProvider.supplierPriceTierCapabilities` / `maskAmount` 提供 |
-| `MaterialSupplierPriceTiersModal` | 查询并维护物料-供应商阶梯价；保留新建/编辑字段、权限门控、价格脱敏、删除确认和保存后刷新 | AntD `Modal` / Pro `ModalForm` / `ResizableProTable`；请求、权限结果、字典、单位换算与备注帮助由 `BusinessUiProvider.supplierPriceTierCapabilities` 注入 |
+| `MaterialSupplierPriceTiersModal` | 查询并维护物料-供应商阶梯价；保留新建/编辑字段、权限门控、价格脱敏、删除确认和保存后刷新 | AntD `Modal` / Pro `DocumentModalForm` / `ResizableProTable`，阶梯价按单价、币税、有效期、数量区间和供应商物料信息分组；请求、权限结果、字典、单位换算与备注帮助由 `BusinessUiProvider.supplierPriceTierCapabilities` 注入 |
 | `CustomFieldFormSection` | 按业务字段 schema 生成 ProForm 字段；保留 create/update 必填规则、数值范围、选项禁用、详情值回填、加载重试和 runtime 回调 | ProForm 字段；schema、值详情和错误文案由 `BusinessUiProvider.customFieldFormCapabilities` 提供 |
 | `DocumentLineCustomFieldFormItems` | 按单据行自定义字段 schema 生成 `Form.Item` / `Col`；过滤停用、隐藏和非输入字段，保留排序、字段类型、必填和日期字符串契约 | Ant Design `Row` / `Col` / `Form.Item`；schema 与 NamePath 由宿主传入，行布局由调用方提供 |
 | `documentLineCustomFieldColumns` helpers | 按同一单据行 schema 生成编辑列、只读 Pro/AntD 列、payload、运行时预览行和聚合汇总 | AntD / ProTable 列契约与 `CustomFieldCell`；schema、行数据、预览响应、权限及保存由宿主提供 |
@@ -125,10 +125,10 @@
 | `LedgerQueryContext` / `NarrativeSummaryTable` / `TrialBalanceButton` | 共享总账筛选与导航上下文、关键词摘要台账和试算动作 | `NarrativeSummaryTable` 使用 `ProTableSun` 与混合筛选 schema；候选源、请求、分页策略、查询变更和导航由宿主注入 |
 | `PurchaseAccrualDetailDrawer` / `PurchaseAccrualPreviewDrawer` | 查看暂估单详情和冲销预览并承载冲销操作 | AntD Drawer / host `ResizableProTable`；权限、服务、状态/来源字典、暂估来源导航和通知由宿主注入 |
 | `ReverseLandedCostModal` | 说明采购附加费用冲销的承运商贷项和库存重估影响，录入必填原因/业务日期并回调成功 | Pro `ModalForm` / ProForm；冲销服务、日期规范化与完成后刷新由宿主注入 |
-| `LandedCostFormDrawer` / `LandedCostDetailDrawer` / `LandedCostReceiptContextCard` | 创建或编辑采购附加费用、查看分摊及会计来源、从采购入库查看相关费用 | AntD Drawer / ProForm / host `ResizableProTable`；费用/入库服务、权限、字典、金额/日期格式和通知由宿主注入 |
-| `AccountingReconciliationModals` / `BookModal` / `AccountModal` / `ProductCostWipPanels` | 对账创建/明细/匹配、账簿/科目编辑及期初/期末在产品处理；`BookModal` / `AccountModal` 支持 `open` / `onOpenChange` 和 `trigger={null}` | AntD / ProForm；账务服务、权限、字典、远程选择器、刷新、受控打开状态和 WIP 宿主表单由调用方注入 |
-| `FundsTransactionModals` / `FinanceInvoiceCurrencyRepairModal` / `FinanceInvoiceCancelModal` / `CreditNoteRefundModal` | 创建/导入资金流水、修复发票币别、取消发票与贷项退款；新增/导入 Modal 支持 `open` 与 `onOpenChange` 成对受控打开，省略时保留内置触发器 | ProForm / AntD；资金/发票服务、权限、字典、模板下载、来源导航和消息由宿主注入 |
-| `PaymentRequestActionModals` / `ExportTemplateModal` / `SendStatementModal` | 调整并执行付款申请、配置对账单导出模板、发送往来对账单 | ProForm / AntD；权限、账户/方式选项、模板查询/上传/下载、发送请求和通知由宿主注入 |
+| `LandedCostFormDrawer` / `LandedCostDetailDrawer` / `LandedCostReceiptContextCard` | 创建或编辑采购附加费用、查看分摊及会计来源、从采购入库查看相关费用 | Pro `DocumentModalForm` / host `ResizableProTable`，费用税额、入库来源与分摊分组；费用/入库服务、权限、字典、金额/日期格式和通知由宿主注入 |
+| `AccountingReconciliationModals` / `BookModal` / `AccountModal` / `ProductCostWipPanels` | 对账创建/明细/匹配、账簿/科目编辑及期初/期末在产品处理；`BookModal` / `AccountModal` 支持 `open` / `onOpenChange` 和 `trigger={null}` | Pro `DocumentModalForm` 用于账簿/科目编辑，其他对账、WIP 和短动作按各自任务形态；账务服务、权限、字典、远程选择器、刷新、受控打开状态和 WIP 宿主表单由调用方注入 |
+| `FundsTransactionModals` / `FinanceInvoiceCurrencyRepairModal` / `FinanceInvoiceCancelModal` / `CreditNoteRefundModal` | 创建/导入资金流水、修复发票币别、取消发票与贷项退款；新增/导入 Modal 支持 `open` 与 `onOpenChange` 成对受控打开，省略时保留内置触发器 | Pro `DocumentModalForm` 用于手工新增资金流水和贷项退款，并按账户金额、日期往来及支付信息分组；文件导入和其他短动作保留紧凑窗口；资金/发票服务、权限、字典、模板下载、来源导航和消息由宿主注入 |
+| `PaymentRequestActionModals` / `ExportTemplateModal` / `SendStatementModal` | 调整并执行付款申请、配置对账单导出模板、发送往来对账单 | Pro `DocumentModalForm` 用于付款申请编辑；实际付款执行保持独立紧凑操作；权限、账户/方式选项、模板查询/上传/下载、发送请求和通知由宿主注入 |
 | `CustomFieldValuePanel` | 查询并展示业务自定义详情/公式字段，必要时打开动态字段编辑抽屉 | Pro `ProDescriptions` / `DrawerForm` + AntD 状态/空态；schema/value 查询、保存与错误格式由 `BusinessUiProvider.customFieldFormCapabilities` 注入 |
 | `FormulaDesigner` | 编辑自定义字段公式，浏览字段/函数/运算符目录并预览结果、类型和依赖 | AntD Modal / Tabs / Input + ProFormTextArea；schema、公式预览、权限结果与错误格式由宿主注入 |
 | `ApprovalPanel` | 展示审批状态与步骤时间线，并根据权限和当前节点提供提交、撤回、通过、驳回及重新审批 | AntD `Card` / `Timeline` / `Alert` / `Modal`；实体审批状态、动作 API、实体权限策略和全局审批处理权限由 `BusinessUiProvider.approvalCapabilities` 注入 |
@@ -145,12 +145,12 @@
 | `VoiceBroadcastSettingsPanel` | 维护语音播报最小间隔、按异常/生产分组的事件开关、待播队列提示，并确认清理播报记录 | 语义 HTML / 宿主大屏 tokens；设置持久化、清理动作和确认由宿主回调提供 |
 | `CompleteMaintenanceFields` | 渲染设备保养步骤结果、备注、必拍照片和整体完成备注字段 | Pro `ProFormTextArea` + AntD `Form.List` / `Upload`；设备字段 help copy 由宿主提供 |
 | `EquipmentFaultVerifyModal` | 对维修完成的故障单记录通过/退回结论及必填验收说明 | Pro `ModalForm` / ProForm；故障验收服务、设备字段帮助、成功消息和父级刷新由宿主注入 |
-| `QualityInspectionSubmitModal` / `QualityInspectionDefectModal` | 录入检验数量、结论、检验项与缺陷；保留模板字段、覆盖校验和表单联动 | Pro `ModalForm` / ProForm + AntD `Form`；质检计算、缺陷服务、字典字段、字段帮助、消息与提交由宿主注入 |
+| `QualityInspectionSubmitModal` / `QualityInspectionDefectModal` | 录入检验数量、结论、检验项与缺陷；保留模板字段、覆盖校验和表单联动 | `QualityInspectionSubmitModal` 使用 Pro `DocumentModalForm`，按检验人员、结果、检验项目和结论分组；缺陷登记保留原窗口；质检计算、缺陷服务、字典字段、字段帮助、消息与提交由宿主注入 |
 | `QualityInspectionItemResultFields` | 在宿主表单中按检验模板渲染数值/多次测量、选择、文本、人工判定、备注、自定义字段与必拍照片 | ProForm / AntD Form；检验标准格式、自动判定策略和动态字段 renderer 由宿主注入 |
 | `AiAnalysisCard` | 只读展示拍照质检的 AI 建议、依据照片、模型与提示词版本、错误和被拒结果 | Pro `DetailTable` / AntD `Image.PreviewGroup`；分析查询和日期格式化由宿主注入 |
 | `OqcSourceDeliveryCard` | 对自动 OQC 质检展示并验证来源销售出库单与精确关联明细 | Pro `Descriptions` / AntD `Card` / `Alert`；出库详情、状态字典、单位字典和数量格式由宿主注入 |
 | `QualityInspectionActionModals` | 打开提交或登记缺陷前加载质检单；支持失败提示、重试和关闭 | AntD `Alert` / `Spin` + host `QualityInspectionSubmitModal` / `QualityInspectionDefectModal`；详情查询、字段 schema、检验与缺陷能力由宿主注入 |
-| `FqcRulesPanel` | 管理成品检验规则，支持健康告警、物料/系列筛选、服务端列表、配置入口与规则维护 | `ProTableSun` / Pro `ModalForm`；规则服务、权限结果、字典与配置导航由宿主注入 |
+| `FqcRulesPanel` | 管理成品检验规则，支持健康告警、物料/系列筛选、服务端列表、配置入口与规则维护 | `ProTableSun` / Pro `DocumentModalForm`，按适用范围、检验设置和启用状态分组；规则服务、权限结果、字典与配置导航由宿主注入 |
 | `QualityTemplateItemsEditor` | 编辑质量模板检验项，按结果类型切换数值范围或可选结果字段并清理不适用值；可由宿主注入每项的全宽扩展字段，并在订单补充场景锁定必检、隐藏 SPC | AntD `Form.List` / `InputNumber` / `Select`；规格类型字典和扩展字段由宿主注入，扩展表单项使用相对名称 `[itemIndex, field]`；`requiredItemMode` 默认 `editable`，`showSpcControl` 默认 `true`，既有模板行为保持不变 |
 | `OrderQualityRequirementsSection` / `OrderQualityRequirementsReadOnly` | 分行编辑订单额外必检项目、预览该行匹配模板、上传参考照片，或展示已保存的要求 | `QualityTemplateItemsEditor` + AntD `Collapse` / `Upload` / `Image.PreviewGroup`；订单明细、模板请求、规格字典、照片上传和反馈由宿主注入 |
 | `ScrapDeductionPolicySection` / `MaterialScrapDeductionPolicySection` | 配置公司级报废扣款/结算策略与物料级规则覆盖、继承及金额模式 | ProForm / `ProFormDependency`；权限、策略详情/更新和消息由宿主注入 |
@@ -161,13 +161,13 @@
 | `CreateStockCountModal` / `StockCountDetailDrawer` | 创建盘点单并展示盘点详情、明/盲盘行维护与审核动作 | ProForm / AntD Modal、Drawer 与 host `StockCountLineFormList`；DTO、仓位/仓库字段、日期、权限、状态/货主文案、服务、打印和通知由宿主注入 |
 | `PurchaseRequisitionItemsTable` | 展示采购申请展开行物料，固定物料优先列序并提示未填写的期望到货日期 | host `ResizableProTable` / AntD `Tag`；行数据和单位、数量、日期格式由宿主提供；组件不请求数据或判断权限 |
 | `PurchaseReceiptDetailLedger` | 查询采购入库流水 | 基于 `ProTableSun + ListSchema`；请求、授权、列、视图及业务操作由领域配置和宿主提供 |
-| `StockTransferModal` / `StockTransferActionModals` | 编辑调拨单并承载确认、取消草稿和撤销弹窗 | 业务物料/仓位/库存组件 + AntD Modal；请求、权限、日期规范化、提示和刷新由宿主注入 |
-| `CustomerMaterialDispositionForm` / `CustomerMaterialDispositionReverseModal` | 维护客户料处置和冲正 | ProForm / Ant Design Modal；来源余额、批次、权限、查询和保存由宿主提供 |
+| `StockTransferModal` / `StockTransferActionModals` | 编辑调拨单并承载确认、取消草稿和撤销弹窗 | 业务物料/仓位/库存组件 + Pro `DocumentModalForm`，按调拨仓库、日期库位与物料数量分组；请求、权限、日期规范化、提示和刷新由宿主注入 |
+| `CustomerMaterialDispositionForm` / `CustomerMaterialDispositionReverseModal` | 维护客户料处置和冲正 | Pro `DocumentModalForm`，按来源、处置明细、物流与说明分组；来源余额、批次、权限、查询和保存由宿主提供 |
 | `SelectedWorkOrdersTable` / `ProductionBatchNoField` / `WorkOrderAllocatedSerialsButton` | 核对选中工单、录入/扫码报工批号、查看分配序列号 | 业务表格 / ProForm / AntD Modal；物料显示、批号候选和序列号服务由宿主注入 |
-| `WorkOrderReportModal` / `WorkOrderReportDirectModal` / `WorkOrderFormDrawer` / `WorkOrderFormFields` / `WorkOrderListProgress` / `WorkOrderRiskTags` | 工序/整单报工、工单新增编辑、执行摘要和风险标签；新建时工单号可留空由系统生成，填写后用于自定义编号（最多64字符），公司内重号由服务端拒绝；编辑时不开放改号 | ProForm / AntD；工单服务、工单号唯一性校验、规则、字典、权限、上传、扫码候选、导航和字段帮助由宿主注入 |
+| `WorkOrderReportModal` / `WorkOrderReportDirectModal` / `WorkOrderFormDrawer` / `WorkOrderFormFields` / `WorkOrderListProgress` / `WorkOrderRiskTags` | 工序/整单报工、工单新增编辑、执行摘要和风险标签；新建时工单号可留空由系统生成，填写后用于自定义编号（最多64字符），公司内重号由服务端拒绝；编辑时不开放改号 | Pro `DocumentModalForm` 用于整单与工序报工，按来源排产、人员工时、产量质量、报废追溯分组；工单服务、工单号唯一性校验、规则、字典、权限、上传、扫码候选、导航和字段帮助由宿主注入 |
 | `ReportLogDetailDrawer` | 展示报工日志工单/操作、数量、工时、状态、计件工资、报废率和关联单据 | AntD Drawer / `Descriptions`；详情数据、查看权限、状态/日期/数值格式与来源导航由宿主注入 |
 | `ReportDynamicFields` | 根据正式报工预检结果渲染工序/成品数量、生产批号、排产、工时、报废及异常工时说明字段 | Ant Design `Form.Item` / `InputNumber` / `Select`；预检结果和数值格式由宿主传入 |
-| `WorkOrderBatchReportModal` / `WorkOrderMaterialShortageSection` | 批量登记工单多工序报工，并处理 BOM 缺料检查、补料/退回单及执行状态 | ProForm / 业务表格与物料能力；工单/库存/上传/打印服务、权限、字典、帮助和消息由宿主注入 |
+| `WorkOrderBatchReportModal` / `WorkOrderMaterialShortageSection` | 批量登记工单多工序报工，并处理 BOM 缺料检查、补料/退回单及执行状态 | Pro `DocumentModalForm` / 业务表格与物料能力，按报工人员来源、工序资源、产量质量和报废信息分组；工单/库存/上传/打印服务、权限、字典、帮助和消息由宿主注入 |
 | `WorkOrderTemporaryReportQrPrint` | 按工序及工单状态判定临时报工码打印资格，转义动态文案并生成 A4 标签页 | 纯 HTML 构造工具；门户 origin、二维码 SVG renderer 和 window.open 由宿主提供 |
 | `OutsourcingProgressDrawer` | 维护外协进度步骤和临时报告二维码 | Ant Design Drawer；保存、权限和二维码能力由宿主注入 |
 | `ProductionReceiptSummaryCard` / `WorkOrderSplitModal` | 展示工单生产入库汇总，并录入工单拆分数量与备注 | AntD Card / Statistic + Pro `ModalForm`；权限、摘要查询、列表导航、单位标签、拆分请求、字段帮助和成功提示由宿主注入 |
@@ -497,7 +497,7 @@
 - `DocumentCustomFieldPanel` 保留 `objectType/objectId/editable/title`；无 `objectId` 或宿主未注入渲染能力时返回 `null`，字段为空时隐藏整个面板，字段加载错误时仍显示错误内容，切换单据身份时在新状态到达前先隐藏旧字段。`BusinessUiProvider.renderCustomFieldPanel` 接收 `objectType/objectId/editable/showEmpty: false/onDisplayStateChange`；局部 `title` 只由外层容器渲染。业务提供字段 schema、请求、编辑器和内容。切换身份会重置宿主渲染子树；可见性仅由 `hasFields || hasError` 决定，加载中和无字段不占布局。字段权限、保存与验证仍归 host。
 - `DocumentViewSwitch` 用 Ant Design `Segmented` 提供 `detail/orders` 两态切换、默认“明细/单据”文案、对应图标和必填 `ariaLabel`；`createDocumentViewSwitch` 可配置无障碍名称和标签，缺省标签不变。`DocumentLedgerViewSwitch` 预设无障碍名称“单据与明细视图切换”。值由宿主控制，未知切换值被忽略；该组件不改变路由、不保存偏好，也不主动刷新列表。
 - `DocumentActionIntent` 保留 `action/enabled/onTrigger`；路由 query 中的首个 `action` 匹配且 enabled 时先通过宿主 replace 到当前 pathname 清除 query，再调用详情页已有流程；组件实例只处理一次，深链不得绕过权威详情和预检。
-- `DocumentModalForm<T, U>` 保持 Pro `ModalForm` 的泛型和其余 props 透传。默认宽度为 `100vw` 并实际铺满当前工作区，默认 `getContainer` 为 `false`，不穿透 keep-alive 标签容器；只有显式 `viewportFullscreen` 且仍采用默认标签容器时才固定到视口。最小化时取消遮罩并隐藏弹窗，但保持表单挂载与草稿；左下角还原条回到同一组件所在工作区。`open` 变化时清除最小化状态。默认 `destroyOnHidden=true`、`mask.closable=false`、`closable=false`，标题栏提供带无障碍名称的最小化和关闭按钮；可通过调用方 `modalProps.mask` 覆盖遮罩行为。完整宽度子节点由组件提供 `20px 24px 24px` 内边距，render-function children 原样透传；调用方自定义 Modal 语义样式槽及浮层 `style` 会与默认布局合并。固定数值宽度使用普通 Modal 布局；显式自定义 `getContainer` 保留自定义挂载容器，但仍应用完整宽度布局。完整宽度 Modal 保留 `document-form-modal` class 供业务宿主现有全局样式过渡使用。组件不负责草稿保存、请求、权限、路由或业务校验。
+- `DocumentModalForm<T, U>` 保持 Pro `ModalForm` 的泛型和其余 props 透传。默认宽度为 `100vw` 并实际铺满当前工作区，默认 `getContainer` 为 `false`，不穿透 keep-alive 标签容器；只有显式 `viewportFullscreen` 且仍采用默认标签容器时才固定到视口。最小化时取消遮罩并隐藏弹窗，但保持表单挂载、输入值和当前位置；左下角还原条回到同一组件所在工作区。完整宽度的静态 children 会查找 `.document-form-section-title` / AntD Divider 作为分组标题；内容确实需要滚动且至少有两个分组时才出现左侧导航，窄内容区变为顶部横向导航。导航只滚动现有表单，不切组卸载字段。`open` 变化时清除最小化状态；用户字段变更后，标题关闭、取消按钮、Esc 和受控 `open=false` 都先询问是否放弃，取消后留在当前表单。提交期间关闭和最小化操作被拦截，提交失败保留输入。`documentKey` 用于标识当前记录；省略时从 `initialValues.documentId/recordId/id` 识别。未保存时身份改变会提示放弃并切换，确认后才重建表单；新增会话若没有这些 ID，应由宿主提供稳定 `documentKey`。默认 `destroyOnHidden=true`、`mask.closable=false`、`closable=false`，标题栏提供带无障碍名称的最小化和关闭按钮；可通过调用方 `modalProps.mask` 覆盖遮罩行为。完整宽度子节点由组件提供 `20px 24px 24px` 内边距，render-function children 原样透传；调用方自定义 Modal 语义样式槽及浮层 `style` 会与默认布局合并。固定数值宽度使用普通 Modal 布局；显式自定义 `getContainer` 保留自定义挂载容器，但仍应用完整宽度布局。完整宽度 Modal 保留 `document-form-modal` class 供业务宿主现有全局样式过渡使用。组件只管理当前会话内的表单修改态，不负责将草稿持久化到服务端、请求、权限、路由或业务校验。
 - `DocumentLineQuantityInput` 是受控数值编辑器：有效数值变化立即交给宿主，清空时只保留本地空草稿、不发送 `null`；失焦时恢复宿主当前值。`InputNumber` 的范围、精度、步长和外观 props 继续透传。
 - `StatusDisplay` 是状态字典到视图的唯一映射复合组件，所有宿主使用同一实现。标签模式组合 `StatusTag`，徽标模式组合 Ant Design `Badge`，文本模式输出带语义色的内联文本；三种模式都保留状态文字，颜色不单独表达状态。根宽度随内容，组件不设固定宽度或主动换行；窄容器内的换行由父布局决定。宿主传入值、字典、回退文案和颜色；组件不内置领域状态、授权、请求或状态迁移。目录示例覆盖已映射、空值、未知值、颜色覆盖和三种模式；实际视口与几何证据见 `docs/verification/component-normalization-2026-11-26/`。
 - `TableLongText` 保留业务表格现有的 `mes-table-long-text` class，默认使用 `LongText` 的两行换行模式；可用 `maxLines` 调整行数，也可显式选择 `displayMode="truncate"` 使用 64 字符截断和对话框。两行模式的全文 Popover 支持鼠标悬停、触摸点击和键盘 Enter/Space 打开，Escape 关闭；点击不冒泡到可点击表格行。`isTableLongTextValue` 只接受 string/number。
@@ -521,7 +521,7 @@
 - 业务适配组件不请求 host API、不查权限；远程候选请求、权限判断、状态字典和 `onApply` patch 提交由宿主提供。它们位于 `src/business/**`，从 `sunxu-web/business` 导入。
 - 业务套件目录中的表格固定列宽为 566px；窄屏将横向溢出限制在表格内，并提供可聚焦命名区域，以左右方向键、Home 和 End 浏览列。
 - 两个适配器的桌面/375px 触摸窄屏/844×390 横屏渲染、全文查看、批量字段区滚动、键盘表格滚动与 DOM 几何记录见 `docs/verification/mes-ui-suite-2026-11-19/README.md`。读屏器完整流程仍为 `UNVERIFIED`。
-- `DocumentModalForm` 的工作区全屏、视口全屏、固定宽度、遮罩点击不关闭、最小化保留草稿、键盘 Space/Enter 还原、关闭和宿主提交已在目录真实页面完成渲染验收；截图、DOM 几何和横向溢出数据见 `docs/verification/mes-document-modal-form-2026-11-20/README.md`。自定义 `getContainer` 组合和读屏器流程标为 `UNVERIFIED`。
+- `DocumentModalForm` 的工作区全屏、视口全屏、固定宽度、遮罩点击不关闭、最小化保留草稿、键盘 Space/Enter 还原、关闭和宿主提交已有历史渲染证据，见 `docs/verification/mes-document-modal-form-2026-11-20/README.md`。本次新增的长表单分组导航、未保存退出确认、`documentKey` 切换保护和提交期间关闭保护尚未做浏览器交互验收，标为 `UNVERIFIED`；自定义 `getContainer` 组合和读屏器流程也标为 `UNVERIFIED`。宿主 keep-alive 标签在删除或刷新路由前须调用 `confirmDocumentModalFormsCanLeave(paths)`；自动回收应跳过 `hasDirtyDocumentModalForms(paths)` 命中的路由，并可通过 `subscribeDocumentModalFormRegistry` 在修改态变化时刷新候选。确认离开后再移除路由，避免最小化窗口随页面销毁而丢失草稿。
 - `DocumentCustomFieldPanel` 在 Catalog 真实路由覆盖有字段、空字段、加载错误、无单据和身份切换；桌面/375px 几何、截图与 DOM 状态记录见 `docs/verification/mes-document-custom-field-panel-2026-11-20/README.md`。真实 host API/编辑器宿主接线与读屏器流程标为 `UNVERIFIED`。
 - `DocumentLedgerViewSwitch` 在 Catalog 真实路由覆盖“明细/单据”受控切换、无障碍名称与窄屏布局；状态只在页面内变化，URL 不变。截图、几何和 DOM 状态见 `docs/verification/mes-document-ledger-view-switch-2026-11-20/README.md`。业务各页面的本地偏好、列表 ref 刷新时机与数据读取为宿主行为，未迁移或验收。
 - `ProductionBomSelect` 保留 `name`（默认 `bomHeaderId`）、`label`、`materialId`、`saleOrderId`、`saleOrderItemId`、`autoSelectSingle`（默认 true）、`dependencies`、`params`、`fieldProps` 和其余 ProFormSelect props；默认依赖物料、销售订单及订单明细。显式 ID 优先于同名表单字段。关键词读取 `keyWords/keyword/search/searchText` 并统一传为 `keyWords`；请求同时携带物料和订单上下文。基础请求恰有一个候选且字段仍为空时自动回填，已有选择不会覆盖；查询和自动探测共用请求序号，迟到结果不覆盖新状态。Select 保留远程搜索、关闭本地过滤、清空和“可选，不选则自动使用默认BOM”提示。字段名用于 ProForm 校验消息，显式 `tooltip` 覆盖业务默认 `bomHeaderId` 字段帮助。`BusinessUiProvider.productionBomSelectCapabilities` 注入候选请求、原字段帮助和配置标签；宿主标签负责 `canBom` 权限与 `/material/bom` 新标签页导航。来源当前 `ConfigEntryFieldLabel` 将 `show` 保留为弃用兼容参数并忽略，因此即使候选不为空，有 BOM 配置权限仍显示配置入口；从配置页返回 focus 后重发候选请求。未注入能力时只显示字段标签，不自行请求、授权或路由。Catalog 覆盖空/唯一/多候选、自动选择、权限标签和字段帮助；由于当前 UV 构建/测试暂停，真实路由渲染、375px 几何与浏览器证据为 `UNVERIFIED`。
@@ -829,7 +829,7 @@
 - **`TabsPanel`**：保留每项自定义渲染或 `DetailTable` 内容、基于当前本地数据长度生成标签、默认首项激活和外部刷新 `actionRef`。
 - **`BatchSelectionSummary`**：展示批次中每张单据编号、可复制入口和可选摘要；它不替代 ProTable 的选择计数/清空工具栏。
 - **`ContextualHelp` / `withSharedFieldHelp`**：标签可选，标题必填，内容和 aria-label 可配置；触发器始终有稳定读屏名称，默认由 hover/focus 显示提示，避免指针或触屏点击同时触发多种事件而关闭提示。触屏设备的点击聚焦触发 focus 提示，触控目标至少 44×44px；说明内容由宿主提供，错误和可执行状态仍应直接可见；不同业务不得复制同样的图标提示组合。
-- **`FormDrawer`**：保留 create/update 转换、记录切换后 reset 与初值回填、成功回调、BizError/HTTP toast 去重、校验失败提示和首个错误定位；支持普通 `DrawerForm` 与 host `DocumentModalForm` 两种变体。
+- **`FormDrawer`**：保留 create/update 转换、成功回调、BizError/HTTP toast 去重、校验失败提示和首个错误定位；普通 `DrawerForm` 在打开或切换记录时 reset 并回填初值，host `DocumentModalForm` 使用记录身份保护未保存输入，确认切换后才接收新记录，不在确认前重置共享表单。
 - **宿主边界**：`AvatarDropdown`、`AvatarName`、`HeaderDropdown` 依赖 Umi 用户模型、退出登录、业务支持联系方式和应用导航，留在业务应用壳；`DetailPageShell` 与 `ListPageShell` 的请求、路由 keepalive、审批/权限、批量操作、导入导出编排留在宿主，页面容器和可复用子组件使用 Sunxu Web/业务契约。
 - **目录和证据**：`ApplicationShellComponentsDemo` 覆盖信息字段权限、详情头、明细表、页签、批次摘要、帮助提示及抽屉表单。字段帮助已在桌面与触屏窄屏验收；其余复合示例的完整键盘和视觉状态仍为 `UNVERIFIED`，记录见 `docs/verification/component-normalization-2026-11-26/`。
 

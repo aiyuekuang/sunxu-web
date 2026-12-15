@@ -1,6 +1,5 @@
 /** @sunxu-layer business @sunxu-domain accounting @sunxu-reason Preserves purchase/sales invoice creation, red-invoice source lookup and detail copy, invoice-number validation, and custom line fields while the host injects master-data, dictionary, and API capabilities. */
 import {
-  DrawerForm,
   ProFormDatePicker,
   ProFormDependency,
   ProFormDigit,
@@ -10,8 +9,10 @@ import {
   ProFormText,
   ProFormTextArea,
 } from '@ant-design/pro-components';
+import { Divider } from 'antd';
 import dayjs from 'dayjs';
 import { useRef } from 'react';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { BusinessInvoiceLineFormList } from './BusinessInvoiceLineFormList';
 import type {
   BusinessInvoiceCreateDrawerProps,
@@ -50,9 +51,7 @@ export function isValidBusinessInvoiceNumber(
   );
 }
 
-function toInvoiceLineValues(
-  original: BusinessInvoiceOriginalInvoiceDetail,
-) {
+function toInvoiceLineValues(original: BusinessInvoiceOriginalInvoiceDetail) {
   return original.lines.map((line) => ({
     materialId: line.materialId,
     itemCode: line.itemCode,
@@ -117,20 +116,20 @@ export function BusinessInvoiceCreateDrawer({
   };
 
   return (
-    <DrawerForm<BusinessInvoiceFormValues>
+    <DocumentModalForm<BusinessInvoiceFormValues>
       title="新增"
       open={open}
       onOpenChange={onOpenChange}
-      width={920}
       formRef={formRef}
       initialValues={{
         category: 'blue',
         invoiceDate: dayjs().format('YYYY-MM-DD'),
         lines: [{}],
       }}
-      drawerProps={{ destroyOnHidden: true }}
+      modalProps={{ destroyOnHidden: true }}
       onFinish={onFinish}
     >
+      <Divider orientation="horizontal" titlePlacement="start">票据与往来信息</Divider>
       <ProFormGroup>
         <ProFormText
           name="invoiceNo"
@@ -159,7 +158,8 @@ export function BusinessInvoiceCreateDrawer({
                 request={async ({ keyWords }) => {
                   const invoices = await capabilities.listOriginalInvoices({
                     mode,
-                    keyword: typeof keyWords === 'string' ? keyWords : undefined,
+                    keyword:
+                      typeof keyWords === 'string' ? keyWords : undefined,
                     partnerId:
                       typeof partnerId === 'string' && partnerId
                         ? partnerId
@@ -217,19 +217,22 @@ export function BusinessInvoiceCreateDrawer({
           min={0.00000001}
         />
       </ProFormGroup>
+      <Divider orientation="horizontal" titlePlacement="start">外部来源信息</Divider>
       <ProFormGroup>
         <ProFormText name="externalSystem" label="原系统" width="sm" />
         <ProFormText name="externalDocumentId" label="原单据ID" width="md" />
         <ProFormText name="externalDocumentNo" label="原单据号" width="md" />
         <ProFormText name="importBatchNo" label="导入批次" width="sm" />
       </ProFormGroup>
+      <Divider orientation="horizontal" titlePlacement="start">发票明细与来源分摊</Divider>
       <BusinessInvoiceLineFormList
         objectType={objectType}
         enabled={open}
         lineCustomFieldSchema={capabilities.lineCustomFieldSchema}
         renderUnitField={capabilities.renderUnitField}
       />
+      <Divider orientation="horizontal" titlePlacement="start">补充说明</Divider>
       <ProFormTextArea name="remarks" label="备注" />
-    </DrawerForm>
+    </DocumentModalForm>
   );
 }

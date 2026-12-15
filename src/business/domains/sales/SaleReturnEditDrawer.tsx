@@ -1,6 +1,5 @@
 import { DeleteOutlined } from '@ant-design/icons';
 import {
-  DrawerForm,
   ProFormDatePicker,
   ProFormSelect,
   ProFormText,
@@ -9,6 +8,7 @@ import {
   Button,
   Card,
   Col,
+  Divider,
   Form,
   Input,
   InputNumber,
@@ -17,6 +17,7 @@ import {
 } from 'antd';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DocumentLineCustomFieldFormItems } from '../documents/DocumentLineCustomFieldFormItems';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import type {
   SaleReturnEditDrawerProps,
   SaleReturnEditFormValues,
@@ -36,8 +37,8 @@ export function SaleReturnEditDrawer({
   const [form] = Form.useForm<SaleReturnEditFormValues>();
   const [loading, setLoading] = useState(false);
   const lineCustomFieldSchema = capabilities.lineCustomFieldSchema;
-  const watchedItems =
-    (Form.useWatch('items', form) ?? []) as SaleReturnEditFormValues['items'];
+  const watchedItems = (Form.useWatch('items', form) ??
+    []) as SaleReturnEditFormValues['items'];
   const watchedDeductions = (Form.useWatch('deductionLines', form) ??
     []) as NonNullable<SaleReturnEditFormValues['deductionLines']>;
   const unitPriceByDeliveryItem = useMemo(
@@ -76,7 +77,7 @@ export function SaleReturnEditDrawer({
       financialAction:
         detail.financialAction === 'receivable_offset'
           ? 'credit_note'
-          : detail.financialAction ?? 'none',
+          : (detail.financialAction ?? 'none'),
       remarks: detail.remarks ?? undefined,
       items: (detail.items ?? []).map((item) => ({
         id: item.id,
@@ -98,7 +99,7 @@ export function SaleReturnEditDrawer({
         financialAction:
           item.financialAction === 'receivable_offset'
             ? 'credit_note'
-            : item.financialAction ?? undefined,
+            : (item.financialAction ?? undefined),
         customValues: toLineCustomFormValues(item.customValues),
         remarks: item.remarks ?? undefined,
       })),
@@ -208,9 +209,7 @@ export function SaleReturnEditDrawer({
         ? { sourceDeliveryItemId: item.sourceDeliveryItemId }
         : { materialId: item.materialId }),
       returnQty: Number(item.returnQty),
-      ...(!isSourceLinked &&
-      detail.priceVisible &&
-      item.unitPrice !== undefined
+      ...(!isSourceLinked && detail.priceVisible && item.unitPrice !== undefined
         ? { unitPrice: Number(item.unitPrice) }
         : {}),
       batchNo: item.batchNo?.trim() || undefined,
@@ -259,11 +258,10 @@ export function SaleReturnEditDrawer({
   );
 
   return (
-    <DrawerForm<SaleReturnEditFormValues>
+    <DocumentModalForm<SaleReturnEditFormValues>
       title="编辑"
       form={form}
       open={open}
-      width={920}
       onOpenChange={(nextOpen) => {
         if (!nextOpen) onClose();
       }}
@@ -272,8 +270,9 @@ export function SaleReturnEditDrawer({
         searchConfig: { submitText: '保存', resetText: '取消' },
         submitButtonProps: { loading },
       }}
-      drawerProps={{ destroyOnHidden: true }}
+      modalProps={{ destroyOnHidden: true }}
     >
+      <Divider orientation="horizontal" titlePlacement="start">退货信息</Divider>
       <Row gutter={12}>
         <Col span={6}>
           <ProFormDatePicker name="receiveDate" label="收货日期" />
@@ -309,6 +308,7 @@ export function SaleReturnEditDrawer({
           />
         </Col>
       </Row>
+      <Divider orientation="horizontal" titlePlacement="start">退货明细</Divider>
       <Form.List name="items">
         {(fields, { remove }) => (
           <>
@@ -351,7 +351,9 @@ export function SaleReturnEditDrawer({
                 </Form.Item>
                 <Row gutter={12}>
                   <Col
-                    span={detail?.priceVisible && !detail.sourceDeliveryId ? 6 : 8}
+                    span={
+                      detail?.priceVisible && !detail.sourceDeliveryId ? 6 : 8
+                    }
                   >
                     <Form.Item
                       label="物料"
@@ -361,7 +363,9 @@ export function SaleReturnEditDrawer({
                     </Form.Item>
                   </Col>
                   <Col
-                    span={detail?.priceVisible && !detail.sourceDeliveryId ? 3 : 4}
+                    span={
+                      detail?.priceVisible && !detail.sourceDeliveryId ? 3 : 4
+                    }
                   >
                     <Form.Item
                       label="申请退货"
@@ -397,7 +401,9 @@ export function SaleReturnEditDrawer({
                     </Col>
                   ) : null}
                   <Col
-                    span={detail?.priceVisible && !detail.sourceDeliveryId ? 4 : 5}
+                    span={
+                      detail?.priceVisible && !detail.sourceDeliveryId ? 4 : 5
+                    }
                   >
                     <Form.Item label="批号" name={[field.name, 'batchNo']}>
                       <Input maxLength={128} />
@@ -439,9 +445,7 @@ export function SaleReturnEditDrawer({
                         label: field.name === 0 ? '扣款项目' : '',
                         typeCode: 'deduction_item',
                         showConfigEntry: field.name === 0,
-                        rules: [
-                          { required: true, message: '请选择扣款项目' },
-                        ],
+                        rules: [{ required: true, message: '请选择扣款项目' }],
                         onChange: (value) =>
                           syncDeductionBasis(field.name, value),
                       })}
@@ -461,9 +465,7 @@ export function SaleReturnEditDrawer({
                       <Form.Item
                         label={field.name === 0 ? '金额' : ''}
                         name={[field.name, 'amount']}
-                        rules={[
-                          { required: true, message: '请输入扣款金额' },
-                        ]}
+                        rules={[{ required: true, message: '请输入扣款金额' }]}
                       >
                         <InputNumber
                           min={0.01}
@@ -518,7 +520,7 @@ export function SaleReturnEditDrawer({
           </Form.List>
         </Card>
       ) : null}
-    </DrawerForm>
+    </DocumentModalForm>
   );
 }
 

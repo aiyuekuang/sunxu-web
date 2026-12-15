@@ -1,25 +1,25 @@
 import { PlusOutlined } from '@ant-design/icons';
 import {
-  ModalForm,
   ProFormDependency,
   ProFormSelect,
   type ProFormSelectProps,
   ProFormSwitch,
   ProFormText,
 } from '@ant-design/pro-components';
-import { Alert, App, Form, Space } from 'antd';
+import { Alert, App, Divider, Form, Space } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ProTableSun } from '../../../components/ProTableSun';
 import type {
   ListOption,
   ListRequestParams,
-  ListWorkbenchHandle,
   ListSchema,
+  ListWorkbenchHandle,
 } from '../../../components/listSchema.types';
 import { PageHeader } from '../../../components/PageHeader';
-import { MaterialSelectField } from '../inventory/MaterialFilteredSelect';
+import { ProTableSun } from '../../../components/ProTableSun';
 import { RowActions } from '../../../components/RowActions';
 import { useHostPermission } from '../../providers/BusinessUiProvider';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
+import { MaterialSelectField } from '../inventory/MaterialFilteredSelect';
 import type {
   FqcControlRuleRecord,
   FqcLotFormationMode,
@@ -34,17 +34,6 @@ import type {
 } from './fqc-rules-panel-types';
 
 type FqcProFormSelectRequest = NonNullable<ProFormSelectProps['request']>;
-
-const SCROLLABLE_RULE_FORM_MODAL = {
-  centered: true,
-  styles: {
-    body: {
-      maxHeight: 'calc(100vh - 200px)',
-      overflowX: 'hidden' as const,
-      overflowY: 'auto' as const,
-    },
-  },
-};
 
 function hasSelectedValue(value: unknown): boolean {
   if (Array.isArray(value)) return value.length > 0;
@@ -129,7 +118,9 @@ function FqcRulesConfigurableSelect({
       try {
         const options = await sourceRequestRef.current({ keyWords });
         if (requestId === requestIdRef.current && !hasSearchKeyword(params)) {
-          setShowConfigEntry(options.length === 0 && !hasSelectedValue(currentValue));
+          setShowConfigEntry(
+            options.length === 0 && !hasSelectedValue(currentValue),
+          );
         }
         return options;
       } catch (error) {
@@ -194,11 +185,16 @@ function toListOptions<TValue extends string | boolean>(
   return options.map((option) => ({
     label: option.label,
     value: option.value,
-    tone: option.status === 'Success' ? 'success'
-      : option.status === 'Warning' ? 'warning'
-        : option.status === 'Error' ? 'danger'
-          : option.status === 'Processing' ? 'processing'
-            : 'neutral',
+    tone:
+      option.status === 'Success'
+        ? 'success'
+        : option.status === 'Warning'
+          ? 'warning'
+          : option.status === 'Error'
+            ? 'danger'
+            : option.status === 'Processing'
+              ? 'processing'
+              : 'neutral',
   }));
 }
 
@@ -214,7 +210,9 @@ export function FqcRulesPanel({
 }: FqcRulesPanelProps) {
   const capabilitiesRef = useRef(capabilities);
   capabilitiesRef.current = capabilities;
-  const workbenchRef = useRef<ListWorkbenchHandle<FqcRuleListFilters> | null>(null);
+  const workbenchRef = useRef<ListWorkbenchHandle<FqcRuleListFilters> | null>(
+    null,
+  );
   const { message } = App.useApp();
   const canCreate = useHostPermission(capabilities.permissions.create);
   const canUpdate = useHostPermission(capabilities.permissions.update);
@@ -295,13 +293,23 @@ export function FqcRulesPanel({
         scopeType: 'material',
       };
 
-  const schema = useMemo<ListSchema<FqcControlRuleRecord, FqcRuleListFilters>>(() => {
-    const fields: ListSchema<FqcControlRuleRecord, FqcRuleListFilters>['fields'][number][] = [
+  const schema = useMemo<
+    ListSchema<FqcControlRuleRecord, FqcRuleListFilters>
+  >(() => {
+    const fields: ListSchema<
+      FqcControlRuleRecord,
+      FqcRuleListFilters
+    >['fields'][number][] = [
       {
         key: 'code',
         title: '规则编码',
         dataIndex: 'code',
-        table: { width: 150, copyable: true, sortable: 'remote' as const, resizable: true },
+        table: {
+          width: 150,
+          copyable: true,
+          sortable: 'remote' as const,
+          resizable: true,
+        },
       },
       {
         key: 'name',
@@ -312,7 +320,10 @@ export function FqcRulesPanel({
       {
         key: 'family',
         title: '适用范围',
-        getValue: (record) => record.material?.name ?? record.family?.name ?? '历史无范围规则（已停用）',
+        getValue: (record) =>
+          record.material?.name ??
+          record.family?.name ??
+          '历史无范围规则（已停用）',
         table: { width: 220, ellipsis: true },
       },
       {
@@ -422,7 +433,13 @@ export function FqcRulesPanel({
           placeholder: '规则编码或物料搜索',
         },
         fields: capabilities.familyManagementVisible
-          ? ['materialId', 'familyId', 'lotFormationMode', 'receiptGateMode', 'isActive']
+          ? [
+              'materialId',
+              'familyId',
+              'lotFormationMode',
+              'receiptGateMode',
+              'isActive',
+            ]
           : ['materialId', 'lotFormationMode', 'receiptGateMode', 'isActive'],
         groups: [
           { key: 'scope', label: '适用范围' },
@@ -450,7 +467,12 @@ export function FqcRulesPanel({
         showTotal: true,
       },
       toolbar: {
-        primary: { key: 'create', actionKey: 'create', label: '新增', iconKey: 'plus' },
+        primary: {
+          key: 'create',
+          actionKey: 'create',
+          label: '新增',
+          iconKey: 'plus',
+        },
         controls: ['refresh', 'density', 'columnSettings'],
       },
       states: {
@@ -461,20 +483,23 @@ export function FqcRulesPanel({
         },
       },
     };
-  }, [capabilities.dictionaries.activeStates, capabilities.dictionaries.lotFormationModes, capabilities.dictionaries.receiptGateModes, capabilities.familyManagementVisible, layout]);
+  }, [
+    capabilities.dictionaries.activeStates,
+    capabilities.dictionaries.lotFormationModes,
+    capabilities.dictionaries.receiptGateModes,
+    capabilities.familyManagementVisible,
+    layout,
+  ]);
 
   const editorModal = (
-    <ModalForm<FqcRuleFormValues>
+    <DocumentModalForm<FqcRuleFormValues>
       title={editing ? '编辑' : '新增'}
       open={open}
-      modalProps={{
-        destroyOnHidden: true,
-        ...SCROLLABLE_RULE_FORM_MODAL,
-        onCancel: () => setOpen(false),
-      }}
+      modalProps={{ destroyOnHidden: true, onCancel: () => setOpen(false) }}
       initialValues={initialValues}
       onFinish={handleFinish}
     >
+      <Divider orientation="horizontal" titlePlacement="start">规则与适用范围</Divider>
       <ProFormText name="code" label="规则编码" placeholder="不填则自动生成" />
       <ProFormText name="name" label="规则名称" rules={[{ required: true }]} />
       <ProFormSelect
@@ -511,6 +536,7 @@ export function FqcRulesPanel({
           ) : null
         }
       </ProFormDependency>
+      <Divider orientation="horizontal" titlePlacement="start">检验与入库控制</Divider>
       <FqcRulesConfigurableSelect
         name="templateId"
         label="FQC质检模板"
@@ -531,8 +557,9 @@ export function FqcRulesPanel({
         rules={[{ required: true }]}
         extra="无适用规则的物料不会生成FQC，也不会阻断入库；只有选择“合格后方可入库”的命中规则才校验FQC覆盖。"
       />
+      <Divider orientation="horizontal" titlePlacement="start">状态</Divider>
       <ProFormSwitch name="isActive" label="启用" />
-    </ModalForm>
+    </DocumentModalForm>
   );
 
   const workbench = (
@@ -544,21 +571,46 @@ export function FqcRulesPanel({
       onToolbarAction={(actionKey) => {
         if (actionKey === 'create') openCreate();
       }}
-      request={async (params: ListRequestParams<FqcRuleListFilters>, { signal }) => {
-        if (params.pagination.mode === 'none') throw new Error('FQC 规则列表必须使用分页模式。');
-        const page = params.pagination.mode === 'offset' ? params.pagination.current : 1;
-        const sort = [...params.applied.sort].sort((left, right) => (right.priority ?? 1) - (left.priority ?? 1))[0];
+      request={async (
+        params: ListRequestParams<FqcRuleListFilters>,
+        { signal },
+      ) => {
+        if (params.pagination.mode === 'none')
+          throw new Error('FQC 规则列表必须使用分页模式。');
+        const page =
+          params.pagination.mode === 'offset' ? params.pagination.current : 1;
+        const sort = [...params.applied.sort].sort(
+          (left, right) => (right.priority ?? 1) - (left.priority ?? 1),
+        )[0];
         const values = params.applied.values;
         const query = {
           page,
           pageSize: params.pagination.pageSize,
-          ...(sort ? { orderBy: sort.sortKey ?? sort.fieldKey, orderDir: sort.direction === 'ascend' ? 'ASC' as const : 'DESC' as const } : {}),
-          ...(params.applied.keyword ? { keyword: params.applied.keyword } : {}),
+          ...(sort
+            ? {
+                orderBy: sort.sortKey ?? sort.fieldKey,
+                orderDir:
+                  sort.direction === 'ascend'
+                    ? ('ASC' as const)
+                    : ('DESC' as const),
+              }
+            : {}),
+          ...(params.applied.keyword
+            ? { keyword: params.applied.keyword }
+            : {}),
           ...(values.materialId ? { materialId: values.materialId } : {}),
-          ...(capabilitiesRef.current.familyManagementVisible && values.familyId ? { familyId: values.familyId } : {}),
-          ...(values.lotFormationMode ? { lotFormationMode: values.lotFormationMode } : {}),
-          ...(values.receiptGateMode ? { receiptGateMode: values.receiptGateMode } : {}),
-          ...(typeof values.isActive === 'boolean' ? { isActive: values.isActive } : {}),
+          ...(capabilitiesRef.current.familyManagementVisible && values.familyId
+            ? { familyId: values.familyId }
+            : {}),
+          ...(values.lotFormationMode
+            ? { lotFormationMode: values.lotFormationMode }
+            : {}),
+          ...(values.receiptGateMode
+            ? { receiptGateMode: values.receiptGateMode }
+            : {}),
+          ...(typeof values.isActive === 'boolean'
+            ? { isActive: values.isActive }
+            : {}),
         };
         const result = await capabilitiesRef.current.requestRules(query);
         if (signal.aborted) return { data: [], total: 0 };
@@ -566,15 +618,26 @@ export function FqcRulesPanel({
       }}
       optionSources={{
         materials: async ({ search, signal }) => {
-          const options = await capabilitiesRef.current.requestMaterialOptions({ keyWords: search });
-          return { items: signal.aborted ? [] : options.map(({ label, value }) => ({ label, value })) };
+          const options = await capabilitiesRef.current.requestMaterialOptions({
+            keyWords: search,
+          });
+          return {
+            items: signal.aborted
+              ? []
+              : options.map(({ label, value }) => ({ label, value })),
+          };
         },
-        ...(capabilities.familyManagementVisible ? {
-          families: async ({ search, signal }) => {
-            const options = await capabilitiesRef.current.requestFamilyOptions({ keyWords: search });
-            return { items: signal.aborted ? [] : options };
-          },
-        } : {}),
+        ...(capabilities.familyManagementVisible
+          ? {
+              families: async ({ search, signal }) => {
+                const options =
+                  await capabilitiesRef.current.requestFamilyOptions({
+                    keyWords: search,
+                  });
+                return { items: signal.aborted ? [] : options };
+              },
+            }
+          : {}),
       }}
       renderers={{
         icons: { plus: <PlusOutlined aria-hidden="true" /> },
@@ -582,21 +645,35 @@ export function FqcRulesPanel({
           actions: ({ row }) => (
             <RowActions
               actions={[
-                ...(canUpdate && (capabilities.familyManagementVisible || row.materialId) ? [{
-                  key: 'edit',
-                  kind: 'edit' as const,
-                  onClick: () => openEdit(row),
-                }] : []),
-                ...(canDelete ? [{
-                  key: 'delete',
-                  kind: 'delete' as const,
-                  confirm: { title: capabilities.messages.deleteConfirmTitle, danger: true },
-                  onClick: async () => {
-                    await capabilitiesRef.current.removeRule({ id: row.id });
-                    message.success(capabilities.messages.deleteSuccess);
-                    void workbenchRef.current?.refresh();
-                  },
-                }] : []),
+                ...(canUpdate &&
+                (capabilities.familyManagementVisible || row.materialId)
+                  ? [
+                      {
+                        key: 'edit',
+                        kind: 'edit' as const,
+                        onClick: () => openEdit(row),
+                      },
+                    ]
+                  : []),
+                ...(canDelete
+                  ? [
+                      {
+                        key: 'delete',
+                        kind: 'delete' as const,
+                        confirm: {
+                          title: capabilities.messages.deleteConfirmTitle,
+                          danger: true,
+                        },
+                        onClick: async () => {
+                          await capabilitiesRef.current.removeRule({
+                            id: row.id,
+                          });
+                          message.success(capabilities.messages.deleteSuccess);
+                          void workbenchRef.current?.refresh();
+                        },
+                      },
+                    ]
+                  : []),
               ]}
             />
           ),

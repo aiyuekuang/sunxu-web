@@ -1,19 +1,19 @@
 /** @sunxu-layer business @sunxu-domain quality @sunxu-reason Preserves inspection submission fields, automatic form synchronization, defect coverage, and validation while calculations, services, dictionary fields, and feedback remain host supplied. */
 import {
-  ModalForm,
   ProFormDigit,
   ProFormSelect,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, Button, Col, Form, Input, Row } from 'antd';
+import { Alert, Button, Col, Divider, Form, Input, Row } from 'antd';
 import type { UploadFile } from 'antd/es/upload/interface';
 import { useMemo, useState } from 'react';
 import { StatusDisplay } from '../../../components/StatusDisplay';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { QualityInspectionDefectModal } from './QualityInspectionDefectModal';
 import type {
-  QualityInspectionSubmitRecordPayload,
   QualityInspectionSubmitFormValues,
   QualityInspectionSubmitModalProps,
+  QualityInspectionSubmitRecordPayload,
 } from './quality-inspection-modal-types';
 
 const numericMeasurementField = (itemId: string, measurementIndex: number) =>
@@ -326,10 +326,9 @@ export function QualityInspectionSubmitModal({
 
   return (
     <>
-      <ModalForm<QualityInspectionSubmitFormValues>
+      <DocumentModalForm<QualityInspectionSubmitFormValues>
         title={recheckSource ? '发起复检' : '新增检查记录'}
         open={open}
-        width={800}
         form={form}
         onOpenChange={(nextOpen) => {
           if (!nextOpen) {
@@ -343,7 +342,6 @@ export function QualityInspectionSubmitModal({
         onFinish={handleSubmit}
         modalProps={{
           destroyOnHidden: true,
-          ...capabilities.scrollableModalProps,
           afterOpenChange: (nextOpen) => {
             if (nextOpen) {
               form.setFieldsValue(initialValues);
@@ -371,6 +369,7 @@ export function QualityInspectionSubmitModal({
         />
         {inspectionType === 'ipqc' ? (
           <>
+            <Divider orientation="horizontal" titlePlacement="start">检验方式与作业人员</Divider>
             <ProFormSelect
               name="recordType"
               label="检查方式"
@@ -397,6 +396,7 @@ export function QualityInspectionSubmitModal({
             />
           </>
         ) : null}
+        <Divider orientation="horizontal" titlePlacement="start">抽样与检验结果</Divider>
         <Row gutter={16}>
           <Col span={8}>
             <ProFormDigit
@@ -451,12 +451,17 @@ export function QualityInspectionSubmitModal({
           />
         )}
 
-        {items.length > 0 &&
-          capabilities.renderInspectionItemFields(
-            items,
-            lineCustomFieldSchema,
-          )}
+        {items.length > 0 ? (
+          <>
+            <Divider orientation="horizontal" titlePlacement="start">检验项目</Divider>
+            {capabilities.renderInspectionItemFields(
+              items,
+              lineCustomFieldSchema,
+            )}
+          </>
+        ) : null}
 
+        <Divider orientation="horizontal" titlePlacement="start">结论与备注</Divider>
         <Form.Item
           {...capabilities.getFieldHelpProps('conclusion')}
           extra="填写抽检数量和合格数量后，系统自动计算不合格数量，并结合检验项结果判定结论。"
@@ -471,9 +476,7 @@ export function QualityInspectionSubmitModal({
                 enumMap={capabilities.conclusionEnum}
               />
             ) : (
-              <span style={{ color: 'rgba(0, 0, 0, 0.45)' }}>
-                系统自动判定
-              </span>
+              <span style={{ color: 'rgba(0, 0, 0, 0.45)' }}>系统自动判定</span>
             )}
           </div>
         </Form.Item>
@@ -483,15 +486,13 @@ export function QualityInspectionSubmitModal({
           fieldProps={{ rows: 2 }}
           placeholder="其他说明（可选）"
         />
-      </ModalForm>
+      </DocumentModalForm>
       <QualityInspectionDefectModal
         open={defectOpen}
         onOpenChange={setDefectOpen}
         inspectionId={inspectionId}
         initialQty={
-          defectCoverage.missingQty > 0
-            ? defectCoverage.missingQty
-            : undefined
+          defectCoverage.missingQty > 0 ? defectCoverage.missingQty : undefined
         }
         capabilities={capabilities.defectModal}
         onSuccess={(defect) => {

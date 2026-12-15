@@ -1,15 +1,19 @@
 import { CloseOutlined, EditOutlined, UploadOutlined } from '@ant-design/icons';
 import {
-  ModalForm,
   ProFormDateTimePicker,
   ProFormDigit,
   ProFormSelect,
   ProFormTextArea,
 } from '@ant-design/pro-components';
-import { Alert, App, Button, Form, Typography, Upload } from 'antd';
+import { Alert, App, Button, Divider, Form, Typography, Upload } from 'antd';
 import type { UploadFile } from 'antd/es/upload';
 import dayjs, { type Dayjs } from 'dayjs';
-import React, { useEffect, useMemo, useState } from 'react';
+import type React from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { DocumentModalForm } from '../documents/DocumentModalForm';
+import { StockLocationSelectField } from '../inventory/StockLocationSelectField';
+import { ProductionBatchNoField } from './ProductionBatchNoField';
+import { WorkOrderAllocatedSerialsButton } from './WorkOrderAllocatedSerialsButton';
 import type {
   OperationScheduleSlotDto,
   Warehouse,
@@ -17,9 +21,6 @@ import type {
   WorkOrderDirectReportPayload,
   WorkOrderReportCapabilities,
 } from './work-order-report-types';
-import { ProductionBatchNoField } from './ProductionBatchNoField';
-import { StockLocationSelectField } from '../inventory/StockLocationSelectField';
-import { WorkOrderAllocatedSerialsButton } from './WorkOrderAllocatedSerialsButton';
 import {
   useWorkOrderScrapPolicyPreview,
   withKnownWorkOrderOptions,
@@ -183,20 +184,23 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
   const completedQty = parseQtyValue(Form.useWatch('completedQty', form));
   const scrapReasonWatch = Form.useWatch('scrapReason', form);
   // 报废策略实时预检（与后端报工拦截同源）：整单报工无具体工序，operationId 传空
-  const scrapPolicyPreview = useWorkOrderScrapPolicyPreview({
-    enabled: open,
-    materialId,
-    customerId: customerId ?? undefined,
-    operationId: undefined,
-    processOperationId: undefined,
-    scrapReason:
-      typeof scrapReasonWatch === 'string'
-        ? scrapReasonWatch.trim() || undefined
-        : undefined,
-    completedQty,
-    scrappedQty,
-    plannedQty: remainQty,
-  }, capabilities.previewScrapPolicy);
+  const scrapPolicyPreview = useWorkOrderScrapPolicyPreview(
+    {
+      enabled: open,
+      materialId,
+      customerId: customerId ?? undefined,
+      operationId: undefined,
+      processOperationId: undefined,
+      scrapReason:
+        typeof scrapReasonWatch === 'string'
+          ? scrapReasonWatch.trim() || undefined
+          : undefined,
+      completedQty,
+      scrappedQty,
+      plannedQty: remainQty,
+    },
+    capabilities.previewScrapPolicy,
+  );
   const scrapPhotoRequired = Boolean(scrapPolicyPreview?.requiresPhoto);
   const overrideReceiptWarehouseId = Form.useWatch(
     'overrideReceiptWarehouseId',
@@ -225,7 +229,8 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
     let cancelled = false;
     setLoadedDemandAllocations(undefined);
     setDemandSourceLoadFailed(false);
-    void capabilities.loadDemandAllocations(workOrderId)
+    void capabilities
+      .loadDemandAllocations(workOrderId)
       .then((sources) => {
         if (!cancelled) setLoadedDemandAllocations(sources ?? []);
       })
@@ -264,7 +269,8 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
       };
     }
 
-    void capabilities.loadCurrentEquipmentSession()
+    void capabilities
+      .loadCurrentEquipmentSession()
       .then((session) => {
         if (cancelled) return;
         setCurrentSessionEquipmentId(session?.equipmentId ?? null);
@@ -503,7 +509,7 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
   };
 
   return (
-    <ModalForm
+    <DocumentModalForm
       title={`整单报工 — ${orderNo}`}
       open={open}
       form={form}
@@ -530,8 +536,6 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
       submitter={{ submitButtonProps: { disabled: batchOptionsLoading } }}
       modalProps={{
         destroyOnHidden: true,
-        ...capabilities.scrollableModalProps,
-        width: 480,
       }}
       initialValues={{
         reporterId: currentUserId,
@@ -595,10 +599,14 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
           }
         />
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">排产实例与来源订单</Divider>
       {requiresScheduleEntrySelection ? (
         <ProFormSelect
           name="scheduleEntryId"
-          {...capabilities.getReportFieldHelpProps('排产实例', 'scheduleEntryId')}
+          {...capabilities.getReportFieldHelpProps(
+            '排产实例',
+            'scheduleEntryId',
+          )}
           rules={[{ required: true, message: '请选择具体排产实例' }]}
           options={scheduleSlotOptions}
           showSearch
@@ -632,7 +640,10 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
             {capabilities.formatScheduleSlotLabel(selectedScheduleSlot)}
           </Typography.Text>
           {capabilities.formatScheduleSlotHint(selectedScheduleSlot) ? (
-            <> （{capabilities.formatScheduleSlotHint(selectedScheduleSlot)}）</>
+            <>
+              {' '}
+              （{capabilities.formatScheduleSlotHint(selectedScheduleSlot)}）
+            </>
           ) : null}
         </Typography.Text>
       ) : null}
@@ -664,6 +675,7 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
           }`}
         />
       ) : null}
+      <Divider orientation="horizontal" titlePlacement="start">发生时间与人员设备</Divider>
       <ProFormDateTimePicker
         name="occurredAt"
         {...capabilities.getReportFieldHelpProps('实际发生时间', 'occurredAt')}
@@ -745,10 +757,7 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
           [
             {
               value: currentUserId ?? null,
-              label:
-                currentUser?.realName ||
-                currentUser?.username ||
-                null,
+              label: currentUser?.realName || currentUser?.username || null,
             },
           ],
         )}
@@ -769,6 +778,7 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
         }}
         extra="可选。系统会优先带出排产实例设备或你当前上机的设备，不对时可手动修改。"
       />
+      <Divider orientation="horizontal" titlePlacement="start">产量与质量</Divider>
       <ProFormDigit
         name="completedQty"
         {...capabilities.getReportFieldHelpProps('完成数量', 'completedQty')}
@@ -829,6 +839,7 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
       />
       {scrappedQty > 0 ? (
         <>
+          <Divider orientation="horizontal" titlePlacement="start">报废原因与照片</Divider>
           <ProFormTextArea
             name="scrapReason"
             {...capabilities.getAutoFieldHelpProps('报废原因')}
@@ -889,12 +900,13 @@ const WorkOrderReportDirectModal: React.FC<WorkOrderReportDirectModalProps> = ({
         open={open}
         onLoadingChange={setBatchOptionsLoading}
       />
+      <Divider orientation="horizontal" titlePlacement="start">补充说明</Divider>
       <ProFormTextArea
         name="remark"
         {...capabilities.getAutoFieldHelpProps('备注')}
         fieldProps={{ rows: 3 }}
       />
-    </ModalForm>
+    </DocumentModalForm>
   );
 };
 
