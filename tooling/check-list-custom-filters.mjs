@@ -15,6 +15,8 @@ const transparentExpressions = new Set([
 ]);
 const scopeNodes = new Set(['Program', 'BlockStatement', 'TSModuleBlock']);
 const formSchemaTypes = new Set(['FormFieldSchema', 'FormSchema', 'FormSchemaCustomField', 'FormSchemaForRenderers']);
+const listSchemaTypes = new Set(['ListSchema', 'ListSchemaForRenderers']);
+const typeWrappers = new Set(['NonNullable', 'Readonly', 'Partial', 'Required', 'Pick', 'Omit']);
 
 function projectTypeScriptNode(ts, sourceFile, original) {
   if (!original) return undefined;
@@ -480,10 +482,10 @@ export function findListCustomFilterViolations(file, source) {
 
   walk(program, (node, parent) => {
     parents.set(node, parent);
-    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier') {
+    if ((node.type === 'VariableDeclarator' || node.type === 'FunctionDeclaration') && node.id?.type === 'Identifier') {
       const scope = containingScope(node);
       const names = bindings.get(scope) ?? new Map();
-      names.set(node.id.name, node.init);
+      names.set(node.id.name, node.type === 'FunctionDeclaration' ? node : node.init);
       bindings.set(scope, names);
     }
     if (node.type === 'ImportSpecifier' && node.imported.name === 'ProTableSun') {
@@ -507,6 +509,21 @@ export function findListCustomFilterViolations(file, source) {
       forMatchingProperty(node.consequent, name, visit, visited);
       forMatchingProperty(node.alternate, name, visit, visited);
     }
+    if (node.type === 'LogicalExpression' || node.type === 'BinaryExpression') {
+      if (['||', '??', 'BarBarToken', 'QuestionQuestionToken'].includes(node.operator)) {
+        forMatchingProperty(node.left, name, visit, visited);
+        forMatchingProperty(node.right, name, visit, visited);
+      } else if (['&&', 'AmpersandAmpersandToken'].includes(node.operator)) {
+        forMatchingProperty(node.right, name, visit, visited);
+      }
+    }
+    if (node.type === 'CallExpression') {
+      const target = jsxNameParts(node.callee).at(-1) === 'useMemo' ? node.arguments[0] : node.callee;
+      const fn = unwrap(target?.type === 'Identifier' ? resolveLocal(target) : target);
+      if (isFunctionNode(fn)) {
+        for (const returned of functionReturns(fn)) forMatchingProperty(returned, name, visit, visited);
+      }
+    }
     if (node.type !== 'ObjectExpression') return;
     for (const property of node.properties) {
       if (property.type === 'SpreadElement') forMatchingProperty(property.argument, name, visit, visited);
@@ -520,7 +537,31 @@ export function findListCustomFilterViolations(file, source) {
     });
   }
 
+  function checkListQuery(value) {
+    forMatchingProperty(value, 'applyMode', (property) => {
+      report(property, 'ListSchema.query.applyMode 已移除，请删除该配置。快捷筛选自动生效，高级筛选在抽屉中点击“应用”后生效。');
+    });
+  }
+
+  function checkListSchema(value) {
+    forMatchingProperty(value, 'query', (property) => checkListQuery(property.value));
+  }
+
+  function checkTypedListFilter(value, type) {
+    // A list type nested in an unrelated record does not make that record a list.
+    while (typeWrappers.has(typeName(type))) {
+      const args = type.typeArguments ?? type.typeParameters;
+      type = (args?.params ?? args)?.[0];
+    }
+    if (listSchemaTypes.has(typeName(type))) checkListSchema(value);
+    if (
+      typeName(type) === 'FilterFormSchema' ||
+      (type?.type === 'TSIndexedAccessType' && listSchemaTypes.has(typeName(type.objectType)) && stringValue(type.indexType.literal) === 'query')
+    ) checkListQuery(value);
+  }
+
   function checkListProps(value) {
+    forMatchingProperty(value, 'schema', (property) => checkListSchema(property.value));
     forMatchingProperty(value, 'renderers', (property) => checkRegistry(property.value));
   }
 
@@ -556,8 +597,9 @@ export function findListCustomFilterViolations(file, source) {
       if (listComponents.has(componentName)) {
         for (const attribute of node.attributes) {
           if (attribute.type === 'JSXSpreadAttribute') checkListProps(attribute.argument);
-          if (attribute.type === 'JSXAttribute' && attribute.name.name === 'renderers' && attribute.value?.type === 'JSXExpressionContainer') {
-            checkRegistry(attribute.value.expression);
+          if (attribute.type === 'JSXAttribute' && attribute.value?.type === 'JSXExpressionContainer') {
+            if (attribute.name.name === 'schema') checkListSchema(attribute.value.expression);
+            if (attribute.name.name === 'renderers') checkRegistry(attribute.value.expression);
           }
         }
       }
@@ -566,6 +608,7 @@ export function findListCustomFilterViolations(file, source) {
       const annotation = annotationOf(node);
       const value = node.init ?? node.expression;
       if (annotation && value) {
+        checkTypedListFilter(value, annotation);
         walk(annotation, (type, owner) => {
           if (isLegacyFilterMapType(type)) {
             report(value, '请将筛选 renderer 声明为 ListFilterRendererRegistry，并在字段调用 createListCustomFilter。');

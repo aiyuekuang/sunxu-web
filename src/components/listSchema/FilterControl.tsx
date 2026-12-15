@@ -707,7 +707,7 @@ function ScopedListFilterControl<
   const selectOptions = toSelectOptions(options);
   const treeData = toTreeData(options);
   const controlProps = filter?.controlProps;
-  const allowClear = controlProps?.allowClear ?? true;
+  const allowClear = filter?.clearable !== false && (controlProps?.allowClear ?? true);
   const showRemoteSearch = remoteOptionsEnabled;
   const showSearch = controlProps?.showSearch ?? showRemoteSearch;
   const filterOption =

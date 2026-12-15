@@ -25,13 +25,13 @@ test('clear-all keeps required query context in the query and visible summary', 
   assert.match(summary, /activeFilters\.some\(\(\{ field \}\) => field\.filter\?\.clearable !== false\)/);
 });
 
-test('both single-filter clear actions use one applied-query transition and share dependency traversal with editing', () => {
+test('inline controls and applied tags respect clearability and shared dependency traversal', () => {
   const helper = sourceBlock(component, 'const clearAppliedFilter =', 'const onFilterValuesChange =');
-  const lightFilter = sourceBlock(component, 'const getLightFilterElement =', 'const getFilterElement =');
+  const control = readFileSync('src/components/listSchema/FilterControl.tsx', 'utf8');
   const appliedSummary = sourceBlock(component, 'const appliedFiltersSummary =', 'const listToolbar = (');
 
-  assert.match(lightFilter, /hasAppliedValue && field\.filter\?\.clearable !== false/);
-  assert.match(lightFilter, /clearAppliedFilter\(field\)/);
+  assert.match(control, /const allowClear = filter\?\.clearable !== false/);
+  assert.match(control, /allowClear=\{allowClear\}/);
   assert.match(appliedSummary, /clearAppliedFilter\(field\)/);
   assert.match(component, /for \(const path of getDependentFilterPaths\(changedPaths\)\)/);
   assert.match(helper, /getDependentFilterPaths\(\[path\]\)/);

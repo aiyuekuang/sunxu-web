@@ -121,7 +121,7 @@ test('status scope changes do not clear primary-tab fields and cursor reset pres
 test('scope click dispatches one query commit and form cleanup is carried through cursor success', () => {
   const handler = component.slice(
     component.indexOf('const onScopeChange = useCallback'),
-    component.indexOf('const currentColumnsSnapshot', component.indexOf('const onScopeChange = useCallback')),
+    component.indexOf('const submitKeyword =', component.indexOf('const onScopeChange = useCallback')),
   );
   const commit = component.slice(
     component.indexOf('const commitQuery = useCallback'),
@@ -130,9 +130,9 @@ test('scope click dispatches one query commit and form cleanup is carried throug
 
   assert.equal((handler.match(/commitQuery\(/g) ?? []).length, 1);
   assert.doesNotMatch(handler, /onQueryChange/);
-  assert.match(handler, /buildScopeTransition\(/);
-  assert.match(handler, /if \(primaryTabs\?\.key === key\) \{[\s\S]*?clearFilterChangeTimer\(\)/);
-  assert.match(handler, /clearFilterPaths: transition\.clearFilterPaths/);
+  assert.match(handler, /scopeTransitionFor\(current, key, value\)/);
+  assert.match(handler, /submitQuickFilterValues\(undefined, \{ key, value \}\);\s*return;/);
+  assert.match(handler, /commitQuery\(transition\.query, 'scope', .*transition\)/);
   assert.match(commit, /viewSignal,\s*transitionEffects,/);
   assert.match(commit, /form\.setFieldValue\(path as any, undefined\)/);
   assert.ok(
@@ -140,6 +140,6 @@ test('scope click dispatches one query commit and form cleanup is carried throug
     'cursor request failure must return before clearing the filter draft',
   );
   assert.equal((commit.match(/onQueryChange\?\.\(next, source\)/g) ?? []).length, 1);
-  assert.equal((component.match(/buildScopeTransition\(/g) ?? []).length, 2);
+  assert.equal((component.match(/buildScopeTransition\(/g) ?? []).length, 1);
   assert.doesNotMatch(component.slice(component.indexOf('function resolveInitialQuery'), component.indexOf('function resolveColumnPreferences')), /buildScopeTransition|clearFilterKeys/);
 });

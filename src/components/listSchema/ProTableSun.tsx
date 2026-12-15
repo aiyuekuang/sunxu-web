@@ -159,6 +159,8 @@ type PendingCursorPageRequest<Values extends object> = {
   query: ListRequestParams<Values>;
   source: QuerySource;
   transition: CursorPageTransition;
+  filterRevision?: number;
+  clearFilterPaths?: readonly ValuePath[];
 };
 type RequestOutcome<Row, Summary, Capabilities extends object> =
   | { status: 'success'; result: ListRequestResult<Row, Summary, Capabilities> }
@@ -994,9 +996,10 @@ function ProTableSunInstance<
   propsRef.current = props;
   const controllerRef = useRef<AbortController | undefined>(undefined);
   const filterChangeTimerRef = useRef<number | undefined>(undefined);
-  const submitFilterValuesRef = useRef<(values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string, statusScopeValue?: unknown) => Promise<void>>(async () => {});
+  const filterRevisionRef = useRef(0);
+  const drawerResetScopeRef = useRef<'allQuery' | 'formOnly' | undefined>(undefined);
   const quickFilterSubmissionRef = useRef<Promise<void> | undefined>(undefined);
-  const submitQuickFilterValuesRef = useRef<(values?: Partial<FilterValues>, keywordValue?: string) => Promise<void>>(async () => {});
+  const submitQuickFilterValuesRef = useRef<() => Promise<void>>(async () => {});
   const requestSequenceRef = useRef(0);
   const viewApplySequenceRef = useRef(new ViewApplySequence());
   const viewApplyControllerRef = useRef<AbortController | undefined>(undefined);
@@ -1234,7 +1237,16 @@ function ProTableSunInstance<
     const dynamicKey = parseDynamicFieldKey(key);
     return !dynamicKey || !dynamicSetKeys.has(dynamicKey.setKey) || duplicateDynamicSetKeys.has(dynamicKey.setKey);
   });
+  const clearFilterChangeTimer = useCallback(() => {
+    if (filterChangeTimerRef.current === undefined) return;
+    window.clearTimeout(filterChangeTimerRef.current);
+    filterChangeTimerRef.current = undefined;
+  }, []);
+
   const restoreFilterValues = useCallback((values: Readonly<Partial<FilterValues>>) => {
+    clearFilterChangeTimer();
+    filterRevisionRef.current += 1;
+    drawerResetScopeRef.current = undefined;
     form.setFields(queryFields.map((field) => {
       const path = getFilterPath(field);
       return {
@@ -1245,7 +1257,7 @@ function ProTableSunInstance<
         warnings: [],
       };
     }));
-  }, [form, queryFields]);
+  }, [clearFilterChangeTimer, form, queryFields]);
 
   const queryFieldsConfigured = invalidQueryFieldKeys.length === 0 && invalidDynamicQueryFieldKeys.length === 0 && duplicateQueryFieldKeys.size === 0 &&
     !queryFields.some((field) => dependencyCycleKeys.has(field.key));
@@ -1773,7 +1785,7 @@ function ProTableSunInstance<
     cursorTransition?: CursorPageTransition,
     viewSequence?: number,
     viewSignal?: AbortSignal,
-    transitionEffects?: { clearFilterPaths?: readonly (readonly (string | number)[])[] },
+    transitionEffects?: { clearFilterPaths?: readonly ValuePath[] },
   ): Promise<boolean> {
     if (source !== 'view') pendingCapabilitySortRestoreRef.current = undefined;
     const normalizedSort = normalizeListSort(next.applied.sort, schema.table.sortMode);
@@ -1798,11 +1810,22 @@ function ProTableSunInstance<
     const cursorRequest = requestMode && next.pagination.mode === 'cursor' && source !== 'view';
     if (requestMode && !requestResult && (cursorRequest || source === 'view')) {
       const transition = cursorTransition ?? { kind: 'reset' as const };
-      const pending = cursorRequest ? { query: next, source, transition } : undefined;
+      const pending = cursorRequest ? {
+        query: next, source, transition,
+        filterRevision: source === 'filter' || source === 'reset' ? filterRevisionRef.current : undefined,
+        clearFilterPaths: transitionEffects?.clearFilterPaths,
+      } : undefined;
       if (pending) pendingCursorPageRequestRef.current = pending;
       const outcome = await requestList(next, findQueryReason(source), { deferCommit: true });
-      if (outcome.status !== 'success') return false;
       if (pending && pendingCursorPageRequestRef.current !== pending) return false;
+      if (pending?.filterRevision !== undefined && pending.filterRevision !== filterRevisionRef.current) {
+        pendingCursorPageRequestRef.current = undefined;
+        if (mountedRef.current && outcome.status !== 'cancelled') {
+          setRuntime((current) => ({ ...current, loading: false, error: undefined }));
+        }
+        return false;
+      }
+      if (outcome.status !== 'success') return false;
       if (source === 'view' && (viewSequence === undefined || !viewApplySequenceRef.current.isCurrent(viewSequence, viewSignal))) return false;
       return commitQueryImpl(
         next,
@@ -1821,7 +1844,7 @@ function ProTableSunInstance<
     queryRef.current = next;
     setQuery(next);
     setNotice(undefined);
-    if (source === 'filter' || source === 'reset' || source === 'view') {
+    if ((source === 'filter' && !transitionEffects?.clearFilterPaths) || source === 'reset' || source === 'view') {
       restoreFilterValues(next.applied.values);
     }
     for (const path of transitionEffects?.clearFilterPaths ?? []) {
@@ -1931,17 +1954,17 @@ function ProTableSunInstance<
     }, 'refresh');
   }, [commitQuery, fixedContextKey, requestMode]);
 
-  const clearFilterChangeTimer = useCallback(() => {
-    if (filterChangeTimerRef.current === undefined) return;
-    window.clearTimeout(filterChangeTimerRef.current);
-    filterChangeTimerRef.current = undefined;
-  }, []);
-
   const closeFilterDrawer = useCallback(() => {
-    clearFilterChangeTimer();
+    if (pendingCursorPageRequestRef.current?.filterRevision !== undefined) {
+      pendingCursorPageRequestRef.current = undefined;
+      controllerRef.current?.abort();
+      setRuntime((current) => ({ ...current, loading: false, error: undefined }));
+    }
     restoreFilterValues(queryRef.current.applied.values);
+    setFilterSearch('');
+    setPendingFilterFocus(undefined);
     setFilterOpen(false);
-  }, [clearFilterChangeTimer, restoreFilterValues]);
+  }, [restoreFilterValues]);
 
   const getDependentFilterPaths = useCallback((changedPaths: readonly ValuePath[]) => {
     const pendingPaths = [...changedPaths];
@@ -1986,10 +2009,11 @@ function ProTableSunInstance<
     void commitQuery({
       applied: { ...current.applied, values: values as FilterValues },
       pagination: resetPagination(current.pagination),
-    }, 'filter');
+    }, 'filter', undefined, undefined, undefined, undefined, { clearFilterPaths: pathsToClear });
   };
 
   const onFilterValuesChange = useCallback((changedValues: Partial<FilterValues>, _allValues: FilterValues) => {
+    filterRevisionRef.current += 1;
     const changedPaths = collectChangedValuePaths(changedValues);
     clearDependentFilterValues(changedPaths);
     const patch = propsRef.current.getFilterPatch?.(changedValues, form.getFieldsValue(true));
@@ -2007,9 +2031,42 @@ function ProTableSunInstance<
     }
   }, [clearDependentFilterValues, clearFilterChangeTimer, filterOpen, form, queryFields, queryInteractionsEnabled]);
 
-  const submitFilterValues = useCallback(async (values?: Partial<FilterValues>, submitSurface?: 'quick' | 'advanced', keywordValue?: string, statusScopeValue?: unknown) => {
+  const scopeTransitionFor = useCallback((current: ListRequestParams<FilterValues>, key: string, value: unknown) => {
+    const primaryTabs = schema.scopes?.primaryTabs;
+    const currentPrimaryTabValue = primaryTabs
+      ? current.applied.scopes[primaryTabs.key] !== undefined
+        ? current.applied.scopes[primaryTabs.key]
+        : primaryTabs.defaultValue !== undefined
+          ? primaryTabs.defaultValue
+          : primaryTabs.items[0]?.value
+      : undefined;
+    const clearFilterPaths = new Map<string, readonly (string | number)[]>();
+    if (primaryTabs?.key === key) {
+      for (const fieldKey of primaryTabs.clearFilterKeys ?? []) {
+        const field = fieldsByKey.get(fieldKey);
+        if (field?.filter && queryFields.some((queryField) => queryField.key === fieldKey)) {
+          clearFilterPaths.set(fieldKey, getFilterPath(field));
+        }
+      }
+    }
+    return buildScopeTransition(
+      current,
+      key,
+      value,
+      primaryTabs,
+      currentPrimaryTabValue,
+      clearFilterPaths,
+    );
+  }, [fieldsByKey, queryFields, schema.scopes?.primaryTabs]);
+
+  const submitFilterValues = useCallback(async (
+    values?: Partial<FilterValues>,
+    surface?: 'quick' | 'advanced',
+    keywordValue?: string,
+    scopeChange?: { key: string; value: unknown },
+  ) => {
     clearFilterChangeTimer();
-    const current = queryRef.current;
+    if (!queryInteractionsEnabled) return;
     if (values) {
       const previousValues = form.getFieldsValue(true) as Partial<FilterValues>;
       form.setFieldsValue(values as FilterValues);
@@ -2020,82 +2077,86 @@ function ProTableSunInstance<
       });
       clearDependentFilterValues(changedPaths);
     }
-    let raw: Partial<FilterValues>;
+    // The drawer is modal. Finish quick edits before it opens, then validate the
+    // whole form so dependency clears and host patches survive responsive moves.
+    const revision = ++filterRevisionRef.current;
     try {
-      const formValues = form.getFieldsValue(true) as Partial<FilterValues>;
-      if (submitSurface === 'quick') {
-        const quickFields = queryFields.filter((field) =>
-          visibleLightFilterKeysRef.current.includes(String(field.key)),
-        );
-        const quickPaths = quickFields.map((field) => getFilterPath(field));
-        if (quickPaths.length) await form.validateFields(quickPaths as any);
-        let quickValues = (normalizeFilterValues(current.applied.values) ?? {}) as Record<string, unknown>;
-        for (const field of quickFields) {
-          const path = getFilterPath(field);
-          const value = getPathValue(formValues, path);
-          if (hasFilterValue(value)) setPathValue(quickValues, path, value);
-          else quickValues = withoutFilterValue(quickValues, path);
-        }
-        raw = quickValues as Partial<FilterValues>;
-      } else {
-        await form.validateFields();
-        raw = form.getFieldsValue(true) as Partial<FilterValues>;
-      }
+      await form.validateFields();
     } catch (error) {
-      const errorFields = (error as { errorFields?: Array<{ name: (string | number)[] }> }).errorFields ?? [];
-      const firstName = errorFields[0]?.name ?? [];
-      const fieldKey = String(firstName[0] ?? '');
-      const errorField = allFields.find((field) => field.key === fieldKey || stableSerialize(getFilterPath(field)) === stableSerialize(firstName));
-      const selectedQuickKeys = [...visibleLightFilterKeysRef.current];
-      const isQuickField = Boolean(errorField && selectedQuickKeys.includes(errorField.key));
-      const placement = errorField
-        ? submitSurface === 'advanced' || !isQuickField ? 'advanced' : 'quick'
-        : 'advanced';
-      if (placement === 'advanced' && errorField) setFilterOpen(true);
-      if (errorField) {
-        setPendingFilterFocus({ fieldKey: errorField.key, placement });
+      if (!mountedRef.current || revision !== filterRevisionRef.current) return;
+      const { errorFields, outOfDate } = error as { errorFields?: Array<{ name: (string | number)[] }>; outOfDate?: boolean };
+      const firstName = errorFields?.[0]?.name;
+      if (!firstName || outOfDate) return;
+      const field = queryFields.find((item) => stableSerialize(getFilterPath(item)) === stableSerialize(firstName));
+      if (!field) return;
+      const isQuick = visibleLightFilterKeysRef.current.includes(field.key);
+      const placement = isQuick && !filterOpen ? 'quick' : 'advanced';
+      if (placement === 'advanced') {
+        // A reset or a dependency can invalidate a control behind the modal.
+        if (isQuick) {
+          lastFitSignatureRef.current = '';
+          setVisibleLightFilterKeys((keys) => keys.filter((key) => key !== field.key));
+        }
+        setFilterSearch('');
+        setFilterOpen(true);
       }
+      setPendingFilterFocus({ fieldKey: field.key, placement });
       return;
     }
-    const normalized = (normalizeFilterValues(raw) ?? {}) as FilterValues;
-    const currentStatusValue = statusScope
-      ? current.applied.scopes[statusScope.key] ?? statusScope.defaultValue ?? statusScope.items[0]?.value
-      : undefined;
-    const updatesStatusScope = Boolean(statusScope && statusScopeValue !== undefined && !Object.is(currentStatusValue, statusScopeValue));
-    const currentPrimaryTabValue = primaryScope
-      ? current.applied.scopes[primaryScope.key] ?? primaryScope.defaultValue ?? primaryScope.items[0]?.value
-      : undefined;
-    const scopeTransition = updatesStatusScope && statusScope
-      ? buildScopeTransition(current, statusScope.key, statusScopeValue, primaryScope, currentPrimaryTabValue, new Map())
-      : undefined;
-    const queryBase = scopeTransition?.query ?? current;
-    const next: ListRequestParams<FilterValues> = {
+    if (!mountedRef.current || revision !== filterRevisionRef.current) return;
+    const current = queryRef.current;
+    const resetScope = drawerResetScopeRef.current;
+    const resetAll = resetScope === 'allQuery';
+    const base: ListRequestParams<FilterValues> = {
       applied: {
-        ...queryBase.applied,
-        values: pickFilterValues(schema, normalized),
+        ...current.applied,
+        ...(resetAll ? { keyword: undefined, scopes: allowedScopeValues(schema), sort: schema.table.defaultSort ?? [] } : {}),
+        values: pickFilterValues(schema, form.getFieldsValue(true)),
         ...(keywordValue !== undefined ? { keyword: keywordValue.trim() || undefined } : {}),
       },
-      pagination: resetPagination(queryBase.pagination),
+      pagination: resetPagination(current.pagination),
     };
-    const committed = await commitQuery(next, keywordValue !== undefined ? 'keyword' : 'filter');
-    if (updatesStatusScope && committed) clearSelectionForScopeChange(current, next);
-    const shouldCloseAdvancedDrawer = submitSurface === 'advanced' || (submitSurface === undefined && filterOpen);
-    if (shouldCloseAdvancedDrawer && (current.pagination.mode !== 'cursor' || committed)) setFilterOpen(false);
-  }, [allFields, clearDependentFilterValues, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, filterOpen, form, queryFieldId, queryFields, schema, statusScope]);
-  submitFilterValuesRef.current = submitFilterValues;
-  const submitQuickFilterValues = useCallback((values?: Partial<FilterValues>, keywordValue?: string) => {
-    const submission = submitFilterValuesRef.current(values, 'quick', keywordValue);
+    const transition = scopeChange ? scopeTransitionFor(base, scopeChange.key, scopeChange.value) : undefined;
+    const next = transition?.query ?? base;
+    const source = transition ? 'scope' : resetScope ? 'reset' : keywordValue !== undefined ? 'keyword' : 'filter';
+    const submission = commitQuery(next, source, undefined, undefined, undefined, undefined, transition);
+    // Offset queries update the applied values synchronously. Don't block opening
+    // the drawer on the network, or close a reopened drawer when a response arrives.
+    const cursor = current.pagination.mode === 'cursor';
+    if (cursor && !(await submission)) return;
+    if (resetAll) setKeywordDraft('');
+    if (!cursor && (transition || resetScope)) clearSelectionForScopeChange(current, next);
+    if (surface === 'advanced' || (surface === undefined && filterOpen)) {
+      setFilterSearch('');
+      setFilterOpen(false);
+    }
+    if (!cursor && surface !== 'quick') await submission;
+  }, [clearDependentFilterValues, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, filterOpen, form, queryFields, queryInteractionsEnabled, schema, scopeTransitionFor]);
+
+  const submitQuickFilterValues = useCallback((keywordValue?: string, scopeChange?: { key: string; value: unknown }) => {
+    const submission = submitFilterValues(undefined, 'quick', keywordValue, scopeChange);
     quickFilterSubmissionRef.current = submission;
     const clearPendingSubmission = () => {
       if (quickFilterSubmissionRef.current === submission) quickFilterSubmissionRef.current = undefined;
     };
     void submission.then(clearPendingSubmission, clearPendingSubmission);
     return submission;
-  }, []);
+  }, [submitFilterValues]);
   submitQuickFilterValuesRef.current = submitQuickFilterValues;
-  useEffect(() => () => {
-    if (filterChangeTimerRef.current !== undefined) window.clearTimeout(filterChangeTimerRef.current);
-  }, []);
+  useEffect(() => clearFilterChangeTimer, [clearFilterChangeTimer]);
+
+  const onScopeChange = useCallback((key: string, value: unknown) => {
+    if (!queryInteractionsEnabled) return;
+    const current = queryRef.current;
+    const transition = scopeTransitionFor(current, key, value);
+    if (!transition) return;
+    if (filterChangeTimerRef.current !== undefined || quickFilterSubmissionRef.current) {
+      void submitQuickFilterValues(undefined, { key, value });
+      return;
+    }
+    void commitQuery(transition.query, 'scope', undefined, undefined, undefined, undefined, transition);
+    if (current.pagination.mode !== 'cursor') clearSelectionForScopeChange(current, transition.query);
+  }, [clearSelectionForScopeChange, commitQuery, queryInteractionsEnabled, scopeTransitionFor, submitQuickFilterValues]);
 
   const submitKeyword = useCallback((value: string) => {
     const current = queryRef.current;
@@ -2110,15 +2171,17 @@ function ProTableSunInstance<
 
   const submitLightQuery = useCallback((value: string) => {
     setKeywordDraft(value);
-    void submitQuickFilterValuesRef.current(undefined, value);
-  }, []);
+    void submitQuickFilterValues(value);
+  }, [submitQuickFilterValues]);
 
   const resetQuery = useCallback(async (
     scope: 'allQuery' | 'formOnly' = schema.query?.resetScope ?? 'allQuery',
-    clearAll = false,
+    action: 'reset' | 'clear' | 'draft' = 'reset',
   ) => {
     clearFilterChangeTimer();
     if (!queryInteractionsEnabled) return;
+    filterRevisionRef.current += 1;
+    const clearAll = action === 'clear';
     const current = queryRef.current;
     const resetTarget = schema.query?.resetTo;
     const viewFilters = resetTarget === 'activeView' && schema.views?.snapshot.includes('filters')
@@ -2136,6 +2199,12 @@ function ProTableSunInstance<
       : resetTarget === 'activeView' || resetTarget === 'initialValues'
         ? initialValues
         : ({} as Readonly<FilterValues>);
+    if (action === 'draft') {
+      restoreFilterValues(resetValues);
+      drawerResetScopeRef.current = scope;
+      setFilterSearch('');
+      return;
+    }
     const applied = {
       ...current.applied,
       values: resetValues,
@@ -2158,60 +2227,21 @@ function ProTableSunInstance<
     } else {
       clearSelectionForScopeChange(current, next);
     }
-  }, [activeViewRecord, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, queryFields, queryInteractionsEnabled, schema]);
+  }, [activeViewRecord, clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, queryFields, queryInteractionsEnabled, restoreFilterValues, schema]);
 
   const handleRefresh = useCallback(async () => {
     invalidatePendingViewApply();
     const pending = pendingCursorPageRequestRef.current;
-    if (pending) {
-      await commitQuery(pending.query, pending.source, undefined, pending.transition);
+    if (pending && (pending.filterRevision === undefined || pending.filterRevision === filterRevisionRef.current)) {
+      await commitQuery(pending.query, pending.source, undefined, pending.transition, undefined, undefined, pending);
       return;
     }
+    pendingCursorPageRequestRef.current = undefined;
     const current = queryRef.current;
     propsRef.current.onQueryChange?.(current, 'refresh');
     if (isRequestMode(propsRef.current)) await requestList(current, 'refresh');
     else if (!requestMode && 'onRetry' in propsRef.current) propsRef.current.onRetry?.();
   }, [commitQuery, invalidatePendingViewApply, requestList, requestMode]);
-
-  const onScopeChange = useCallback((key: string, value: unknown) => {
-    if (!queryInteractionsEnabled) return;
-    const current = queryRef.current;
-    const primaryTabs = schema.scopes?.primaryTabs;
-    const currentPrimaryTabValue = primaryTabs
-      ? current.applied.scopes[primaryTabs.key] !== undefined
-        ? current.applied.scopes[primaryTabs.key]
-        : primaryTabs.defaultValue !== undefined
-          ? primaryTabs.defaultValue
-          : primaryTabs.items[0]?.value
-      : undefined;
-    const clearFilterPaths = new Map<string, readonly (string | number)[]>();
-    if (primaryTabs?.key === key) {
-      for (const fieldKey of primaryTabs.clearFilterKeys ?? []) {
-        const field = fieldsByKey.get(fieldKey);
-        if (field?.filter && queryFields.some((queryField) => queryField.key === fieldKey)) {
-          clearFilterPaths.set(fieldKey, getFilterPath(field));
-        }
-      }
-    }
-    const transition = buildScopeTransition(
-      current,
-      key,
-      value,
-      primaryTabs,
-      currentPrimaryTabValue,
-      clearFilterPaths,
-    );
-    if (!transition) return;
-    if (primaryTabs?.key === key) {
-      // Do not let a queued change-mode filter submit follow this atomic scope update.
-      clearFilterChangeTimer();
-    }
-    const next = transition.query;
-    void commitQuery(next, 'scope', undefined, undefined, undefined, undefined, {
-      clearFilterPaths: transition.clearFilterPaths,
-    });
-    if (current.pagination.mode !== 'cursor') clearSelectionForScopeChange(current, next);
-  }, [clearFilterChangeTimer, clearSelectionForScopeChange, commitQuery, fieldsByKey, queryFields, queryInteractionsEnabled, schema.scopes?.primaryTabs]);
 
   const currentColumnsSnapshot = useMemo<ListColumnSnapshot[]>(() => {
     const stateByKey = new Map(effectiveColumnStates.map((item) => [item.fieldKey, item]));
@@ -3195,6 +3225,9 @@ function ProTableSunInstance<
   );
   const drawerFields = advancedFields;
   const shouldShowDrawer = drawerFields.length > 0;
+  useLayoutEffect(() => {
+    if (filterOpen && !shouldShowDrawer) closeFilterDrawer();
+  }, [closeFilterDrawer, filterOpen, shouldShowDrawer]);
   const drawerFieldKeys = new Set(drawerFields.map((field) => field.key));
   const filterDrawerActionLabel = '筛选条件';
   const activeDrawerFilterCount = activeFilters.filter(({ field }) => drawerFieldKeys.has(field.key)).length;
@@ -3247,7 +3280,8 @@ function ProTableSunInstance<
   };
 
   useLayoutEffect(() => {
-    if (!schema.query) return undefined;
+    // Keep fields on the same surface while the user edits a drawer draft.
+    if (!schema.query || filterOpen) return undefined;
     let frame = 0;
     const scheduleFit = () => {
       if (frame) return;
@@ -3270,6 +3304,7 @@ function ProTableSunInstance<
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
+    filterOpen,
     lightCandidateSignature,
     schema.query,
     lightQuickCandidates,
@@ -3277,23 +3312,17 @@ function ProTableSunInstance<
     visibleLightFilterKeys,
   ]);
 
-  const openFilterDrawer = useCallback(() => {
+  const openFilterDrawer = useCallback(async () => {
+    while (filterChangeTimerRef.current !== undefined || quickFilterSubmissionRef.current) {
+      const pending = filterChangeTimerRef.current !== undefined
+        ? submitQuickFilterValuesRef.current()
+        : quickFilterSubmissionRef.current;
+      await pending;
+      if (!mountedRef.current) return;
+    }
     setFilterSearch('');
-    const showDrawer = () => {
-      if (mountedRef.current) setFilterOpen(true);
-    };
-    if (filterChangeTimerRef.current !== undefined) {
-      clearFilterChangeTimer();
-      void submitQuickFilterValuesRef.current().then(showDrawer, showDrawer);
-      return;
-    }
-    const pendingSubmission = quickFilterSubmissionRef.current;
-    if (pendingSubmission) {
-      void pendingSubmission.then(showDrawer, showDrawer);
-      return;
-    }
     setFilterOpen(true);
-  }, [clearFilterChangeTimer]);
+  }, []);
 
   const filterButton = shouldShowDrawer ? (
     <Tooltip
@@ -3329,6 +3358,7 @@ function ProTableSunInstance<
       (value) => value?.toLocaleLowerCase().includes(searchTerm),
     );
   });
+  const matchingKeys = new Set(filteredDrawerFields.map((field) => field.key));
   const groupId = (key: string) => `${queryFieldId}-group-${domIdPart(key)}`;
   const filterBreakpoint = viewportWidth < 576 ? 'xs' : viewportWidth < 768 ? 'sm' : viewportWidth < 992 ? 'md' : viewportWidth < 1200 ? 'lg' : viewportWidth < 1600 ? 'xl' : 'xxl';
   const filterGridColumns = schema.query?.columns?.breakpoints?.[filterBreakpoint] ??
@@ -3356,6 +3386,7 @@ function ProTableSunInstance<
           return (
             <Form.Item
               name={path as any}
+              hidden={placement === 'advanced' && !matchingKeys.has(field.key)}
               className={placement === 'quick' ? 'sxw-list-schema-workbench__quick-filter' : undefined}
               htmlFor={labelTargetId}
               label={label}
@@ -3398,12 +3429,13 @@ function ProTableSunInstance<
 
 
   const advancedGroupedFields = useMemo(() => {
-    const grouped = new Map<string, typeof filteredDrawerFields>();
-    for (const field of filteredDrawerFields) {
+    // Search only hides controls. Their validation rules must stay registered.
+    const grouped = new Map<string, typeof drawerFields>();
+    for (const field of drawerFields) {
       const key = field.filter?.groupKey ?? '';
       grouped.set(key, [...(grouped.get(key) ?? []), field]);
     }
-    const ordered: Array<{ key: string; label?: string; fields: typeof filteredDrawerFields }> = [];
+    const ordered: Array<{ key: string; label?: string; fields: typeof drawerFields }> = [];
     for (const group of filterGroups) {
       const fields = grouped.get(group.key);
       if (fields?.length) ordered.push({ key: group.key, label: group.label, fields });
@@ -3414,7 +3446,7 @@ function ProTableSunInstance<
       if (key && !filterGroups.some((group) => group.key === key) && fields.length) ordered.push({ key, label: key, fields });
     }
     return ordered;
-  }, [filterGroups, filteredDrawerFields]);
+  }, [filterGroups, drawerFields]);
 
   useEffect(() => {
     if (!pendingFilterFocus) return undefined;
@@ -3433,9 +3465,9 @@ function ProTableSunInstance<
   const focusFilterGroup = (groupKey: string) => {
     const group = document.getElementById(groupId(groupKey));
     if (!group) return;
-    const firstControl = group.querySelector<HTMLElement>(
+    const firstControl = Array.from(group.querySelectorAll<HTMLElement>(
       'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), button:not([disabled]), [role="combobox"]:not([aria-disabled="true"]), [tabindex]:not([tabindex="-1"])',
-    );
+    )).find((control) => control.getClientRects().length > 0);
     (firstControl ?? group).focus({ preventScroll: true });
     group.scrollIntoView({ block: 'start', inline: 'nearest' });
   };
@@ -3447,11 +3479,11 @@ function ProTableSunInstance<
           fields: group.fields.filter((field) => field.filter?.visibleWhen?.(values) ?? true),
         })).filter((group) => group.fields.length)
       : advancedGroupedFields;
-    if (!groups.length) return <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" />;
-
-    const targets = groups.filter((group) => group.label);
+    const matches = groups.filter((group) => group.fields.some((field) => matchingKeys.has(field.key)));
+    const targets = matches.filter((group) => group.label);
     return (
       <>
+        {!matches.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" /> : null}
         {targets.length > 1 ? (
           <nav className="sxw-list-schema-workbench__filter-nav" aria-label="跳转到筛选分组">
             {targets.map((group) => (
@@ -3474,6 +3506,7 @@ function ProTableSunInstance<
             id={group.label ? groupId(group.key) : undefined}
             tabIndex={-1}
             className="sxw-list-schema-workbench__filter-group"
+            style={matches.includes(group) ? undefined : { display: 'none' }}
             aria-label={group.label}
           >
             {group.label ? <Typography.Title level={5} style={{ margin: 0 }}>{group.label}</Typography.Title> : null}
@@ -3816,7 +3849,7 @@ function ProTableSunInstance<
         );
       })}
       {activeFilters.some(({ field }) => field.filter?.clearable !== false) || query.applied.keyword ? (
-        <Button type="link" size="small" onClick={() => void resetQuery('allQuery', true)}>
+        <Button type="link" size="small" onClick={() => void resetQuery('allQuery', 'clear')}>
           {activeFilters.some(({ field }) => field.filter?.clearable === false) ? '清空其他筛选' : '清空全部'}
         </Button>
       ) : null}
@@ -4143,7 +4176,7 @@ function ProTableSunInstance<
   }
   const emptyScopeText = Array.from(visibleEmptyScope.values(), ({ label, value }) => `${label} ${value}`).join('；');
   const adjustEmptyFilters = emptyScopeText && !emptyAction && shouldShowDrawer && queryInteractionsEnabled ? (
-    <Button type="link" size="small" onClick={() => { setFilterSearch(''); setFilterOpen(true); }}>调整筛选</Button>
+    <Button type="link" size="small" onClick={openFilterDrawer}>调整筛选</Button>
   ) : null;
   const defaultEmptyContent = (
     <Empty
@@ -4367,14 +4400,20 @@ function ProTableSunInstance<
         return;
       }
       if (!advancedFields.some((item) => item.key === fieldKey) && !drawerFields.some((item) => item.key === fieldKey)) return;
-      setFilterSearch('');
-      openFilterDrawer();
+      void openFilterDrawer();
       setPendingFilterFocus({ fieldKey, placement: 'advanced' });
     },
   }), [advancedFields, drawerFields, form, handleRefresh, openFilterDrawer, quickFields, queryFieldId, queryFields, resetQuery, submitFilterValues]);
 
   return (
-    <Form form={form} initialValues={query.applied.values as FilterValues} component={false} layout="vertical" onValuesChange={onFilterValuesChange} onFinish={(values) => filterOpen ? void submitFilterValues(values as FilterValues, 'advanced') : void submitQuickFilterValues(values as FilterValues)}>
+    <Form
+      form={form}
+      initialValues={query.applied.values as FilterValues}
+      component={false}
+      layout="vertical"
+      onValuesChange={onFilterValuesChange}
+      onFinish={() => filterOpen ? submitFilterValues(undefined, 'advanced') : submitQuickFilterValues()}
+    >
       <ListScreenContainer
         {...props.pageHeader}
         as={props.as ?? 'section'}
@@ -4437,9 +4476,15 @@ function ProTableSunInstance<
           forceRender
           onClose={closeFilterDrawer}
           destroyOnHidden={false}
-          footer={<div className="sxw-list-schema-workbench__drawer-footer"><Space><Button disabled={!queryInteractionsEnabled} onClick={async () => {
-            await resetQuery();
-          }}>重置</Button><Button onClick={closeFilterDrawer}>取消</Button><Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>应用</Button></Space></div>}
+          footer={(
+            <div className="sxw-list-schema-workbench__drawer-footer">
+              <Space>
+                <Button disabled={!queryInteractionsEnabled} onClick={() => void resetQuery(undefined, 'draft')}>重置</Button>
+                <Button onClick={closeFilterDrawer}>取消</Button>
+                <Button type="primary" loading={resultLoading} disabled={!queryInteractionsEnabled} onClick={() => void submitFilterValues(undefined, 'advanced')}>应用</Button>
+              </Space>
+            </div>
+          )}
         >
           <div className="sxw-list-schema-workbench__drawer-content">
             {appliedFiltersSummary}
@@ -4462,7 +4507,7 @@ function ProTableSunInstance<
                 />
               </div>
             ) : null}
-            {filteredDrawerFields.some((field) => field.filter?.visibleWhen) ? (
+            {drawerFields.some((field) => field.filter?.visibleWhen) ? (
               <Form.Item noStyle shouldUpdate>
                 {(instance: FormInstance<FilterValues>) => renderDrawerGroups(instance.getFieldsValue(true))}
               </Form.Item>

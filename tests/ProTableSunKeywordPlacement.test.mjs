@@ -17,7 +17,7 @@ function sourceBlock(source, start, end) {
 
 const keywordBlockSource = sourceBlock(componentSource, 'const keywordSchema =', 'const statusTabs =');
 const appliedSummarySource = sourceBlock(componentSource, 'const appliedFiltersSummary =', 'const listToolbar = (');
-const toolbarSource = sourceBlock(componentSource, '<div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">', 'const resultSummary =');
+const toolbarSource = sourceBlock(componentSource, 'ref={toolbarRowRef}', 'const resultSummary =');
 const headingSource = sourceBlock(toolbarSource, '<div ref={headingRef} className="sxw-list-schema-workbench__result-heading">', '</div>');
 const drawerContentSource = sourceBlock(componentSource, '<div className="sxw-list-schema-workbench__drawer-content">', '</Drawer>');
 
@@ -29,7 +29,7 @@ test('keyword placement API is removed: there is exactly one list layout', () =>
 
 test('keyword always leads the toolbar row, with quick filters and drawer actions beside it', () => {
   assert.match(headingSource, /\{keywordSearch\}/);
-  assert.match(headingSource, /\{quickFields\.map\(\(field\) => getLightFilterElement\(field\)\)\}/);
+  assert.match(headingSource, /\{quickFields\.map\(\(field\) => getFilterElement\(field, 'quick'\)\)\}/);
   assert.doesNotMatch(headingSource, /\{filterButton\}|\{lightResetButton\}/);
   assert.match(toolbarSource, /sxw-list-schema-workbench__query-actions/);
   assert.match(toolbarSource, /sxw-list-schema-workbench__toolbar-actions/);

@@ -211,7 +211,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `ProTableSun` 统一使用紧凑筛选工具栏：关键词固定在结果工具栏，快捷字段直接显示原生 Ant Design 控件，并按容器宽度使用响应式栅格，优先单行、最多两行；超出容量的字段和高级字段进入同一个筛选抽屉。快捷筛选值变化后自动提交；高级筛选抽屉保留草稿，由“应用”提交、“取消”放弃。关键词搜索、状态 Tab 和快捷控件跟随表格密度映射为 Ant Design `small/middle/large`；触屏端快捷控件和状态选项保留 44px 最小命中尺寸。筛选字段、草稿、验证、请求及保存视图统一由当前 `ListSchema` 管理；重置为带可访问名称和 Tooltip 的图标按钮。当前空结果展示已应用查询范围，宿主可通过 `ListRequestResult.emptyScope` 提供实际生效的隐含条件和规范化值。旧 schema 的 `query.filterPresentation` 保留用于过渡，但已废弃且不再切换样式。页面级条件使用独立的 `PageFilterSchema`，不进入列表查询。
 
-`ProTableSun` 的筛选抽屉按 `query.groups` 与 `filter.groupKey` 组织字段。多组时可按组名定位，导航随宽度换行，搜索或条件联动后只保留有可见字段的组。
+`ProTableSun` 的筛选抽屉按 `query.groups` 与 `filter.groupKey` 组织字段。多组时可按组名定位，导航随宽度换行，搜索或条件联动后只显示有可见字段的组。抽屉“重置”修改草稿，工具栏“重置”立即生效。目录“仅快捷筛选”展示无关键词框时的自动查询。
 
 `query.drawerWidth` 控制高级筛选抽屉的最大 CSS 宽度，默认 720px，超出当前视口时收缩。字段默认排三列，在小于 768px 的视口排一列，页面可通过 `query.columns` 覆写列数。数字输入控件默认填满所在网格列。日期范围筛选沿用 Ant Design RangePicker，双月日历与预设超过空间时在浮层内滚动。
 

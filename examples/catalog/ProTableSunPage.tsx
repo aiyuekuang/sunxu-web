@@ -46,7 +46,7 @@ type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
 type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
-type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race' | 'device-column-widths';
+type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'quick-only' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race' | 'device-column-widths';
 
 type DemoProduct = {
   id: string;
@@ -774,7 +774,7 @@ export function ProTableSunPage() {
         { key: 'criteria', label: '嵌套条件' },
         { key: 'dates', label: '建档时间' },
       ],
-      keyword: {
+      keyword: stateScenario === 'quick-only' ? undefined : {
         ariaLabel: '搜索产品名称、编码或规格',
         placeholder: '产品名称、编码或规格',
       },
@@ -1300,6 +1300,7 @@ export function ProTableSunPage() {
     { value: 'filter-contract', label: '嵌套筛选契约' },
     { value: 'no-pagination-export', label: '无分页全量导出' },
     { value: 'slow', label: '慢请求与取消' },
+    { value: 'quick-only', label: '仅快捷筛选' },
     { value: 'validation', label: '筛选校验' },
     { value: 'filter-cancel', label: '筛选取消' },
     { value: 'batch-partial', label: '批量部分失败' },
@@ -1324,8 +1325,9 @@ export function ProTableSunPage() {
     'filter-contract': `在筛选抽屉移除「嵌套分类」标签可同时清除嵌套单位与规格，保留「保留的嵌套值」。已取消候选请求 ${abortedOptionRequestCount} 次。受控本地列表可检查同值查询对象重建后的草稿。`,
     'no-pagination-export': '列表使用 mode=none 返回完整查询结果，不显示分页；导出快照不含分页状态。',
     slow: `请求延迟 1 秒；切换分类或状态会取消上一个请求。已取消 ${abortedRequestCount} 次。`,
-    validation: '产品编码增加必填校验；点击“应用”后检查抽屉打开、错误文案和首错聚焦。',
-    'filter-cancel': '打开“更多筛选”，修改产品编码后点“取消”；草稿应还原为已应用值，列表请求不应改变。',
+    'quick-only': '选择单位或输入产品编码，停顿后列表自动更新。缩小容器可将字段移入筛选抽屉。',
+    validation: '在筛选抽屉清空产品编码并点击“应用”，检查必填提示和首错聚焦。',
+    'filter-cancel': '在筛选抽屉修改产品编码或点击“重置”，再点“取消”，应保留原条件和列表结果。',
     'batch-partial': '选中至少三行并执行“批量停用”，查看逐项结果，再重试失败项。',
     'view-conflict': '切换到个人视图、修改筛选后点“保存”，检查并发冲突提示与状态保留。',
     'view-race': '选择“停用复核”后，在宿主视图回调延迟的 2.5 秒内切换状态并翻到第 2 页；新筛选完成后，旧回调迟到返回也不得恢复旧查询或错误状态。',
@@ -1333,7 +1335,10 @@ export function ProTableSunPage() {
   };
   const changeStateScenario = (next: DemoStateScenario) => {
     const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'row-action-visibility', 'custom-action-column', 'empty-stale-error', 'device-column-widths'].includes(next);
-    const targetLayout: LayoutMode = next === 'filter-contract' ? 'advanced' : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
+    const targetLayout: LayoutMode = next === 'quick-only' ? 'light'
+      : ['filter-contract', 'validation', 'filter-cancel'].includes(next) ? 'advanced'
+      : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
+    if (next === 'quick-only') setLightFilterCount(2);
     if (targetLayout !== layoutMode) setLayoutMode(targetLayout);
     if (next === 'empty-stale-error' || stateScenario === 'empty-stale-error') emptyStaleInitialQueryKeyRef.current = undefined;
     if (next === 'error' || next === 'error-retry-disabled') setFailNextRequest(true);

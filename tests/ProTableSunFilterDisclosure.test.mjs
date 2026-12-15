@@ -19,7 +19,7 @@ test('high-priority quick fields render inline with responsive fitting', () => {
   assert.match(component, /const quickCandidates = queryFields\.filter\(\(field\) => \(field\.filter\?\.surface \?\? 'quick'\) !== 'advanced'\)/);
   assert.match(component, /frequencyRank\[left\.filter\?\.frequency \?\? 'medium'\]/);
   assert.match(component, /const quickFields = lightQuickCandidates\.filter\(\(field\) => stableVisibleLightKeys\.has\(field\.key\)\)/);
-  assert.match(heading, /\{quickFields\.map\(\(field\) => getLightFilterElement\(field\)\)\}/);
+  assert.match(heading, /\{quickFields\.map\(\(field\) => getFilterElement\(field, 'quick'\)\)\}/);
   assert.match(component, /const advancedFields = queryFields\.filter\(\(field\) => !selectedQuickKeys\.has\(field\.key\)\)/);
 });
 
@@ -55,7 +55,6 @@ test('fit work is throttled to one pass per frame and skips when inputs are unch
 
 test('the drawer entry and reset sit in their own right-aligned query-actions group', () => {
   const filterButton = sourceBlock(component, 'const filterButton = shouldShowDrawer ?', 'const filteredDrawerFields =');
-  const toolbar = sourceBlock(component, '<div ref={toolbarRowRef} className="sxw-list-schema-workbench__result-toolbar">', '</div>\n');
   const actionsGroup = sourceBlock(component, 'className="sxw-list-schema-workbench__query-actions"', 'sxw-list-schema-workbench__toolbar-actions');
 
   assert.match(component, /const filterDrawerActionLabel = '筛选条件';/);
@@ -65,10 +64,10 @@ test('the drawer entry and reset sit in their own right-aligned query-actions gr
   assert.match(component, /const openFilterDrawer = useCallback\([\s\S]*?setFilterOpen\(true\)/);
   assert.match(filterButton, /ref=\{filterActionRef\}/);
   assert.match(actionsGroup, /\{filterButton\}/);
-  assert.doesNotMatch(actionsGroup, /lightApplyButton/);
+  assert.doesNotMatch(actionsGroup, /lightApplyButton|查询/);
   assert.match(actionsGroup, /\{lightResetButton\}/);
   assert.doesNotMatch(component, /showLightApplyButton|查询筛选条件/);
-  assert.doesNotMatch(schemaTypes, /applyMode\?: 'submit' \| 'change'/);
+  assert.doesNotMatch(schemaTypes, /\bapplyMode\b/);
 });
 
 test('status scope stays directly accessible in the toolbar', () => {
@@ -77,26 +76,21 @@ test('status scope stays directly accessible in the toolbar', () => {
   assert.match(component, /\{statusTabs\}/);
 });
 
-test('the light popover panel keeps its applied-value chip, dirty flag and quick submit path', () => {
-  const lightElement = sourceBlock(component, 'const getLightFilterElement =', 'const getFilterElement =');
+test('quick fields render accessible controls and submit their edits automatically', () => {
+  const control = sourceBlock(component, 'const getFilterElement =', 'const advancedGroupedFields =');
+  const change = sourceBlock(component, 'const onFilterValuesChange =', 'const scopeTransitionFor =');
 
-  assert.match(lightElement, /aria-label=\{`筛选\$\{label\}`\}/);
-  assert.match(lightElement, /data-active=\{hasAppliedValue \? 'true' : undefined\}/);
-  assert.match(lightElement, /data-dirty=\{dirty \? 'true' : undefined\}/);
-  assert.match(lightElement, /submitFilterValues\(undefined, 'quick'\)/);
+  assert.match(control, /ariaLabel=\{placement === 'quick' \? label : undefined\}/);
+  assert.match(change, /changedQuickField && queryInteractionsEnabled && !filterOpen/);
+  assert.match(change, /submitQuickFilterValuesRef\.current\(\);\s*}, 300\)/);
 });
 
-test('discarding unapplied values on quick popover dismissal is opt-in', () => {
-  const lightElement = sourceBlock(component, 'const getLightFilterElement =', 'const getFilterElement =');
-  const cancel = sourceBlock(lightElement, 'const cancel =', 'const apply =');
-  const keyboard = sourceBlock(lightElement, 'onKeyDown={(event) => {', '}}');
-  const visibility = sourceBlock(lightElement, 'onOpenChange={(nextOpen) => {', '}}');
-
-  assert.match(schemaTypes, /quickFilterDismissal\?: 'preserve' \| 'discard'/);
-  assert.match(lightElement, /const discardOnDismiss = schema\.query\?\.quickFilterDismissal === 'discard'/);
-  assert.match(lightElement, /const discardDraft = \(\) => restoreFilterValues\(queryRef\.current\.applied\.values\)/);
-  assert.match(cancel, /discardDraft\(\);\s*closeAndReturnFocus\(\);/);
-  assert.match(keyboard, /if \(event\.key !== 'Escape'\) return;[\s\S]*?if \(discardOnDismiss\) discardDraft\(\);\s*closeAndReturnFocus\(\);/);
-  assert.match(visibility, /else \{\s*if \(open && discardOnDismiss\) discardDraft\(\);\s*setOpenLightFilterKey/);
-  assert.doesNotMatch(visibility, /closeAndReturnFocus|cancel\(\)/);
+test('drawer edits remain pending until applied and are discarded on dismissal', () => {
+  const close = sourceBlock(component, 'const closeFilterDrawer =', 'const getDependentFilterPaths =');
+  const drawer = sourceBlock(component, 'className="sxw-list-schema-workbench__filter-drawer"', '</Drawer>');
+  assert.match(close, /restoreFilterValues\(queryRef\.current\.applied\.values\)/);
+  assert.match(drawer, /onClose=\{closeFilterDrawer\}/);
+  assert.match(drawer, /onClick=\{closeFilterDrawer\}/);
+  assert.match(drawer, /resetQuery\(undefined, 'draft'\)/);
+  assert.match(drawer, /submitFilterValues\(undefined, 'advanced'\)/);
 });
