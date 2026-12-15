@@ -212,10 +212,10 @@ Sunxu 直接复用适用的 Pro 设计，不为保持 API 外观逐项复刻 Pro
 - `query.mode` 定义整个表单布局：`inline` 所有查询项在行内，`advanced` 全部在 Drawer，`hybrid` 才按字段位置拆成快捷区和高级区。字段 `filter.surface` 可为 `quick` / `advanced` / `both`；同字段出现在两处时共享一个值。
 - `frequency` 用于空间不足时的收纳优先级（默认 `medium`）；同频字段顺序由 `query.fields` 数组决定。组件不会把业务标为高级的字段悄悄提升到首屏。
 - 9–50 个字段应在 `query.groups` 定义业务分组，字段以 `groupKey` 引用；字段搜索只过滤候选控件，不改动或清除已应用值。MES 复杂单据默认把字段全部展开，不新增 Drawer 内第二层折叠。
-- 高级筛选 Drawer 的字段区独立滚动，底部查询/重置/取消操作固定可见；21 个以上字段可用分组定位，窄屏保留单列分组浏览。
+- 高级筛选 Drawer 的字段区独立滚动，底部应用/重置/取消操作固定可见；21 个以上字段可用分组定位，窄屏保留单列分组浏览。
 - 窄屏下快捷区默认只显示关键词和一个最常用范围/条件，其余进入 Drawer；不以隐藏条件或横向滚动整页换取首屏密度。
 - “更多筛选”显示**已应用的表单筛选字段数**，不是 schema 配置字段总数；关键词、Tab/状态和 Facet 分别呈现，不重复计数。日期区间、多选值各按一个字段计数。已应用表单条件以可移除的 chips 呈现；数量多时折叠显示并允许展开查看，不丢失清除单项/全部的能力。
-- 快捷筛选在提交模式下共享同一草稿与查询按钮；选择变化不会造成快捷区已查询、高级区未查询的双重状态。
+- 快捷筛选值变化后经 300ms 防抖自动提交；高级筛选 Drawer 独立保留草稿，由“应用”提交、“取消”放弃。
 - 若后续有多个页面证明确实需要列头过滤，再定义独立的 `columnFilters` 语义并明确它与 FilterForm 的字段映射；不得让同一业务条件在两处各自维护一份值。
 - 1–3、4–8 等界限是第一轮布局规则；以 1440×900 和 390×844 真实路由测量后校准，不因某页空间不足就局部改 CSS 或另造工作台。MES 文档型列表沿用当前公共 Drawer“全部展开”的规则，不能直接采用可折叠示例。
 
@@ -719,7 +719,6 @@ type FilterFormSchema<
   };
   searchable?: boolean | { enabled?: boolean; threshold?: number; placeholder?: string; ariaLabel?: string };
   columns?: { default: number; breakpoints?: Record<string, number> };
-  applyMode?: 'submit' | 'change';
   resetTo?: 'empty' | 'initialValues';
   resetScope?: 'allQuery' | 'formOnly';
   initialValues?: Partial<FilterValues>; // 首次按字段路径合并：schema < 启用视图快照 < initialQuery.values
@@ -1097,7 +1096,7 @@ type ListRendererRegistry<Row, FilterValues extends object, Summary = unknown> =
 | Schema 区域 | 负责配置的主要 API | 渲染后的固定职责 |
 |---|---|---|
 | 工作台与范围 | `layout`、`height`、`scopes.primaryTabs/statusFilters/facet`、各范围项的 `persistence` | 页面/嵌入边界、内容/填充高度、范围控件、Facet 位置和响应式行为 |
-| 查询表单 | `query.mode/fields/keyword/applyMode/resetScope`，字段上的 `filter` | 关键词、快捷条件、高级 Drawer、分组、查询/重置、依赖和错误呈现 |
+| 查询表单 | `query.mode/fields/keyword/resetScope`，字段上的 `filter` | 关键词、自动提交的快捷条件、高级 Drawer 的草稿与应用、分组、重置、依赖和错误呈现 |
 | 字段目录 | `fields[].key/dataIndex/title/display/displayFormat/filter.control` | 一份字段定义驱动列和筛选；单元格展示与查询控件各有明确类型、格式、选项和必要 renderer key |
 | 表格 | `table` 与 `fields[].table` | 表头、行、宽度/固定/排序、密度、滚动、树/展开、汇总和列设置 |
 | 选择与操作 | `selection`、`rowActions`、`toolbar`、`onPrepareBatchAction/onBatchAction` | 选择提示、批量预检摘要/逐项结果、三点行操作菜单、列表级主次操作、刷新和列设置按钮；业务预检/执行由宿主注入 |
@@ -1344,7 +1343,6 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
       placeholder: '搜索版本号、更新说明',
       ariaLabel: '关键词搜索',
     },
-    applyMode: 'submit',
     resetTo: 'initialValues',
     resetScope: 'allQuery',
     initialValues: {},

@@ -61,11 +61,14 @@ test('the drawer entry and reset sit in their own right-aligned query-actions gr
   assert.match(component, /const filterDrawerActionLabel = '筛选条件';/);
   assert.match(filterButton, /aria-label=\{`筛选\$\{activeDrawerFilterCount/);
   assert.match(filterButton, /已应用 \$\{activeDrawerFilterCount\} 项/);
-  assert.match(filterButton, /setFilterOpen\(true\)/);
+  assert.match(filterButton, /onClick=\{openFilterDrawer\}/);
+  assert.match(component, /const openFilterDrawer = useCallback\([\s\S]*?setFilterOpen\(true\)/);
   assert.match(filterButton, /ref=\{filterActionRef\}/);
   assert.match(actionsGroup, /\{filterButton\}/);
-  assert.match(actionsGroup, /\{lightApplyButton\}/);
+  assert.doesNotMatch(actionsGroup, /lightApplyButton/);
   assert.match(actionsGroup, /\{lightResetButton\}/);
+  assert.doesNotMatch(component, /showLightApplyButton|查询筛选条件/);
+  assert.doesNotMatch(schemaTypes, /applyMode\?: 'submit' \| 'change'/);
 });
 
 test('status scope stays directly accessible in the toolbar', () => {

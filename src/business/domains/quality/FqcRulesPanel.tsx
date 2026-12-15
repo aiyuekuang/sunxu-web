@@ -428,7 +428,6 @@ export function FqcRulesPanel({
           { key: 'scope', label: '适用范围' },
           { key: 'policy', label: '规则条件' },
         ],
-        applyMode: 'submit',
         resetTo: 'empty',
         resetScope: 'allQuery',
       },

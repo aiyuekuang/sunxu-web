@@ -430,7 +430,6 @@ export function createBusinessInvoiceDetailLedgerProTable<
         { key: 'invoice', label: '发票条件' },
       ],
       columns: { default: 3, breakpoints: { sm: 1, md: 2, lg: 3, xl: 4 } },
-      applyMode: 'submit',
       resetTo: 'empty',
       resetScope: 'allQuery',
     },

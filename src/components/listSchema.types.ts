@@ -411,7 +411,6 @@ export type FilterFormSchema<
   drawerWidth?: number;
   /** Overrides the built-in layout of one column below 768 CSS pixels and three columns from 768 CSS pixels. */
   columns?: { default: number; breakpoints?: Readonly<Record<string, number>> };
-  applyMode?: 'submit' | 'change';
   /** @deprecated Quick filters render inline; retained for source compatibility and ignored. */
   quickFilterDismissal?: 'preserve' | 'discard';
   resetTo?: 'empty' | 'initialValues' | 'activeView';

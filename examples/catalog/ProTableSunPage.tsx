@@ -46,7 +46,7 @@ type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
 type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
-type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'change-validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race' | 'device-column-widths';
+type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race' | 'device-column-widths';
 
 type DemoProduct = {
   id: string;
@@ -670,7 +670,7 @@ export function ProTableSunPage() {
       if (isRowActionVisibility && (lightConfiguredField.key === 'name' || lightConfiguredField.key === 'code')) {
         return { ...lightConfiguredField, table: { ...lightConfiguredField.table, fixed: undefined } };
       }
-      if (!['validation', 'change-validation'].includes(stateScenario) || field.key !== 'code') return lightConfiguredField;
+      if (stateScenario !== 'validation' || field.key !== 'code') return lightConfiguredField;
       return {
         ...lightConfiguredField,
         filter: {
@@ -779,7 +779,6 @@ export function ProTableSunPage() {
         placeholder: '产品名称、编码或规格',
       },
       searchable: { enabled: true, threshold: 3, placeholder: '搜索筛选字段' },
-      applyMode: stateScenario === 'change-validation' ? 'change' : 'submit',
       resetScope: 'allQuery',
       initialValues: stateScenario === 'filter-contract'
         ? { ...baseFilters, criteria: { unit: '米', material: '304', pinned: '保留值' } }
@@ -1302,7 +1301,6 @@ export function ProTableSunPage() {
     { value: 'no-pagination-export', label: '无分页全量导出' },
     { value: 'slow', label: '慢请求与取消' },
     { value: 'validation', label: '筛选校验' },
-    { value: 'change-validation', label: '变更提交校验' },
     { value: 'filter-cancel', label: '筛选取消' },
     { value: 'batch-partial', label: '批量部分失败' },
     { value: 'view-conflict', label: '视图保存冲突' },
@@ -1326,8 +1324,7 @@ export function ProTableSunPage() {
     'filter-contract': `在筛选抽屉移除「嵌套分类」标签可同时清除嵌套单位与规格，保留「保留的嵌套值」。已取消候选请求 ${abortedOptionRequestCount} 次。受控本地列表可检查同值查询对象重建后的草稿。`,
     'no-pagination-export': '列表使用 mode=none 返回完整查询结果，不显示分页；导出快照不含分页状态。',
     slow: `请求延迟 1 秒；切换分类或状态会取消上一个请求。已取消 ${abortedRequestCount} 次。`,
-    validation: '产品编码增加必填校验；点击“查询”后检查抽屉打开、错误文案和首错聚焦。',
-    'change-validation': '查询模式改为值变化即提交；在高级筛选中填入再清空产品编码，空值应阻止提交并显示校验错误。',
+    validation: '产品编码增加必填校验；点击“应用”后检查抽屉打开、错误文案和首错聚焦。',
     'filter-cancel': '打开“更多筛选”，修改产品编码后点“取消”；草稿应还原为已应用值，列表请求不应改变。',
     'batch-partial': '选中至少三行并执行“批量停用”，查看逐项结果，再重试失败项。',
     'view-conflict': '切换到个人视图、修改筛选后点“保存”，检查并发冲突提示与状态保留。',
