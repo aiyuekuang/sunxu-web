@@ -1,16 +1,39 @@
-export type ImportTargetType =
-  | 'bom'
-  | 'process_route'
-  | 'material'
-  | 'customer'
-  | 'supplier'
-  | 'equipment'
-  | 'tooling'
-  | 'work_order'
-  | 'quality_template'
-  | 'material_supplier'
-  | 'material_supplier_price'
-  | 'sales_price_list';
+import type { ReactNode } from 'react';
+
+/** Hosts can augment this with their generated targetType union. */
+export interface ImportWorkbenchBindings {
+  readonly targetTypeHint?: never;
+}
+export type ImportTargetType = ImportWorkbenchBindings extends {
+  targetType: infer T extends string;
+}
+  ? T
+  : string;
+
+export type ImportWorkbenchMode =
+  | 'create'
+  | 'update'
+  | 'upsert'
+  | 'opening'
+  | 'fill';
+
+export interface ImportWorkbenchContext {
+  warehouseId?: string;
+  locationId?: string;
+  businessDate?: string;
+  orderId?: string;
+  snapshotVersion?: number;
+  countedAt?: string;
+  blind?: boolean;
+}
+
+export interface ImportWorkbenchScope {
+  targetType: ImportTargetType;
+  profileId?: string;
+  mode?: ImportWorkbenchMode;
+  context?: ImportWorkbenchContext;
+  updateFields?: string[];
+}
 
 export type ImportWorkbenchTargetOption = {
   value: ImportTargetType;
@@ -21,14 +44,27 @@ export type ImportWorkbenchTargetOption = {
   requiredPermission?: string;
 };
 
+export interface ImportWorkbenchField {
+  key: string;
+  label: string;
+  writable?: boolean;
+}
+
 export interface ImportWorkbenchRow {
   id?: string;
   sourceRowNo: number;
-  status?: 'valid' | 'warning' | 'error' | 'imported' | string;
+  status?: string;
   errors?: string[];
   warnings?: string[];
   errorJson?: string[];
   warningJson?: string[];
+  rawJson?: Record<string, unknown>;
+  mappedJson?: Record<string, unknown>;
+}
+
+export interface ImportWorkbenchColumnMapping {
+  source: string;
+  target: string;
 }
 
 export interface ImportWorkbenchPreview {
@@ -40,26 +76,67 @@ export interface ImportWorkbenchPreview {
     errorRows?: number;
   };
   rows?: ImportWorkbenchRow[];
+  planVersion?: number;
+  expiresAt?: string;
+  headers?: string[];
+  fields?: ImportWorkbenchField[];
+  mappings?: ImportWorkbenchColumnMapping[];
+  sheetNames?: string[];
+  needsMapping?: boolean;
+  needsCountedAt?: boolean;
+  needsCountConfirmation?: boolean;
+}
+
+export interface ImportWorkbenchResult {
+  importedRows?: number;
+  errors?: string[];
+  receipts?: { sourceRowNo: number; businessId: string; businessNo?: string }[];
+}
+
+export interface ImportWorkbenchAppliedRows {
+  jobId: string;
+  planVersion?: number;
+  rows: ImportWorkbenchRow[];
+  countedAt?: string;
 }
 
 export interface ImportWorkbenchCapabilities {
-  requestTemplate: (params: {
-    targetType: ImportTargetType;
-    profileId?: string;
-  }) => Promise<unknown>;
-  preview: (params: {
-    targetType: ImportTargetType;
-    profileId?: string;
-    base64: string;
-    fileName: string;
-  }) => Promise<ImportWorkbenchPreview>;
+  requestTemplate: (
+    params: ImportWorkbenchScope & {
+      templateKind?: 'update';
+      scopeIds?: string[];
+    },
+  ) => Promise<unknown>;
+  preview: (
+    params: ImportWorkbenchScope & {
+      base64: string;
+      fileName: string;
+      columnMappings?: ImportWorkbenchColumnMapping[];
+      sheetName?: string;
+    },
+  ) => Promise<ImportWorkbenchPreview>;
   requestRows: (params: {
     jobId: string;
     page: number;
     pageSize: number;
-  }) => Promise<{ list?: ImportWorkbenchRow[] }>;
+  }) => Promise<{ list?: ImportWorkbenchRow[]; total?: number }>;
   execute: (params: {
     id: string;
     allowWarnings: boolean;
-  }) => Promise<{ importedRows?: number; errors?: string[] }>;
+    planVersion?: number;
+    clientRequestId?: string;
+  }) => Promise<ImportWorkbenchResult>;
+  requestFeedback?: (params: { id: string }) => Promise<unknown>;
+  requestFields?: (params: {
+    targetType: ImportTargetType;
+  }) => Promise<ImportWorkbenchField[]>;
+}
+
+export interface ImportWorkbenchOptions {
+  modes?: readonly ImportWorkbenchMode[];
+  context?: ImportWorkbenchContext;
+  contextFields?: ReactNode;
+  scopeIds?: string[];
+  onComplete?: (result: ImportWorkbenchResult) => void;
+  renderReceiptActions?: (result: ImportWorkbenchResult) => ReactNode;
 }

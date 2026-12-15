@@ -1,8 +1,8 @@
 import type { ProFormSelectProps } from '@ant-design/pro-components';
-import type { ReactNode } from 'react';
 import type { FormInstance } from 'antd';
-import type { BatchMaterialRecord } from './batch-material-add-types';
+import type { ReactNode } from 'react';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
+import type { BatchMaterialRecord } from './batch-material-add-types';
 
 export type StockCountLineSelectRequest = NonNullable<
   ProFormSelectProps['request']
@@ -15,6 +15,18 @@ export type StockCountLineConfigTarget =
   | 'warehouseLocations';
 
 export interface StockCountLineFormRow {
+  version?: number;
+  actualQty?: number;
+  countedAt?: string;
+  importJobId?: string;
+  importDisplay?: {
+    materialName?: string;
+    materialCode?: string;
+    materialSpec?: string;
+    unit?: string;
+    locationCode?: string;
+    owner?: string;
+  };
   id?: string;
   materialId?: string;
   /** Full picker record is only a form-display snapshot and is not submitted. */
@@ -73,6 +85,7 @@ export interface StockCountLineFormListProps<
   showLocationControl: boolean;
   lineCustomFieldSchema: DocumentLineCustomFieldSchema | null | undefined;
   titlePrefix: string;
+  importArea?: ReactNode;
   minLineCount?: number;
   capabilities: StockCountLineFormCapabilities<TLine>;
 }

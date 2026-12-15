@@ -623,11 +623,12 @@
 
 #### `ImportWorkbenchDrawer` 组件规格
 
-- **职责 / 层级**：业务快速导入工作台；支持单目标与多目标模式，按宿主权限过滤目标，并提供模板下载、Excel 预览、确认导入与逐行诊断。
-- **状态 / 交互**：抽屉开关时初始化首个可用目标并重置文件、预览、行和警告策略；切换目标时清空当前预览。保留模板下载、预览、执行各自的 loading，预览失败经宿主请求拦截器反馈，成功后显示汇总及最多 100 条诊断行；执行返回 errors 时保留抽屉并展示错误，否则提示导入行数、调用 `onSuccess` 并关闭。
-- **警告策略 / 数据**：目标可分别设置 `allowWarningsByDefault`；用户可以勾选允许警告行导入。预览优先使用响应内 rows，没有 rows 但有 jobId 时再请求第一页 100 行；行错误和警告兼容数组字段与 JSON 字段。
-- **边界**：`BusinessUiProvider.importWorkbenchCapabilities` 注入模板、预览、诊断行及执行服务；权限布尔结果由 `BusinessUiProvider.hasPermission` 提供。组件不依赖 Umi、业务请求模块或权限 API。
-- **证据**：组件来源 SHA-256 为 `b0fd04fe287fe3fc5a34ef90ea85a6594afc2b53e7b22632012eddb0ba51bf20`；Catalog 展示多目标、权限过滤、警告行和诊断行。UV 暂停期间真实目录路由、视口几何和键盘/主题验收为 `UNVERIFIED`。
+- PC 资料维护、建账和盘点人员从当前工具栏或原单进入，直接选择 XLSX。已有仓库、来源、有效权限由宿主传入，避免二次选单或另建导入中心。只有可编辑档案才选模式，关联数据和可写字段由业务服务裁定。
+- `sunxu-web/business/documents` 公开抽屉保留 `targetType / targets / profileId / open / onClose / onSuccess`。宿主按需提供 `modes / context / contextFields / onComplete`。目标键由宿主的 `ImportWorkbenchBindings` 绑定，权限、模板、字段、预览、分页、校对表和执行服务由 `BusinessUiProvider` 注入。切换目标、模式、范围或文件后旧预览作废，重新预检后才能执行。
+- 内部通用文件区由抽屉和盘点原表单共同使用。文件选择后自动预检，工作表不唯一时选表，列歧义时可更正映射。差异及错误支持筛选和翻页。预检失败保留文件，警告要求确认，零变更不写入。直接执行以任务和计划标识返回单据回执，带入模式只向表单传完整行和任务标识，原表单负责保存和关闭。更新模式的 `scopeIds` 仅限定下载记录，上传按文件逐行核对。失败保留反馈，部分成功按行区分已导入与未导入，校对表只含未成功分组。
+- 使用 AntD 6 的 Drawer、Space、Upload、Select、Button、Checkbox、Alert，表格沿用 ResizableTable。操作行窄屏自动换行，长文本折行，表格独立横向滚动。交互、焦点、禁用、加载、选择和主题色继承默认令牌。错误播报且可重试，汇总有状态播报，图标按钮提供无障碍名称。
+- 库存领域在 `CreateStockCountModal` 和 `StockCountDetailDrawer` 通过 `imports` 注入目标与回填适配，分别处理范围、实盘。勾选明细可只下载所选行，未勾选则下载全单。复用 `StockCountLineFormList`，已盘值须明确开始才保存，空白不清值，冲突确认后替换。按可用动作开放暂存和提交，审核表单补差异原因，盲盘不展示受控数量。关闭或重建前保护尚未提交的更改，保存失败可保留输入重试。
+- 目录示例见 `ImportWorkbenchDrawerDemo`、`StockCountDocumentComponentsDemo`。真实接口、权限、页面渲染、主题、视口与键盘交互均为 `UNVERIFIED`。
 
 #### `BomImportWorkbenchDrawer` 组件规格
 

@@ -2,24 +2,23 @@ import { ProFormDatePicker, ProFormSelect } from '@ant-design/pro-components';
 import { Button, Form, Space, Tag, Typography } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useMemo, useRef, useState } from 'react';
-import { SectionCard } from '../../src/components/SectionCard';
-import { BusinessUiProvider } from '../../src/business/providers/BusinessUiProvider';
+import type { DocumentLineCustomFieldSchema } from '../../src/business/domains/documents/document-line-custom-field-types';
 import { CreateStockCountModal } from '../../src/business/domains/inventory/CreateStockCountModal';
 import { StockCountDetailDrawer } from '../../src/business/domains/inventory/StockCountDetailDrawer';
 import type { BatchMaterialRecord } from '../../src/business/domains/inventory/batch-material-add-types';
-import type { DocumentLineCustomFieldSchema } from '../../src/business/domains/documents/document-line-custom-field-types';
-import type {
-  MaterialTablePickerCapabilities,
-} from '../../src/business/domains/inventory/material-table-picker-types';
+import type { MaterialTablePickerCapabilities } from '../../src/business/domains/inventory/material-table-picker-types';
 import type {
   CreateStockCountModalProps,
   StockCountCreateCapabilities,
   StockCountCreateFormValues,
   StockCountDetailCapabilities,
   StockCountDetailModel,
+  StockCountImports,
   StockCountLineFormValue,
 } from '../../src/business/domains/inventory/stock-count-document-components-types';
 import type { StockCountLineFormCapabilities } from '../../src/business/domains/inventory/stock-count-line-form-list-types';
+import { BusinessUiProvider } from '../../src/business/providers/BusinessUiProvider';
+import { SectionCard } from '../../src/components/SectionCard';
 
 const customFieldSchema: DocumentLineCustomFieldSchema = {
   schemaVersion: 2,
@@ -55,51 +54,52 @@ const materials: BatchMaterialRecord[] = [
   },
 ];
 
-const demoLineCapabilities: StockCountLineFormCapabilities<StockCountLineFormValue> = {
-  hasActiveMaterialOptions: async () => true,
-  ownerTypes: {
-    options: [
-      { label: '公司', value: 'company' },
-      { label: '客户', value: 'customer' },
-      { label: '供应商', value: 'supplier' },
-    ],
-    customerValue: 'customer',
-    supplierValue: 'supplier',
-  },
-  createRowFromMaterial: (material) => ({
-    materialId: material.id,
-    materialRecord: material,
-    materialOption: {
-      label: [material.code, material.name, material.spec]
-        .filter(Boolean)
-        .join(' · '),
-      value: material.id,
+const demoLineCapabilities: StockCountLineFormCapabilities<StockCountLineFormValue> =
+  {
+    hasActiveMaterialOptions: async () => true,
+    ownerTypes: {
+      options: [
+        { label: '公司', value: 'company' },
+        { label: '客户', value: 'customer' },
+        { label: '供应商', value: 'supplier' },
+      ],
+      customerValue: 'customer',
+      supplierValue: 'supplier',
     },
-    ownerType: 'company',
-    customFieldSchemaVersion: customFieldSchema.schemaVersion,
-    customValues: {},
-  }),
-  requestCustomerOwnerOptions: async () => [
-    { label: '演示客户', value: 'customer-demo' },
-  ],
-  requestSupplierOwnerOptions: async () => [
-    { label: '演示供应商', value: 'supplier-demo' },
-  ],
-  requestStockLocationOptions: async () => [
-    { label: '原材料仓 / A区 / A-01', value: 'location-a01' },
-  ],
-  renderConfigEntryLabel: ({ children, show, onOpen }) => (
-    <span>
-      {children}
-      {show ? (
-        <Button type="link" size="small" onClick={onOpen}>
-          配置
-        </Button>
-      ) : null}
-    </span>
-  ),
-  isEmptyRow: (line) => !line.materialId,
-};
+    createRowFromMaterial: (material) => ({
+      materialId: material.id,
+      materialRecord: material,
+      materialOption: {
+        label: [material.code, material.name, material.spec]
+          .filter(Boolean)
+          .join(' · '),
+        value: material.id,
+      },
+      ownerType: 'company',
+      customFieldSchemaVersion: customFieldSchema.schemaVersion,
+      customValues: {},
+    }),
+    requestCustomerOwnerOptions: async () => [
+      { label: '演示客户', value: 'customer-demo' },
+    ],
+    requestSupplierOwnerOptions: async () => [
+      { label: '演示供应商', value: 'supplier-demo' },
+    ],
+    requestStockLocationOptions: async () => [
+      { label: '原材料仓 / A区 / A-01', value: 'location-a01' },
+    ],
+    renderConfigEntryLabel: ({ children, show, onOpen }) => (
+      <span>
+        {children}
+        {show ? (
+          <Button type="link" size="small" onClick={onOpen}>
+            配置
+          </Button>
+        ) : null}
+      </span>
+    ),
+    isEmptyRow: (line) => !line.materialId,
+  };
 
 const materialPickerCapabilities: MaterialTablePickerCapabilities = {
   requestCategoryTree: async () => [],
@@ -109,6 +109,34 @@ const materialPickerCapabilities: MaterialTablePickerCapabilities = {
   }),
   requestCustomerStockSummary: async () => ({ items: [] }),
   pagination: { pageSize: 10, showSizeChanger: false },
+};
+
+const demoImports: StockCountImports = {
+  scopeTarget: 'stock_count_scope',
+  actualTarget: 'stock_count_actual',
+  blindCountMode: 'blind',
+  createRequestId: () => 'demo-request',
+  keyOf: (line) =>
+    JSON.stringify([
+      line.materialId,
+      line.batchNo,
+      line.ownerType,
+      line.locationId,
+    ]),
+  toLine: (row) => ({
+    id: typeof row.mappedJson?.id === 'string' ? row.mappedJson.id : undefined,
+    materialId: materials[0].id,
+    batchNo: 'LOT-261121-A',
+    ownerType: 'company',
+    actualQty: 120,
+    countedAt: '2026-12-15 08:00:00',
+    importDisplay: {
+      materialName: materials[0].name ?? undefined,
+      materialCode: materials[0].code ?? undefined,
+      unit: '根',
+      owner: '公司',
+    },
+  }),
 };
 
 const initialDetail: StockCountDetailModel = {
@@ -121,12 +149,16 @@ const initialDetail: StockCountDetailModel = {
   locationId: 'location-a01',
   location: { pathName: '原材料仓 / A区 / A-01' },
   countDate: '2026-11-21T09:30:00+08:00',
-  availableActions: ['submit', 'update', 'approve', 'reverse', 'cancel'],
+  availableActions: ['saveActual', 'submit', 'update', 'cancel'],
   lines: [
     {
       id: 'stock-count-line-001',
       materialId: 'material-al-6061',
-      material: { name: '6061 铝型材', code: 'RM-AL-0061', spec: '20 × 30 × 2 mm' },
+      material: {
+        name: '6061 铝型材',
+        code: 'RM-AL-0061',
+        spec: '20 × 30 × 2 mm',
+      },
       ownerType: 'company',
       ownerRefId: 'company',
       location: { pathName: '原材料仓 / A区 / A-01' },
@@ -305,7 +337,8 @@ const detailLabels: StockCountDetailCapabilities['labels'] = {
   lineUpdateMessage: '请核对货主，并在提交盘点前完成维护。',
   minimumLineMessage: '请至少保留一条盘点行',
   approveTitle: '审核并过账盘点差异',
-  approveWarning: '审核后将按差异生成盘盈入库或盘亏出库流水，并立即改变库存余额。',
+  approveWarning:
+    '审核后将按差异生成盘盈入库或盘亏出库流水，并立即改变库存余额。',
   approveDescription:
     '提交人与审核人可以是同一账号；请核对盘点结果、差异原因和实际过账日期。',
   approveDateLabel: '差异过账业务日期',
@@ -339,6 +372,7 @@ export function StockCountDocumentComponentsDemo() {
 
   const createCapabilities = useMemo<StockCountCreateCapabilities>(
     () => ({
+      imports: demoImports,
       permissions: { canCreate: true },
       defaultCountMode: 'open',
       countModeOptions: [
@@ -371,6 +405,7 @@ export function StockCountDocumentComponentsDemo() {
           .filter((line) => Boolean(line.materialId))
           .map((line) => ({
             id: line.id,
+            actualQty: line.actualQty,
             materialId: line.materialId ?? '',
             ownerType: line.ownerType,
             ownerRefId: line.ownerRefId,
@@ -391,15 +426,23 @@ export function StockCountDocumentComponentsDemo() {
         locationId: payload.locationId,
         storageLocationSnapshot: payload.storageLocation,
         countDate: payload.countDate ?? dayjs().format(),
-        status: 'draft',
-        availableActions: ['start', 'update', 'cancel'],
+        status: payload.startAndSave ? 'counting' : 'draft',
+        availableActions: payload.startAndSave
+          ? ['saveActual', 'submit', 'update', 'cancel']
+          : ['start', 'update', 'cancel'],
         lines: (payload.lines ?? []).map((line, index) => {
-          const material = materials.find((item) => item.id === line.materialId);
+          const material = materials.find(
+            (item) => item.id === line.materialId,
+          );
           return {
             id: line.id ?? `stock-count-created-line-${index + 1}`,
             materialId: line.materialId,
             material: material
-              ? { name: material.name, code: material.code, spec: material.spec }
+              ? {
+                  name: material.name,
+                  code: material.code,
+                  spec: material.spec,
+                }
               : undefined,
             ownerType: line.ownerType ?? 'company',
             ownerRefId: line.ownerRefId ?? 'company',
@@ -409,7 +452,7 @@ export function StockCountDocumentComponentsDemo() {
             bookQty: 0,
             reservedQty: 0,
             frozenQty: 0,
-            actualQty: null,
+            actualQty: line.actualQty ?? null,
             varianceQty: null,
             remarks: line.remarks,
             customFieldSchemaVersion: line.customFieldSchemaVersion,
@@ -425,6 +468,7 @@ export function StockCountDocumentComponentsDemo() {
 
   const detailCapabilities = useMemo<StockCountDetailCapabilities>(
     () => ({
+      imports: demoImports,
       permissions: {
         canPrintJob: true,
         canViewStockList: true,
@@ -433,6 +477,7 @@ export function StockCountDocumentComponentsDemo() {
       },
       actionKeys: {
         start: 'start',
+        saveActual: 'saveActual',
         submit: 'submit',
         update: 'update',
         approve: 'approve',
@@ -453,26 +498,31 @@ export function StockCountDocumentComponentsDemo() {
       labels: detailLabels,
       formatDateTime: (value) => dayjs(value).format('YYYY-MM-DD HH:mm'),
       formatQuantity: (value) =>
-        Number(value ?? 0).toLocaleString('zh-CN', { maximumFractionDigits: 4 }),
+        Number(value ?? 0).toLocaleString('zh-CN', {
+          maximumFractionDigits: 4,
+        }),
       getStatusPresentation: (status) =>
         statusPresentations[status] ?? { label: status, color: 'default' },
       getOwnerPresentation: (ownerType) =>
         ownerPresentations[ownerType] ?? { label: ownerType, color: 'default' },
       getCountModeLabel: (mode) => (mode === 'blind' ? '盲盘' : '明盘'),
       getPrintActionLabel: (status) =>
-        status === 'draft' || status === 'counting' ? '打印盘点明细' : '打印盘点结果',
+        status === 'draft' || status === 'counting'
+          ? '打印盘点明细'
+          : '打印盘点结果',
       getBusinessDateInitialValue: () => dayjs(),
       isBusinessDateDisabled: (date: Dayjs) => date.isAfter(dayjs(), 'day'),
       getVarianceTextType: (value) =>
         Number(value ?? 0) > 0
           ? 'success'
           : Number(value ?? 0) < 0
-            ? 'danger'
-            : undefined,
+          ? 'danger'
+          : undefined,
       isActualQtyBlank: (value) =>
         value === undefined || value === null || Number.isNaN(Number(value)),
       normalizeBusinessDate: (value) => dayjs(value).format('YYYY-MM-DD'),
-      toLineInputValues: (currentDetail) => getStockCountLineFormValues(currentDetail),
+      toLineInputValues: (currentDetail) =>
+        getStockCountLineFormValues(currentDetail),
       buildLineInputPayload: (line) => ({
         id: line.id,
         materialId: line.materialId ?? '',
@@ -531,22 +581,37 @@ export function StockCountDocumentComponentsDemo() {
           }}
         />
       ),
-      startStockCount: async () => ({
+      saveActuals: async (_id, lines) => ({
+        ...detailRef.current,
+        lines: detailRef.current.lines?.map((line) => ({
+          ...line,
+          ...lines.find((item) => item.id === line.id),
+        })),
+      }),
+      startStockCount: async (_id, lines) => ({
         ...detailRef.current,
         status: 'counting',
-        availableActions: ['submit', 'update', 'cancel'],
+        availableActions: ['saveActual', 'submit', 'update', 'cancel'],
+        lines: detailRef.current.lines?.map((line) => ({
+          ...line,
+          ...lines?.find((item) => item.id === line.id),
+        })),
       }),
       submitStockCount: async (_id, lines) => ({
         ...detailRef.current,
         status: 'submitted',
         availableActions: ['approve', 'reverse'],
         lines: (detailRef.current.lines ?? []).map((line) => {
-          const submitted = lines.find((item) => item.id === line.id);
+          const submitted =
+            lines.find((item) => item.id === line.id) ??
+            (line.actualQty != null
+              ? { ...line, actualQty: line.actualQty }
+              : undefined);
           return submitted
             ? {
                 ...line,
                 actualQty: submitted.actualQty,
-                varianceQty: submitted.actualQty - line.bookQty,
+                varianceQty: submitted.actualQty - (line.bookQty ?? 0),
                 remarks: submitted.remarks,
                 customValues: submitted.customValues,
               }
@@ -556,7 +621,9 @@ export function StockCountDocumentComponentsDemo() {
       updateStockCountLines: async (_id, lines) => ({
         ...detailRef.current,
         lines: lines.map((line, index) => {
-          const source = detailRef.current.lines?.find((item) => item.id === line.id);
+          const source = detailRef.current.lines?.find(
+            (item) => item.id === line.id,
+          );
           return {
             ...source,
             id: line.id ?? `stock-count-updated-${index + 1}`,
@@ -610,7 +677,8 @@ export function StockCountDocumentComponentsDemo() {
     <SectionCard title="库存盘点单组件">
       <Space orientation="vertical" style={{ width: '100%' }} size={12}>
         <Typography.Paragraph type="secondary" style={{ margin: 0 }}>
-          演示新建盲盘单、仓库与仓位字段注入、盘点行自定义字段、实盘录入、批量设置，以及审核/冲正/取消表单。所有数据和操作均由本地 mock 提供。
+          演示新建盲盘单、仓库与仓位字段注入、盘点行自定义字段、实盘录入、批量设置，以及审核/冲正/取消表单。所有数据和操作均由本地
+          mock 提供。
         </Typography.Paragraph>
         <Space>
           <Button type="primary" onClick={() => setCreateOpen(true)}>
@@ -622,6 +690,34 @@ export function StockCountDocumentComponentsDemo() {
         <BusinessUiProvider
           hasPermission={() => true}
           materialTablePickerCapabilities={materialPickerCapabilities}
+          importWorkbenchCapabilities={{
+            requestTemplate: async () =>
+              new Blob(['物料编码,实盘数量'], { type: 'text/csv' }),
+            requestRows: async () => ({ list: [] }),
+            preview: async ({ targetType }) => ({
+              jobId: 'demo-scope',
+              summary: { totalRows: 1, validRows: 1, errorRows: 0 },
+              rows: [
+                {
+                  sourceRowNo: 2,
+                  status: 'valid',
+                  mappedJson: {
+                    _action: 'fill',
+                    materialCode: materials[0].code,
+                    materialName: materials[0].name,
+                    actualQty: 120,
+                    id:
+                      targetType === 'stock_count_actual'
+                        ? detailRef.current.lines?.[0]?.id
+                        : undefined,
+                  },
+                },
+              ],
+            }),
+            execute: async () => {
+              throw new Error('请使用原表单保存');
+            },
+          }}
         >
           <CreateStockCountModal
             {...createdProps}

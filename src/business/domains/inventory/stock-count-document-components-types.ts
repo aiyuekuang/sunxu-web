@@ -3,6 +3,10 @@ import type { Dayjs } from 'dayjs';
 import type { ReactNode } from 'react';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 import type {
+  ImportTargetType,
+  ImportWorkbenchRow,
+} from '../documents/import-workbench-types';
+import type {
   StockCountLineFormCapabilities,
   StockCountLineFormRow,
 } from './stock-count-line-form-list-types';
@@ -14,7 +18,25 @@ export interface StockCountLineFormValue extends StockCountLineFormRow {
   customValues?: Record<string, unknown>;
 }
 
+export interface StockCountImports {
+  scopeTarget: ImportTargetType;
+  actualTarget: ImportTargetType;
+  blindCountMode: string;
+  toLine: (row: ImportWorkbenchRow) => StockCountLineFormValue;
+  keyOf: (row: StockCountLineFormValue, headerLocationId?: string) => string;
+  createRequestId: () => string;
+}
+
+export interface StockCountWriteContext {
+  version?: number;
+  snapshotVersion?: number;
+  confirmReset?: boolean;
+  importJobIds?: string[];
+  clientRequestId?: string;
+}
+
 export interface StockCountLineInputPayload {
+  actualQty?: number;
   id?: string;
   materialId: string;
   ownerType?: string;
@@ -28,6 +50,7 @@ export interface StockCountLineInputPayload {
 }
 
 export interface StockCountSubmitLinePayload {
+  version?: number;
   id: string;
   actualQty: number;
   remarks?: string;
@@ -45,7 +68,9 @@ export interface StockCountCreateFormValues {
   lines?: StockCountLineFormValue[];
 }
 
-export interface StockCountCreatePayload {
+export interface StockCountCreatePayload extends StockCountWriteContext {
+  startAndSave?: boolean;
+  countedAt?: string;
   warehouseId: string;
   locationId?: string;
   storageLocation?: string;
@@ -56,12 +81,15 @@ export interface StockCountCreatePayload {
 }
 
 export interface StockCountDetailLine {
+  version?: number;
+  importJobId?: string;
   id: string;
   materialId: string;
   material?: {
     name?: string | null;
     code?: string | null;
     spec?: string | null;
+    unit?: string | null;
   };
   ownerType: string;
   ownerRefId: string;
@@ -69,9 +97,9 @@ export interface StockCountDetailLine {
   location?: { id?: string; pathName?: string | null; name?: string | null };
   storageLocationSnapshot?: string | null;
   batchNo?: string | null;
-  bookQty: number;
-  reservedQty: number;
-  frozenQty: number;
+  bookQty?: number;
+  reservedQty?: number;
+  frozenQty?: number;
   actualQty?: number | null;
   varianceQty?: number | null;
   inputActualQty?: number | null;
@@ -86,6 +114,8 @@ export interface StockCountDetailLine {
 }
 
 export interface StockCountDetailModel {
+  version?: number;
+  snapshotVersion?: number;
   id: string;
   countNo: string;
   status: string;
@@ -130,6 +160,8 @@ export interface StockCountCreateLabels {
 }
 
 export interface StockCountCreateCapabilities {
+  imports?: StockCountImports;
+  showLocationControl?: boolean;
   permissions: { canCreate: boolean };
   defaultCountMode: string;
   countModeOptions: readonly { label: string; value: string }[];
@@ -160,6 +192,10 @@ export interface StockCountCreateCapabilities {
 }
 
 export interface CreateStockCountModalProps {
+  initialWarehouseId?: string;
+  initialLocationId?: string;
+  focusImport?: boolean;
+  initialLines?: StockCountLineFormValue[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onCreated: (detail: StockCountDetailModel) => void;
@@ -242,6 +278,7 @@ export interface StockCountDetailLabels {
 }
 
 export interface StockCountDetailActionKeys {
+  saveActual?: string;
   start: string;
   submit: string;
   update: string;
@@ -266,9 +303,12 @@ export interface StockCountDetailValidation {
 }
 
 export interface StockCountDetailCapabilities {
+  imports?: StockCountImports;
+  formatUnit?: (unit?: string | null) => string;
   permissions: StockCountDetailPermissions;
   actionKeys: StockCountDetailActionKeys;
   blindCountModeValue: string;
+  isCancelled?: (status: string) => boolean;
   isPreCountStatus: (status: string) => boolean;
   lineCustomFieldSchema: DocumentLineCustomFieldSchema | null | undefined;
   /** StockCountLineFormList also needs BusinessUiProvider.materialTablePickerCapabilities. */
@@ -283,7 +323,9 @@ export interface StockCountDetailCapabilities {
   getPrintActionLabel: (status: string) => string;
   getBusinessDateInitialValue: () => Dayjs;
   isBusinessDateDisabled: (date: Dayjs) => boolean;
-  getVarianceTextType: (value?: number | null) => 'success' | 'danger' | undefined;
+  getVarianceTextType: (
+    value?: number | null,
+  ) => 'success' | 'danger' | undefined;
   isActualQtyBlank: (value?: number | null) => boolean;
   normalizeBusinessDate: (value: StockCountDateValue) => string;
   toLineInputValues: (
@@ -308,18 +350,30 @@ export interface StockCountDetailCapabilities {
   renderBusinessDateField: (
     props: StockCountBusinessDateFieldSlotProps,
   ) => ReactNode;
-  startStockCount: (id: string) => Promise<StockCountDetailModel>;
+  startStockCount: (
+    id: string,
+    lines?: readonly StockCountSubmitLinePayload[],
+    context?: StockCountWriteContext,
+  ) => Promise<StockCountDetailModel>;
+  saveActuals?: (
+    id: string,
+    lines: readonly StockCountSubmitLinePayload[],
+    context: StockCountWriteContext,
+  ) => Promise<StockCountDetailModel>;
   submitStockCount: (
     id: string,
     lines: readonly StockCountSubmitLinePayload[],
+    context?: StockCountWriteContext,
   ) => Promise<StockCountDetailModel>;
   updateStockCountLines: (
     id: string,
     lines: readonly StockCountLineInputPayload[],
+    context?: StockCountWriteContext,
   ) => Promise<StockCountDetailModel>;
   approveStockCount: (
     id: string,
     businessDate: string,
+    reasons?: { id: string; remarks: string }[],
   ) => Promise<StockCountDetailModel>;
   reverseStockCount: (
     id: string,
@@ -335,6 +389,8 @@ export interface StockCountDetailCapabilities {
 }
 
 export interface StockCountDetailDrawerProps {
+  initialAction?: string;
+  onRecreate?: (detail: StockCountDetailModel) => void;
   open: boolean;
   loading?: boolean;
   detail: StockCountDetailModel | null;

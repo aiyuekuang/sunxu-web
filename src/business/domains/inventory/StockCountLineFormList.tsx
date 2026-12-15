@@ -8,13 +8,15 @@ import {
 import { Button, Card, Col, Form, Input, Row } from 'antd';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DocumentLineCustomFieldFormItems } from '../documents/DocumentLineCustomFieldFormItems';
+import { ResizableTable } from '../shared/ResizableTable';
 import {
   BatchMaterialAddButton,
   buildBatchMaterialOption,
 } from './BatchMaterialAddButton';
-import { DocumentLineCustomFieldFormItems } from '../documents/DocumentLineCustomFieldFormItems';
 import { MaterialTablePicker } from './MaterialTablePicker';
 import type { BatchMaterialRecord } from './batch-material-add-types';
+import type { MaterialPickerRecord } from './material-table-picker-types';
 import type {
   StockCountLineConfigEntryLabelProps,
   StockCountLineConfigTarget,
@@ -22,7 +24,6 @@ import type {
   StockCountLineFormRow,
   StockCountLineSelectRequest,
 } from './stock-count-line-form-list-types';
-import type { MaterialPickerRecord } from './material-table-picker-types';
 
 type StockCountSelectRequestParams = Parameters<StockCountLineSelectRequest>[0];
 type StockCountRequestOptions = Awaited<
@@ -255,9 +256,7 @@ function getMaterialLabel(
     .join(' - ');
 }
 
-function StockCountMaterialPickerField<
-  TMaterial extends BatchMaterialRecord,
->({
+function StockCountMaterialPickerField<TMaterial extends BatchMaterialRecord>({
   value,
   materialRecord,
   materialLabel,
@@ -303,10 +302,13 @@ export function StockCountLineFormList<
   lineCustomFieldSchema,
   titlePrefix,
   minLineCount = 0,
+  importArea,
   capabilities,
 }: StockCountLineFormListProps<TLine>) {
-  const lines =
-    (Form.useWatch('lines', form) as TLine[] | undefined) ?? [];
+  const lines = (Form.useWatch('lines', form) as TLine[] | undefined) ?? [];
+  const imported = lines.flatMap((line, index) =>
+    line.importDisplay ? [{ ...line, index }] : [],
+  );
   const hasUnselectedMaterial = lines.some((line) => !line.materialId);
   const [materialOptionsEmpty, setMaterialOptionsEmpty] = useState(false);
   const [materialPickerOpen, setMaterialPickerOpen] = useState(false);
@@ -317,8 +319,7 @@ export function StockCountLineFormList<
   );
 
   useEffect(() => {
-    hasActiveMaterialOptionsRef.current =
-      capabilities.hasActiveMaterialOptions;
+    hasActiveMaterialOptionsRef.current = capabilities.hasActiveMaterialOptions;
   }, [capabilities.hasActiveMaterialOptions]);
 
   useEffect(() => {
@@ -338,7 +339,8 @@ export function StockCountLineFormList<
     }
 
     let active = true;
-    hasActiveMaterialOptionsRef.current()
+    hasActiveMaterialOptionsRef
+      .current()
       .then((hasOptions) => {
         if (active) setMaterialOptionsEmpty(!hasOptions);
       })
@@ -348,14 +350,11 @@ export function StockCountLineFormList<
     return () => {
       active = false;
     };
-  }, [
-    hasUnselectedMaterial,
-    materialPickerOpen,
-    materialProbeVersion,
-  ]);
+  }, [hasUnselectedMaterial, materialPickerOpen, materialProbeVersion]);
 
   return (
     <>
+      {importArea}
       <div
         style={{
           display: 'flex',
@@ -374,14 +373,85 @@ export function StockCountLineFormList<
       <Form.List name="lines">
         {(fields, { add, remove }) => (
           <>
+            {imported.length > 0 && (
+              <ResizableTable
+                rowKey="index"
+                size="small"
+                dataSource={imported}
+                pagination={{
+                  pageSize: 20,
+                  hideOnSinglePage: true,
+                  showSizeChanger: false,
+                }}
+                scroll={{ x: 'max-content', y: '38dvh' }}
+                columns={[
+                  {
+                    title: '物料名称',
+                    dataIndex: ['importDisplay', 'materialName'],
+                    width: 150,
+                  },
+                  {
+                    title: '物料编码',
+                    dataIndex: ['importDisplay', 'materialCode'],
+                    width: 130,
+                  },
+                  {
+                    title: '规格',
+                    dataIndex: ['importDisplay', 'materialSpec'],
+                    width: 110,
+                  },
+                  {
+                    title: '单位',
+                    dataIndex: ['importDisplay', 'unit'],
+                    width: 72,
+                  },
+                  {
+                    title: '实盘数量',
+                    dataIndex: 'actualQty',
+                    width: 95,
+                    render: (_, line) => line.actualQty ?? '未盘',
+                  },
+                  {
+                    title: '仓位',
+                    dataIndex: ['importDisplay', 'locationCode'],
+                    width: 100,
+                  },
+                  { title: '批号', dataIndex: 'batchNo', width: 100 },
+                  {
+                    title: '库存货主',
+                    dataIndex: ['importDisplay', 'owner'],
+                    width: 106,
+                  },
+                  { title: '备注', dataIndex: 'remarks', width: 150 },
+                  {
+                    title: '操作',
+                    width: 66,
+                    render: (_, line) => (
+                      <Button
+                        danger
+                        type="text"
+                        aria-label={`移除第 ${line.index + 1} 行`}
+                        disabled={fields.length <= minLineCount}
+                        onClick={() => remove(line.index)}
+                      >
+                        移除
+                      </Button>
+                    ),
+                  },
+                ]}
+              />
+            )}
             {fields.map((field) => {
               const line = lines[field.name];
+              if (line?.importDisplay) return null;
               const ownerType = line?.ownerType;
               return (
                 <Card
                   key={field.key}
                   size="small"
-                  title={`${titlePrefix} ${field.name + 1}`}
+                  title={`${titlePrefix} ${field.name + 1}${
+                    line?.actualQty != null ? ' · 实盘 ' + line.actualQty : ''
+                  }`}
                   style={{ marginBottom: 12 }}
                   extra={
                     <Button
@@ -448,9 +518,7 @@ export function StockCountLineFormList<
                         name={[field.name, 'ownerType']}
                         label="库存货主"
                         options={capabilities.ownerTypes.options}
-                        rules={[
-                          { required: true, message: '请选择库存货主' },
-                        ]}
+                        rules={[{ required: true, message: '请选择库存货主' }]}
                         fieldProps={{
                           allowClear: true,
                           onChange: () =>
@@ -547,7 +615,7 @@ export function StockCountLineFormList<
                       <ProFormText
                         name={[field.name, 'batchNo']}
                         label="批号"
-                        fieldProps={{ maxLength: 128 }}
+                        fieldProps={{ maxLength: 64 }}
                       />
                     </Col>
                     <Col span={8}>

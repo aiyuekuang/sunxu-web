@@ -150,14 +150,14 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `TemplateFieldSelector`、`TemplateLayoutPresetSelect`（`sunxu-web/business`） | 保留打印字段筛选、必选锁定、默认选择、搜索、拖拽排序与 12 种版式 SVG；打印字段、模板枚举、版式选项和字段帮助由宿主注入 |
 | `GridPrintDesigner`（`sunxu-web/business/printing`） | 编辑网格打印模板，支持单个空白格或合并后的空白格分别设置四边，沿用模板 schema 和预览入口。授权字段、样例数据、纸张参数与预览动作由业务宿主注入 |
 | `StockCountLineFormList`（`sunxu-web/business`） | 保留盘点行物料选择、货主联动、批次清理、仓位搜索、配置入口与自定义字段；表单由组件观察，物料/仓位/货主能力由业务宿主提供 |
-| `CreateStockCountModal`、`StockCountDetailDrawer`（`sunxu-web/business`） | 保留盘点单创建、明/盲盘详情、行维护、实盘录入、提交/审核过账/冲正/取消与自定义字段；DTO、服务、权限、字典、日期、打印和提示由宿主注入 |
+| `CreateStockCountModal`、`StockCountDetailDrawer`（`sunxu-web/business/inventory`） | 按原仓库范围下载和导入明细、合并手工行、明盲盘暂存与提交、转入审核后补充差异原因，服务、版本、动态字段与权限由宿主注入 |
 | `PurchaseRequisitionItemsTable`（`sunxu-web/business`） | 保留采购申请展开行的物料优先列序、数量回退、建议采购上下文和缺失到货日期提示；单位、数量、日期格式由宿主注入 |
 | `PurchaseReceiptDetailLedger`（`sunxu-web/business/procurement`） | 通过 `ProTableSun` 渲染采购入库流水，保留筛选、汇总、动态字段、视图、导出与行操作 |
 | `StockTransferModal`、`StockTransferActionModals`（`sunxu-web/business`） | 保留仓库调拨单编辑、物料批量加入、确认/取消/撤销流程和明细校验；调拨编辑在工作区全屏按调拨仓库、日期库位与物料数量分组；仓库/物料/库存服务及权限由宿主注入 |
 | `CustomerMaterialDispositionForm`、`CustomerMaterialDispositionReverseModal`（`sunxu-web/business/inventory`） | 保留来源余额、批次校验、自定义字段和冲正；处置表单在工作区全屏按来源、处置明细、物流与说明分组；服务与权限由宿主注入 |
 | `ImportDrawer`（`sunxu-web/business`） | 保留模板下载、Excel 上传、Base64 导入、导入结果/错误展示和继续导入；导入/模板服务与刷新回调由调用方提供 |
 | `BackupDirectoryPicker`（`sunxu-web/business`） | 保留服务器目录浏览、路径输入/上级跳转、失败重试、最近存在目录提示和当前目录选择；文件系统访问由宿主服务注入 |
-| `ImportWorkbenchDrawer`（`sunxu-web/business`） | 保留单/多目标快速导入、权限过滤、模板下载、Excel 预览、警告行策略、错误/警告明细和确认执行；导入服务由 `BusinessUiProvider` 注入 |
+| `ImportWorkbenchDrawer`（`sunxu-web/business/documents`） | 单目标或多目标的模板、更新列、工作表和列匹配、分行预览、差异、校对表、警告确认与执行回执，服务由 `BusinessUiProvider` 注入，原单带入共用同一文件区 |
 | `AllowedEquipmentPriorityField`（`sunxu-web/business`） | 保留允许设备范围、设备优先级排序、默认/班次单件工时配置和工序默认工时继承；设备/班次请求、设备类型字典与分页策略由 `BusinessUiProvider` 注入 |
 | `DocumentBomOpenButton`、`DocumentBomDrawer`（`sunxu-web/business`） | 提供单据 BOM 权限降级、查看/编辑/导入、层级明细、文件/物料交互、校验与保存；API、字典、字段 schema、路线策略及选择器由宿主注入 |
 | `InfoCard`、`DetailHeader`、`DetailTable`、`TabsPanel`、`BatchSelectionSummary`、`FormDrawer`（`sunxu-web/business`） | 保留信息字段权限与格式、详情标题/状态/操作槽（默认吸顶，偏移由 `--sxw-sticky-top` 提供）、明细表默认、页签内容、批量单据摘要，以及新增/编辑表单的消息和弹窗生命周期 |
