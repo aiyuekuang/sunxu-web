@@ -9,6 +9,12 @@ import { Button, Card, Col, Form, Input, Row } from 'antd';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentLineCustomFieldFormItems } from '../documents/DocumentLineCustomFieldFormItems';
+import {
+  getDocumentLineCustomFieldRequiredRules,
+  getDocumentLineCustomFormFields,
+  renderDocumentLineCustomFieldEditor,
+  resolveDocumentLineCustomFieldWidth,
+} from '../documents/documentLineCustomFieldColumns';
 import { ResizableTable } from '../shared/ResizableTable';
 import {
   BatchMaterialAddButton,
@@ -305,9 +311,15 @@ export function StockCountLineFormList<
   importArea,
   capabilities,
 }: StockCountLineFormListProps<TLine>) {
-  const lines = (Form.useWatch('lines', form) as TLine[] | undefined) ?? [];
+  const lines =
+    (Form.useWatch('lines', { form, preserve: true }) as TLine[] | undefined) ??
+    [];
   const imported = lines.flatMap((line, index) =>
     line.importDisplay ? [{ ...line, index }] : [],
+  );
+  const customFields = getDocumentLineCustomFormFields(lineCustomFieldSchema);
+  const requiredFields = customFields.filter(
+    (field) => getDocumentLineCustomFieldRequiredRules(field).length,
   );
   const hasUnselectedMaterial = lines.some((line) => !line.materialId);
   const [materialOptionsEmpty, setMaterialOptionsEmpty] = useState(false);
@@ -370,9 +382,40 @@ export function StockCountLineFormList<
           createRow={capabilities.createRowFromMaterial}
         />
       </div>
-      <Form.List name="lines">
-        {(fields, { add, remove }) => (
+      <Form.List
+        name="lines"
+        rules={
+          requiredFields.length
+            ? [
+                {
+                  // Imported rows are paginated, so validate the whole list, including unmounted pages.
+                  validator: async (_, rows: TLine[] = []) => {
+                    for (const row of rows) {
+                      if (!row.importDisplay) continue;
+                      for (const field of requiredFields) {
+                        const value = row.customValues?.[field.fieldKey];
+                        if (
+                          value == null ||
+                          value === '' ||
+                          (Array.isArray(value) && !value.length)
+                        )
+                          throw new Error(
+                            `请补充 ${
+                              row.importDisplay.materialCode ||
+                              row.importDisplay.materialName
+                            } 的${field.label}`,
+                          );
+                      }
+                    }
+                  },
+                },
+              ]
+            : undefined
+        }
+      >
+        {(fields, { add, remove }, { errors }) => (
           <>
+            <Form.ErrorList errors={errors} />
             {imported.length > 0 && (
               <ResizableTable
                 rowKey="index"
@@ -423,6 +466,28 @@ export function StockCountLineFormList<
                     width: 106,
                   },
                   { title: '备注', dataIndex: 'remarks', width: 150 },
+                  ...customFields.map((field) => ({
+                    title: requiredFields.includes(field)
+                      ? `${field.label}（必填）`
+                      : field.label,
+                    key: `custom-${field.fieldKey}`,
+                    width: resolveDocumentLineCustomFieldWidth(field),
+                    render: (_: unknown, line: TLine & { index: number }) =>
+                      renderDocumentLineCustomFieldEditor(
+                        field,
+                        line.customValues?.[field.fieldKey],
+                        (value) =>
+                          form.setFieldValue(
+                            [
+                              'lines',
+                              line.index,
+                              'customValues',
+                              field.fieldKey,
+                            ],
+                            value,
+                          ),
+                      ),
+                  })),
                   {
                     title: '操作',
                     width: 66,
@@ -442,7 +507,11 @@ export function StockCountLineFormList<
               />
             )}
             {fields.map((field) => {
-              const line = lines[field.name];
+              // Form.List renders before useWatch's batched notification. Avoid mounting
+              // thousands of manual editors for newly imported rows in that first render.
+              const line = form.getFieldValue(['lines', field.name]) as
+                | TLine
+                | undefined;
               if (line?.importDisplay) return null;
               const ownerType = line?.ownerType;
               return (
@@ -521,11 +590,16 @@ export function StockCountLineFormList<
                         rules={[{ required: true, message: '请选择库存货主' }]}
                         fieldProps={{
                           allowClear: true,
-                          onChange: () =>
+                          onChange: () => {
                             form.setFieldValue(
                               ['lines', field.name, 'ownerRefId'],
                               undefined,
-                            ),
+                            );
+                            form.setFieldValue(
+                              ['lines', field.name, 'ownerCode'],
+                              undefined,
+                            );
+                          },
                         }}
                       />
                     </Col>
@@ -533,7 +607,9 @@ export function StockCountLineFormList<
                       <Col span={8}>
                         <StockCountConfigurableSelect
                           name={[field.name, 'ownerRefId']}
-                          label="客户货主"
+                          label={['客户货主', line?.ownerCode]
+                            .filter(Boolean)
+                            .join(' ')}
                           configTarget="customer"
                           configWhen={() =>
                             ownerType === capabilities.ownerTypes.customerValue
@@ -546,6 +622,11 @@ export function StockCountLineFormList<
                           fieldProps={{
                             filterOption: false,
                             allowClear: true,
+                            onChange: () =>
+                              form.setFieldValue(
+                                ['lines', field.name, 'ownerCode'],
+                                undefined,
+                              ),
                           }}
                           rules={[
                             { required: true, message: '请选择客户货主' },
@@ -557,7 +638,9 @@ export function StockCountLineFormList<
                       <Col span={8}>
                         <StockCountConfigurableSelect
                           name={[field.name, 'ownerRefId']}
-                          label="供应商货主"
+                          label={['供应商货主', line?.ownerCode]
+                            .filter(Boolean)
+                            .join(' ')}
                           configTarget="supplier"
                           configWhen={() =>
                             ownerType === capabilities.ownerTypes.supplierValue
@@ -570,6 +653,11 @@ export function StockCountLineFormList<
                           fieldProps={{
                             filterOption: false,
                             allowClear: true,
+                            onChange: () =>
+                              form.setFieldValue(
+                                ['lines', field.name, 'ownerCode'],
+                                undefined,
+                              ),
                           }}
                           rules={[
                             { required: true, message: '请选择供应商货主' },
@@ -627,7 +715,7 @@ export function StockCountLineFormList<
                     </Col>
                     <DocumentLineCustomFieldFormItems
                       schema={lineCustomFieldSchema}
-                      namePrefix={['lines', field.name]}
+                      namePrefix={[field.name]}
                       colSpan={8}
                     />
                   </Row>

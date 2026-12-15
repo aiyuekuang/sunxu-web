@@ -15,12 +15,12 @@ export type StockCountDateValue = Dayjs | Date | string;
 
 export interface StockCountLineFormValue extends StockCountLineFormRow {
   customFieldSchemaVersion?: number;
-  customValues?: Record<string, unknown>;
 }
 
 export interface StockCountImports {
   scopeTarget: ImportTargetType;
   actualTarget: ImportTargetType;
+  templateRowLimit?: number;
   blindCountMode: string;
   toLine: (row: ImportWorkbenchRow) => StockCountLineFormValue;
   keyOf: (row: StockCountLineFormValue, headerLocationId?: string) => string;
@@ -93,6 +93,7 @@ export interface StockCountDetailLine {
   };
   ownerType: string;
   ownerRefId: string;
+  ownerCode?: string;
   locationId?: string | null;
   location?: { id?: string; pathName?: string | null; name?: string | null };
   storageLocationSnapshot?: string | null;
@@ -192,8 +193,10 @@ export interface StockCountCreateCapabilities {
 }
 
 export interface CreateStockCountModalProps {
+  onOpenOrder?: (id: string, file: File) => void;
   initialWarehouseId?: string;
   initialLocationId?: string;
+  initialCountMode?: string;
   focusImport?: boolean;
   initialLines?: StockCountLineFormValue[];
   open: boolean;
@@ -304,6 +307,7 @@ export interface StockCountDetailValidation {
 
 export interface StockCountDetailCapabilities {
   imports?: StockCountImports;
+  reloadDetail?: (id: string) => Promise<StockCountDetailModel>;
   formatUnit?: (unit?: string | null) => string;
   permissions: StockCountDetailPermissions;
   actionKeys: StockCountDetailActionKeys;
@@ -389,6 +393,7 @@ export interface StockCountDetailCapabilities {
 }
 
 export interface StockCountDetailDrawerProps {
+  initialImportFile?: File;
   initialAction?: string;
   onRecreate?: (detail: StockCountDetailModel) => void;
   open: boolean;

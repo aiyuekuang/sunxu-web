@@ -69,6 +69,7 @@ export interface ImportWorkbenchColumnMapping {
 
 export interface ImportWorkbenchPreview {
   jobId?: string;
+  redirectOrder?: { id: string; countNo: string };
   summary?: {
     totalRows?: number;
     validRows?: number;
@@ -100,15 +101,26 @@ export interface ImportWorkbenchAppliedRows {
   countedAt?: string;
 }
 
+export interface ImportWorkbenchRecent {
+  id: string;
+  fileName: string;
+  updatedAt: string;
+}
+
 export interface ImportWorkbenchCapabilities {
+  requestRecent?: (
+    params: Pick<ImportWorkbenchScope, 'targetType' | 'context'>,
+  ) => Promise<ImportWorkbenchRecent | undefined>;
   requestTemplate: (
     params: ImportWorkbenchScope & {
       templateKind?: 'update';
+      updatePart?: number;
       scopeIds?: string[];
     },
   ) => Promise<unknown>;
   preview: (
     params: ImportWorkbenchScope & {
+      scopeIds?: string[];
       base64: string;
       fileName: string;
       columnMappings?: ImportWorkbenchColumnMapping[];
@@ -136,6 +148,13 @@ export interface ImportWorkbenchOptions {
   modes?: readonly ImportWorkbenchMode[];
   context?: ImportWorkbenchContext;
   contextFields?: ReactNode;
+  updateFilter?: ImportWorkbenchBindings extends {
+    updateFilter: infer T extends object;
+  }
+    ? T
+    : object;
+  updateTotal?: number;
+  updatePartSize?: number;
   scopeIds?: string[];
   onComplete?: (result: ImportWorkbenchResult) => void;
   renderReceiptActions?: (result: ImportWorkbenchResult) => ReactNode;

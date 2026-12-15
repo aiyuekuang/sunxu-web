@@ -13,6 +13,7 @@ import {
   Form,
   Input,
   InputNumber,
+  Select,
   Space,
   Tag,
   Typography,
@@ -38,7 +39,11 @@ import {
   changedActual,
   combineActuals,
   countImportJobIds,
+  countLineLabel,
+  countTemplateScope,
+  reconcileActuals,
   useCountRequestKey,
+  type ActualConflict,
 } from './stock-count-import';
 import { StockCountLineFormList } from './StockCountLineFormList';
 import { StockCountScopeImport } from './StockCountScopeImport';
@@ -71,6 +76,7 @@ export function StockCountDetailDrawer({
   onReloadList,
   onPrint,
   initialAction,
+  initialImportFile,
   onRecreate,
   capabilities,
 }: StockCountDetailDrawerProps) {
@@ -90,18 +96,34 @@ export function StockCountDetailDrawer({
   const [lineModalOpen, setLineModalOpen] = useState(false);
   const [lineDrafts, setLineDrafts] = useState<StockCountDetailLine[]>([]);
   const [selectedLineIds, setSelectedLineIds] = useState<string[]>([]);
+  const [locationFilter, setLocationFilter] = useState<string>();
+  const [templatePart, setTemplatePart] = useState(0);
+  const [handoff, setHandoff] = useState<{ file: File; key?: string }>();
+  const reviewedDraft = useRef<{
+    source: StockCountDetailModel;
+    lines: StockCountDetailLine[];
+  } | null>(null);
+
+  useEffect(() => {
+    setLocationFilter(undefined);
+    setTemplatePart(0);
+  }, [detail?.id, detail?.snapshotVersion, open]);
 
   useEffect(() => {
     setActualPending(false);
     setSelectedLineIds([]);
     setScopePending(false);
     setFileBusy(false);
+    const reviewed = reviewedDraft.current;
+    reviewedDraft.current = null;
     setLineDrafts(
-      (detail?.lines ?? []).map((line) => ({
-        ...line,
-        inputActualQty: line.actualQty ?? undefined,
-        inputRemarks: line.remarks ?? undefined,
-      })),
+      open && reviewed && reviewed.source === detail
+        ? reviewed.lines
+        : (detail?.lines ?? []).map((line) => ({
+            ...line,
+            inputActualQty: line.actualQty ?? undefined,
+            inputRemarks: line.remarks ?? undefined,
+          })),
     );
   }, [detail, open]);
 
@@ -131,6 +153,55 @@ export function StockCountDetailDrawer({
   const canShowDifference = !isBlindPreCount && (!isPreCount || canInputActual);
   const dirtyLines = lineDrafts.filter(changedActual);
   const canSelect = canInputActual || (canStart && !!imports);
+  const canDownload = !!imports && canSelect;
+  const fileKey =
+    open && canDownload && detail
+      ? `${detail.id}:${detail.snapshotVersion}:${detail.version}`
+      : undefined;
+  useEffect(() => {
+    setHandoff((previous) => {
+      if (fileKey && initialImportFile && previous?.file !== initialImportFile)
+        return { file: initialImportFile, key: fileKey };
+      if (previous?.key && (previous.key !== fileKey || !initialImportFile))
+        return { file: previous.file };
+      return previous;
+    });
+  }, [fileKey, initialImportFile]);
+  const locationOptions = useMemo(() => {
+    if (!showLocationControl || !canDownload) return [];
+    const locations = new Map<string, string>();
+    for (const line of detail?.lines ?? []) {
+      const name =
+        line.location?.pathName ||
+        line.location?.name ||
+        line.storageLocationSnapshot;
+      if (line.locationId && name) locations.set(line.locationId, name);
+    }
+    return [...locations].map(([value, text]) => ({ value, text }));
+  }, [showLocationControl, canDownload, detail?.lines]);
+  const activeLocation = locationOptions.some(
+    ({ value }) => value === locationFilter,
+  )
+    ? locationFilter
+    : undefined;
+  const template = useMemo(
+    () =>
+      countTemplateScope(
+        canDownload ? detail?.lines ?? [] : [],
+        selectedLineIds,
+        activeLocation,
+        imports?.templateRowLimit,
+        templatePart,
+      ),
+    [
+      canDownload,
+      detail?.lines,
+      selectedLineIds,
+      activeLocation,
+      imports?.templateRowLimit,
+      templatePart,
+    ],
+  );
   const pending = actualPending || dirtyLines.length > 0;
   const filledCount = lineDrafts.filter(
     (line) => line.inputActualQty != null,
@@ -228,18 +299,26 @@ export function StockCountDetailDrawer({
     [selectedLineIds],
   );
 
-  const clearSelectedLines = useCallback(() => setSelectedLineIds([]), []);
+  const clearSelectedLines = useCallback(() => {
+    setSelectedLineIds([]);
+    setTemplatePart(0);
+  }, []);
 
   const runDetailAction = useCallback(
     async (
       action: () => Promise<StockCountDetailModel>,
       successText: string,
+      recover?: () => Promise<boolean>,
     ) => {
       if (savingRef.current) return;
       savingRef.current = true;
       setSaving(true);
       try {
-        const updatedDetail = await action();
+        const updatedDetail = await action().catch(async (error: unknown) => {
+          if (recover && (await recover())) return undefined;
+          throw error;
+        });
+        if (!updatedDetail) return;
         onDetailChange(updatedDetail);
         onReloadList();
         capabilities.notifySuccess(successText);
@@ -250,6 +329,77 @@ export function StockCountDetailDrawer({
     },
     [capabilities, onDetailChange, onReloadList],
   );
+
+  function confirmConflicts(conflicts: ActualConflict[], retry = false) {
+    return modal.confirm({
+      title: retry
+        ? `${conflicts.length} 行已更新，保留本次录入？`
+        : `覆盖 ${conflicts.length} 行已有录入？`,
+      content: (
+        <div style={{ maxHeight: '42dvh', overflow: 'auto' }}>
+          {retry && (
+            <p>最新值 → 本次录入。其他修改会保留，核对后请重新保存。</p>
+          )}
+          {conflicts.map((item) => (
+            <p key={item.id}>
+              {item.label}　{item.before} → {item.after}
+            </p>
+          ))}
+        </div>
+      ),
+      keyboard: !retry,
+      okText: retry ? '保留本次录入' : '按文件替换',
+      cancelText: retry ? '冲突行用最新值' : '保留原录入',
+    });
+  }
+
+  async function reviewLatest() {
+    if (
+      !detail ||
+      !canAdjust ||
+      !dirtyLines.length ||
+      !capabilities.reloadDetail
+    )
+      return false;
+    const latest = await capabilities
+      .reloadDetail(detail.id)
+      .catch(() => undefined);
+    if (
+      !latest ||
+      !latest.availableActions?.includes(capabilities.actionKeys.submit)
+    )
+      return false;
+    const review = reconcileActuals(
+      detail,
+      latest,
+      dirtyLines,
+      capabilities.getOwnerPresentation,
+    );
+    if (!review) return false;
+    const { next, conflicts } = review;
+    if (conflicts.length && !(await confirmConflicts(conflicts, true))) {
+      const keepRemote = new Set(conflicts.map(({ id }) => id));
+      next.forEach((line, index) => {
+        if (keepRemote.has(line.id)) {
+          next[index] = {
+            ...line,
+            importJobId: undefined,
+            inputActualQty: line.actualQty ?? undefined,
+            inputRemarks: line.remarks ?? undefined,
+          };
+        }
+      });
+    }
+    reviewedDraft.current = { source: latest, lines: next };
+    onDetailChange(latest);
+    onReloadList();
+    message.info(
+      next.some(changedActual)
+        ? '已保留未保存的修改，请核对后重新保存'
+        : '已同步最新实盘数',
+    );
+    return true;
+  }
 
   async function handleActual(action: 'start' | 'save' | 'submit') {
     if (!detail || actualPending || lockActions) return;
@@ -289,18 +439,21 @@ export function StockCountDetailDrawer({
             ctx,
           ),
         lines.length ? '已开始盘点并暂存实盘数量' : labels.started,
+        reviewLatest,
       );
     if (action === 'save' && capabilities.saveActuals) {
       const save = capabilities.saveActuals;
       await runDetailAction(
         () => save(detail.id, lines, ctx),
         '实盘数量已暂存',
+        reviewLatest,
       );
     }
     if (action === 'submit')
       await runDetailAction(
         () => capabilities.submitStockCount(detail.id, lines, ctx),
         labels.submitted,
+        reviewLatest,
       );
   }
 
@@ -578,12 +731,22 @@ export function StockCountDetailDrawer({
         width: 120,
         render: (_, record) => {
           const owner = capabilities.getOwnerPresentation(record.ownerType);
-          return <Tag color={owner.color}>{owner.label}</Tag>;
+          return (
+            <Tag color={owner.color}>
+              {[owner.label, record.ownerCode].filter(Boolean).join(' ')}
+            </Tag>
+          );
         },
       },
       {
         title: labels.locationColumn,
+        key: 'location',
         dataIndex: ['location', 'pathName'],
+        filters: locationOptions.length > 1 ? locationOptions : undefined,
+        filterSearch: true,
+        filterMultiple: false,
+        filteredValue: activeLocation ? [activeLocation] : null,
+        onFilter: (value, line) => line.locationId === value,
         width: 160,
         ellipsis: true,
         hideInTable: !showLocationControl,
@@ -654,6 +817,8 @@ export function StockCountDetailDrawer({
       canShowDifference,
       capabilities,
       isBlindPreCount,
+      activeLocation,
+      locationOptions,
       labels,
       patchLine,
       showLocationControl,
@@ -724,13 +889,32 @@ export function StockCountDetailDrawer({
               </span>
             </Space>
 
-            {imports && (canStart || canInputActual) && (
+            {open && imports && canDownload && (
               <div ref={fileArea} tabIndex={-1}>
+                {template.index != null && (
+                  <Select
+                    aria-label="下载盘点表分包"
+                    disabled={lockActions}
+                    style={{ width: 'min(320px,100%)', marginBottom: 8 }}
+                    value={template.index}
+                    options={template.options}
+                    onChange={setTemplatePart}
+                  />
+                )}
                 <ImportFilePanel
-                  key={`${detail.id}:${detail.version}`}
+                  key={fileKey}
+                  initialFile={
+                    handoff && handoff.key === fileKey
+                      ? handoff.file
+                      : undefined
+                  }
                   targetType={imports.actualTarget}
                   mode="fill"
-                  fileLabel={detail.countNo}
+                  fileLabel={
+                    template.index == null
+                      ? detail.countNo
+                      : `${detail.countNo}_第${template.index + 1}包`
+                  }
                   templateLabel="下载盘点表"
                   uploadLabel="导入实盘数"
                   context={{
@@ -739,9 +923,7 @@ export function StockCountDetailDrawer({
                     snapshotVersion: detail.snapshotVersion,
                     blind: isBlind,
                   }}
-                  scopeIds={
-                    selectedLineIds.length ? selectedLineIds : undefined
-                  }
+                  scopeIds={template.scopeIds}
                   disabled={saving}
                   onBusy={setFileBusy}
                   onPending={setActualPending}
@@ -750,24 +932,13 @@ export function StockCountDetailDrawer({
                       lineDrafts,
                       rows.map(imports.toLine),
                       jobId,
+                      capabilities.getOwnerPresentation,
                     );
-                    if (conflicts.length) {
-                      const confirmed = await modal.confirm({
-                        title: `覆盖 ${conflicts.length} 行已有录入？`,
-                        content: (
-                          <div style={{ maxHeight: '42dvh', overflow: 'auto' }}>
-                            {conflicts.map((item) => (
-                              <p key={item.id}>
-                                {item.label}　{item.before} → {item.after}
-                              </p>
-                            ))}
-                          </div>
-                        ),
-                        okText: '按文件替换',
-                        cancelText: '保留原录入',
-                      });
-                      if (!confirmed) return false;
-                    }
+                    if (
+                      conflicts.length &&
+                      !(await confirmConflicts(conflicts))
+                    )
+                      return false;
                     const changes = next.filter(
                       (line, index) => line !== lineDrafts[index],
                     ).length;
@@ -875,12 +1046,22 @@ export function StockCountDetailDrawer({
                   loading={loading}
                   dataSource={lineDrafts}
                   columns={lineColumns}
+                  onChange={(_, filters, _sorter, extra) => {
+                    if (extra.action !== 'filter') return;
+                    const next = filters.location?.[0];
+                    setLocationFilter(
+                      typeof next === 'string' ? next : undefined,
+                    );
+                    clearSelectedLines();
+                  }}
                   rowSelection={
                     canSelect
                       ? {
                           selectedRowKeys: selectedLineIds,
-                          onChange: (keys) =>
-                            setSelectedLineIds(keys.map(String)),
+                          onChange: (keys) => {
+                            setTemplatePart(0);
+                            setSelectedLineIds(keys.map(String));
+                          },
                         }
                       : undefined
                   }
@@ -960,6 +1141,7 @@ export function StockCountDetailDrawer({
             detail &&
             lineModalOpen && (
               <StockCountScopeImport
+                key={`${detail.id}:${detail.snapshotVersion}`}
                 form={lineForm}
                 imports={imports}
                 warehouseId={detail.warehouseId}
@@ -999,16 +1181,12 @@ export function StockCountDetailDrawer({
           <ProFormText
             key={line.id}
             name={['reasons', line.id]}
-            label={`${[
-              line.material?.name,
-              line.material?.code,
-              line.location?.pathName,
-              line.batchNo,
-            ]
-              .filter(Boolean)
-              .join(' / ')}　差异 ${capabilities.formatQuantity(
-              line.varianceQty,
-            )}　${labels.differenceReason}`}
+            label={`${countLineLabel(
+              line,
+              capabilities.getOwnerPresentation,
+            )}　差异 ${capabilities.formatQuantity(line.varianceQty)}　${
+              labels.differenceReason
+            }`}
             fieldProps={{ maxLength: capabilities.validation.reasonMaxLength }}
             rules={[
               { required: true, whitespace: true, message: '请填写差异原因' },

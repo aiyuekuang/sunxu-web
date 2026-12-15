@@ -19,6 +19,7 @@ export function StockCountScopeImport({
   countMode,
   orderId,
   snapshotVersion,
+  onOpenOrder,
   onPending,
   onAdded,
 }: {
@@ -29,6 +30,7 @@ export function StockCountScopeImport({
   countMode?: string;
   orderId?: string;
   snapshotVersion?: number;
+  onOpenOrder?: (id: string, file: File) => void;
   onPending: (pending: boolean) => void;
   onAdded?: () => void;
 }) {
@@ -47,6 +49,7 @@ export function StockCountScopeImport({
         blind: countMode === imports.blindCountMode,
       }}
       disabled={!warehouseId}
+      onOpenOrder={onOpenOrder}
       onPending={onPending}
       onApplyRows={async ({ rows, jobId, countedAt }) => {
         const current: StockCountLineFormValue[] =
@@ -82,6 +85,8 @@ export function StockCountScopeImport({
               throw new Error('同一盘点明细已有不同实盘数，请先核对再带入');
             next[index] = {
               ...existing,
+              // A quantity belongs to the exact imported material, location, batch and owner.
+              importDisplay: item.importDisplay,
               actualQty: qty,
               countedAt: time,
               remarks: item.remarks ?? existing.remarks,

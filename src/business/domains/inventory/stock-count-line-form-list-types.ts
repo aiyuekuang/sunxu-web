@@ -15,6 +15,7 @@ export type StockCountLineConfigTarget =
   | 'warehouseLocations';
 
 export interface StockCountLineFormRow {
+  customValues?: Record<string, unknown>;
   version?: number;
   actualQty?: number;
   countedAt?: string;
@@ -35,6 +36,7 @@ export interface StockCountLineFormRow {
   materialOption?: { label: string; value: string; title?: string };
   ownerType?: string;
   ownerRefId?: string;
+  ownerCode?: string;
   locationId?: string;
   storageLocation?: string;
   batchNo?: string;

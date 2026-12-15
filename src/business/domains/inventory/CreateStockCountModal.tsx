@@ -15,6 +15,15 @@ import type {
 } from './stock-count-document-components-types';
 import { countImportJobIds, useCountRequestKey } from './stock-count-import';
 
+function earliestActual(lines: StockCountLineFormValue[]) {
+  const filled = lines.filter((line) => line.actualQty != null);
+  const time = filled
+    .map((line) => line.countedAt)
+    .filter((value): value is string => !!value)
+    .sort()[0];
+  return { filled, time };
+}
+
 /**
  * @sunxu-layer business
  * @sunxu-domain inventory
@@ -23,10 +32,12 @@ import { countImportJobIds, useCountRequestKey } from './stock-count-import';
 export function CreateStockCountModal({
   open,
   onOpenChange,
+  onOpenOrder,
   onCreated,
   capabilities,
   initialWarehouseId,
   initialLocationId,
+  initialCountMode,
   initialLines,
   focusImport,
 }: CreateStockCountModalProps) {
@@ -40,12 +51,10 @@ export function CreateStockCountModal({
   const warehouseId = Form.useWatch('warehouseId', form);
   const locationId = Form.useWatch('locationId', form);
   const countMode = Form.useWatch('countMode', form);
-  const lines: StockCountLineFormValue[] = Form.useWatch('lines', form) ?? [];
-  const filled = lines.filter((line) => line.actualQty != null);
-  const time = filled
-    .map((line) => line.countedAt)
-    .filter((value): value is string => !!value)
-    .sort()[0];
+  // The compact imported rows do not register individual form controls.
+  const lines: StockCountLineFormValue[] =
+    Form.useWatch('lines', { form, preserve: true }) ?? [];
+  const { filled, time } = earliestActual(lines);
   const scopeKey = JSON.stringify([warehouseId, locationId, countMode]);
   useEffect(() => {
     setPending(false);
@@ -55,7 +64,7 @@ export function CreateStockCountModal({
   if (!open) initialValues.current = {};
   else if (!initialValues.current.countDate)
     initialValues.current = {
-      countMode: capabilities.defaultCountMode,
+      countMode: initialCountMode || capabilities.defaultCountMode,
       countDate: capabilities.getCurrentCountDate(),
       warehouseId: initialWarehouseId,
       locationId: initialLocationId,
@@ -94,7 +103,10 @@ export function CreateStockCountModal({
         if (pending) return false;
         const source: StockCountLineFormValue[] =
           form.getFieldValue('lines') ?? [];
-        if ((hasImported || focusImport) && source.length === 0) {
+        if (
+          (hasImported || focusImport || initialLines != null) &&
+          source.length === 0
+        ) {
           message.warning('请先导入或添加盘点明细。整仓盘点请从新增进入');
           return false;
         }
@@ -104,10 +116,11 @@ export function CreateStockCountModal({
         );
         const importJobIds = countImportJobIds(source);
         if (importJobIds) payload.importJobIds = importJobIds;
-        if (filled.length) {
-          if (!time) throw new Error('请核对现场开始盘点时间');
+        const current = earliestActual(source);
+        if (current.filled.length) {
+          if (!current.time) throw new Error('请核对现场开始盘点时间');
           payload.startAndSave = true;
-          payload.countedAt = time;
+          payload.countedAt = current.time;
         }
         if (imports) payload.clientRequestId = requestKey(payload);
         const detail = await capabilities.createStockCount(payload);
@@ -176,6 +189,7 @@ export function CreateStockCountModal({
         titlePrefix={labels.manualLinesTitle}
         capabilities={capabilities.lineFormCapabilities}
         importArea={
+          open &&
           imports && (
             <div tabIndex={-1} ref={scopeRef}>
               <StockCountScopeImport
@@ -186,6 +200,7 @@ export function CreateStockCountModal({
                 locationId={locationId}
                 countMode={countMode}
                 onPending={setPending}
+                onOpenOrder={onOpenOrder}
                 onAdded={() => setHasImported(true)}
               />
             </div>

@@ -26,10 +26,11 @@ export async function completePreviewRows(
   if (result.rows?.length && (total == null || result.rows.length === total))
     return result.rows;
   if (!result.jobId || total === 0) return [];
-  const rows: ImportWorkbenchRow[] = [];
-  const seen = new Set<number>();
+  const rows: ImportWorkbenchRow[] =
+    result.rows?.length === 100 ? [...result.rows] : [];
+  const seen = new Set(rows.map((row) => row.sourceRowNo));
   let size = total;
-  for (let page = 1; active(); page++) {
+  for (let page = rows.length ? 2 : 1; active(); page++) {
     const response = await api.requestRows({
       jobId: result.jobId,
       page,
@@ -77,7 +78,7 @@ export function importAction(row: ImportWorkbenchRow) {
     return 'error';
   return typeof row.mappedJson?._action === 'string'
     ? row.mappedJson._action
-    : row.status ?? 'valid';
+    : (row.status ?? 'valid');
 }
 
 export function importActionLabel(row: ImportWorkbenchRow) {

@@ -27,18 +27,27 @@ import type {
   ImportWorkbenchField,
   ImportWorkbenchOptions,
   ImportWorkbenchPreview,
+  ImportWorkbenchRecent,
   ImportWorkbenchResult,
   ImportWorkbenchRow,
   ImportWorkbenchScope,
 } from './import-workbench-types';
 
 interface ImportFilePanelProps
-  extends ImportWorkbenchScope,
+  extends
+    ImportWorkbenchScope,
     Pick<
       ImportWorkbenchOptions,
-      'scopeIds' | 'onComplete' | 'renderReceiptActions'
+      | 'scopeIds'
+      | 'updateFilter'
+      | 'updateTotal'
+      | 'updatePartSize'
+      | 'onComplete'
+      | 'renderReceiptActions'
     > {
   fileLabel: string;
+  initialFile?: File;
+  onOpenOrder?: (id: string, file: File) => void;
   uploadLabel?: string;
   templateLabel?: string;
   allowWarningsByDefault?: boolean;
@@ -64,7 +73,12 @@ export function ImportFilePanel({
   context,
   mode,
   scopeIds,
+  updateFilter,
+  updateTotal,
+  updatePartSize,
   fileLabel,
+  initialFile,
+  onOpenOrder,
   uploadLabel = '选择 Excel',
   templateLabel = '下载模板',
   allowWarningsByDefault,
@@ -89,10 +103,22 @@ export function ImportFilePanel({
   const [fields, setFields] = useState<ImportWorkbenchField[]>([]);
   const [requestedFields, setRequestedFields] = useState<string[]>();
   const [mappings, setMappings] = useState<ImportWorkbenchColumnMapping[]>();
+  const [edits, setEdits] = useState<ImportWorkbenchColumnMapping[]>([]);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [recent, setRecent] = useState<ImportWorkbenchRecent>();
   const [mappingOpen, setMappingOpen] = useState(false);
   const [sheetName, setSheetName] = useState<string>();
   const [countedAt, setCountedAt] = useState<string>();
   const [allowWarnings, setAllowWarnings] = useState(false);
+  const [part, setPart] = useState(1);
+  const size = updatePartSize && updatePartSize > 0 ? updatePartSize : 0;
+  const updateCountTotal = scopeIds?.length || updateTotal || 0;
+  const partCount =
+    mode === 'update' && size ? Math.ceil(updateCountTotal / size) : 0;
+  const split = partCount > 1;
+  const selectedIds = split
+    ? scopeIds?.slice((part - 1) * size, part * size)
+    : scopeIds;
   const [filter, setFilter] = useState<'all' | 'error' | 'update' | 'warning'>(
     'all',
   );
@@ -102,6 +128,22 @@ export function ImportFilePanel({
   const busyRef = useRef(false);
   const needsUpdates = mode === 'update' || mode === 'upsert';
   const fieldRequest = api?.requestFields;
+  const recentRequest = api?.requestRecent;
+  const orderId = context?.orderId;
+  const warehouseId = context?.warehouseId;
+  useEffect(() => {
+    setRecent(undefined);
+    if (!mode || !recentRequest || (mode === 'fill' && !warehouseId)) return;
+    let active = true;
+    void recentRequest({ targetType, context: { warehouseId, orderId } })
+      .then((value) => {
+        if (active) setRecent(value);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [targetType, mode, recentRequest, orderId, warehouseId]);
   useEffect(() => {
     const version = ++generation.current;
     if (needsUpdates && fieldRequest) {
@@ -121,8 +163,26 @@ export function ImportFilePanel({
     if (error || preview?.summary?.errorRows) summaryRef.current?.focus();
   }, [error, preview]);
 
+  // 仅在原单第一次接到文件时预检。严格模式卸载重放时取消上一次调度。
+  const received = useRef<File | undefined>(undefined);
+  const readyForFile = !!api && !disabled;
+  useEffect(() => {
+    if (!readyForFile || !initialFile || received.current === initialFile)
+      return;
+    let active = true;
+    queueMicrotask(() => {
+      if (!active) return;
+      received.current = initialFile;
+      void check(initialFile, true);
+    });
+    return () => {
+      active = false;
+    };
+  }, [initialFile, readyForFile]);
+
   if (!api) return <Alert type="error" title="导入服务未配置" />;
   const scope: ImportWorkbenchScope = {
+    ...(mode === 'update' ? updateFilter : undefined),
     targetType,
     profileId,
     mode,
@@ -163,6 +223,8 @@ export function ImportFilePanel({
       setChanged(false);
       onPending?.(true);
       if (fresh) {
+        if (!sheet) setSheetNames([]);
+        setEdits([]);
         setMappings(undefined);
         setMappingOpen(false);
         setCountedAt(undefined);
@@ -181,11 +243,19 @@ export function ImportFilePanel({
         context: fresh ? context : scope.context,
         base64,
         fileName: source.name,
-        columnMappings: fresh ? undefined : mappings,
+        columnMappings: fresh || !edits.length ? undefined : edits,
+        scopeIds: mode === 'update' ? selectedIds : undefined,
         sheetName: fresh ? sheet : sheetName,
       });
       if (!active()) return;
-      const fullRows = await completePreviewRows(api, response, active);
+      if (response.sheetNames?.length) setSheetNames(response.sheetNames);
+      const fullRows =
+        !mode &&
+        !response.summary?.errorRows &&
+        !response.summary?.warningRows &&
+        response.rows?.length
+          ? response.rows
+          : await completePreviewRows(api, response, active);
       if (!active()) return;
       setRows(fullRows);
       setPreview(response);
@@ -200,7 +270,7 @@ export function ImportFilePanel({
         setMappingOpen(
           Boolean(
             response.needsMapping ||
-              (response.summary?.errorRows && mapped.some((m) => !m.target)),
+            (response.summary?.errorRows && mapped.some((m) => !m.target)),
           ),
         );
       }
@@ -215,6 +285,8 @@ export function ImportFilePanel({
     setResult(undefined);
     setPreview(undefined);
     setSheetName(undefined);
+    setSheetNames([]);
+    setEdits([]);
     setMappings(undefined);
     setCountedAt(undefined);
     setChanged(false);
@@ -225,39 +297,47 @@ export function ImportFilePanel({
       const response = await api.requestTemplate({
         ...scope,
         ...(update ? { templateKind: 'update' } : {}),
-        scopeIds: update || mode === 'fill' ? scopeIds : undefined,
+        updatePart: update && split && !scopeIds?.length ? part : undefined,
+        scopeIds: update ? selectedIds : mode === 'fill' ? scopeIds : undefined,
       });
       if (active())
         downloadBlob(
           response,
           `${fileLabel}_${
-            update ? '待更新数据' : templateLabel.replace(/^下载/, '')
+            update
+              ? split
+                ? `待更新数据_第${part}包`
+                : '待更新数据'
+              : templateLabel.replace(/^下载/, '')
           }.xlsx`,
         );
     });
-  const requestFeedback = () =>
+  const requestFeedback = (id = preview?.jobId) =>
     run('feedback', async (active) => {
-      if (!api.requestFeedback || !preview?.jobId) return;
-      const response = await api.requestFeedback({ id: preview.jobId });
+      if (!api.requestFeedback || !id) return;
+      const response = await api.requestFeedback({ id });
       if (active()) downloadBlob(response, `${fileLabel}_校对表.xlsx`);
     });
   const writable = fields.filter((field) => field.writable);
   const jobId = preview?.jobId;
   const changedRows = rows.filter(hasImportChange);
+  const totalRows = preview?.summary?.totalRows ?? rows.length;
+  const sampleOnly = !mode && totalRows > rows.length;
+  const applyCount = sampleOnly ? totalRows : changedRows.length;
   const errors = preview?.summary?.errorRows ?? 0;
   const warnings = preview?.summary?.warningRows ?? 0;
   const mustConfirm = Boolean(warnings || preview?.needsCountConfirmation);
   const canApply = Boolean(
     jobId &&
-      !changed &&
-      requestedFields?.length !== 0 &&
-      !preview?.needsMapping &&
-      !preview?.needsCountedAt &&
-      !result &&
-      changedRows.length &&
-      !errors &&
-      !rows.some((row) => importAction(row) === 'error') &&
-      (!mustConfirm || allowWarnings),
+    !changed &&
+    requestedFields?.length !== 0 &&
+    !preview?.needsMapping &&
+    !preview?.needsCountedAt &&
+    !result &&
+    changedRows.length &&
+    !errors &&
+    !rows.some((row) => importAction(row) === 'error') &&
+    (!mustConfirm || allowWarnings),
   );
   const submit = () =>
     run('submit', async (active) => {
@@ -270,7 +350,10 @@ export function ImportFilePanel({
           rows: changedRows,
           countedAt,
         });
-        if (active() && applied) nextFile();
+        if (active() && applied) {
+          setRecent(undefined);
+          nextFile();
+        }
         return;
       }
       const response = await api.execute({
@@ -281,13 +364,21 @@ export function ImportFilePanel({
       });
       if (!active()) return;
       const imported = response.importedRows ?? 0;
-      if (!mode && response.errors?.length && !imported) {
-        setError(response.errors.join('、'));
-        return;
-      }
+
+      setRecent(undefined);
       setResult(response);
       setFilter('all');
       onComplete?.(response);
+      if (!mode && response.errors?.length) {
+        // 旧目标有的只回报成功数，必须查询已保存的逐行状态，不能由计数猜测。
+        setRows([]);
+        const savedRows = await completePreviewRows(
+          api,
+          { jobId, summary: preview.summary },
+          active,
+        );
+        if (active()) setRows(savedRows);
+      }
       if (!response.errors?.length) {
         if (!mode) message.success(`已导入 ${imported} 行`);
         onSuccess?.();
@@ -338,12 +429,12 @@ export function ImportFilePanel({
     mode === 'fill'
       ? '带入'
       : mode === 'opening'
-      ? '登记期初'
-      : mode === 'update'
-      ? '确认更新'
-      : mode === 'create'
-      ? '确认新增'
-      : '确认导入';
+        ? '登记期初'
+        : mode === 'update'
+          ? '确认更新'
+          : mode === 'create'
+            ? '确认新增'
+            : '确认导入';
   const countSelected = mode === 'fill' && !!scopeIds?.length;
   return (
     <Flex vertical gap="small" style={{ minWidth: 0 }}>
@@ -368,6 +459,19 @@ export function ImportFilePanel({
               请至少选择一个更新列
             </Typography.Text>
           )}
+          {split && (
+            <Select
+              aria-label="待更新数据分包"
+              value={part}
+              disabled={blocked || !!file}
+              onChange={setPart}
+              style={{ minWidth: 218 }}
+              options={Array.from({ length: partCount }, (_, index) => ({
+                value: index + 1,
+                label: `第 ${index + 1}/${partCount} 包 · ${index * size + 1}–${Math.min((index + 1) * size, updateCountTotal)} 条`,
+              }))}
+            />
+          )}
           {mode === 'update' && (
             <Button
               disabled={
@@ -375,15 +479,17 @@ export function ImportFilePanel({
               }
               onClick={() => requestTemplate(true)}
             >
-              {scopeIds?.length
-                ? `下载所选 ${scopeIds.length} 条`
-                : '下载待更新数据'}
+              {split
+                ? `下载本包（共 ${updateCountTotal} 条）`
+                : scopeIds?.length
+                  ? `下载所选 ${scopeIds.length} 条`
+                  : updateTotal != null
+                    ? `下载${updateFilter ? '当前筛选' : '全部'} ${updateTotal} 条`
+                    : '下载待更新数据'}
             </Button>
           )}
           {mode === 'update' && !!scopeIds?.length && (
-            <Typography.Text>
-              下载范围按勾选记录，更新范围按上传文件
-            </Typography.Text>
+            <Typography.Text>仅更新已选记录</Typography.Text>
           )}
         </Space>
       )}
@@ -455,13 +561,52 @@ export function ImportFilePanel({
             <Button
               loading={busy === 'feedback'}
               disabled={blocked}
-              onClick={requestFeedback}
+              onClick={() => requestFeedback()}
             >
               下载校对表
             </Button>
           )}
       </Space>
-      {!result && preview?.sheetNames && preview.sheetNames.length > 1 && (
+      {!file && !result && recent && api.requestFeedback && (
+        <Button
+          type="link"
+          style={{
+            alignSelf: 'start',
+            maxWidth: '100%',
+            height: 'auto',
+            whiteSpace: 'normal',
+            overflowWrap: 'anywhere',
+          }}
+          disabled={blocked}
+          onClick={() => requestFeedback(recent.id)}
+        >
+          下载上次校对表 · {recent.fileName} · {recent.updatedAt}
+        </Button>
+      )}
+      {file && preview?.redirectOrder && (
+        <Alert
+          type="info"
+          showIcon
+          title={`此表属于盘点单 ${preview.redirectOrder.countNo}`}
+          action={
+            onOpenOrder && (
+              <Button
+                disabled={blocked}
+                onClick={() => {
+                  const id = preview.redirectOrder?.id;
+                  if (id)
+                    void run('preview', async () => {
+                      await onOpenOrder(id, file);
+                    });
+                }}
+              >
+                转到原单预览
+              </Button>
+            )
+          }
+        />
+      )}
+      {!result && sheetNames.length > 1 && (
         <Space wrap>
           <span>数据工作表</span>
           <Select
@@ -470,7 +615,7 @@ export function ImportFilePanel({
             disabled={blocked}
             value={sheetName}
             style={{ width: 200 }}
-            options={preview.sheetNames.map((name) => ({
+            options={sheetNames.map((name) => ({
               value: name,
               label: name,
             }))}
@@ -507,32 +652,63 @@ export function ImportFilePanel({
           </Button>
           {mappingOpen && (
             <Flex wrap gap="small">
-              {mappings.map(({ source, target }, index) => (
-                <Space key={index} wrap>
-                  <Typography.Text>{source}</Typography.Text>
-                  <Select
-                    aria-label={`${source} 对应字段`}
-                    value={target}
-                    style={{ width: 160 }}
-                    disabled={blocked}
-                    options={[
-                      { value: '', label: '忽略' },
-                      ...resultFields.map((field) => ({
-                        value: field.key,
-                        label: field.label,
-                      })),
-                    ]}
-                    onChange={(value) => {
-                      setMappings(
-                        mappings.map((entry, i) =>
-                          i === index ? { source, target: value } : entry,
-                        ),
-                      );
-                      setChanged(true);
-                    }}
-                  />
-                </Space>
-              ))}
+              {mappings.map(({ source, target }, index) => {
+                const samples = new Set<string>();
+                for (const row of rows) {
+                  const value = row.rawJson?.[source];
+                  if (value != null && String(value).trim())
+                    samples.add(String(value).slice(0, 80));
+                  if (samples.size === 2) break;
+                }
+                return (
+                  <Space key={index} wrap>
+                    <Flex vertical style={{ maxWidth: 210 }}>
+                      <Typography.Text ellipsis={{ tooltip: true }}>
+                        {source}
+                      </Typography.Text>
+                      {!!samples.size && (
+                        <Typography.Text
+                          type="secondary"
+                          ellipsis={{ tooltip: true }}
+                        >
+                          {[...samples].join('、')}
+                        </Typography.Text>
+                      )}
+                    </Flex>
+                    <Select
+                      aria-label={`${source} 对应字段`}
+                      placeholder="选择字段"
+                      value={
+                        target ||
+                        (edits.some((item) => item.source === source)
+                          ? ''
+                          : undefined)
+                      }
+                      style={{ width: 160 }}
+                      disabled={blocked}
+                      options={[
+                        { value: '', label: '忽略' },
+                        ...resultFields.map((field) => ({
+                          value: field.key,
+                          label: field.label,
+                        })),
+                      ]}
+                      onChange={(value) => {
+                        setEdits((previous) => [
+                          ...previous.filter((item) => item.source !== source),
+                          { source, target: value },
+                        ]);
+                        setMappings(
+                          mappings.map((entry, i) =>
+                            i === index ? { source, target: value } : entry,
+                          ),
+                        );
+                        setChanged(true);
+                      }}
+                    />
+                  </Space>
+                );
+              })}
             </Flex>
           )}
         </>
@@ -551,7 +727,9 @@ export function ImportFilePanel({
               type={filter === 'all' ? 'primary' : 'default'}
               onClick={() => setFilter('all')}
             >
-              全部 {rows.length}
+              {sampleOnly
+                ? `预览前 ${rows.length} 行，共 ${totalRows} 行`
+                : `全部 ${rows.length}`}
             </Button>
             {createCount > 0 && <span>新增 {createCount}</span>}
             {updateCount > 0 && (
@@ -608,7 +786,7 @@ export function ImportFilePanel({
                 loading={busy === 'submit'}
                 onClick={submit}
               >
-                {submitText} {changedRows.length} 行
+                {submitText} {applyCount} 行
               </Button>
             )}
           </Space>
@@ -624,9 +802,13 @@ export function ImportFilePanel({
               result.errors?.length
                 ? [
                     result.errors.join('、'),
-                    result.importedRows
-                      ? '请下载校对表，只重新导入未成功的记录'
-                      : '请下载校对表，修正后重新导入',
+                    mode && api.requestFeedback
+                      ? result.importedRows
+                        ? '请下载校对表，只重新导入未成功的记录'
+                        : '请下载校对表，修正后重新导入'
+                      : result.importedRows
+                        ? '请核对已导入结果，只重新上传未成功的记录'
+                        : '请修正后重新上传',
                   ].join('。')
                 : undefined
             }

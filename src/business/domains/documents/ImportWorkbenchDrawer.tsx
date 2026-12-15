@@ -60,6 +60,9 @@ export default function ImportWorkbenchDrawer({
   contextFields,
   onComplete,
   scopeIds,
+  updateFilter,
+  updateTotal,
+  updatePartSize,
   renderReceiptActions,
 }: ImportWorkbenchDrawerProps) {
   const hasPermission = useHostPermissionChecker();
@@ -69,16 +72,16 @@ export default function ImportWorkbenchDrawer({
           !item.requiredPermission || hasPermission(item.requiredPermission),
       )
     : targetType
-    ? [
-        {
-          value: targetType,
-          label: title,
-          templateFileName,
-          description,
-          allowWarningsByDefault,
-        },
-      ]
-    : [];
+      ? [
+          {
+            value: targetType,
+            label: title,
+            templateFileName,
+            description,
+            allowWarningsByDefault,
+          },
+        ]
+      : [];
   const [target, setTarget] = useState<ImportTargetType>();
   const [selectedMode, setMode] = useState<ImportWorkbenchMode>();
   const [busy, setBusy] = useState(false);
@@ -91,6 +94,7 @@ export default function ImportWorkbenchDrawer({
     mode,
     context,
     scopeIds,
+    updateFilter,
   ]);
   useEffect(() => {
     if (!open) {
@@ -168,6 +172,9 @@ export default function ImportWorkbenchDrawer({
               profileId={profileId}
               context={context}
               scopeIds={scopeIds}
+              updateFilter={updateFilter}
+              updateTotal={updateTotal}
+              updatePartSize={updatePartSize}
               renderReceiptActions={renderReceiptActions}
               onComplete={onComplete}
               onSuccess={() => {

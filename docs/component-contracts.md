@@ -625,9 +625,9 @@
 
 - PC 资料维护、建账和盘点人员从当前工具栏或原单进入，直接选择 XLSX。已有仓库、来源、有效权限由宿主传入，避免二次选单或另建导入中心。只有可编辑档案才选模式，关联数据和可写字段由业务服务裁定。
 - `sunxu-web/business/documents` 公开抽屉保留 `targetType / targets / profileId / open / onClose / onSuccess`。宿主按需提供 `modes / context / contextFields / onComplete`。目标键由宿主的 `ImportWorkbenchBindings` 绑定，权限、模板、字段、预览、分页、校对表和执行服务由 `BusinessUiProvider` 注入。切换目标、模式、范围或文件后旧预览作废，重新预检后才能执行。
-- 内部通用文件区由抽屉和盘点原表单共同使用。文件选择后自动预检，工作表不唯一时选表，列歧义时可更正映射。差异及错误支持筛选和翻页。预检失败保留文件，警告要求确认，零变更不写入。直接执行以任务和计划标识返回单据回执，带入模式只向表单传完整行和任务标识，原表单负责保存和关闭。更新模式的 `scopeIds` 仅限定下载记录，上传按文件逐行核对。失败保留反馈，部分成功按行区分已导入与未导入，校对表只含未成功分组。
+- 内部通用文件区由抽屉和盘点原表单共同使用。文件选择后自动预检，工作表不唯一时选表，列歧义时可更正映射。差异及错误支持筛选和翻页。预检失败保留文件，警告要求确认，零变更不写入。直接执行以任务和计划标识返回单据回执，带入模式只向表单传完整行和任务标识，原表单负责保存和关闭。更新模式由宿主注入 `scopeIds` 或 `updateFilter`，下载和上传预检都核对范围。`updateTotal / updatePartSize` 用于超限分包。本人在同一业务对象最近一次有错误或部分成功时，可经 `requestRecent` 下载校对表。失败保留反馈，部分成功按行区分已导入与未导入，校对表只含未成功分组。
 - 使用 AntD 6 的 Drawer、Space、Upload、Select、Button、Checkbox、Alert，表格沿用 ResizableTable。操作行窄屏自动换行，长文本折行，表格独立横向滚动。交互、焦点、禁用、加载、选择和主题色继承默认令牌。错误播报且可重试，汇总有状态播报，图标按钮提供无障碍名称。
-- 库存领域在 `CreateStockCountModal` 和 `StockCountDetailDrawer` 通过 `imports` 注入目标与回填适配，分别处理范围、实盘。勾选明细可只下载所选行，未勾选则下载全单。复用 `StockCountLineFormList`，已盘值须明确开始才保存，空白不清值，冲突确认后替换。按可用动作开放暂存和提交，审核表单补差异原因，盲盘不展示受控数量。关闭或重建前保护尚未提交的更改，保存失败可保留输入重试。
+- 库存领域在 `CreateStockCountModal` 和 `StockCountDetailDrawer` 通过 `imports` 注入目标与回填适配，分别处理范围、实盘。勾选明细可只下载所选行，未勾选时按仓位筛选或全单下载，超限分包。新建时误传原单表可携文件转回原单重新预检。保存时遇到同一快照的并发变更，按最新行版本复核后由用户再次保存。复用 `StockCountLineFormList`，已盘值须明确开始才保存，空白不清值，冲突确认后替换。按可用动作开放暂存和提交，审核表单补差异原因，盲盘不展示受控数量。关闭或重建前保护尚未提交的更改，保存失败可保留输入重试。
 - 目录示例见 `ImportWorkbenchDrawerDemo`、`StockCountDocumentComponentsDemo`。真实接口、权限、页面渲染、主题、视口与键盘交互均为 `UNVERIFIED`。
 
 #### `BomImportWorkbenchDrawer` 组件规格
