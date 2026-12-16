@@ -682,7 +682,13 @@ export function DocumentModalForm<
       <DocumentModalFormDirtyBridge onFormInstance={registerDirtyForm} />
       {isFullScreen ? (
         <div className="document-form-content">
-          <div className="sxw-document-modal__form-content">
+          <div
+            className={
+              showSectionNavigation
+                ? 'sxw-document-modal__form-content sxw-document-modal__form-content--with-navigation'
+                : 'sxw-document-modal__form-content'
+            }
+          >
             <nav
               className="sxw-document-modal__section-navigation"
               aria-label="表单分组导航"

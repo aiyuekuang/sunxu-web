@@ -117,20 +117,22 @@
 
 .document-form-content {
   container-type: inline-size;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   min-height: 100%;
   padding: 20px 24px 24px;
 }
 
 .sxw-document-modal__form-content {
   display: grid;
-  grid-template-columns: minmax(156px, 188px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: start;
   gap: 24px;
 }
 
-/* Hidden navigation does not occupy a grid cell; let the form fill the row. */
-.sxw-document-modal__form-content:has(> .sxw-document-modal__section-navigation[hidden]) {
-  grid-template-columns: minmax(0, 1fr);
+.sxw-document-modal__form-content--with-navigation {
+  grid-template-columns: minmax(156px, 188px) minmax(0, 1fr);
 }
 
 .sxw-document-modal__section-navigation {
@@ -302,7 +304,7 @@
 }
 
 @container (max-width: 900px) {
-  .sxw-document-modal__form-content {
+  .sxw-document-modal__form-content--with-navigation {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
   }
