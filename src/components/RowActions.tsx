@@ -70,6 +70,18 @@ function actionLabel(action: RowActionItem): ReactNode {
 const actionErrorText = (error: unknown) =>
   error instanceof Error && error.message ? error.message : '操作未完成，请重试。';
 
+// Leave room for the popup offset and the viewport edge on either side of the trigger.
+const popupClearance = 16;
+
+function getMenuAvailableHeight(trigger: HTMLElement): number | null {
+  const rect = trigger.getBoundingClientRect();
+  const viewport = window.visualViewport;
+  const top = viewport?.offsetTop ?? 0;
+  const bottom = top + (viewport?.height ?? window.innerHeight);
+  if (rect.bottom <= top || rect.top >= bottom) return null;
+  return Math.max(1, Math.floor(Math.max(rect.top - top, bottom - rect.bottom) - popupClearance));
+}
+
 /**
  * @sunxu-layer composite
  * @sunxu-page list
@@ -90,6 +102,8 @@ export function RowActions({
   const [confirmedAction, setConfirmedAction] = useState<RowActionItem>();
   const [confirming, setConfirming] = useState(false);
   const [actionError, setActionError] = useState<string>();
+  const [menuMaxHeight, setMenuMaxHeight] = useState<number>();
+  const triggerRef = useRef<HTMLButtonElement | HTMLAnchorElement>(null);
   const requestRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -99,6 +113,31 @@ export function RowActions({
     setActionError(undefined);
     return () => requestRef.current?.abort();
   }, [loadKey]);
+
+  useEffect(() => {
+    if (!open) return;
+    const updateMenuHeight = () => {
+      const height = triggerRef.current ? getMenuAvailableHeight(triggerRef.current) : null;
+      if (height === null) {
+        setOpen(false);
+        requestRef.current?.abort();
+      } else {
+        setMenuMaxHeight(height);
+      }
+    };
+    updateMenuHeight();
+    window.addEventListener('resize', updateMenuHeight);
+    window.addEventListener('scroll', updateMenuHeight, true);
+    const viewport = window.visualViewport;
+    viewport?.addEventListener('resize', updateMenuHeight);
+    viewport?.addEventListener('scroll', updateMenuHeight);
+    return () => {
+      window.removeEventListener('resize', updateMenuHeight);
+      window.removeEventListener('scroll', updateMenuHeight, true);
+      viewport?.removeEventListener('resize', updateMenuHeight);
+      viewport?.removeEventListener('scroll', updateMenuHeight);
+    };
+  }, [open]);
 
   const fetchActions = async () => {
     if (!loadActions) return;
@@ -218,10 +257,15 @@ export function RowActions({
         menu={{ items: menuItems, onClick: ({ domEvent }) => domEvent.stopPropagation() }}
         trigger={['click']}
         placement="bottomRight"
+        getPopupContainer={() => document.body}
+        styles={{ menu: { maxHeight: menuMaxHeight, overflowY: 'auto' } }}
         open={open}
         onOpenChange={(nextOpen, { source }) => {
           if (source === 'menu') return;
           if (nextOpen) {
+            const height = triggerRef.current ? getMenuAvailableHeight(triggerRef.current) : null;
+            if (height === null) return;
+            setMenuMaxHeight(height);
             setOpen(true);
             void fetchActions();
           } else {
@@ -230,6 +274,7 @@ export function RowActions({
         }}
       >
         <Button
+          ref={triggerRef}
           aria-label={ariaLabel}
           title={overflowLabel}
           icon={<MoreOutlined aria-hidden="true" />}

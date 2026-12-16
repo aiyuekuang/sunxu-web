@@ -184,7 +184,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ResizableTable`（`sunxu-web/business/shared/table`） | 原生 AntD Table 的业务明细表适配：默认显示行列分隔线，可用 `bordered={false}` 关闭；支持可调列宽、可选行号、密度、空态、金额显隐刷新和本地排序 |
 | `TableDensityOption`、`TableEmpty`（`sunxu-web/business/shared/table`） | 专用表格密度控制和空态；行操作由根出口 `RowActions` 渲染 |
 | `todayBusinessDate`（`sunxu-web/business`） | 以 `Asia/Shanghai` 返回当前业务业务日 `YYYY-MM-DD`，供日期默认值和业务日比较复用 |
-| `RowActions` | 标准三点表格行操作菜单；全部动作统一进菜单；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |
+| `RowActions` | 标准三点表格行操作菜单；按触发按钮可用视口空间限制高度并滚动；`ResizableProTable` 识别它为完整菜单，不再自动嵌套第二层菜单（来源：tel_admin 行操作契约适配） |
 | `TableSummary` | 在表格结果区末尾固定展示列合计，或以普通表格行承载多单位摘要；`fullWidth` 由业务表格适配器按最终可见列解析，独立适配器可调用 `withResolvedTableSummary`；不承担请求、聚合或单位换算 |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的简短筛选摘要；不承担请求或聚合 |
 | `FormScreenContainer` | 表单内容滚动 + 固定底部操作 |

@@ -333,6 +333,29 @@ export function ResizableTablePage() {
 
   return (
     <div className="sxw-docs-page-content sxw-catalog-resizable-table-page">
+      <SectionCard title="长行操作菜单">
+        <Space>
+          <Typography.Text>物料操作</Typography.Text>
+          <RowActions
+            ariaLabel="物料操作"
+            actions={[
+              ...['查看', '编辑', '领料', '收料', '检验', '退料', '返修', '补料', '关闭'].map((label) => ({
+                key: label,
+                label,
+                group: '业务操作',
+                onClick: () => setLastAction(label),
+              })),
+              ...['打印单据', '打印发货单', '查看打印记录'].map((label) => ({
+                key: label,
+                label,
+                group: '打印',
+                onClick: () => setLastAction(label),
+              })),
+              { key: 'delete', kind: 'delete', onClick: () => setLastAction('删除') },
+            ]}
+          />
+        </Space>
+      </SectionCard>
       <SectionCard title="ResizableProTable：完整列表行为">
         <Space wrap size={12} className="sxw-catalog-resizable-table-page__controls">
           <label className="sxw-catalog-toggle">
