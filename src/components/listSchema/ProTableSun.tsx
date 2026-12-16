@@ -3877,40 +3877,6 @@ function ProTableSunInstance<
           {keywordSearch}
           {statusTabs}
           {quickFields.map((field) => getFilterElement(field, 'quick'))}
-          {hasSelectionActions ? (
-            <Space size={6} wrap className="sxw-list-schema-workbench__selection-actions">
-              <Typography.Text className="sxw-list-schema-workbench__selection-count" role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
-              {visibleBatchActions.map((action) => (
-                <Tooltip key={action.key} title={actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined}>
-                  <span>
-                    <Button
-                      size="small"
-                      danger={action.danger}
-                      disabled={actionDisabled(action.actionKey) || actionBusy || batchPreparationLoading}
-                      loading={batchPreparationLoading || busyActionKey === action.actionKey}
-                      icon={iconNode(action.iconKey)}
-                      onClick={() => void beginBatchAction(action)}
-                    >
-                      {action.label}
-                    </Button>
-                  </span>
-                </Tooltip>
-              ))}
-              {lastBatchResult?.action.retryFailures && lastBatchResult.items.some((item) => item.outcome === 'failed' && item.retryable) && availableAction(lastBatchResult.action.actionKey) ? (
-                <Tooltip title={actionDisabled(lastBatchResult.action.actionKey) ? actionReason(lastBatchResult.action.actionKey) : undefined}>
-                  <span>
-                    <Button
-                      size="small"
-                      disabled={actionDisabled(lastBatchResult.action.actionKey) || actionBusy || batchPreparationLoading || Boolean(pendingBatch)}
-                      loading={busyActionKey === lastBatchResult.action.actionKey || batchPreparationLoading}
-                      onClick={retryFailedBatchAction}
-                    >重试失败项</Button>
-                  </span>
-                </Tooltip>
-              ) : null}
-              <Button type="link" size="small" onClick={() => props.selectionController?.onChange({ selectedRowKeys: [], selectedRows: [], selectedRowsCoverage: 'all-selected' }, 'clear')}>清除选择</Button>
-            </Space>
-          ) : null}
         </div>
         <div className="sxw-list-schema-workbench__query-actions">
           {filterButton}
@@ -3920,6 +3886,40 @@ function ProTableSunInstance<
           {toolbarActions}
         </div>
       </div>
+      {hasSelectionActions ? (
+        <Space size={6} wrap className="sxw-list-schema-workbench__selection-actions">
+          <Typography.Text className="sxw-list-schema-workbench__selection-count" role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
+          {visibleBatchActions.map((action) => (
+            <Tooltip key={action.key} title={actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined}>
+              <span>
+                <Button
+                  size="small"
+                  danger={action.danger}
+                  disabled={actionDisabled(action.actionKey) || actionBusy || batchPreparationLoading}
+                  loading={batchPreparationLoading || busyActionKey === action.actionKey}
+                  icon={iconNode(action.iconKey)}
+                  onClick={() => void beginBatchAction(action)}
+                >
+                  {action.label}
+                </Button>
+              </span>
+            </Tooltip>
+          ))}
+          {lastBatchResult?.action.retryFailures && lastBatchResult.items.some((item) => item.outcome === 'failed' && item.retryable) && availableAction(lastBatchResult.action.actionKey) ? (
+            <Tooltip title={actionDisabled(lastBatchResult.action.actionKey) ? actionReason(lastBatchResult.action.actionKey) : undefined}>
+              <span>
+                <Button
+                  size="small"
+                  disabled={actionDisabled(lastBatchResult.action.actionKey) || actionBusy || batchPreparationLoading || Boolean(pendingBatch)}
+                  loading={busyActionKey === lastBatchResult.action.actionKey || batchPreparationLoading}
+                  onClick={retryFailedBatchAction}
+                >重试失败项</Button>
+              </span>
+            </Tooltip>
+          ) : null}
+          <Button type="link" size="small" onClick={() => props.selectionController?.onChange({ selectedRowKeys: [], selectedRows: [], selectedRowsCoverage: 'all-selected' }, 'clear')}>清除选择</Button>
+        </Space>
+      ) : null}
     </div>
   );
 

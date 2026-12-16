@@ -1271,6 +1271,12 @@
 }
 
 .sxw-list-schema-workbench__selection-actions {
+  box-sizing: border-box;
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: center;
   padding: 4px 8px;
   border-inline-start: 3px solid
     var(--ant-color-primary, var(--sxw-primary, #007d35));
