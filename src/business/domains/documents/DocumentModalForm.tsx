@@ -681,46 +681,48 @@ export function DocumentModalForm<
     <>
       <DocumentModalFormDirtyBridge onFormInstance={registerDirtyForm} />
       {isFullScreen ? (
-        <div className="sxw-document-modal__form-content document-form-content">
-          <nav
-            className="sxw-document-modal__section-navigation"
-            aria-label="表单分组导航"
-            hidden={!showSectionNavigation}
-          >
-            {sections.map((section) => (
-              <button
-                key={section.id}
-                type="button"
-                className="sxw-document-modal__section-navigation-item"
-                aria-current={
-                  activeSectionId === section.id ? 'location' : undefined
-                }
-                onClick={() => {
-                  const body = formMainRef.current?.closest(
-                    '.ant-modal-body',
-                  ) as HTMLElement | null;
-                  if (!body || !section.element.isConnected) return;
+        <div className="document-form-content">
+          <div className="sxw-document-modal__form-content">
+            <nav
+              className="sxw-document-modal__section-navigation"
+              aria-label="表单分组导航"
+              hidden={!showSectionNavigation}
+            >
+              {sections.map((section) => (
+                <button
+                  key={section.id}
+                  type="button"
+                  className="sxw-document-modal__section-navigation-item"
+                  aria-current={
+                    activeSectionId === section.id ? 'location' : undefined
+                  }
+                  onClick={() => {
+                    const body = formMainRef.current?.closest(
+                      '.ant-modal-body',
+                    ) as HTMLElement | null;
+                    if (!body || !section.element.isConnected) return;
 
-                  const top =
-                    body.scrollTop +
-                    section.element.getBoundingClientRect().top -
-                    body.getBoundingClientRect().top -
-                    12;
-                  const behavior = window.matchMedia(
-                    '(prefers-reduced-motion: reduce)',
-                  ).matches
-                    ? 'auto'
-                    : 'smooth';
-                  body.scrollTo({ top, behavior });
-                  setActiveSectionId(section.id);
-                }}
-              >
-                {section.label}
-              </button>
-            ))}
-          </nav>
-          <div className="sxw-document-modal__form-main" ref={formMainRef}>
-            {staticChildren}
+                    const top =
+                      body.scrollTop +
+                      section.element.getBoundingClientRect().top -
+                      body.getBoundingClientRect().top -
+                      12;
+                    const behavior = window.matchMedia(
+                      '(prefers-reduced-motion: reduce)',
+                    ).matches
+                      ? 'auto'
+                      : 'smooth';
+                    body.scrollTo({ top, behavior });
+                    setActiveSectionId(section.id);
+                  }}
+                >
+                  {section.label}
+                </button>
+              ))}
+            </nav>
+            <div className="sxw-document-modal__form-main" ref={formMainRef}>
+              {staticChildren}
+            </div>
           </div>
         </div>
       ) : (
@@ -796,8 +798,17 @@ export function DocumentModalForm<
       );
     };
 
+    let frame: number | undefined;
+    const scheduleRefresh = () => {
+      if (frame !== undefined) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = undefined;
+        refreshSections();
+      });
+    };
+
     refreshSections();
-    const mutationObserver = new MutationObserver(refreshSections);
+    const mutationObserver = new MutationObserver(scheduleRefresh);
     mutationObserver.observe(main, {
       childList: true,
       subtree: true,
@@ -807,11 +818,12 @@ export function DocumentModalForm<
     const resizeObserver =
       typeof ResizeObserver === 'undefined'
         ? null
-        : new ResizeObserver(refreshSections);
+        : new ResizeObserver(scheduleRefresh);
     resizeObserver?.observe(body);
     resizeObserver?.observe(main);
 
     return () => {
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
       mutationObserver.disconnect();
       resizeObserver?.disconnect();
     };
