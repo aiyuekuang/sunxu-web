@@ -128,6 +128,11 @@
   gap: 24px;
 }
 
+/* Hidden navigation does not occupy a grid cell; let the form fill the row. */
+.sxw-document-modal__form-content:has(> .sxw-document-modal__section-navigation[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .sxw-document-modal__section-navigation {
   position: sticky;
   z-index: 1;
