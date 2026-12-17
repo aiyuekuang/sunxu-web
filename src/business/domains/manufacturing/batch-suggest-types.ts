@@ -19,6 +19,7 @@ export interface BatchSuggestionRequest {
   keyword?: string;
   materialId: string;
   warehouseId?: string;
+  locationId?: string;
   ownerType?: string;
   customerId?: string;
   ownerRefId?: string;

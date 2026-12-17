@@ -5,7 +5,8 @@ import {
   ProFormText,
   type ProFormSelectProps,
 } from '@ant-design/pro-components';
-import { Button, Card, Col, Form, Input, Row } from 'antd';
+import { Button, Card, Col, DatePicker, Form, Input, Pagination, Row } from 'antd';
+import dayjs from 'dayjs';
 import type { ReactNode } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { DocumentLineCustomFieldFormItems } from '../documents/DocumentLineCustomFieldFormItems';
@@ -40,6 +41,10 @@ type StockCountRequestOptions = Awaited<
 function requiresCountBatch(material?: BatchMaterialRecord): boolean {
   return Boolean(material?.hasBatchTracking) ||
     Number(material?.shelfLifeDays ?? material?.family?.defaultShelfLifeDays ?? 0) > 0;
+}
+
+function hasCountShelfLife(material?: BatchMaterialRecord): boolean {
+  return Number(material?.shelfLifeDays ?? material?.family?.defaultShelfLifeDays ?? 0) > 0;
 }
 
 function toStockCountRequestOptions(
@@ -317,6 +322,7 @@ export function StockCountLineFormList<
   importArea,
   capabilities,
 }: StockCountLineFormListProps<TLine>) {
+  const headerLocationId = Form.useWatch('locationId', { form, preserve: true }) as string | undefined;
   const lines =
     (Form.useWatch('lines', { form, preserve: true }) as TLine[] | undefined) ??
     [];
@@ -327,6 +333,18 @@ export function StockCountLineFormList<
   const requiredFields = customFields.filter(
     (field) => getDocumentLineCustomFieldRequiredRules(field).length,
   );
+  const [lineSearch, setLineSearch] = useState('');
+  const [linePage, setLinePage] = useState(1);
+  const manualLines = lines.flatMap((line, index) => line.importDisplay ? [] : [{ line, index }]);
+  const search = lineSearch.trim().toLocaleLowerCase();
+  const matchingLines = manualLines.filter(({ line }) => !search || [
+    line.materialRecord?.name, line.materialRecord?.code, line.materialOption?.label,
+    line.batchNo, line.ownerCode, line.storageLocation,
+  ].some((value) => value?.toLocaleLowerCase().includes(search)));
+  const pageSize = 20;
+  const currentPage = Math.min(linePage, Math.max(1, Math.ceil(matchingLines.length / pageSize)));
+  const visibleManualIndexes = new Set(matchingLines
+    .slice((currentPage - 1) * pageSize, currentPage * pageSize).map(({ index }) => index));
   const hasUnselectedMaterial = lines.some((line) => !line.materialId);
   const [materialOptionsEmpty, setMaterialOptionsEmpty] = useState(false);
   const [materialPickerOpen, setMaterialPickerOpen] = useState(false);
@@ -390,34 +408,33 @@ export function StockCountLineFormList<
       </div>
       <Form.List
         name="lines"
-        rules={
-          requiredFields.length
-            ? [
-                {
-                  // Imported rows are paginated, so validate the whole list, including unmounted pages.
-                  validator: async (_, rows: TLine[] = []) => {
-                    for (const row of rows) {
-                      if (!row.importDisplay) continue;
-                      for (const field of requiredFields) {
-                        const value = row.customValues?.[field.fieldKey];
-                        if (
-                          value == null ||
-                          value === '' ||
-                          (Array.isArray(value) && !value.length)
-                        )
-                          throw new Error(
-                            `请补充 ${
-                              row.importDisplay.materialCode ||
-                              row.importDisplay.materialName
-                            } 的${field.label}`,
-                          );
-                      }
-                    }
-                  },
-                },
-              ]
-            : undefined
-        }
+        rules={[
+          {
+            validator: async (_, rows: TLine[] = []) => {
+              for (const [index, row] of rows.entries()) {
+                if (!row.materialId || !row.ownerType) {
+                  throw new Error(`第 ${index + 1} 行请选择物料和库存货主`);
+                }
+                if ((row.batchNo?.length ?? 0) > 64) {
+                  throw new Error(`第 ${index + 1} 行批号不能超过 64 个字符`);
+                }
+                if (requiresCountBatch(row.materialRecord) && !row.batchNo?.trim()) {
+                  throw new Error(`第 ${index + 1} 行请输入或选择批号`);
+                }
+                if (row.productionDate && row.expiryDate && row.productionDate > row.expiryDate) {
+                  throw new Error(`第 ${index + 1} 行有效期不能早于生产日期`);
+                }
+                if (!row.importDisplay) continue;
+                for (const field of requiredFields) {
+                  const value = row.customValues?.[field.fieldKey];
+                  if (value == null || value === '' || (Array.isArray(value) && !value.length)) {
+                    throw new Error(`请补充 ${row.importDisplay.materialCode || row.importDisplay.materialName} 的${field.label}`);
+                  }
+                }
+              }
+            },
+          },
+        ]}
       >
         {(fields, { add, remove }, { errors }) => (
           <>
@@ -465,7 +482,45 @@ export function StockCountLineFormList<
                     dataIndex: ['importDisplay', 'locationCode'],
                     width: 100,
                   },
-                  { title: '批号', dataIndex: 'batchNo', width: 100 },
+                  {
+                    title: '批号',
+                    dataIndex: 'batchNo',
+                    width: 180,
+                    render: (_, line) => (
+                      <BatchSuggestInput
+                        materialId={line.materialId}
+                        warehouseId={warehouseId}
+                        locationId={line.locationId ?? headerLocationId}
+                        ownerType={line.ownerType}
+                        ownerRefId={line.ownerRefId}
+                        mode="count"
+                        maxLength={64}
+                        value={line.batchNo}
+                        onChange={(value) => {
+                          if (value === line.batchNo) return;
+                          form.setFieldValue(['lines', line.index, 'batchNo'], value);
+                          form.setFieldValue(['lines', line.index, 'productionDate'], undefined);
+                          form.setFieldValue(['lines', line.index, 'expiryDate'], undefined);
+                        }}
+                        onSelectBatch={(batch) => {
+                          form.setFieldValue(['lines', line.index, 'productionDate'], typeof batch.productionDate === 'string' ? batch.productionDate : undefined);
+                          form.setFieldValue(['lines', line.index, 'expiryDate'], batch.expiryDate ?? undefined);
+                        }}
+                      />
+                    ),
+                  },
+                  ...(['productionDate', 'expiryDate'] as const).map((key) => ({
+                    title: key === 'productionDate' ? '生产日期' : '有效期至',
+                    dataIndex: key,
+                    width: 140,
+                    render: (_: unknown, line: TLine & { index: number }) => (
+                      <DatePicker
+                        aria-label={key === 'productionDate' ? '生产日期' : '有效期至'}
+                        value={line[key] ? dayjs(line[key]) : null}
+                        onChange={(_, date) => form.setFieldValue(['lines', line.index, key], date || undefined)}
+                      />
+                    ),
+                  })),
                   {
                     title: '库存货主',
                     dataIndex: ['importDisplay', 'owner'],
@@ -512,13 +567,23 @@ export function StockCountLineFormList<
                 ]}
               />
             )}
+            {manualLines.length > pageSize && (
+              <Input.Search
+                aria-label="搜索盘点行"
+                placeholder="搜索物料、批号或货主"
+                allowClear
+                value={lineSearch}
+                onChange={(event) => { setLineSearch(event.target.value); setLinePage(1); }}
+                style={{ marginBottom: 12 }}
+              />
+            )}
             {fields.map((field) => {
               // Form.List renders before useWatch's batched notification. Avoid mounting
               // thousands of manual editors for newly imported rows in that first render.
               const line = form.getFieldValue(['lines', field.name]) as
                 | TLine
                 | undefined;
-              if (line?.importDisplay) return null;
+              if (line?.importDisplay || (manualLines.length > pageSize && !visibleManualIndexes.has(field.name))) return null;
               const ownerType = line?.ownerType;
               return (
                 <Card
@@ -582,6 +647,8 @@ export function StockCountLineFormList<
                                   ['lines', field.name, 'batchNo'],
                                   undefined,
                                 );
+                                form.setFieldValue(['lines', field.name, 'productionDate'], undefined);
+                                form.setFieldValue(['lines', field.name, 'expiryDate'], undefined);
                               }
                             }}
                           />
@@ -723,20 +790,48 @@ export function StockCountLineFormList<
                       <Form.Item
                         name={[field.name, 'batchNo']}
                         label="批号"
-                        rules={requiresCountBatch(line?.materialRecord)
-                          ? [{ required: true, whitespace: true, message: '请输入或选择批号' }]
-                          : undefined}
+                        rules={[
+                          { max: 64, message: '批号不能超过 64 个字符' },
+                          ...(requiresCountBatch(line?.materialRecord)
+                            ? [{ required: true, whitespace: true, message: '请输入或选择批号' }]
+                            : []),
+                        ]}
                       >
                         <BatchSuggestInput
                           materialId={line?.materialId}
                           warehouseId={warehouseId}
+                          locationId={line?.locationId ?? headerLocationId}
                           ownerType={line?.ownerType}
                           ownerRefId={line?.ownerRefId}
                           mode="count"
+                          maxLength={64}
+                          onChange={(value) => {
+                            if (value === line?.batchNo) return;
+                            form.setFieldValue(['lines', field.name, 'productionDate'], undefined);
+                            form.setFieldValue(['lines', field.name, 'expiryDate'], undefined);
+                          }}
+                          onSelectBatch={(batch) => {
+                            form.setFieldValue(['lines', field.name, 'productionDate'], typeof batch.productionDate === 'string' ? batch.productionDate : undefined);
+                            form.setFieldValue(['lines', field.name, 'expiryDate'], batch.expiryDate ?? undefined);
+                          }}
                           placeholder="选择、扫码或输入批号"
                         />
                       </Form.Item>
                     </Col>
+                    {hasCountShelfLife(line?.materialRecord) && line?.batchNo ? (
+                      (['productionDate', 'expiryDate'] as const).map((key) => (
+                        <Col span={8} key={key}>
+                          <Form.Item
+                            name={[field.name, key]}
+                            label={key === 'productionDate' ? '生产日期' : '有效期至'}
+                            getValueProps={(value?: string) => ({ value: value ? dayjs(value) : null })}
+                            normalize={(value: dayjs.Dayjs | null) => value?.format('YYYY-MM-DD')}
+                          >
+                            <DatePicker style={{ width: '100%' }} />
+                          </Form.Item>
+                        </Col>
+                      ))
+                    ) : null}
                     <Col span={8}>
                       <ProFormText
                         name={[field.name, 'remarks']}
@@ -753,10 +848,20 @@ export function StockCountLineFormList<
                 </Card>
               );
             })}
+            {matchingLines.length > pageSize && (
+              <Pagination
+                current={currentPage}
+                pageSize={pageSize}
+                total={matchingLines.length}
+                showSizeChanger={false}
+                onChange={setLinePage}
+                style={{ marginBottom: 12 }}
+              />
+            )}
             <Button
               htmlType="button"
               icon={<PlusOutlined />}
-              onClick={() => add({})}
+              onClick={() => { setLineSearch(''); setLinePage(Math.max(1, Math.ceil((manualLines.length + 1) / pageSize))); add({}); }}
             >
               添加盘点行
             </Button>

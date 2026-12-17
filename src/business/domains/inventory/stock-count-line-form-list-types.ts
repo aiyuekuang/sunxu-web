@@ -40,6 +40,8 @@ export interface StockCountLineFormRow {
   locationId?: string;
   storageLocation?: string;
   batchNo?: string;
+  productionDate?: string;
+  expiryDate?: string;
   remarks?: string;
 }
 

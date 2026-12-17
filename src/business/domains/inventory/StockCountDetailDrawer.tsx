@@ -509,9 +509,11 @@ export function StockCountDetailDrawer({
       const unchanged = JSON.stringify(original) === JSON.stringify(lines);
       if (count > 0 || unchanged) {
         const proceed = await modal.confirm({
-          title: unchanged ? '按原范围重新获取快照？' : '确认重建盘点范围？',
-          content: `将清除 ${count} 行实盘数量，之前下载的盘点表失效，请按新范围复盘。`,
-          okText: '重新获取快照',
+          title: unchanged ? '按原范围重新获取快照？' : '确认调整盘点范围？',
+          content: unchanged
+            ? `将清除 ${count} 行实盘数量，之前下载的盘点表失效，请重新盘点。`
+            : '未变更行保留实盘数量，变更行需要重新盘点。库存已变动时，请按原范围重新获取快照后复盘。',
+          okText: unchanged ? '重新获取快照' : '确认调整',
           cancelText: '取消',
         });
         if (!proceed) return false;
@@ -522,12 +524,14 @@ export function StockCountDetailDrawer({
           capabilities.updateStockCountLines(detail.id, lines, {
             version: detail.version,
             confirmReset: count > 0,
+            refreshSnapshot: unchanged || undefined,
             importJobIds,
             clientRequestId: requestKey([
               'update',
               detail.id,
               detail.version,
               lines,
+              unchanged,
               importJobIds,
             ]),
           }),

@@ -88,6 +88,7 @@ export function StockTransferModal({
   const [form] = Form.useForm<StockTransferOrderFormValues>();
   const items = Form.useWatch('items', form) ?? [];
   const fromWarehouseId = Form.useWatch('fromWarehouseId', form);
+  const fromLocationId = Form.useWatch('fromLocationId', form);
   const isEditing = editingOrder !== null;
   const initialValues = editingOrder
     ? {
@@ -300,6 +301,7 @@ export function StockTransferModal({
               <BatchSuggestInput
                 materialId={items[index]?.materialId}
                 warehouseId={fromWarehouseId}
+                locationId={fromLocationId}
                 mode="outbound"
                 placeholder="选择、扫码或输入调出批号"
               />

@@ -22,6 +22,7 @@ const demoMaterials: BatchMaterialRecord[] = [
     spec: '20 × 30 × 2 mm',
     unit: '根',
     hasBatchTracking: true,
+    shelfLifeDays: 180,
   },
   {
     id: 'material-box-01',
@@ -102,7 +103,7 @@ export function StockCountLineFormListDemo() {
   return (
     <SectionCard title="盘点明细表单">
       <Typography.Paragraph type="secondary">
-        表单保留物料、货主、仓位、批号、行备注和动态自定义字段；列表请求、空行构造与配置权限由宿主注入。
+        表单保留物料、货主、仓位、批号、生产日期、有效期、行备注和动态自定义字段；列表请求、空行构造与配置权限由宿主注入。
       </Typography.Paragraph>
       <BusinessUiProvider
         hasPermission={() => true}

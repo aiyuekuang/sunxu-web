@@ -93,7 +93,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ExpenseBillLinesEditableTable`、`FundsTransactionDrawer`（`sunxu-web/business`） | 保留费用明细编辑/公式预览/合计和资金流水详情；入库来源、服务、字段格式、状态文案与反馈由宿主注入 |
 | `ScanAwareInput`（`sunxu-web/business`） | 保留聚焦后键盘楔子扫码监听、原生 input 事件回填、异步扫码回调、失焦/禁用停用和业务源码的扫码判定参数 |
 | `WarehouseRemoteSelect`（`sunxu-web/business/inventory`） | 保留仓库远程搜索、范围/类型族筛选、历史值回显、稳定排序以及选中后 ID/名称双值回传。仓库服务由宿主注入 |
-| `BatchSuggestInput`（`sunxu-web/business`） | 保留批次搜索/回显、出入库及盘点可见性规则、定位/有效期/库存摘要、250 ms 搜索防抖、扫码精确匹配与竞态请求隔离；批次服务和状态词条由宿主注入 |
+| `BatchSuggestInput`（`sunxu-web/business`） | 保留批次搜索/回显、出入库及盘点可见性规则、仓位范围/有效期/库存摘要、250 ms 搜索防抖、扫码长度限制、错误重试、扫码精确匹配与竞态请求隔离；批次服务和状态词条由宿主注入 |
 | `ReasonActionModal`（`sunxu-web/business`） | 保留高风险业务动作原因必填、trim、最大字数、异步确认 loading、错误期间保持弹窗、关闭再打开清空原因；宿主提交具体操作 |
 | `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留带语义图标的详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调；直显动作自带小型换行工具条容器 |
 | `WorkOrderScanSelect`（`sunxu-web/business`） | 保留远程工单搜索、候选排序、过期搜索快照阻止选择、键盘楔子扫码解析、页面自定义校验、ID/工单号取值模式及异步解析回调；请求由宿主注入 |
@@ -149,7 +149,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `BatchReleaseModal`（`sunxu-web/business`） | 保留生产计划批量下达草稿的增删、数量/交期编辑、受保护行过滤、日期序列化和成功刷新；草稿查询/保存与提示由宿主注入 |
 | `TemplateFieldSelector`、`TemplateLayoutPresetSelect`（`sunxu-web/business`） | 保留打印字段筛选、必选锁定、默认选择、搜索、拖拽排序与 12 种版式 SVG；打印字段、模板枚举、版式选项和字段帮助由宿主注入 |
 | `GridPrintDesigner`（`sunxu-web/business/printing`） | 编辑网格打印模板，支持单个空白格或合并后的空白格分别设置四边，沿用模板 schema 和预览入口。授权字段、样例数据、纸张参数与预览动作由业务宿主注入 |
-| `StockCountLineFormList`（`sunxu-web/business`） | 保留盘点行物料选择、货主联动、批次清理、仓位搜索、配置入口与自定义字段；表单由组件观察，物料/仓位/货主能力由业务宿主提供 |
+| `StockCountLineFormList`（`sunxu-web/business`） | 保留盘点行物料选择、货主联动、批次和日期维护、明细搜索分页、仓位搜索、配置入口与自定义字段；表单由组件观察，物料/仓位/货主能力由业务宿主提供 |
 | `CreateStockCountModal`、`StockCountDetailDrawer`（`sunxu-web/business/inventory`） | 按原仓库范围下载和导入明细、合并手工行、明盲盘暂存与提交、转入审核后补充差异原因，服务、版本、动态字段与权限由宿主注入 |
 | `PurchaseRequisitionItemsTable`（`sunxu-web/business`） | 保留采购申请展开行的物料优先列序、数量回退、建议采购上下文和缺失到货日期提示；单位、数量、日期格式由宿主注入 |
 | `PurchaseReceiptDetailLedger`（`sunxu-web/business/procurement`） | 通过 `ProTableSun` 渲染采购入库流水，保留筛选、汇总、动态字段、视图、导出与行操作 |

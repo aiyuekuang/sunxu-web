@@ -31,6 +31,7 @@ export interface StockCountWriteContext {
   version?: number;
   snapshotVersion?: number;
   confirmReset?: boolean;
+  refreshSnapshot?: boolean;
   importJobIds?: string[];
   clientRequestId?: string;
 }
@@ -44,6 +45,8 @@ export interface StockCountLineInputPayload {
   locationId?: string;
   storageLocation?: string;
   batchNo?: string;
+  productionDate?: string;
+  expiryDate?: string;
   remarks?: string;
   customFieldSchemaVersion?: number;
   customValues?: Record<string, unknown>;
@@ -102,6 +105,8 @@ export interface StockCountDetailLine {
   location?: { id?: string; pathName?: string | null; name?: string | null };
   storageLocationSnapshot?: string | null;
   batchNo?: string | null;
+  productionDate?: string | null;
+  expiryDate?: string | null;
   bookQty?: number;
   reservedQty?: number;
   frozenQty?: number;

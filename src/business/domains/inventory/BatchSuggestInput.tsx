@@ -1,4 +1,4 @@
-import { AutoComplete, Spin } from 'antd';
+import { AutoComplete, Button, Input, Spin } from 'antd';
 import dayjs from 'dayjs';
 import {
   useCallback,
@@ -26,6 +26,7 @@ interface BatchOption {
 export interface BatchSuggestInputProps {
   materialId?: string;
   warehouseId?: string;
+  locationId?: string;
   ownerType?: string;
   customerId?: string;
   ownerRefId?: string;
@@ -34,6 +35,9 @@ export interface BatchSuggestInputProps {
   onSelectBatch?: (batch: BatchSuggestionRecord) => void;
   placeholder?: string;
   disabled?: boolean;
+  /** 需要仓库范围的业务可在选仓前禁用候选。 */
+  requireWarehouse?: boolean;
+  maxLength?: number;
   style?: CSSProperties;
   pageSize?: number;
   mode?: BatchSuggestionMode;
@@ -85,6 +89,7 @@ function buildOptionLabel(
 export function BatchSuggestInput({
   materialId,
   warehouseId,
+  locationId,
   ownerType,
   customerId,
   ownerRefId,
@@ -93,14 +98,18 @@ export function BatchSuggestInput({
   onSelectBatch,
   placeholder = '优先选择或扫码已有批次',
   disabled = false,
+  mode = 'outbound',
+  requireWarehouse = mode === 'outbound',
+  maxLength = 64,
   style,
   pageSize = 20,
-  mode = 'outbound',
   sourceDocType,
 }: BatchSuggestInputProps) {
   const capabilities = useBatchSuggestCapabilities();
   const [options, setOptions] = useState<BatchOption[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [scanError, setScanError] = useState(false);
   const [scanEnabled, setScanEnabled] = useState(false);
   const requestIdRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -117,7 +126,7 @@ export function BatchSuggestInput({
   const fetchOptions = useCallback(
     async (keyword?: string): Promise<BatchSuggestionRecord[]> => {
       const listBatches = capabilities?.listBatches;
-      if (!materialId || disabled || !listBatches) {
+      if (!materialId || disabled || (requireWarehouse && !warehouseId) || !listBatches) {
         setOptions([]);
         setLoading(false);
         return [];
@@ -125,6 +134,7 @@ export function BatchSuggestInput({
 
       const requestId = ++requestIdRef.current;
       setLoading(true);
+      setLoadError(false);
       let visibleBatches: BatchSuggestionRecord[] = [];
       try {
         const result = await listBatches({
@@ -133,6 +143,7 @@ export function BatchSuggestInput({
           keyword: keyword?.trim() || undefined,
           materialId,
           warehouseId: warehouseId || undefined,
+          locationId: locationId || undefined,
           ownerType,
           customerId,
           ownerRefId,
@@ -156,6 +167,12 @@ export function BatchSuggestInput({
             batch,
           })),
         );
+      } catch {
+        if (!unmountedRef.current && requestId === requestIdRef.current) {
+          setOptions([]);
+          setLoadError(true);
+        }
+        return [];
       } finally {
         if (!unmountedRef.current && requestId === requestIdRef.current) {
           setLoading(false);
@@ -168,30 +185,47 @@ export function BatchSuggestInput({
       customerId,
       disabled,
       materialId,
+      locationId,
       mode,
       ownerRefId,
       ownerType,
       pageSize,
+      requireWarehouse,
       sourceDocType,
       warehouseId,
     ],
   );
 
   useEffect(() => {
+    // 范围变化后，旧请求和延迟搜索都不得覆盖新范围。
+    requestIdRef.current += 1;
+    if (timerRef.current) clearTimeout(timerRef.current);
     setOptions([]);
-    if (materialId && value?.trim()) void fetchOptions(value);
-  }, [fetchOptions, materialId, value, warehouseId]);
+    setLoading(false);
+    setLoadError(false);
+    return () => {
+      requestIdRef.current += 1;
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, [fetchOptions]);
 
   const scheduleFetch = useCallback(
     (keyword: string) => {
       if (timerRef.current) clearTimeout(timerRef.current);
+      requestIdRef.current += 1;
+      setOptions([]);
+      setLoading(false);
+      setLoadError(false);
       timerRef.current = setTimeout(() => void fetchOptions(keyword), 250);
     },
     [fetchOptions],
   );
 
   const handleChange = useCallback(
-    (nextValue: string) => onChange?.(nextValue),
+    (nextValue: string) => {
+      setScanError(false);
+      onChange?.(nextValue);
+    },
     [onChange],
   );
 
@@ -202,12 +236,17 @@ export function BatchSuggestInput({
 
   const handleScan = useCallback(
     async (code: string) => {
+      if (code.length > maxLength) {
+        setScanError(true);
+        return;
+      }
+      setScanError(false);
       onChange?.(code);
       const batches = await fetchOptions(code);
       const matchedBatch = batches.find((batch) => batch.batchNo === code);
       if (matchedBatch) onSelectBatch?.(matchedBatch);
     },
-    [fetchOptions, onChange, onSelectBatch],
+    [fetchOptions, maxLength, onChange, onSelectBatch],
   );
 
   useScanGun({
@@ -217,6 +256,7 @@ export function BatchSuggestInput({
 
   const notFoundContent = useMemo(() => {
     if (!materialId) return '请先选择物料';
+    if (requireWarehouse && !warehouseId) return '请先选择仓库';
     if (loading) {
       return (
         <div style={{ padding: '4px 0', textAlign: 'center' }}>
@@ -225,7 +265,7 @@ export function BatchSuggestInput({
       );
     }
     return '未找到匹配批次，可继续手动输入';
-  }, [loading, materialId]);
+  }, [loading, materialId, requireWarehouse, warehouseId]);
 
   return (
     <div data-scan-scope="batch-suggest-input" style={style}>
@@ -234,7 +274,7 @@ export function BatchSuggestInput({
         options={options}
         style={{ width: '100%' }}
         allowClear
-        disabled={disabled || !materialId}
+        disabled={disabled || !materialId || (requireWarehouse && !warehouseId)}
         filterOption={false}
         notFoundContent={notFoundContent}
         onChange={handleChange}
@@ -244,13 +284,24 @@ export function BatchSuggestInput({
         }}
         onSearch={handleSearch}
         placeholder={materialId ? placeholder : '请先选择物料'}
-        suffix={loading ? <Spin size="small" /> : undefined}
         onFocus={() => {
           setScanEnabled(true);
-          void fetchOptions(value);
+          if (timerRef.current) clearTimeout(timerRef.current);
+          void fetchOptions();
         }}
         onBlur={() => setScanEnabled(false)}
-      />
+      >
+        <Input maxLength={maxLength} suffix={loading ? <Spin size="small" /> : undefined} />
+      </AutoComplete>
+      {scanError ? <div role="alert">批号不能超过 {maxLength} 个字符</div> : null}
+      {loadError ? (
+        <div role="alert">
+          批号查询失败，可手动输入
+          <Button type="link" size="small" onClick={() => void fetchOptions(value)}>
+            重试
+          </Button>
+        </div>
+      ) : null}
     </div>
   );
 }

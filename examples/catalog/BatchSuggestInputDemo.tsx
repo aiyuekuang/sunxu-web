@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Segmented, Space, Typography } from 'antd';
+import { Segmented, Space, Switch, Typography } from 'antd';
 import { SectionCard } from '../../src';
 import {
   BatchSuggestInput,
@@ -17,6 +17,7 @@ const demoBatches: BatchSuggestionRecord[] = [
     expiryDate: '2099-12-31',
     qty: 36,
     warehouse: { name: '原材料仓' },
+    locationId: 'location-a',
     location: { pathName: 'A区 / 02排 / 03层' },
   },
   {
@@ -42,20 +43,24 @@ export function BatchSuggestInputDemo() {
   const [mode, setMode] = useState<BatchSuggestionMode>('outbound');
   const [batchNo, setBatchNo] = useState('');
   const [selectedBatch, setSelectedBatch] = useState('尚未选择批次');
+  const [failRequest, setFailRequest] = useState(false);
+  const [locationScope, setLocationScope] = useState(false);
   const capabilities = useMemo<BatchSuggestCapabilities>(
     () => ({
       statusText: { available: '可用', consumed: '已耗用' },
       async listBatches(params) {
         await new Promise((resolve) => window.setTimeout(resolve, 160));
+        if (failRequest) throw new Error('查询失败');
         const query = params.keyword?.trim().toLocaleLowerCase();
         return {
           list: demoBatches.filter(
-            (batch) => !query || batch.batchNo.toLocaleLowerCase().includes(query),
+            (batch) => (!params.locationId || batch.locationId === params.locationId) &&
+              (!query || batch.batchNo.toLocaleLowerCase().includes(query)),
           ),
         };
       },
     }),
-    [],
+    [failRequest],
   );
 
   return (
@@ -74,6 +79,14 @@ export function BatchSuggestInputDemo() {
           ]}
           onChange={(value) => setMode(value as BatchSuggestionMode)}
         />
+        <Space>
+          <Switch checked={failRequest} onChange={setFailRequest} aria-label="模拟查询失败" />
+          模拟查询失败
+        </Space>
+        <Space>
+          <Switch checked={locationScope} onChange={setLocationScope} aria-label="限定仓位" />
+          限定仓位
+        </Space>
         <BusinessUiProvider
           hasPermission={() => true}
           batchSuggestCapabilities={capabilities}
@@ -81,6 +94,7 @@ export function BatchSuggestInputDemo() {
           <BatchSuggestInput
             materialId="material-demo"
             warehouseId="warehouse-raw"
+            locationId={locationScope ? 'location-a' : undefined}
             mode={mode}
             value={batchNo}
             onChange={setBatchNo}
