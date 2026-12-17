@@ -16,6 +16,7 @@ import {
   resolveDocumentLineCustomFieldWidth,
 } from '../documents/documentLineCustomFieldColumns';
 import { ResizableTable } from '../shared/ResizableTable';
+import { BatchSuggestInput } from './BatchSuggestInput';
 import {
   BatchMaterialAddButton,
   buildBatchMaterialOption,
@@ -35,6 +36,11 @@ type StockCountSelectRequestParams = Parameters<StockCountLineSelectRequest>[0];
 type StockCountRequestOptions = Awaited<
   ReturnType<StockCountLineSelectRequest>
 >;
+
+function requiresCountBatch(material?: BatchMaterialRecord): boolean {
+  return Boolean(material?.hasBatchTracking) ||
+    Number(material?.shelfLifeDays ?? material?.family?.defaultShelfLifeDays ?? 0) > 0;
+}
 
 function toStockCountRequestOptions(
   options: NonNullable<ProFormSelectProps['options']>,
@@ -599,6 +605,10 @@ export function StockCountLineFormList<
                               ['lines', field.name, 'ownerCode'],
                               undefined,
                             );
+                              form.setFieldValue(
+                                ['lines', field.name, 'batchNo'],
+                                undefined,
+                              );
                           },
                         }}
                       />
@@ -622,11 +632,16 @@ export function StockCountLineFormList<
                           fieldProps={{
                             filterOption: false,
                             allowClear: true,
-                            onChange: () =>
+                            onChange: () => {
                               form.setFieldValue(
                                 ['lines', field.name, 'ownerCode'],
                                 undefined,
-                              ),
+                              );
+                              form.setFieldValue(
+                                ['lines', field.name, 'batchNo'],
+                                undefined,
+                              );
+                            },
                           }}
                           rules={[
                             { required: true, message: '请选择客户货主' },
@@ -653,11 +668,16 @@ export function StockCountLineFormList<
                           fieldProps={{
                             filterOption: false,
                             allowClear: true,
-                            onChange: () =>
+                            onChange: () => {
                               form.setFieldValue(
                                 ['lines', field.name, 'ownerCode'],
                                 undefined,
-                              ),
+                              );
+                              form.setFieldValue(
+                                ['lines', field.name, 'batchNo'],
+                                undefined,
+                              );
+                            },
                           }}
                           rules={[
                             { required: true, message: '请选择供应商货主' },
@@ -700,11 +720,22 @@ export function StockCountLineFormList<
                       />
                     </Col>
                     <Col span={8}>
-                      <ProFormText
+                      <Form.Item
                         name={[field.name, 'batchNo']}
                         label="批号"
-                        fieldProps={{ maxLength: 64 }}
-                      />
+                        rules={requiresCountBatch(line?.materialRecord)
+                          ? [{ required: true, whitespace: true, message: '请输入或选择批号' }]
+                          : undefined}
+                      >
+                        <BatchSuggestInput
+                          materialId={line?.materialId}
+                          warehouseId={warehouseId}
+                          ownerType={line?.ownerType}
+                          ownerRefId={line?.ownerRefId}
+                          mode="count"
+                          placeholder="选择、扫码或输入批号"
+                        />
+                      </Form.Item>
                     </Col>
                     <Col span={8}>
                       <ProFormText

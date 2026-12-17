@@ -107,6 +107,14 @@ export function StockCountLineFormListDemo() {
       <BusinessUiProvider
         hasPermission={() => true}
         materialTablePickerCapabilities={materialPickerCapabilities}
+        batchSuggestCapabilities={{
+          listBatches: async ({ materialId, keyword }) => ({
+            list: materialId === 'material-al-6061'
+              ? [{ batchNo: 'LOT-6061-01', status: 'quarantine', qty: 12 }]
+                  .filter((batch) => !keyword || batch.batchNo.includes(keyword))
+              : [],
+          }),
+        }}
       >
         <Form form={form} layout="vertical" initialValues={{ lines: [{}] }}>
           <StockCountLineFormList

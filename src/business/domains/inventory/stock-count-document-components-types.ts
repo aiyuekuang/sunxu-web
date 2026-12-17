@@ -86,10 +86,14 @@ export interface StockCountDetailLine {
   id: string;
   materialId: string;
   material?: {
+    id?: string;
     name?: string | null;
     code?: string | null;
     spec?: string | null;
     unit?: string | null;
+    hasBatchTracking?: boolean | null;
+    shelfLifeDays?: number | null;
+    family?: { defaultShelfLifeDays?: number | null } | null;
   };
   ownerType: string;
   ownerRefId: string;

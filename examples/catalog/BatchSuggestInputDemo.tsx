@@ -61,7 +61,7 @@ export function BatchSuggestInputDemo() {
   return (
     <SectionCard title="批次联想与扫码选择">
       <Typography.Paragraph type="secondary">
-        出库仅显示可用且未过期批次；入库可选非已耗用批次。扫码后按批号精确匹配，匹配成功时把完整批次记录回传宿主。
+        出库显示可用且未过期批次，入库排除已耗用批次，盘点保留隔离和过期批次。扫码精确匹配后回传批次记录。
       </Typography.Paragraph>
       <Space orientation="vertical" size={8} style={{ width: '100%' }}>
         <Segmented
@@ -70,6 +70,7 @@ export function BatchSuggestInputDemo() {
           options={[
             { label: '出库', value: 'outbound' },
             { label: '入库', value: 'inbound' },
+            { label: '盘点', value: 'count' },
           ]}
           onChange={(value) => setMode(value as BatchSuggestionMode)}
         />

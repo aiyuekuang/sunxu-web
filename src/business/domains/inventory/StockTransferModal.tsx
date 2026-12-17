@@ -10,6 +10,7 @@ import {
 import { Alert, Divider, Form } from 'antd';
 import dayjs from 'dayjs';
 import { DocumentModalForm } from '../documents/DocumentModalForm';
+import { BatchSuggestInput } from './BatchSuggestInput';
 import {
   BatchMaterialAddButton,
   buildBatchMaterialOption,
@@ -86,6 +87,7 @@ export function StockTransferModal({
 }: StockTransferModalProps) {
   const [form] = Form.useForm<StockTransferOrderFormValues>();
   const items = Form.useWatch('items', form) ?? [];
+  const fromWarehouseId = Form.useWatch('fromWarehouseId', form);
   const isEditing = editingOrder !== null;
   const initialValues = editingOrder
     ? {
@@ -150,7 +152,20 @@ export function StockTransferModal({
           request={capabilities.requestWarehouses}
           showSearch
           debounceTime={300}
-          fieldProps={{ filterOption: false }}
+          fieldProps={{
+            filterOption: false,
+            onChange: () => {
+              form.setFieldValue(
+                'items',
+                (form.getFieldValue('items') ?? []).map(
+                  (item: StockTransferOrderItemFormValue) => ({
+                    ...item,
+                    batchNo: undefined,
+                  }),
+                ),
+              );
+            },
+          }}
           rules={[{ required: true, message: '请选择调出仓库' }]}
         />
         <ProFormSelect
@@ -265,6 +280,7 @@ export function StockTransferModal({
                   ...action.getCurrentRowData(),
                   materialId,
                   materialOption,
+                  batchNo: undefined,
                 })
               }
             />
@@ -276,13 +292,18 @@ export function StockTransferModal({
               fieldProps={{ precision: 4 }}
               rules={[{ required: true, message: '请输入调拨数量' }]}
             />
-            <ProFormText
+            <Form.Item
               name="batchNo"
               label="批号"
-              width="md"
-              fieldProps={{ maxLength: 128 }}
-              placeholder="按批号追溯的物料确认时必填"
-            />
+              style={{ minWidth: 200 }}
+            >
+              <BatchSuggestInput
+                materialId={items[index]?.materialId}
+                warehouseId={fromWarehouseId}
+                mode="outbound"
+                placeholder="选择、扫码或输入调出批号"
+              />
+            </Form.Item>
           </ProFormGroup>
         )}
       </ProFormList>

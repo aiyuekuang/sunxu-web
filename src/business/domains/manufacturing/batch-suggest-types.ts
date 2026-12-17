@@ -1,4 +1,4 @@
-export type BatchSuggestionMode = 'outbound' | 'inbound';
+export type BatchSuggestionMode = 'outbound' | 'inbound' | 'count';
 
 export interface BatchSuggestionRecord {
   id?: string;

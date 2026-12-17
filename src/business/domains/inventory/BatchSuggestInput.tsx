@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { useBatchSuggestCapabilities } from '../../providers/BusinessUiProvider';
 import { useScanGun } from '../../hooks/useScanGun';
+import { isBatchSuggestionVisible } from './batch-suggestion-visibility';
 import type {
   BatchSuggestionMode,
   BatchSuggestionRecord,
@@ -73,18 +74,6 @@ function buildOptionLabel(
         </div>
       ) : null}
     </div>
-  );
-}
-
-function isBatchVisible(
-  batch: BatchSuggestionRecord,
-  mode: BatchSuggestionMode,
-): boolean {
-  if (!batch.batchNo) return false;
-  if (mode === 'inbound') return batch.status !== 'consumed';
-  return (
-    batch.status === 'available' &&
-    (!batch.expiryDate || batch.expiryDate >= dayjs().format('YYYY-MM-DD'))
   );
 }
 
@@ -157,7 +146,9 @@ export function BatchSuggestInput({
         }
 
         const batches = result?.list ?? [];
-        visibleBatches = batches.filter((batch) => isBatchVisible(batch, mode));
+        visibleBatches = batches.filter((batch) =>
+          isBatchSuggestionVisible(batch, mode, dayjs().format('YYYY-MM-DD')),
+        );
         setOptions(
           visibleBatches.map((batch) => ({
             value: batch.batchNo,
