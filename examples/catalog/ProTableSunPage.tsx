@@ -28,6 +28,9 @@ import type {
   ListActionAvailability,
   ListCapabilityContext,
   BatchActionPreparation,
+  BatchActionContext,
+  BulkSelection,
+  SelectionState,
   DateRangeValue,
   ListOption,
   ListPreferenceState,
@@ -46,7 +49,23 @@ type ProductCategory = 'all' | ProductBaseType;
 type StatusFilter = 'all' | ProductStatus;
 type ProductSource = 'all' | 'inHouse' | 'purchased';
 type LayoutMode = 'light' | 'category' | 'complex' | 'advanced';
-type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'quick-only' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race' | 'device-column-widths';
+type DemoStateScenario = 'normal' | 'tree-expanded' | 'scope-only' | 'single-sort' | 'empty' | 'empty-stale-error' | 'row-action-visibility' | 'custom-action-column' | 'not-configured' | 'error' | 'error-retry-disabled' | 'permission-blocked' | 'cross-page-selection' | 'all-matching-selection' | 'filter-contract' | 'no-pagination-export' | 'slow' | 'validation' | 'quick-only' | 'filter-cancel' | 'batch-partial' | 'view-conflict' | 'view-race' | 'device-column-widths';
+
+function demoSelectionQueryKey(applied: ListRequestParams<ProductFilters>['applied']) {
+  return JSON.stringify([applied.values, applied.keyword, applied.scopes, applied.fixedContext]);
+}
+
+function resolveDemoSelection(
+  selection: SelectionState<DemoProduct>,
+  applied: ListRequestParams<ProductFilters>['applied'],
+  products: readonly DemoProduct[],
+): Key[] {
+  const bulk = selection.bulkSelection;
+  if (bulk?.mode !== 'all-matching') return [...(bulk?.keys ?? selection.selectedRowKeys)];
+  if (bulk.queryKey !== demoSelectionQueryKey(applied)) throw new Error('选择范围已变化，请重新选择。');
+  const excluded = new Set(bulk.excludedKeys);
+  return filterProductsForQuery(products, applied).map((product) => product.id).filter((key) => !excluded.has(key));
+}
 
 type DemoProduct = {
   id: string;
@@ -617,6 +636,8 @@ export function ProTableSunPage() {
     ],
   });
   const [selectedKeys, setSelectedKeys] = useState<Key[]>([]);
+  const [bulkSelection, setBulkSelection] = useState<BulkSelection<Key>>({ mode: 'explicit', keys: [] });
+  const [appliedSelectionQuery, setAppliedSelectionQuery] = useState<ListRequestParams<ProductFilters>['applied']>();
   const [fixedContextParent, setFixedContextParent] = useState<'parent-a' | 'parent-b'>('parent-a');
   const [lastQueryTransition, setLastQueryTransition] = useState('等待首次查询');
   const [lastSavedSortSummary, setLastSavedSortSummary] = useState('尚未保存');
@@ -630,6 +651,7 @@ export function ProTableSunPage() {
   const isCustomActionColumn = stateScenario === 'custom-action-column';
   const isEmptyStaleError = stateScenario === 'empty-stale-error';
   const isCrossPageSelection = stateScenario === 'cross-page-selection';
+  const isAllMatchingSelection = stateScenario === 'all-matching-selection';
   const isPermissionBlocked = stateScenario === 'permission-blocked';
   const isRetryDisabled = stateScenario === 'error-retry-disabled';
   const isNoPaginationExport = stateScenario === 'no-pagination-export';
@@ -875,11 +897,11 @@ export function ProTableSunPage() {
     },
     ...(isComplex ? {
       selection: {
-        preserveAcrossPages: isCrossPageSelection,
+        preserveAcrossPages: isCrossPageSelection || isAllMatchingSelection,
         retention: isCrossPageSelection ? 'preserve-valid' : 'clear-with-notice',
         ...(!isCrossPageSelection ? {
           batchActions: [
-            { key: 'deactivate', actionKey: 'products.deactivate', label: '批量停用', danger: true, preparation: 'required', retryFailures: true },
+            { key: 'deactivate', actionKey: 'products.deactivate', label: '批量停用', danger: true, preparation: 'required', retryFailures: true, supportsAllMatching: isAllMatchingSelection },
           ],
         } : {}),
       },
@@ -955,7 +977,7 @@ export function ProTableSunPage() {
         'not-configured': { kind: 'not-configured', title: '产品目录尚未配置', description: '先维护分类与单位字典，再导入产品。', actionKey: 'products.dictionary', actionLabel: '维护产品字典' },
       },
     },
-  }), [isComplex, isCrossPageSelection, isNoPaginationExport, isRowActionVisibility, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, showStatusScope, stateScenario]);
+  }), [isComplex, isCrossPageSelection, isAllMatchingSelection, isNoPaginationExport, isRowActionVisibility, layoutMode, priceVisible, queryFields, schemaFields, showCategoryScopes, showStatusScope, stateScenario]);
 
   const requestProducts = async (
     params: ListRequestParams<ProductFilters>,
@@ -1124,7 +1146,15 @@ export function ProTableSunPage() {
     selectedRowsCoverage: 'all-selected' as const,
     onChange: (next: { selectedRowKeys: readonly Key[] }) => setSelectedKeys([...next.selectedRowKeys]),
     onInvalidated: (keys: readonly Key[]) => setSelectedKeys((current) => current.filter((key) => !keys.includes(key))),
-  }), [products, selectedKeys]);
+    ...(isAllMatchingSelection ? {
+      bulkSelection,
+      onBulkSelectionChange: setBulkSelection,
+      matchingSelection: appliedSelectionQuery ? {
+        queryKey: demoSelectionQueryKey(appliedSelectionQuery),
+        selectableCount: filterProductsForQuery(products, appliedSelectionQuery).length,
+      } : undefined,
+    } : {}),
+  }), [appliedSelectionQuery, bulkSelection, isAllMatchingSelection, products, selectedKeys]);
 
   const preferencesController = {
     value: preferences,
@@ -1239,20 +1269,21 @@ export function ProTableSunPage() {
     }
   };
 
-  const handleBatchAction = (actionKey: ProductActionKey, context: { selection: { selectedRowKeys: readonly Key[] }; attempt: 'initial' | 'retry-failures'; preparation?: BatchActionPreparation }) => {
+  const handleBatchAction = (actionKey: ProductActionKey, context: BatchActionContext<DemoProduct, ProductFilters>) => {
     if (actionKey !== 'products.deactivate') return { status: 'rejected' as const, message: '未知的批量动作。' };
+    const resolvedKeys = resolveDemoSelection(context.selection, context.applied, products);
     const token = context.preparation?.opaqueToken as {
       actionKey?: string;
       attempt?: 'initial' | 'retry-failures';
       selectedRowKeys?: readonly Key[];
     } | undefined;
-    const tokenMatchesSelection = token?.selectedRowKeys?.length === context.selection.selectedRowKeys.length &&
-      token.selectedRowKeys.every((key, index) => Object.is(key, context.selection.selectedRowKeys[index]));
+    const tokenMatchesSelection = token?.selectedRowKeys?.length === resolvedKeys.length &&
+      token.selectedRowKeys.every((key, index) => Object.is(key, resolvedKeys[index]));
     if (!token || token.actionKey !== actionKey || token.attempt !== context.attempt || !tokenMatchesSelection) {
       return { status: 'rejected' as const, message: '预检结果与当前操作不一致，请重新预检。' };
     }
     if (stateScenario === 'batch-partial' && context.attempt === 'initial') {
-      const [first, ...rest] = context.selection.selectedRowKeys;
+      const [first, ...rest] = resolvedKeys;
       if (first !== undefined) {
         const succeededKey = String(first);
         setProducts((current) => current.map((product) => product.id === succeededKey ? { ...product, status: 'inactive' } : product));
@@ -1271,7 +1302,7 @@ export function ProTableSunPage() {
         ],
       };
     }
-    const selected = new Set(context.selection.selectedRowKeys.map(String));
+    const selected = new Set(resolvedKeys.map(String));
     setProducts((current) => current.map((product) => selected.has(product.id) ? { ...product, status: 'inactive' } : product));
     message.success(`已批量停用 ${selected.size} 个产品`);
     return { status: 'completed' as const, message: `已停用 ${selected.size} 个产品。` };
@@ -1297,6 +1328,7 @@ export function ProTableSunPage() {
     { value: 'error-retry-disabled', label: '无权限重试' },
     { value: 'permission-blocked', label: '权限受限' },
     { value: 'cross-page-selection', label: '跨页选择与导出' },
+    { value: 'all-matching-selection', label: '选择全部筛选结果' },
     { value: 'filter-contract', label: '嵌套筛选契约' },
     { value: 'no-pagination-export', label: '无分页全量导出' },
     { value: 'slow', label: '慢请求与取消' },
@@ -1322,6 +1354,7 @@ export function ProTableSunPage() {
     'error-retry-disabled': '首个请求模拟失败；宿主禁用重试并提供原因，组件不会改走内部刷新。',
     'permission-blocked': '隐藏无权限动作，禁用的工具栏、行操作和导出说明原因；行点击支持键盘且受权限阻止。',
     'cross-page-selection': '选中一页记录后翻页再选；导出使用宿主声明的完整跨页 key/row 快照。',
+    'all-matching-selection': '全选本页后选择全部筛选结果，翻页取消记录，再执行批量停用预检。',
     'filter-contract': `在筛选抽屉移除「嵌套分类」标签可同时清除嵌套单位与规格，保留「保留的嵌套值」。已取消候选请求 ${abortedOptionRequestCount} 次。受控本地列表可检查同值查询对象重建后的草稿。`,
     'no-pagination-export': '列表使用 mode=none 返回完整查询结果，不显示分页；导出快照不含分页状态。',
     slow: `请求延迟 1 秒；切换分类或状态会取消上一个请求。已取消 ${abortedRequestCount} 次。`,
@@ -1334,7 +1367,7 @@ export function ProTableSunPage() {
     'device-column-widths': '在“成品核对”调整列宽，再切换视图或刷新，检查当前浏览器是否记住列宽。',
   };
   const changeStateScenario = (next: DemoStateScenario) => {
-    const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'no-pagination-export', 'single-sort', 'row-action-visibility', 'custom-action-column', 'empty-stale-error', 'device-column-widths'].includes(next);
+    const needsComplexLayout = ['scope-only', 'slow', 'batch-partial', 'view-conflict', 'view-race', 'permission-blocked', 'cross-page-selection', 'all-matching-selection', 'no-pagination-export', 'single-sort', 'row-action-visibility', 'custom-action-column', 'empty-stale-error', 'device-column-widths'].includes(next);
     const targetLayout: LayoutMode = next === 'quick-only' ? 'light'
       : ['filter-contract', 'validation', 'filter-cancel'].includes(next) ? 'advanced'
       : next === 'tree-expanded' ? 'category' : needsComplexLayout ? 'complex' : layoutMode;
@@ -1344,6 +1377,7 @@ export function ProTableSunPage() {
     if (next === 'error' || next === 'error-retry-disabled') setFailNextRequest(true);
     if (next === 'filter-contract') setFixedContextParent('parent-a');
     if (next === 'cross-page-selection') setSelectedKeys([]);
+    setBulkSelection({ mode: 'explicit', keys: [] });
     if (next === 'single-sort') {
       setViews((current) => current.some((view) => view.id === singleSortFixture.id) ? current : [...current, singleSortFixture]);
       setActiveViewId('enabled-products');
@@ -1538,7 +1572,10 @@ export function ProTableSunPage() {
               if (changed.createdDate || changed.createdDateRange) return { createdDateTime: undefined };
               return undefined;
             }}
-            onQueryChange={(next, source) => setLastQueryTransition(`${source}；父级 ${String(next.applied.fixedContext.parentId ?? '无')}；筛选 ${JSON.stringify(next.applied.values)}；排序 ${JSON.stringify(next.applied.sort)}`)}
+            onQueryChange={(next, source) => {
+              setAppliedSelectionQuery(next.applied);
+              setLastQueryTransition(`${source}；父级 ${String(next.applied.fixedContext.parentId ?? '无')}；筛选 ${JSON.stringify(next.applied.values)}；排序 ${JSON.stringify(next.applied.sort)}`);
+            }}
             viewController={viewController}
             selectionController={isComplex ? selectionController : undefined}
             preferences={preferencesController}
@@ -1561,7 +1598,7 @@ export function ProTableSunPage() {
             onRowAction={handleRowAction}
             onBatchAction={handleBatchAction}
             onPrepareBatchAction={async (actionKey, context) => {
-              const selectedRowKeys = [...context.selection.selectedRowKeys];
+              const selectedRowKeys = resolveDemoSelection(context.selection, context.applied, products);
               return {
                 title: '批量停用预检',
                 description: '请核对预检范围后确认；执行前仍会检查当前记录状态。',

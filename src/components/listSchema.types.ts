@@ -575,10 +575,17 @@ export type ExportActionContext<
       capabilities?: Readonly<Capabilities>;
     };
 
+/** Query keys identify a host-owned, validated result scope. They must not include pagination. */
+export type BulkSelection<Key> =
+  | { mode: 'explicit'; keys: readonly Key[] }
+  | { mode: 'all-matching'; queryKey: string; excludedKeys: readonly Key[] };
+
 export type SelectionState<Row> = {
   selectedRowKeys: readonly ReactKey[];
   selectedRows?: readonly Row[];
   selectedRowsCoverage: 'all-selected' | 'current-page-only' | 'keys-only';
+  /** Present for the opt-in bulk selection contract. In all-matching mode row keys are empty. */
+  bulkSelection?: BulkSelection<ReactKey>;
 };
 
 export type SelectionController<Row> = {
@@ -586,6 +593,11 @@ export type SelectionController<Row> = {
   selectedRows?: readonly Row[];
   selectedRowsCoverage?: SelectionState<Row>['selectedRowsCoverage'];
   getRowState?: (row: Row) => { selectable: boolean; reason?: string };
+  /** Opt in to query-wide selection. This becomes the authoritative selection value. */
+  bulkSelection?: BulkSelection<ReactKey>;
+  /** The host supplies the current applied query identity and the count of selectable matches. */
+  matchingSelection?: { queryKey: string; selectableCount: number };
+  onBulkSelectionChange?: (next: BulkSelection<ReactKey>, reason: 'row' | 'page' | 'all-matching' | 'clear') => void;
   onChange: (
     next: SelectionState<Row>,
     reason: 'row' | 'page' | 'all-visible' | 'clear',
@@ -893,6 +905,8 @@ export type BatchActionSchema<ActionKey extends string = string> = {
   danger?: boolean;
   preparation?: 'none' | 'required';
   retryFailures?: boolean;
+  /** Enable only when the host handler accepts a validated query-wide selection. */
+  supportsAllMatching?: boolean;
 };
 
 export type ExportSchema<ActionKey extends string = string> = {
@@ -902,6 +916,7 @@ export type ExportSchema<ActionKey extends string = string> = {
   /** Standard exports are icon-only; label remains the tooltip and accessible name. */
   labelMode?: 'visible' | 'icon-only';
   scope: 'current-query' | 'selected-rows';
+  supportsAllMatching?: boolean;
   columns?: 'visible' | 'all-exportable';
 };
 

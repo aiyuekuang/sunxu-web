@@ -177,6 +177,15 @@ type PendingBatchAction<Row, Values extends object, Capabilities extends object,
 type ColumnPreference = NonNullable<ListPreferenceState['columns']>[number];
 type ViewPresentationDraft = Pick<ListPreferenceState, 'columns' | 'density'> & { viewId: string };
 
+function selectionMembershipKey<Values extends object>(query: ListRequestParams<Values>) {
+  return stableSerialize({
+    keyword: query.applied.keyword,
+    values: query.applied.values,
+    scopes: query.applied.scopes,
+    fixedContext: query.applied.fixedContext,
+  });
+}
+
 function withoutColumnWidth({ width: _width, ...column }: ColumnPreference): ColumnPreference {
   return column;
 }
@@ -1722,6 +1731,10 @@ function ProTableSunInstance<
     }
     if (current.applied.keyword !== next.applied.keyword) setKeywordDraft(next.applied.keyword ?? '');
     if (stableSerialize(current) !== stableSerialize(next)) {
+      if (currentProps.selectionController?.bulkSelection &&
+        selectionMembershipKey(current) !== selectionMembershipKey(next)) {
+        currentProps.selectionController.onBulkSelectionChange?.({ mode: 'explicit', keys: [] }, 'clear');
+      }
       queryRef.current = next;
       setQuery(next);
     }
@@ -1760,6 +1773,7 @@ function ProTableSunInstance<
     next: ListRequestParams<FilterValues>,
   ) => {
     const selection = propsRef.current.selectionController;
+    if (selection?.bulkSelection) return;
     const changed = stableSerialize(previous.applied.scopes) !== stableSerialize(next.applied.scopes) ||
       stableSerialize(previous.applied.fixedContext) !== stableSerialize(next.applied.fixedContext);
     if (!changed || schema.selection?.retention !== 'clear-with-notice' || !selection?.selectedRowKeys.length) return;
@@ -1774,6 +1788,12 @@ function ProTableSunInstance<
 
   const clearSelectionForPageChange = useCallback(() => {
     const selection = propsRef.current.selectionController;
+    if (selection?.bulkSelection) {
+      if (schema.selection?.preserveAcrossPages === false && selection.bulkSelection.mode === 'explicit') {
+        selection.onBulkSelectionChange?.({ mode: 'explicit', keys: [] }, 'clear');
+      }
+      return;
+    }
     if (schema.selection?.preserveAcrossPages !== false || !selection?.selectedRowKeys.length) return;
     selection.onChange({ selectedRowKeys: [], selectedRows: [], selectedRowsCoverage: 'all-selected' }, 'clear');
   }, [schema.selection?.preserveAcrossPages]);
@@ -1841,6 +1861,12 @@ function ProTableSunInstance<
     if (source === 'view' && (viewSequence === undefined || !viewApplySequenceRef.current.isCurrent(viewSequence, viewSignal))) return false;
 
     const previousQuery = queryRef.current;
+    const selection = currentProps.selectionController;
+    // Pagination and ordering do not change membership.
+    if (selection?.bulkSelection && selection.onBulkSelectionChange &&
+      selectionMembershipKey(previousQuery) !== selectionMembershipKey(next)) {
+      selection.onBulkSelectionChange({ mode: 'explicit', keys: [] }, 'clear');
+    }
     queryRef.current = next;
     setQuery(next);
     setNotice(undefined);
@@ -2264,9 +2290,16 @@ function ProTableSunInstance<
 
   const getSelectionState = useCallback((): SelectionState<Row> => {
     const selection = propsRef.current.selectionController;
-    const selectedRowKeys = selection?.selectedRowKeys ?? [];
+    const bulkSelection = selection?.bulkSelection;
+    const validBulkSelection = bulkSelection?.mode === 'all-matching' &&
+      bulkSelection.queryKey !== selection?.matchingSelection?.queryKey
+      ? { mode: 'explicit' as const, keys: [] }
+      : bulkSelection;
+    const selectedRowKeys = validBulkSelection
+      ? validBulkSelection.mode === 'explicit' ? validBulkSelection.keys : []
+      : selection?.selectedRowKeys ?? [];
     const selectedKeys = new Set(selectedRowKeys);
-    const coverage = selection?.selectedRowsCoverage ?? 'keys-only';
+    const coverage = bulkSelection ? 'keys-only' : selection?.selectedRowsCoverage ?? 'keys-only';
     const currentPageKeys = new Set(currentPageRowsRef.current.map((row) => getRowKey(propsRef.current.schema, row)));
     const selectedRows = coverage === 'keys-only' ? undefined : selection?.selectedRows?.filter((row) => {
       const key = getRowKey(propsRef.current.schema, row);
@@ -2276,8 +2309,26 @@ function ProTableSunInstance<
       selectedRowKeys,
       selectedRows,
       selectedRowsCoverage: coverage,
+      ...(validBulkSelection ? { bulkSelection: validBulkSelection } : {}),
     };
   }, []);
+
+  const clearCurrentSelection = useCallback(() => {
+    const selection = propsRef.current.selectionController;
+    if (selection?.bulkSelection) {
+      selection.onBulkSelectionChange?.({ mode: 'explicit', keys: [] }, 'clear');
+    } else {
+      selection?.onChange({ selectedRowKeys: [], selectedRows: [], selectedRowsCoverage: 'all-selected' }, 'clear');
+    }
+  }, []);
+
+  useEffect(() => {
+    const selection = props.selectionController;
+    if (selection?.bulkSelection?.mode === 'all-matching' &&
+      selection.bulkSelection.queryKey !== selection.matchingSelection?.queryKey) {
+      selection.onBulkSelectionChange?.({ mode: 'explicit', keys: [] }, 'clear');
+    }
+  }, [props.selectionController]);
 
   const getActionContext = useCallback((): ListActionContext<Row, FilterValues, Capabilities> => ({
     applied: queryRef.current.applied,
@@ -2355,7 +2406,10 @@ function ProTableSunInstance<
     const availability = resolveActionAvailability(exportSchema ? propsRef.current.actionAvailability?.[exportSchema.actionKey] : undefined, runtime.capabilities);
     if (!exportSchema || !handler || actionBusy || !availability.visible || availability.disabled) return;
     const selection = getSelectionState();
-    if (exportSchema.scope === 'selected-rows' && selection.selectedRowKeys.length === 0) return;
+    if (exportSchema.scope === 'selected-rows' && (selection.bulkSelection?.mode === 'all-matching'
+      ? !exportSchema.supportsAllMatching || !(propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0) ||
+        selection.bulkSelection.excludedKeys.length >= (propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0)
+      : selection.selectedRowKeys.length === 0)) return;
     const context: ExportActionContext<Row, FilterValues, Capabilities> = exportSchema.scope === 'selected-rows'
       ? { scope: 'selected-rows', applied: queryRef.current.applied, columns: exportColumns(exportSchema.columns ?? 'visible'), selection, capabilities: runtime.capabilities }
       : { scope: 'current-query', applied: queryRef.current.applied, columns: exportColumns(exportSchema.columns ?? 'visible'), capabilities: runtime.capabilities };
@@ -2386,6 +2440,12 @@ function ProTableSunInstance<
       else setNotice({ type: 'warning', message });
       return;
     }
+    if (selection.bulkSelection?.mode === 'all-matching' &&
+      (!action.supportsAllMatching || selection.bulkSelection.queryKey !== currentProps.selectionController?.matchingSelection?.queryKey ||
+        selectionMembershipKey(queryRef.current) !== selectionMembershipKey({ ...queryRef.current, applied: context.applied }))) {
+      setNotice({ type: 'warning', message: '选择范围已变化或此操作不支持全部筛选结果，请重新选择。' });
+      return;
+    }
     setActionBusy(true);
     setBusyActionKey(action.actionKey);
     setPendingBatch(undefined);
@@ -2402,7 +2462,25 @@ function ProTableSunInstance<
         result,
         result?.status === 'partial' ? { action, items: result.items, preparation } : undefined,
       ));
-      if (result?.status === 'partial') {
+      if (selection.bulkSelection?.mode === 'all-matching' &&
+        stableSerialize(getSelectionState().bulkSelection) === stableSerialize(selection.bulkSelection)) {
+        if (result?.status === 'completed' || result?.status === 'processing') {
+          currentProps.selectionController?.onBulkSelectionChange?.({ mode: 'explicit', keys: [] }, 'clear');
+        } else if (result?.status === 'partial') {
+          const remaining = result.items.filter((item) => item.outcome !== 'succeeded').map((item) => item.rowKey);
+          currentProps.selectionController?.onBulkSelectionChange?.({ mode: 'explicit', keys: [...new Set(remaining)] }, 'row');
+        }
+      } else if (currentProps.selectionController?.bulkSelection?.mode === 'explicit' &&
+        (result?.status === 'completed' || result?.status === 'partial')) {
+        const attempted = new Set(selection.selectedRowKeys);
+        const removed = result.status === 'completed'
+          ? attempted
+          : new Set(result.items.filter((item) => item.outcome === 'succeeded' && attempted.has(item.rowKey)).map((item) => item.rowKey));
+        currentProps.selectionController.onBulkSelectionChange?.({
+          mode: 'explicit',
+          keys: currentProps.selectionController.bulkSelection.keys.filter((key) => !removed.has(key)),
+        }, 'row');
+      } else if (result?.status === 'partial') {
         const succeededKeys = new Set(result.items.filter((item) => item.outcome === 'succeeded').map((item) => item.rowKey));
         const nextSelection = reconcileBatchSelection(
           getSelectionState(),
@@ -2467,7 +2545,10 @@ function ProTableSunInstance<
 
   const beginBatchAction = useCallback(async (action: BatchActionSchema<ActionKey>) => {
     const selection = getSelectionState();
-    if (!selection.selectedRowKeys.length) return;
+    if (selection.bulkSelection?.mode === 'all-matching') {
+      if (!action.supportsAllMatching ||
+        selection.bulkSelection.excludedKeys.length >= (propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0)) return;
+    } else if (!selection.selectedRowKeys.length) return;
     await prepareOrExecuteBatchAction(action, { ...getActionContext(), selection, attempt: 'initial' });
   }, [getActionContext, getSelectionState, prepareOrExecuteBatchAction]);
 
@@ -3254,7 +3335,7 @@ function ProTableSunInstance<
     // The heading is measured after render: when it wrapped onto a second row the
     // greedy estimate overfilled the row - record a bias so the greedy pass below
     // fits fewer fields, and let the next render pass re-measure until it settles.
-    const wrapped = selectionState.selectedRowKeys.length === 0
+    const wrapped = selectedCount === 0
       && heading.getBoundingClientRect().height > 48;
     if (wrapped && visibleKeys.length > 0) {
       fitShrinkBiasRef.current += 240;
@@ -3614,10 +3695,34 @@ function ProTableSunInstance<
   };
 
   const selectionState = getSelectionState();
+  const bulkSelection = selectionState.bulkSelection;
+  const matchingSelection = props.selectionController?.matchingSelection;
+  const matchingMode = bulkSelection?.mode === 'all-matching';
+  const selectionReady = !requestMode || (!runtime.loading && runtime.loadedQueryKey === stableSerialize(query));
+  const selectedCount = matchingMode
+    ? Math.max(0, (matchingSelection?.selectableCount ?? 0) - new Set(bulkSelection.excludedKeys).size)
+    : selectionState.selectedRowKeys.length;
+  const selectablePageKeys = resultData
+    .filter((row) => props.selectionController?.getRowState?.(row).selectable !== false)
+    .map((row) => getRowKey(schema, row));
+  const excludedKeys = new Set(matchingMode ? bulkSelection.excludedKeys : []);
+  const selectedPageKeys = matchingMode
+    ? selectablePageKeys.filter((key) => !excludedKeys.has(key))
+    : selectionState.selectedRowKeys;
+  const canExpandSelection = Boolean(
+    bulkSelection?.mode === 'explicit' && props.selectionController?.onBulkSelectionChange &&
+    matchingSelection && matchingSelection.selectableCount > selectablePageKeys.length &&
+    selectablePageKeys.length && selectablePageKeys.every((key) => bulkSelection.keys.includes(key)) &&
+    selectionReady &&
+    ((schema.selection?.batchActions ?? []).some((action) => action.supportsAllMatching &&
+      Boolean(props.onBatchAction) && availableAction(action.actionKey) && !actionDisabled(action.actionKey)) ||
+      (schema.toolbar?.export?.scope === 'selected-rows' && schema.toolbar.export.supportsAllMatching &&
+        Boolean(props.onExport) && availableAction(schema.toolbar.export.actionKey) && !actionDisabled(schema.toolbar.export.actionKey)))
+  );
   const visibleBatchActions = (schema.selection?.batchActions ?? []).filter((action) => availableAction(action.actionKey) && Boolean(props.onBatchAction));
   const visibleSecondaryActions = (schema.toolbar?.secondary ?? []).filter((action) => availableAction(action.actionKey) && Boolean(props.onToolbarAction));
   const visibleOverflowActions = (schema.toolbar?.overflow ?? []).filter((action) => availableAction(action.actionKey) && Boolean(props.onToolbarAction));
-  const hasSelectionActions = Boolean(schema.selection && props.selectionController && selectionState.selectedRowKeys.length);
+  const hasSelectionActions = Boolean(schema.selection && props.selectionController && (selectedCount || matchingMode));
 
   const awaitingFirstResult = requestMode &&
     schema.states?.loading?.deferHeaderUntilFirstResult === true &&
@@ -3717,7 +3822,7 @@ function ProTableSunInstance<
       : undefined;
     const exportIconOnly = exportSchema.labelMode !== 'visible';
     const exportDisabled = actionDisabled(exportSchema.actionKey) || actionBusy || (
-      exportSchema.scope === 'selected-rows' && !selectionState.selectedRowKeys.length
+      exportSchema.scope === 'selected-rows' && (!selectedCount || (matchingMode && !exportSchema.supportsAllMatching) || (Boolean(bulkSelection) && !selectionReady))
     );
     const exportButton = exportIconOnly ? (
       <HeaderActionButton
@@ -3888,14 +3993,26 @@ function ProTableSunInstance<
       </div>
       {hasSelectionActions ? (
         <Space size={6} wrap className="sxw-list-schema-workbench__selection-actions">
-          <Typography.Text className="sxw-list-schema-workbench__selection-count" role="status" aria-live="polite">已选 {selectionState.selectedRowKeys.length} 项</Typography.Text>
+          <Typography.Text className="sxw-list-schema-workbench__selection-count" role="status" aria-live="polite">
+            {matchingMode ? '全部筛选结果，已选 ' : '已选 '}{selectedCount} 项
+          </Typography.Text>
+          {(canExpandSelection || (matchingMode && excludedKeys.size > 0)) && matchingSelection && props.selectionController?.onBulkSelectionChange ? (
+            <Button
+              type="link"
+              size="small"
+              disabled={actionBusy || batchPreparationLoading}
+              onClick={() => props.selectionController?.onBulkSelectionChange?.({
+                mode: 'all-matching', queryKey: matchingSelection.queryKey, excludedKeys: [],
+              }, 'all-matching')}
+            >选择全部 {matchingSelection.selectableCount} 项</Button>
+          ) : null}
           {visibleBatchActions.map((action) => (
             <Tooltip key={action.key} title={actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined}>
               <span>
                 <Button
                   size="small"
                   danger={action.danger}
-                  disabled={actionDisabled(action.actionKey) || actionBusy || batchPreparationLoading}
+                  disabled={actionDisabled(action.actionKey) || actionBusy || batchPreparationLoading || !selectedCount || (matchingMode && !action.supportsAllMatching) || (Boolean(bulkSelection) && !selectionReady)}
                   loading={batchPreparationLoading || busyActionKey === action.actionKey}
                   icon={iconNode(action.iconKey)}
                   onClick={() => void beginBatchAction(action)}
@@ -3917,7 +4034,7 @@ function ProTableSunInstance<
               </span>
             </Tooltip>
           ) : null}
-          <Button type="link" size="small" onClick={() => props.selectionController?.onChange({ selectedRowKeys: [], selectedRows: [], selectedRowsCoverage: 'all-selected' }, 'clear')}>清除选择</Button>
+          <Button type="link" size="small" disabled={actionBusy || batchPreparationLoading} onClick={clearCurrentSelection}>清除选择</Button>
         </Space>
       ) : null}
     </div>
@@ -3947,14 +4064,32 @@ function ProTableSunInstance<
   const selection = props.selectionController;
   const rowSelection: TableProps<Row>['rowSelection'] = schema.selection && selection ? {
     type: schema.selection.type === 'radio' ? 'radio' : 'checkbox',
-    selectedRowKeys: selection.selectedRowKeys as Key[],
-    preserveSelectedRowKeys: schema.selection.preserveAcrossPages !== false,
+    selectedRowKeys: (bulkSelection ? selectedPageKeys : selection.selectedRowKeys) as Key[],
+    preserveSelectedRowKeys: !matchingMode && schema.selection.preserveAcrossPages !== false,
     columnWidth: schema.selection.columnWidth,
     getCheckboxProps: (record) => {
       const state = selection.getRowState?.(getOriginalRow(record));
-      return { disabled: state ? !state.selectable : false, title: state?.reason };
+      return {
+        disabled: (state ? !state.selectable : false) || Boolean(bulkSelection && (actionBusy || batchPreparationLoading || !selectionReady)),
+        title: state?.reason,
+      };
     },
     onChange: (selectedRowKeys, selectedRows, info) => {
+      if (bulkSelection && selection.onBulkSelectionChange) {
+        const reason = info.type === 'all' || info.type === 'none' ? 'page' : 'row';
+        if (bulkSelection.mode === 'all-matching') {
+          const checked = new Set(selectedRowKeys);
+          const excluded = new Set(bulkSelection.excludedKeys);
+          for (const key of selectablePageKeys) {
+            if (checked.has(key)) excluded.delete(key);
+            else excluded.add(key);
+          }
+          selection.onBulkSelectionChange({ ...bulkSelection, excludedKeys: [...excluded] }, reason);
+        } else {
+          selection.onBulkSelectionChange({ mode: 'explicit', keys: selectedRowKeys }, reason);
+        }
+        return;
+      }
       const previous = getSelectionState();
       const pageKeys = new Set(resultData.map((row) => getRowKey(schema, row)));
       const selectedKeySet = new Set(selectedRowKeys);
@@ -4391,7 +4526,7 @@ function ProTableSunInstance<
     submitQuery: submitFilterValues,
     resetQuery,
     getAppliedQuery: () => queryRef.current,
-    clearSelection: () => propsRef.current.selectionController?.onChange({ selectedRowKeys: [], selectedRows: [], selectedRowsCoverage: 'all-selected' }, 'clear'),
+    clearSelection: clearCurrentSelection,
     focusFilter: (fieldKey) => {
       const field = queryFields.find((item) => item.key === fieldKey);
       if (!field || field.filter?.visibleWhen?.(form.getFieldsValue(true) as Readonly<FilterValues>) === false) return;
@@ -4403,7 +4538,7 @@ function ProTableSunInstance<
       void openFilterDrawer();
       setPendingFilterFocus({ fieldKey, placement: 'advanced' });
     },
-  }), [advancedFields, drawerFields, form, handleRefresh, openFilterDrawer, quickFields, queryFieldId, queryFields, resetQuery, submitFilterValues]);
+  }), [advancedFields, clearCurrentSelection, drawerFields, form, handleRefresh, openFilterDrawer, quickFields, queryFieldId, queryFields, resetQuery, submitFilterValues]);
 
   return (
     <Form
