@@ -114,6 +114,9 @@ export function BatchSuggestInput({
   const requestIdRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unmountedRef = useRef(false);
+  const focusedRef = useRef(false);
+  const valueRef = useRef(value);
+  valueRef.current = value;
 
   useEffect(() => {
     unmountedRef.current = false;
@@ -203,6 +206,7 @@ export function BatchSuggestInput({
     setOptions([]);
     setLoading(false);
     setLoadError(false);
+    if (focusedRef.current) void fetchOptions(valueRef.current);
     return () => {
       requestIdRef.current += 1;
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -213,7 +217,6 @@ export function BatchSuggestInput({
     (keyword: string) => {
       if (timerRef.current) clearTimeout(timerRef.current);
       requestIdRef.current += 1;
-      setOptions([]);
       setLoading(false);
       setLoadError(false);
       timerRef.current = setTimeout(() => void fetchOptions(keyword), 250);
@@ -285,11 +288,15 @@ export function BatchSuggestInput({
         onSearch={handleSearch}
         placeholder={materialId ? placeholder : '请先选择物料'}
         onFocus={() => {
+          focusedRef.current = true;
           setScanEnabled(true);
           if (timerRef.current) clearTimeout(timerRef.current);
           void fetchOptions();
         }}
-        onBlur={() => setScanEnabled(false)}
+        onBlur={() => {
+          focusedRef.current = false;
+          setScanEnabled(false);
+        }}
       >
         {/* Keep the suffix mounted so loading cannot replace the focused input. */}
         <Input
