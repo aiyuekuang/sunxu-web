@@ -1,6 +1,7 @@
 import { MinusCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { Button, Space, TimePicker, theme } from 'antd';
 import type { Dayjs } from 'dayjs';
+import { useRef } from 'react';
 import type { ShiftBreakValue } from './production-schedule-widget-types';
 
 export interface ShiftBreakListFieldProps {
@@ -31,6 +32,24 @@ export function ShiftBreakListField({
   addLabel = '添加休息时段',
 }: ShiftBreakListFieldProps) {
   const { token } = theme.useToken();
+  const rowsRef = useRef<Array<{ value: ShiftBreakValue; key: number }>>([]);
+  const nextKeyRef = useRef(0);
+  const previousRows = rowsRef.current;
+  const currentValues = new Set(value);
+  const usedKeys = new Set<number>();
+  const rows = value.map((item, index) => {
+    const identical = previousRows.find(
+      (row) => row.value === item && !usedKeys.has(row.key),
+    );
+    const atIndex = previousRows[index];
+    const replaced = atIndex && !currentValues.has(atIndex.value) && !usedKeys.has(atIndex.key)
+      ? atIndex
+      : undefined;
+    const key = (identical ?? replaced)?.key ?? nextKeyRef.current++;
+    usedKeys.add(key);
+    return { value: item, key };
+  });
+  rowsRef.current = rows;
 
   const addBreak = () => {
     onChange?.([...value, { ...defaultBreak }]);
@@ -55,9 +74,9 @@ export function ShiftBreakListField({
 
   return (
     <div>
-      {value.map((breakValue, index) => (
+      {rows.map(({ value: breakValue, key }, index) => (
         <Space
-          key={`${breakValue.startTime?.format?.(timeFormat) ?? index}-${breakValue.endTime?.format?.(timeFormat) ?? index}`}
+          key={key}
           style={{ display: 'flex', marginBottom: 8 }}
           align="center"
         >

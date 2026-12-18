@@ -124,6 +124,17 @@ export function AllowedEquipmentPriorityField({
     null,
   );
   const requestedDetailIdsRef = useRef(new Set<string>());
+  const shiftRowKeysRef = useRef(new Map<string, number>());
+  const nextShiftRowKeyRef = useRef(0);
+  const getShiftRowKey = (equipmentId: string, shiftId: string) => {
+    const identity = JSON.stringify([equipmentId, shiftId]);
+    let key = shiftRowKeysRef.current.get(identity);
+    if (key === undefined) {
+      key = nextShiftRowKeyRef.current++;
+      shiftRowKeysRef.current.set(identity, key);
+    }
+    return key;
+  };
 
   const selectedIds = useMemo(
     () => [...new Set((value ?? []).filter(Boolean))],
@@ -532,7 +543,7 @@ export function AllowedEquipmentPriorityField({
               );
               return (
                 <Space
-                  key={`${record.id}:${profile.shiftCalendarId}`}
+                  key={getShiftRowKey(record.id, profile.shiftCalendarId!)}
                   align="start"
                 >
                   <Select
@@ -551,20 +562,19 @@ export function AllowedEquipmentPriorityField({
                     style={{ width: 170 }}
                     onChange={(shiftCalendarId) => {
                       const oldShiftId = profile.shiftCalendarId ?? null;
-                      const current = equipmentTimeProfiles.filter(
-                        (item) =>
-                          !(
-                            item.equipmentId === record.id &&
-                            (item.shiftCalendarId || null) === oldShiftId
-                          ),
+                      if (!oldShiftId || oldShiftId === shiftCalendarId) return;
+                      const key = getShiftRowKey(record.id, oldShiftId);
+                      shiftRowKeysRef.current.delete(JSON.stringify([record.id, oldShiftId]));
+                      shiftRowKeysRef.current.set(JSON.stringify([record.id, shiftCalendarId]), key);
+                      const current = (form.getFieldValue('equipmentTimeProfiles') ?? []) as EquipmentTimeProfile[];
+                      form.setFieldValue(
+                        'equipmentTimeProfiles',
+                        current.map((item) =>
+                          item.equipmentId === record.id && item.shiftCalendarId === oldShiftId
+                            ? { ...item, shiftCalendarId }
+                            : item,
+                        ),
                       );
-                      form.setFieldValue('equipmentTimeProfiles', [
-                        ...current,
-                        {
-                          ...profile,
-                          shiftCalendarId,
-                        },
-                      ]);
                     }}
                   />
                   <Space orientation="vertical" size={2}>
