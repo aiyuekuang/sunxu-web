@@ -1144,6 +1144,10 @@ export function ProTableSunPage() {
     selectedRowKeys: selectedKeys,
     selectedRows: products.filter((product) => selectedKeys.some((key) => String(key) === product.id)),
     selectedRowsCoverage: 'all-selected' as const,
+    ...(isCrossPageSelection && appliedSelectionQuery ? {
+      onSelectAllMatching: () => setSelectedKeys(filterProductsForQuery(products, appliedSelectionQuery).map((product) => product.id)),
+      allMatchingSelected: filterProductsForQuery(products, appliedSelectionQuery).every((product) => selectedKeys.includes(product.id)),
+    } : {}),
     onChange: (next: { selectedRowKeys: readonly Key[] }) => setSelectedKeys([...next.selectedRowKeys]),
     onInvalidated: (keys: readonly Key[]) => setSelectedKeys((current) => current.filter((key) => !keys.includes(key))),
     ...(isAllMatchingSelection ? {
@@ -1154,7 +1158,7 @@ export function ProTableSunPage() {
         selectableCount: filterProductsForQuery(products, appliedSelectionQuery).length,
       } : undefined,
     } : {}),
-  }), [appliedSelectionQuery, bulkSelection, isAllMatchingSelection, products, selectedKeys]);
+  }), [appliedSelectionQuery, bulkSelection, isAllMatchingSelection, isCrossPageSelection, products, selectedKeys]);
 
   const preferencesController = {
     value: preferences,

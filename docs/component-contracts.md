@@ -217,6 +217,8 @@
 
 ### `ProTableSun`
 
+- **显式记录全选（可选）**：宿主提供 `selectionController.onSelectAllMatching` 时，全选本页后可选择全部筛选结果。宿主负责按当前查询解析全部可选记录，通过 `selectedRowKeys`、`selectedRows` 和 `selectedRowsCoverage: 'all-selected'` 回传，使用 `selectAllMatchingLoading` 与 `allMatchingSelected` 表达加载和完成状态。查询、权限范围变化时宿主须取消解析并清空选择。适合要求显式记录的接口，查询级动作优先使用下述契约。
+
 - **查询级选择（可选）**：宿主在 `selectionController` 传入 `bulkSelection` 和 `onBulkSelectionChange`，并提供当前已应用查询的 `matchingSelection: { queryKey, selectableCount }`。不提供时保留原有显式行 ID 行为。提供后由 `bulkSelection` 唯一控制选择，旧 `onChange` 不再接收选择事件。其类型为 `{ mode: 'explicit', keys }` 或 `{ mode: 'all-matching', queryKey, excludedKeys }`。查询标识由宿主生成并与实际筛选、固定上下文和授权范围绑定，分页和纯排序不改变标识。数量应为可选记录数，不能直接使用包含禁用记录的列表总数。
 - **交互**：表头复选框只控制本页可选记录。全选本页后，具备支持能力的动作且其他页仍有可选记录时，显示“选择全部 N 项”。全选后翻页保持范围，取消单条或本页会增加排除项；可再次选择全部或清除选择。提交新的关键词、筛选、范围或固定上下文时清空选择。过期数据或请求中禁止调整选择和执行批量操作。
 - **动作边界**：仅对确实支持查询级执行的 `batchActions` 或 `toolbar.export`（`scope: 'selected-rows'`）设置 `supportsAllMatching: true`。动作、预检和导出从 `selection.bulkSelection` 读取范围；全选时 `selectedRowKeys` 为空且不包含完整记录。服务端必须重新验证查询范围、排除项、权限和状态。全选完成后清空；部分结果按返回的失败/跳过项保留显式 ID。请求失败保留选择供恢复。业务确认与幂等由宿主负责。

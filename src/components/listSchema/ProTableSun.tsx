@@ -3719,6 +3719,13 @@ function ProTableSunInstance<
       (schema.toolbar?.export?.scope === 'selected-rows' && schema.toolbar.export.supportsAllMatching &&
         Boolean(props.onExport) && availableAction(schema.toolbar.export.actionKey) && !actionDisabled(schema.toolbar.export.actionKey)))
   );
+  const canResolveAllMatching = Boolean(
+    props.selectionController?.onSelectAllMatching &&
+    !bulkSelection && !props.selectionController.allMatchingSelected &&
+    selectionReady && selectablePageKeys.length &&
+    (requestMode ? runtime.total : ('total' in props ? props.total ?? resultData.length : resultData.length)) > resultData.length &&
+    selectablePageKeys.every((key) => selectionState.selectedRowKeys.includes(key))
+  );
   const visibleBatchActions = (schema.selection?.batchActions ?? []).filter((action) => availableAction(action.actionKey) && Boolean(props.onBatchAction));
   const visibleSecondaryActions = (schema.toolbar?.secondary ?? []).filter((action) => availableAction(action.actionKey) && Boolean(props.onToolbarAction));
   const visibleOverflowActions = (schema.toolbar?.overflow ?? []).filter((action) => availableAction(action.actionKey) && Boolean(props.onToolbarAction));
@@ -4005,6 +4012,15 @@ function ProTableSunInstance<
                 mode: 'all-matching', queryKey: matchingSelection.queryKey, excludedKeys: [],
               }, 'all-matching')}
             >选择全部 {matchingSelection.selectableCount} 项</Button>
+          ) : null}
+          {canResolveAllMatching ? (
+            <Button
+              type="link"
+              size="small"
+              loading={props.selectionController?.selectAllMatchingLoading}
+              disabled={actionBusy || batchPreparationLoading}
+              onClick={() => props.selectionController?.onSelectAllMatching?.()}
+            >选择全部筛选结果</Button>
           ) : null}
           {visibleBatchActions.map((action) => (
             <Tooltip key={action.key} title={actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined}>

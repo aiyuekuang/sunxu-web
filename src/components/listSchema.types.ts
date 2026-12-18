@@ -598,6 +598,10 @@ export type SelectionController<Row> = {
   /** The host supplies the current applied query identity and the count of selectable matches. */
   matchingSelection?: { queryKey: string; selectableCount: number };
   onBulkSelectionChange?: (next: BulkSelection<ReactKey>, reason: 'row' | 'page' | 'all-matching' | 'clear') => void;
+  /** Resolve all matching selectable rows in the host when the API requires explicit records. */
+  onSelectAllMatching?: () => void;
+  selectAllMatchingLoading?: boolean;
+  allMatchingSelected?: boolean;
   onChange: (
     next: SelectionState<Row>,
     reason: 'row' | 'page' | 'all-visible' | 'clear',
