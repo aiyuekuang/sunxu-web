@@ -334,6 +334,14 @@
 - `LandedCostDetailDrawer` 保留单据详情、状态/可用动作、入库分摊行和会计来源；会计来源详情与重放按独立查看/重放权限呈现。`LandedCostReceiptContextCard` 按采购入库展示相关费用和会计来源，并回调打开对应费用详情。服务、权限、状态词条、格式化和通知均由宿主提供。
 - `LandedCostComponentsDemo` 使用确定性数据覆盖表单、详情和采购入库上下文。业务服务/权限接线及真实视口和交互验收为 `UNVERIFIED`。
 
+### `WorkspaceTabBar`
+
+- **用途**：在工作区之间切换已打开的页面，提供关闭及批量操作入口。列表状态筛选使用 `StatusTabs`。
+- **API**：`tabs: { key, label, closable? }[]`、`activeKey`、`onChange(key)`、`onClose(key)`，可选 `onAction(action, activeKey)` 和 `className`。key 在同一页签栏内唯一。动作包括 `close-left`、`close-right`、`close-others`、`refresh`。
+- **状态与职责**：单页签及 `closable: false` 的页签不可关闭。组件报告操作意图，宿主负责路由、页面缓存、权限、未保存内容确认和刷新。省略 `onAction` 时隐藏操作菜单。
+- **布局与无障碍**：使用 Ant Design Tabs 的键盘导航和溢出菜单，关闭入口在悬停、聚焦或选中时显示。主题色来自 Ant Design 主题。页面内容由宿主独立渲染。
+- **示例**：Catalog 的容器页包含受控页签示例。真实宿主路由与读屏器流程为 `UNVERIFIED`。
+
 ### `StatusTabs`
 
 - **API**：受控 `items: { key, label, count?, disabled? }[]`、`value`、`onChange`、必填 `ariaLabel`，可选 `size`。

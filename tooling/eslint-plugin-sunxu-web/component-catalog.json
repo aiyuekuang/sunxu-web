@@ -19,6 +19,7 @@
   { "name": "SavedViewBar", "source": "sunxu-web", "layer": "composite", "summary": "受控切换和维护系统视图、个人视图", "demo": "crud-workbench" },
   { "name": "RowActions", "source": "sunxu-web", "layer": "composite", "summary": "统一分组和显示单行记录操作", "demo": "crud-workbench" },
   { "name": "HeaderActionButton", "source": "sunxu-web", "layer": "atomic", "summary": "顶栏和工具栏中含无障碍名称的纯图标操作", "demo": "crud-workbench" },
+  { "name": "WorkspaceTabBar", "source": "sunxu-web", "layer": "composite", "summary": "切换和关闭已打开页面，向宿主报告页签操作", "demo": "containers" },
   { "name": "StatusTabs", "source": "sunxu-web", "layer": "composite", "summary": "受控选择互斥的状态筛选项", "demo": "containers", "features": ["status-tabs"] },
   { "name": "StatusTag", "source": "sunxu-web", "layer": "atomic", "summary": "呈现已解释的业务状态文字与颜色", "demo": "states" },
   { "name": "StatusDisplay", "source": "sunxu-web", "layer": "composite", "summary": "将宿主状态字典呈现为标签、徽标或文字", "demo": "host-controls" },

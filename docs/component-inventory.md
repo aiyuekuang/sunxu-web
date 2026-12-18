@@ -20,6 +20,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 | 组件 | Web 实现 |
 |---|---|
+| `WorkspaceTabBar` | 已打开页面的受控页签导航、关闭与操作菜单，路由与缓存由宿主管理 |
 | `ScreenContainer` | Web 工作区主区和统一内边距 |
 | `PageHeader` | 页面标题、说明、面包屑和操作插槽。仅有操作时，工具在紧凑行内靠末端排列，并保留已有语义标题 |
 | `ListScreenContainer` | 页级工具由 `actions` 放入页头，`pageToolbar` 保留位于列表工具栏之前的路由级控件，`pageContentBefore` 放置提示和摘要等路由级内容，`toolbar` 组织列表专属筛选或工具。语义标题默认隐藏，容器提供响应式横向内距。宿主外框下，首行工具栏及其前方的纯操作页头使用标准顶部留白 |

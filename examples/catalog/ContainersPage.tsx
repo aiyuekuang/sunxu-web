@@ -10,6 +10,8 @@ import {
   ScreenContainer,
   SectionCard,
   StatusTabs,
+  WorkspaceTabBar,
+  type WorkspaceTab,
   type ListSchema,
 } from '../../src';
 
@@ -63,6 +65,18 @@ function RouteListPageExample() {
 }
 
 export function ContainersPage({ onMessage }: { onMessage: (text: string) => void }) {
+  const [workspaceTabs, setWorkspaceTabs] = useState<WorkspaceTab[]>([
+    { key: 'documents', label: '文件管理', closable: false },
+    { key: 'inspection', label: '质检单' },
+    { key: 'templates', label: '质检模板' },
+    { key: 'trace', label: '成品追溯' },
+  ]);
+  const [activeWorkspace, setActiveWorkspace] = useState('inspection');
+  const closeWorkspaceTabs = (keys: string[]) => {
+    const remaining = workspaceTabs.filter((tab) => tab.closable === false || !keys.includes(tab.key));
+    setWorkspaceTabs(remaining);
+    if (!remaining.some((tab) => tab.key === activeWorkspace)) setActiveWorkspace(remaining[0].key);
+  };
   const [status, setStatus] = useState('全部');
   const [filter, setFilter] = useState('');
   const [showVisualTitle, setShowVisualTitle] = useState(false);
@@ -74,6 +88,23 @@ export function ContainersPage({ onMessage }: { onMessage: (text: string) => voi
 
   return (
     <div className="sxw-docs-page-content">
+      <SectionCard title="工作区页签">
+        <WorkspaceTabBar
+          tabs={workspaceTabs}
+          activeKey={activeWorkspace}
+          onChange={setActiveWorkspace}
+          onClose={(key) => closeWorkspaceTabs([key])}
+          onAction={(action, key) => {
+            const index = workspaceTabs.findIndex((tab) => tab.key === key);
+            if (action === 'refresh') { onMessage('刷新当前页面'); return; }
+            const candidates = action === 'close-left' ? workspaceTabs.slice(0, index)
+              : action === 'close-right' ? workspaceTabs.slice(index + 1)
+              : workspaceTabs.filter((tab) => tab.key !== key);
+            closeWorkspaceTabs(candidates.map((tab) => tab.key));
+          }}
+        />
+        <Typography.Text>{workspaceTabs.find((tab) => tab.key === activeWorkspace)?.label}</Typography.Text>
+      </SectionCard>
       <ListScreenContainer
         as="section"
         title="示例记录"

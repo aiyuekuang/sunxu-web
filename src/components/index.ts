@@ -28,3 +28,5 @@ export * from './StatusTabs';
 export * from './PaginationSummary';
 export * from './TableSummary';
 export * from './dateRangePresets';
+
+export * from './WorkspaceTabBar';
