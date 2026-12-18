@@ -291,7 +291,18 @@ export function BatchSuggestInput({
         }}
         onBlur={() => setScanEnabled(false)}
       >
-        <Input maxLength={maxLength} suffix={loading ? <Spin size="small" /> : undefined} />
+        {/* Keep the suffix mounted so loading cannot replace the focused input. */}
+        <Input
+          maxLength={maxLength}
+          suffix={
+            <span
+              aria-hidden="true"
+              style={{ display: 'inline-flex', width: 14, height: 14, alignItems: 'center' }}
+            >
+              {loading ? <Spin size="small" /> : null}
+            </span>
+          }
+        />
       </AutoComplete>
       {scanError ? <div role="alert">批号不能超过 {maxLength} 个字符</div> : null}
       {loadError ? (

@@ -101,7 +101,7 @@
 | `ExpenseCollectionModal` / `ProductCostCollectionsPanel` | 维护费用归集记录并触发成本归集，展示当期已归集状态 | Pro `DocumentModalForm` / host `ResizableProTable`，归集与分配字段按业务分组；服务、权限、状态/科目格式、分页和提示由宿主注入 |
 | `ScanAwareInput` | 输入框聚焦时识别键盘楔子扫码流，写回扫描码并通知宿主；失焦或禁用后停止监听 | AntD `Input`；按键间隔、最短码长、空闲重置与结束键采用 host `useScanGun` 源码契约 |
 | `WarehouseRemoteSelect` | 远程搜索仓库并按候选范围/类型族收窄；当前值缺少首屏选项时仍显示历史名称，变更时回传仓库 ID 与名称 | 通用 `RemoteSelect`；仓库请求与类型族合并由 `BusinessUiProvider.warehouseRemoteSelectCapabilities` 注入 |
-| `BatchSuggestInput` | 按物料、仓库、可选仓位及货主条件远程搜索批次；出库过滤不可用/过期批次，入库排除已耗用批次，盘点保留隔离和过期批次；扫码精确匹配时回传批次记录，默认限制 64 字符，出库须先选仓库，查询失败可重试且保留手动输入 | AntD `AutoComplete` / `Spin` + host `useScanGun`；批次列表和状态文案由 `BusinessUiProvider.batchSuggestCapabilities` 注入。指定 locationId 时由服务端按仓位筛选，未指定时按仓库范围查询，余额以服务端校验为准 |
+| `BatchSuggestInput` | 按物料、仓库、可选仓位及货主条件远程搜索批次；出库过滤不可用/过期批次，入库排除已耗用批次，盘点保留隔离和过期批次；扫码精确匹配时回传批次记录，默认限制 64 字符，出库须先选仓库，查询失败可重试且保留手动输入，加载状态切换保持输入焦点 | AntD `AutoComplete` / `Spin` + host `useScanGun`；批次列表和状态文案由 `BusinessUiProvider.batchSuggestCapabilities` 注入。指定 locationId 时由服务端按仓位筛选，未指定时按仓库范围查询，余额以服务端校验为准 |
 | `ReasonActionModal` | 对需要审计原因的高风险动作收集非空原因；提交时去除首尾空格，异步执行时显示确认 loading，重新打开时清空草稿 | AntD `Modal` / `Input.TextArea` / `App`；操作执行与关闭由宿主控制 |
 | `DetailDocumentActions` | 根据服务端可用动作、宿主权限及页面可见条件筛选详情动作；直显按钮与“更多操作”菜单均使用动作图标和可见名称；直显动作自带 `Space size="small"` 换行工具条容器，按钮间距不依赖宿主插槽框架 | AntD `Button` / `Dropdown` / `Space`；权限和操作回调由 `BusinessUiProvider` / 宿主提供 |
 | `DetailLedgerDocumentActions` | 在台账中按需加载权威单据动作；直连配置动作、交给宿主处理的业务动作或返回单据详情 | 复用带语义动作图标的 `DocumentActionsDropdown`；详情加载、动作处理和路由由宿主提供 |

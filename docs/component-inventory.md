@@ -93,7 +93,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ExpenseBillLinesEditableTable`、`FundsTransactionDrawer`（`sunxu-web/business`） | 保留费用明细编辑/公式预览/合计和资金流水详情；入库来源、服务、字段格式、状态文案与反馈由宿主注入 |
 | `ScanAwareInput`（`sunxu-web/business`） | 保留聚焦后键盘楔子扫码监听、原生 input 事件回填、异步扫码回调、失焦/禁用停用和业务源码的扫码判定参数 |
 | `WarehouseRemoteSelect`（`sunxu-web/business/inventory`） | 保留仓库远程搜索、范围/类型族筛选、历史值回显、稳定排序以及选中后 ID/名称双值回传。仓库服务由宿主注入 |
-| `BatchSuggestInput`（`sunxu-web/business`） | 保留批次搜索/回显、出入库及盘点可见性规则、仓位范围/有效期/库存摘要、250 ms 搜索防抖、扫码长度限制、错误重试、扫码精确匹配与竞态请求隔离；批次服务和状态词条由宿主注入 |
+| `BatchSuggestInput`（`sunxu-web/business`） | 保留批次搜索/回显、出入库及盘点可见性规则、仓位范围/有效期/库存摘要、250 ms 搜索防抖、扫码长度限制、错误重试、扫码精确匹配与竞态请求隔离；加载状态保持输入节点和焦点，批次服务和状态词条由宿主注入 |
 | `ReasonActionModal`（`sunxu-web/business`） | 保留高风险业务动作原因必填、trim、最大字数、异步确认 loading、错误期间保持弹窗、关闭再打开清空原因；宿主提交具体操作 |
 | `DetailDocumentActions`、`DetailLedgerDocumentActions`（`sunxu-web/business`） | 保留带语义图标的详情动作直显/更多分组、主按钮样式、服务端动作态与权限过滤、台账权威单据按需加载、动作 intent 路由和宿主直办回调；直显动作自带小型换行工具条容器 |
 | `WorkOrderScanSelect`（`sunxu-web/business`） | 保留远程工单搜索、候选排序、过期搜索快照阻止选择、键盘楔子扫码解析、页面自定义校验、ID/工单号取值模式及异步解析回调；请求由宿主注入 |
