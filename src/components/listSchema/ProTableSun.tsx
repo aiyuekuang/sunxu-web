@@ -2407,8 +2407,8 @@ function ProTableSunInstance<
     if (!exportSchema || !handler || actionBusy || !availability.visible || availability.disabled) return;
     const selection = getSelectionState();
     if (exportSchema.scope === 'selected-rows' && (selection.bulkSelection?.mode === 'all-matching'
-      ? !exportSchema.supportsAllMatching || !(propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0) ||
-        selection.bulkSelection.excludedKeys.length >= (propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0)
+      ? !exportSchema.supportsAllMatching || !(propsRef.current.selectionController?.matchingSelection?.matchingCount ?? propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0) ||
+        selection.bulkSelection.excludedKeys.length >= (propsRef.current.selectionController?.matchingSelection?.matchingCount ?? propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0)
       : selection.selectedRowKeys.length === 0)) return;
     const context: ExportActionContext<Row, FilterValues, Capabilities> = exportSchema.scope === 'selected-rows'
       ? { scope: 'selected-rows', applied: queryRef.current.applied, columns: exportColumns(exportSchema.columns ?? 'visible'), selection, capabilities: runtime.capabilities }
@@ -2547,7 +2547,7 @@ function ProTableSunInstance<
     const selection = getSelectionState();
     if (selection.bulkSelection?.mode === 'all-matching') {
       if (!action.supportsAllMatching ||
-        selection.bulkSelection.excludedKeys.length >= (propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0)) return;
+        selection.bulkSelection.excludedKeys.length >= (propsRef.current.selectionController?.matchingSelection?.matchingCount ?? propsRef.current.selectionController?.matchingSelection?.selectableCount ?? 0)) return;
     } else if (!selection.selectedRowKeys.length) return;
     await prepareOrExecuteBatchAction(action, { ...getActionContext(), selection, attempt: 'initial' });
   }, [getActionContext, getSelectionState, prepareOrExecuteBatchAction]);
@@ -3697,10 +3697,11 @@ function ProTableSunInstance<
   const selectionState = getSelectionState();
   const bulkSelection = selectionState.bulkSelection;
   const matchingSelection = props.selectionController?.matchingSelection;
+  const matchingCount = matchingSelection?.matchingCount ?? matchingSelection?.selectableCount ?? 0;
   const matchingMode = bulkSelection?.mode === 'all-matching';
   const selectionReady = !requestMode || (!runtime.loading && runtime.loadedQueryKey === stableSerialize(query));
   const selectedCount = matchingMode
-    ? Math.max(0, (matchingSelection?.selectableCount ?? 0) - new Set(bulkSelection.excludedKeys).size)
+    ? Math.max(0, matchingCount - new Set(bulkSelection.excludedKeys).size)
     : selectionState.selectedRowKeys.length;
   const selectablePageKeys = resultData
     .filter((row) => props.selectionController?.getRowState?.(row).selectable !== false)
@@ -3711,7 +3712,7 @@ function ProTableSunInstance<
     : selectionState.selectedRowKeys;
   const canExpandSelection = Boolean(
     bulkSelection?.mode === 'explicit' && props.selectionController?.onBulkSelectionChange &&
-    matchingSelection && matchingSelection.selectableCount > selectablePageKeys.length &&
+    matchingSelection && matchingCount > (matchingSelection.matchingCount !== undefined ? resultData.length : selectablePageKeys.length) &&
     selectablePageKeys.length && selectablePageKeys.every((key) => bulkSelection.keys.includes(key)) &&
     selectionReady &&
     ((schema.selection?.batchActions ?? []).some((action) => action.supportsAllMatching &&
@@ -4001,7 +4002,7 @@ function ProTableSunInstance<
       {hasSelectionActions ? (
         <Space size={6} wrap className="sxw-list-schema-workbench__selection-actions">
           <Typography.Text className="sxw-list-schema-workbench__selection-count" role="status" aria-live="polite">
-            {matchingMode ? '全部筛选结果，已选 ' : '已选 '}{selectedCount} 项
+            {matchingMode ? (matchingSelection?.matchingCount !== undefined ? '筛选范围，匹配 ' : '全部筛选结果，已选 ') : '已选 '}{selectedCount} 项
           </Typography.Text>
           {(canExpandSelection || (matchingMode && excludedKeys.size > 0)) && matchingSelection && props.selectionController?.onBulkSelectionChange ? (
             <Button
@@ -4011,7 +4012,7 @@ function ProTableSunInstance<
               onClick={() => props.selectionController?.onBulkSelectionChange?.({
                 mode: 'all-matching', queryKey: matchingSelection.queryKey, excludedKeys: [],
               }, 'all-matching')}
-            >选择全部 {matchingSelection.selectableCount} 项</Button>
+            >{matchingSelection.matchingCount !== undefined ? `选择全部筛选结果（${matchingCount} 项）` : `选择全部 ${matchingCount} 项`}</Button>
           ) : null}
           {canResolveAllMatching ? (
             <Button

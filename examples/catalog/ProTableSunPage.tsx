@@ -14,6 +14,7 @@ import {
   Space,
   Typography,
   ProTableSun,
+  toListBulkRequestSelection,
   createListCustomFilter,
   SectionCard,
 } from '../../src';
@@ -63,7 +64,16 @@ function resolveDemoSelection(
   const bulk = selection.bulkSelection;
   if (bulk?.mode !== 'all-matching') return [...(bulk?.keys ?? selection.selectedRowKeys)];
   if (bulk.queryKey !== demoSelectionQueryKey(applied)) throw new Error('选择范围已变化，请重新选择。');
-  const excluded = new Set(bulk.excludedKeys);
+  // The catalog simulates the server using local data. Real hosts send this
+  // request to the business endpoint without loading matching rows.
+  const request = toListBulkRequestSelection(bulk, {
+    values: applied.values,
+    keyword: applied.keyword,
+    scopes: applied.scopes,
+    fixedContext: applied.fixedContext,
+  });
+  if (request.mode === 'explicit') return request.ids;
+  const excluded = new Set(request.excludedIds);
   return filterProductsForQuery(products, applied).map((product) => product.id).filter((key) => !excluded.has(key));
 }
 

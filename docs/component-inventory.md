@@ -319,3 +319,6 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 ## 东健 CRM 列表场景
 
 CRM 产品列表的一级产品分类、启用状态、关键词、列表操作和 AntD Table 结果区由 `ProTableSun` 的 schema 配置；低频状态切换可以作为普通筛选字段。CRM 产品字段、字典、增删改表单、请求和权限仍由 CRM 宿主负责。综合示例位于目录的“CRUD 列表工作台”页，展示轻量、分类/状态、复杂视图和大量筛选字段模式。
+# 查询级批量选择
+
+`ProTableSun` 通过 `BulkSelection` 表示显式选择和筛选全选。使用 `toListBulkRequestSelection` 将已应用的领域筛选转换为服务请求；组件不加载全量记录。见 [组件契约](./component-contracts.md#protablesun)。

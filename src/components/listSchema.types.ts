@@ -580,6 +580,11 @@ export type BulkSelection<Key> =
   | { mode: 'explicit'; keys: readonly Key[] }
   | { mode: 'all-matching'; queryKey: string; excludedKeys: readonly Key[] };
 
+/** Transport contract. The host maps the applied query to its domain's list filters. */
+export type ListBulkRequestSelection<Filters> =
+  | { mode: 'explicit'; ids: string[] }
+  | { mode: 'all-matching'; filters: Filters; excludedIds: string[] };
+
 export type SelectionState<Row> = {
   selectedRowKeys: readonly ReactKey[];
   selectedRows?: readonly Row[];
@@ -595,10 +600,12 @@ export type SelectionController<Row> = {
   getRowState?: (row: Row) => { selectable: boolean; reason?: string };
   /** Opt in to query-wide selection. This becomes the authoritative selection value. */
   bulkSelection?: BulkSelection<ReactKey>;
-  /** The host supplies the current applied query identity and the count of selectable matches. */
-  matchingSelection?: { queryKey: string; selectableCount: number };
+  /** Supply a selectable count, or a raw match count when eligibility is checked by the server. */
+  matchingSelection?:
+    | { queryKey: string; selectableCount: number; matchingCount?: never }
+    | { queryKey: string; matchingCount: number; selectableCount?: never };
   onBulkSelectionChange?: (next: BulkSelection<ReactKey>, reason: 'row' | 'page' | 'all-matching' | 'clear') => void;
-  /** Resolve all matching selectable rows in the host when the API requires explicit records. */
+  /** @deprecated Prefer bulkSelection with a query-based server action. */
   onSelectAllMatching?: () => void;
   selectAllMatchingLoading?: boolean;
   allMatchingSelected?: boolean;
