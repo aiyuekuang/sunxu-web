@@ -1369,7 +1369,7 @@ export function ProTableSunPage() {
     'permission-blocked': '隐藏无权限动作，禁用的工具栏、行操作和导出说明原因；行点击支持键盘且受权限阻止。',
     'cross-page-selection': '选中一页记录后翻页再选；导出使用宿主声明的完整跨页 key/row 快照。',
     'all-matching-selection': '全选本页后选择全部筛选结果，翻页取消记录，再执行批量停用预检。',
-    'filter-contract': `在筛选抽屉滚动并点击分组导航可定位字段。移除「嵌套分类」标签可同时清除嵌套单位与规格，保留「保留的嵌套值」。已取消候选请求 ${abortedOptionRequestCount} 次。受控本地列表可检查同值查询对象重建后的草稿。`,
+    'filter-contract': `筛选抽屉顶部导航会随字段滚动更新选中分组。移除「嵌套分类」标签可同时清除嵌套单位与规格，保留「保留的嵌套值」。已取消候选请求 ${abortedOptionRequestCount} 次。受控本地列表可检查同值查询对象重建后的草稿。`,
     'no-pagination-export': '列表使用 mode=none 返回完整查询结果，不显示分页；导出快照不含分页状态。',
     slow: `请求延迟 1 秒；切换分类或状态会取消上一个请求。已取消 ${abortedRequestCount} 次。`,
     'quick-only': '选择单位或输入产品编码，停顿后列表自动更新。缩小容器可将字段移入筛选抽屉。',

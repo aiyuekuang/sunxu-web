@@ -47,7 +47,7 @@ import {
   useRef,
   useState,
 } from 'react';
-import type { Key, ReactNode, RefObject } from 'react';
+import type { CSSProperties, Key, ReactNode, RefObject } from 'react';
 import {
   safeLocalStorageGetItem,
   safeLocalStorageRemoveItem,
@@ -1026,7 +1026,9 @@ function ProTableSunInstance<
   const [facetCompact, setFacetCompact] = useState(false);
   const [facetSearch, setFacetSearch] = useState('');
   const [filterSearch, setFilterSearch] = useState('');
-  const filterNavigationRef = useRef<HTMLElement>(null);
+  const filterScrollRef = useRef<HTMLDivElement>(null);
+  const filterNavigationTargetRef = useRef<string | undefined>(undefined);
+  const [activeFilterGroup, setActiveFilterGroup] = useState<string>();
   const [pendingFilterFocus, setPendingFilterFocus] = useState<{ fieldKey: string; placement: 'quick' | 'advanced' }>();
   const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 1280 : window.innerWidth);
   const [notice, setNotice] = useState<ActionNotice>();
@@ -3545,15 +3547,15 @@ function ProTableSunInstance<
   }, [filterOpen, filterSearch, pendingFilterFocus, queryFieldId]);
 
   const focusFilterGroup = (groupKey: string) => {
+    const scroll = filterScrollRef.current;
     const group = document.getElementById(groupId(groupKey));
-    if (!group) return;
-    const firstControl = Array.from(group.querySelectorAll<HTMLElement>(
-      'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), button:not([disabled]), [role="combobox"]:not([aria-disabled="true"]), [tabindex]:not([tabindex="-1"])',
-    )).find((control) => control.getClientRects().length > 0);
-    (firstControl ?? group).focus({ preventScroll: true });
-    // Account for the wrapped navigation at the top of the drawer scroll area.
-    group.style.scrollMarginBlockStart = `${(filterNavigationRef.current?.offsetHeight ?? 0) + 16}px`;
-    group.scrollIntoView({ block: 'start', inline: 'nearest' });
+    if (!scroll || !group) return;
+    filterNavigationTargetRef.current = groupKey;
+    setActiveFilterGroup(groupKey);
+    scroll.scrollTo({
+      top: scroll.scrollTop + group.getBoundingClientRect().top - scroll.getBoundingClientRect().top - 24,
+      behavior: 'auto',
+    });
   };
 
   const renderDrawerGroups = (values?: Readonly<FilterValues>) => {
@@ -3565,41 +3567,98 @@ function ProTableSunInstance<
       : advancedGroupedFields;
     const matches = groups.filter((group) => group.fields.some((field) => matchingKeys.has(field.key)));
     const targets = matches.filter((group) => group.label);
+    const selectedGroup = targets.some((group) => group.key === activeFilterGroup)
+      ? activeFilterGroup : targets[0]?.key;
     return (
-      <>
-        {!matches.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" /> : null}
+      <div
+        className="sxw-list-schema-workbench__filter-layout"
+        style={{
+          '--sxw-filter-primary': token.colorPrimary,
+          '--sxw-filter-surface': token.colorBgContainer,
+          '--sxw-filter-border': token.colorBorderSecondary,
+          '--sxw-filter-text': token.colorTextSecondary,
+        } as CSSProperties}
+      >
         {targets.length > 1 ? (
-          <nav ref={filterNavigationRef} className="sxw-list-schema-workbench__filter-nav" aria-label="跳转到筛选分组">
+          <nav className="sxw-list-schema-workbench__filter-nav" aria-label="筛选分组导航">
             {targets.map((group) => (
-              <Button
+              <button
                 key={group.key}
-                type="link"
-                size="small"
-                htmlType="button"
+                type="button"
                 aria-controls={groupId(group.key)}
+                aria-current={selectedGroup === group.key ? 'location' : undefined}
                 onClick={() => focusFilterGroup(group.key)}
               >
                 {group.label}
-              </Button>
+              </button>
             ))}
           </nav>
         ) : null}
-        {groups.map((group) => (
-          <section
-            key={group.key}
-            id={group.label ? groupId(group.key) : undefined}
-            tabIndex={-1}
-            className="sxw-list-schema-workbench__filter-group"
-            style={matches.includes(group) ? undefined : { display: 'none' }}
-            aria-label={group.label}
-          >
-            {group.label ? <Typography.Title level={5} style={{ margin: 0 }}>{group.label}</Typography.Title> : null}
-            <div className="sxw-list-schema-workbench__filter-grid" style={{ gridTemplateColumns: `repeat(${filterGridColumns}, minmax(0, 1fr))` }}>
-              {group.fields.map((field) => getFilterElement(field, 'advanced'))}
-            </div>
-          </section>
-        ))}
-      </>
+        <div
+          className="sxw-list-schema-workbench__filter-scroll"
+          ref={filterScrollRef}
+          onWheel={() => { filterNavigationTargetRef.current = undefined; }}
+          onTouchStart={() => { filterNavigationTargetRef.current = undefined; }}
+          onPointerDown={() => { filterNavigationTargetRef.current = undefined; }}
+          onKeyDown={() => { filterNavigationTargetRef.current = undefined; }}
+          onScroll={(event) => {
+            if (filterNavigationTargetRef.current) {
+              filterNavigationTargetRef.current = undefined;
+              return;
+            }
+            const scroll = event.currentTarget;
+            const top = scroll.getBoundingClientRect().top + 25;
+            let current = targets[0]?.key;
+            for (const target of targets) {
+              const section = document.getElementById(groupId(target.key));
+              if (section && section.getBoundingClientRect().top <= top) current = target.key;
+            }
+            if (scroll.scrollHeight > scroll.clientHeight && scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 1) {
+              current = targets[targets.length - 1]?.key;
+            }
+            setActiveFilterGroup(current);
+          }}
+        >
+          <div className="sxw-list-schema-workbench__drawer-content">
+            {appliedFiltersSummary}
+            {useFilterSearch ? (
+              <div className="sxw-list-schema-workbench__filter-search">
+                <ListKeywordSearch
+                  ariaLabel={typeof schema.query?.searchable === 'object'
+                    ? schema.query.searchable.ariaLabel ?? '搜索筛选字段' : '搜索筛选字段'}
+                  placeholder={typeof schema.query?.searchable === 'object'
+                    ? schema.query.searchable.placeholder ?? '搜索字段名称' : '搜索字段名称'}
+                  value={filterSearch}
+                  onChange={(event) => {
+                    filterNavigationTargetRef.current = undefined;
+                    setFilterSearch(event.target.value);
+                  }}
+                  onSearch={(value) => {
+                    filterNavigationTargetRef.current = undefined;
+                    setFilterSearch(value);
+                  }}
+                />
+              </div>
+            ) : null}
+            {!matches.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" /> : null}
+            {groups.map((group) => (
+              <section
+                key={group.key}
+                id={group.label ? groupId(group.key) : undefined}
+                tabIndex={-1}
+                className="sxw-list-schema-workbench__filter-group"
+                style={matches.includes(group) ? undefined : { display: 'none' }}
+                aria-label={group.label}
+              >
+                {group.label ? <Typography.Title level={5} style={{ margin: 0 }}>{group.label}</Typography.Title> : null}
+                <div className="sxw-list-schema-workbench__filter-grid" style={{ gridTemplateColumns: `repeat(${filterGridColumns}, minmax(0, 1fr))` }}>
+                  {group.fields.map((field) => getFilterElement(field, 'advanced'))}
+                </div>
+              </section>
+            ))}
+          </div>
+        </div>
+      </div>
     );
   };
 
@@ -4627,6 +4686,7 @@ function ProTableSunInstance<
           title={<Space><span>{filterDrawerActionLabel}</span>{activeDrawerFilterCount ? <Tag color="blue">已应用 {activeDrawerFilterCount} 项</Tag> : null}</Space>}
           size={`min(${filterDrawerWidth}px, 100dvw)`}
           className="sxw-list-schema-workbench__filter-drawer"
+          styles={{ body: { padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } }}
           open={filterOpen}
           forceRender
           onClose={closeFilterDrawer}
@@ -4641,33 +4701,11 @@ function ProTableSunInstance<
             </div>
           )}
         >
-          <div className="sxw-list-schema-workbench__drawer-content">
-            {appliedFiltersSummary}
-            {useFilterSearch ? (
-              <div className="sxw-list-schema-workbench__filter-search">
-                <ListKeywordSearch
-                  ariaLabel={
-                    typeof schema.query?.searchable === 'object'
-                      ? schema.query.searchable.ariaLabel ?? '搜索筛选字段'
-                      : '搜索筛选字段'
-                  }
-                  placeholder={
-                    typeof schema.query?.searchable === 'object'
-                      ? schema.query.searchable.placeholder ?? '搜索字段名称'
-                      : '搜索字段名称'
-                  }
-                  value={filterSearch}
-                  onChange={(event) => setFilterSearch(event.target.value)}
-                  onSearch={(value) => setFilterSearch(value)}
-                />
-              </div>
-            ) : null}
-            {drawerFields.some((field) => field.filter?.visibleWhen) ? (
-              <Form.Item noStyle shouldUpdate>
-                {(instance: FormInstance<FilterValues>) => renderDrawerGroups(instance.getFieldsValue(true))}
-              </Form.Item>
-            ) : renderDrawerGroups()}
-          </div>
+          {drawerFields.some((field) => field.filter?.visibleWhen) ? (
+            <Form.Item noStyle shouldUpdate>
+              {(instance: FormInstance<FilterValues>) => renderDrawerGroups(instance.getFieldsValue(true))}
+            </Form.Item>
+          ) : renderDrawerGroups()}
         </Drawer>
       ) : null}
 
