@@ -234,6 +234,10 @@ export function DocumentModalForm<
   const [showSectionNavigation, setShowSectionNavigation] =
     React.useState(false);
   const [activeSectionId, setActiveSectionId] = React.useState('');
+  const [navigationEdges, setNavigationEdges] = React.useState({
+    start: false,
+    end: false,
+  });
 
   const dirtyRef = React.useRef(false);
   const submittingRef = React.useRef(false);
@@ -252,6 +256,9 @@ export function DocumentModalForm<
   const preserveExternalValuesTimerRef = React.useRef<number | null>(null);
   const previousRequestedOpenRef = React.useRef(open ?? internalOpen);
   const formMainRef = React.useRef<HTMLDivElement>(null);
+  const sectionNavigationRef = React.useRef<HTMLElement>(null);
+  const navigationScrollRef = React.useRef<HTMLDivElement>(null);
+  const navigationTargetRef = React.useRef<{ id: string; top: number } | null>(null);
   const sectionNavId = React.useId().replaceAll(':', '');
 
   const incomingSession: DocumentFormSession<T, U> = {
@@ -682,49 +689,60 @@ export function DocumentModalForm<
       <DocumentModalFormDirtyBridge onFormInstance={registerDirtyForm} />
       {isFullScreen ? (
         <div className="document-form-content">
-          <div
-            className={
-              showSectionNavigation
-                ? 'sxw-document-modal__form-content sxw-document-modal__form-content--with-navigation'
-                : 'sxw-document-modal__form-content'
-            }
-          >
+          <div className="sxw-document-modal__form-content">
             <nav
+              ref={sectionNavigationRef}
               className="sxw-document-modal__section-navigation"
               aria-label="表单分组导航"
               hidden={!showSectionNavigation}
+              data-overflow-start={navigationEdges.start || undefined}
+              data-overflow-end={navigationEdges.end || undefined}
             >
-              {sections.map((section) => (
-                <button
-                  key={section.id}
-                  type="button"
-                  className="sxw-document-modal__section-navigation-item"
-                  aria-current={
-                    activeSectionId === section.id ? 'location' : undefined
-                  }
-                  onClick={() => {
-                    const body = formMainRef.current?.closest(
-                      '.ant-modal-body',
-                    ) as HTMLElement | null;
-                    if (!body || !section.element.isConnected) return;
+              <div
+                className="sxw-document-modal__navigation-scroll"
+                ref={navigationScrollRef}
+              >
+                {sections.map((section) => (
+                  <button
+                    key={section.id}
+                    type="button"
+                    className="sxw-document-modal__section-navigation-item"
+                    aria-current={
+                      activeSectionId === section.id ? 'location' : undefined
+                    }
+                    onClick={() => {
+                      const body = formMainRef.current?.closest(
+                        '.ant-modal-body',
+                      ) as HTMLElement | null;
+                      if (!body || !section.element.isConnected) return;
 
-                    const top =
-                      body.scrollTop +
-                      section.element.getBoundingClientRect().top -
-                      body.getBoundingClientRect().top -
-                      12;
-                    const behavior = window.matchMedia(
-                      '(prefers-reduced-motion: reduce)',
-                    ).matches
-                      ? 'auto'
-                      : 'smooth';
-                    body.scrollTo({ top, behavior });
-                    setActiveSectionId(section.id);
-                  }}
-                >
-                  {section.label}
-                </button>
-              ))}
+                      const top =
+                        body.scrollTop +
+                        section.element.getBoundingClientRect().top -
+                        body.getBoundingClientRect().top -
+                        (sectionNavigationRef.current?.offsetHeight ?? 0) -
+                        12;
+                      const behavior = window.matchMedia(
+                        '(prefers-reduced-motion: reduce)',
+                      ).matches
+                        ? 'auto'
+                        : 'smooth';
+                      const targetTop = Math.max(
+                        0,
+                        Math.min(top, body.scrollHeight - body.clientHeight),
+                      );
+                      navigationTargetRef.current =
+                        Math.abs(body.scrollTop - targetTop) > 1
+                          ? { id: section.id, top: targetTop }
+                          : null;
+                      body.scrollTo({ top: targetTop, behavior });
+                      setActiveSectionId(section.id);
+                    }}
+                  >
+                    {section.label}
+                  </button>
+                ))}
+              </div>
             </nav>
             <div className="sxw-document-modal__form-main" ref={formMainRef}>
               {staticChildren}
@@ -844,45 +862,121 @@ export function DocumentModalForm<
   React.useEffect(() => {
     const main = formMainRef.current;
     const body = main?.closest('.ant-modal-body') as HTMLElement | null;
-    if (!main || !body || sections.length === 0) return;
-
-    if ('IntersectionObserver' in window) {
-      const observer = new IntersectionObserver(
-        (entries) => {
-          const visibleSections = entries
-            .filter((entry) => entry.isIntersecting)
-            .sort(
-              (left, right) =>
-                left.boundingClientRect.top - right.boundingClientRect.top,
-            );
-          const id = visibleSections[0]?.target.id;
-          if (id) setActiveSectionId(id);
-        },
-        {
-          root: body,
-          rootMargin: '-12% 0px -76% 0px',
-          threshold: 0,
-        },
-      );
-
-      sections.forEach((section) => observer.observe(section.element));
-      return () => observer.disconnect();
+    const navigation = sectionNavigationRef.current;
+    if (!main || !body || !navigation || !showSectionNavigation || !sections.length) {
+      return;
     }
 
+    const previousScrollPadding = body.style.scrollPaddingTop;
+    let frame: number | undefined;
+
     const updateActiveSection = () => {
-      const bodyTop = body.getBoundingClientRect().top;
+      frame = undefined;
+      const inset = navigation.offsetHeight + 12;
+      body.style.scrollPaddingTop = `${inset}px`;
+      const target = navigationTargetRef.current;
+      if (target) {
+        setActiveSectionId(target.id);
+        if (Math.abs(body.scrollTop - target.top) <= 1) {
+          navigationTargetRef.current = null;
+        }
+        return;
+      }
+      const readingLine = body.getBoundingClientRect().top + inset + 1;
+      const atEnd = body.scrollTop + body.clientHeight >= body.scrollHeight - 1;
       const current = [...sections]
         .reverse()
         .find(
           (section) =>
-            section.element.getBoundingClientRect().top <= bodyTop + 48,
+            section.element.getBoundingClientRect().top <= readingLine,
         );
-      if (current) setActiveSectionId(current.id);
+      setActiveSectionId(
+        (atEnd ? sections[sections.length - 1] : current ?? sections[0]).id,
+      );
     };
-    body.addEventListener('scroll', updateActiveSection, { passive: true });
+    const scheduleUpdate = () => {
+      if (frame === undefined) {
+        frame = window.requestAnimationFrame(updateActiveSection);
+      }
+    };
+    const cancelNavigationTarget = () => {
+      navigationTargetRef.current = null;
+    };
+    body.addEventListener('scroll', scheduleUpdate, { passive: true });
+    body.addEventListener('wheel', cancelNavigationTarget, { passive: true });
+    body.addEventListener('touchstart', cancelNavigationTarget, { passive: true });
+    body.addEventListener('pointerdown', cancelNavigationTarget);
+    body.addEventListener('keydown', cancelNavigationTarget);
+    const resizeObserver = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(scheduleUpdate);
+    resizeObserver?.observe(navigation);
+    resizeObserver?.observe(body);
     updateActiveSection();
-    return () => body.removeEventListener('scroll', updateActiveSection);
-  }, [sections]);
+    return () => {
+      body.removeEventListener('scroll', scheduleUpdate);
+      body.removeEventListener('wheel', cancelNavigationTarget);
+      body.removeEventListener('touchstart', cancelNavigationTarget);
+      body.removeEventListener('pointerdown', cancelNavigationTarget);
+      body.removeEventListener('keydown', cancelNavigationTarget);
+      navigationTargetRef.current = null;
+      resizeObserver?.disconnect();
+      if (frame !== undefined) window.cancelAnimationFrame(frame);
+      body.style.scrollPaddingTop = previousScrollPadding;
+    };
+  }, [sections, showSectionNavigation]);
+
+  React.useEffect(() => {
+    const scroll = navigationScrollRef.current;
+    if (!scroll || !showSectionNavigation) return;
+
+    const updateEdges = () => {
+      const first = scroll.firstElementChild;
+      const last = scroll.lastElementChild;
+      if (!first || !last) return;
+      const bounds = scroll.getBoundingClientRect();
+      const firstBounds = first.getBoundingClientRect();
+      const lastBounds = last.getBoundingClientRect();
+      const rtl = window.getComputedStyle(scroll).direction === 'rtl';
+      const start = rtl
+        ? firstBounds.right > bounds.right + 1
+        : firstBounds.left < bounds.left - 1;
+      const end = rtl
+        ? lastBounds.left < bounds.left - 1
+        : lastBounds.right > bounds.right + 1;
+      setNavigationEdges((previous) =>
+        previous.start === start && previous.end === end ? previous : { start, end },
+      );
+    };
+    scroll.addEventListener('scroll', updateEdges, { passive: true });
+    const resizeObserver = typeof ResizeObserver === 'undefined'
+      ? null
+      : new ResizeObserver(updateEdges);
+    resizeObserver?.observe(scroll);
+    Array.from(scroll.children).forEach((item) => resizeObserver?.observe(item));
+    window.addEventListener('resize', updateEdges);
+    updateEdges();
+    return () => {
+      scroll.removeEventListener('scroll', updateEdges);
+      window.removeEventListener('resize', updateEdges);
+      resizeObserver?.disconnect();
+    };
+  }, [sections, showSectionNavigation]);
+
+  React.useEffect(() => {
+    const scroll = navigationScrollRef.current;
+    const current = scroll?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (!scroll || !current || !showSectionNavigation) return;
+    const bounds = scroll.getBoundingClientRect();
+    const item = current.getBoundingClientRect();
+    const rtl = window.getComputedStyle(scroll).direction === 'rtl';
+    const leftSibling = rtl ? current.nextElementSibling : current.previousElementSibling;
+    const rightSibling = rtl ? current.previousElementSibling : current.nextElementSibling;
+    const left = bounds.left + (leftSibling ? 12 : 0);
+    const right = bounds.right - (rightSibling ? 12 : 0);
+    if (item.left < left) scroll.scrollBy({ left: item.left - left });
+    else if (item.right > right) scroll.scrollBy({ left: item.right - right });
+  }, [activeSectionId, showSectionNavigation]);
 
   const formSessionKey = `${displayedIdentity ?? 'new'}:${sessionEpoch}`;
   const titleNode = (

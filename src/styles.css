@@ -125,29 +125,57 @@
 }
 
 .sxw-document-modal__form-content {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-}
-
-.sxw-document-modal__form-content--with-navigation {
-  grid-template-columns: minmax(156px, 188px) minmax(0, 1fr);
+  min-width: 0;
 }
 
 .sxw-document-modal__section-navigation {
   position: sticky;
-  z-index: 1;
-  top: 8px;
+  z-index: 2;
+  top: 0;
+  margin-block-end: 16px;
+  background: var(--ant-color-bg-container, var(--sxw-surface, #fff));
+  border-block-end: 1px solid var(--ant-color-border-secondary, var(--sxw-border, #ebebeb));
+}
+
+.sxw-document-modal__navigation-scroll {
   display: flex;
-  max-height: min(640px, calc(100dvh - 190px));
-  flex-direction: column;
-  gap: 2px;
-  overflow: auto;
-  padding: 6px;
-  background: var(--ant-color-bg-container, #fff);
-  border: 1px solid var(--ant-color-border-secondary, #f0f0f0);
-  border-radius: 8px;
+  align-items: stretch;
+  gap: 4px;
+  overflow-x: auto;
+  scroll-padding-inline: 12px;
+  scrollbar-width: thin;
+}
+
+.sxw-document-modal__section-navigation::before,
+.sxw-document-modal__section-navigation::after {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  width: 12px;
+  pointer-events: none;
+}
+
+.sxw-document-modal__section-navigation[data-overflow-start]::before,
+.sxw-document-modal__section-navigation[data-overflow-end]::after {
+  content: '';
+}
+
+.sxw-document-modal__section-navigation::before {
+  inset-inline-start: 0;
+  background: linear-gradient(to right, var(--ant-color-bg-container, var(--sxw-surface, #fff)), transparent);
+}
+
+.sxw-document-modal__section-navigation::after {
+  inset-inline-end: 0;
+  background: linear-gradient(to left, var(--ant-color-bg-container, var(--sxw-surface, #fff)), transparent);
+}
+
+.sxw-document-modal__section-navigation:dir(rtl)::before {
+  background: linear-gradient(to left, var(--ant-color-bg-container, var(--sxw-surface, #fff)), transparent);
+}
+
+.sxw-document-modal__section-navigation:dir(rtl)::after {
+  background: linear-gradient(to right, var(--ant-color-bg-container, var(--sxw-surface, #fff)), transparent);
 }
 
 .sxw-document-modal__section-navigation[hidden] {
@@ -155,35 +183,43 @@
 }
 
 .sxw-document-modal__section-navigation-item {
-  min-height: 36px;
-  padding: 7px 10px;
-  overflow: hidden;
-  color: var(--ant-color-text-secondary, rgb(0 0 0 / 65%));
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 12px;
+  color: var(--ant-color-text-secondary, var(--sxw-text-secondary, #666));
   font: inherit;
   line-height: 1.4;
   text-align: left;
-  text-overflow: ellipsis;
   white-space: nowrap;
   background: transparent;
   border: 0;
-  border-radius: 6px;
+  border-radius: 6px 6px 0 0;
   cursor: pointer;
 }
 
 .sxw-document-modal__section-navigation-item:hover {
-  color: var(--ant-color-primary, #1677ff);
-  background: var(--ant-color-fill-tertiary, rgb(0 0 0 / 4%));
+  color: var(--ant-color-text, var(--sxw-text, #1a1a1a));
+  background: var(--ant-color-fill-tertiary, var(--sxw-primary-surface, #e6f7ec));
 }
 
 .sxw-document-modal__section-navigation-item[aria-current="location"] {
-  color: var(--ant-color-primary, #1677ff);
+  color: var(--ant-color-primary, var(--sxw-primary, #007d35));
   font-weight: 600;
-  background: var(--ant-color-primary-bg, #e6f4ff);
+}
+
+.sxw-document-modal__section-navigation-item[aria-current="location"]::after {
+  position: absolute;
+  inset-inline: 10px;
+  inset-block-end: 0;
+  height: 2px;
+  background: currentColor;
+  content: '';
 }
 
 .sxw-document-modal__section-navigation-item:focus-visible {
-  outline: 2px solid var(--ant-color-primary, #1677ff);
-  outline-offset: 1px;
+  outline: 2px solid var(--ant-color-primary, var(--sxw-primary, #007d35));
+  outline-offset: -2px;
 }
 
 .sxw-document-modal__form-main {
@@ -301,28 +337,6 @@
 .sxw-document-modal-demo {
   position: relative;
   min-height: 480px;
-}
-
-@container (max-width: 900px) {
-  .sxw-document-modal__form-content--with-navigation {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .sxw-document-modal__section-navigation {
-    z-index: 2;
-    top: 0;
-    max-height: none;
-    flex-direction: row;
-    gap: 4px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    border-radius: 6px;
-  }
-
-  .sxw-document-modal__section-navigation-item {
-    flex: 0 0 auto;
-  }
 }
 
 .sxw-screen {

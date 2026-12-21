@@ -4,6 +4,7 @@ import { Button, Form, Input, Segmented, Spin, Switch } from 'antd';
 import { SectionCard, Space, StatusDisplay, Table, Typography } from '../../src';
 import type { StatusMap } from '../../src/components/StatusDisplay';
 import type { TableProps } from 'antd';
+
 import {
   DocumentLineBatchSettingsButton,
   DocumentLineQuantityInput,
@@ -31,6 +32,19 @@ import {
   type CustomFieldPanelRenderProps,
   type HostRouteAdapter,
 } from '../../src/business';
+
+type DocumentModalDemoValues = {
+  note: string;
+  customer?: string;
+  customerCode?: string;
+  contact?: string;
+  phone?: string;
+  region?: string;
+  address?: string;
+  orderDate?: string;
+  deliveryDate?: string;
+};
+
 const MaterialSelectorDemo = lazy(() => import('./MaterialSelectorDemo').then((module) => ({ default: module.MaterialSelectorDemo })));
 const DrawingFilesDemo = lazy(() => import('./DrawingFilesDemo').then((module) => ({ default: module.DrawingFilesDemo })));
 const MaterialDrawingsPanelDemo = lazy(() => import('./MaterialDrawingsPanelDemo').then((module) => ({ default: module.MaterialDrawingsPanelDemo })));
@@ -277,7 +291,7 @@ export function BusinessComponentsPage() {
   const [documentModalMode, setDocumentModalMode] =
     useState<DocumentModalDemoMode>('workspace');
   const [lastSubmittedNote, setLastSubmittedNote] = useState('尚未提交');
-  const [documentForm] = Form.useForm<{ note: string }>();
+  const [documentForm] = Form.useForm<DocumentModalDemoValues>();
   const [permissionAction, setPermissionAction] = useState('尚未触发操作');
   const [showAmounts, setShowAmounts] = useState(false);
   const [documentKeyword, setDocumentKeyword] = useState('');
@@ -895,7 +909,7 @@ export function BusinessComponentsPage() {
             </Typography.Text>
           </Space>
         </SectionCard>
-        <DocumentModalForm<{ note: string }>
+        <DocumentModalForm<DocumentModalDemoValues>
           form={documentForm}
           title="编辑入库单"
           width={documentModalMode === 'fixed' ? 520 : undefined}
@@ -908,21 +922,57 @@ export function BusinessComponentsPage() {
             return true;
           }}
         >
-          <Button
-            onClick={() => {
-              const currentNote = documentForm.getFieldValue('note') ?? '';
-              documentForm.setFieldValue(
-                'note',
-                `${currentNote} 程序化更新`,
-              );
-              markDocumentModalFormDirty(documentForm);
-            }}
-          >
-            程序化写入备注
-          </Button>
-          <Form.Item name="note" label="单据备注">
-            <Input.TextArea rows={4} />
-          </Form.Item>
+          <section className="document-form-section">
+            <div className="document-form-section-title">客户信息</div>
+            <Form.Item name="customer" label="客户名称">
+              <Input />
+            </Form.Item>
+            <Form.Item name="customerCode" label="客户编码">
+              <Input />
+            </Form.Item>
+          </section>
+          <section className="document-form-section">
+            <div className="document-form-section-title">联系人</div>
+            <Form.Item name="contact" label="姓名">
+              <Input />
+            </Form.Item>
+            <Form.Item name="phone" label="联系电话">
+              <Input />
+            </Form.Item>
+          </section>
+          <section className="document-form-section">
+            <div className="document-form-section-title">所在地区</div>
+            <Form.Item name="region" label="地区">
+              <Input />
+            </Form.Item>
+            <Form.Item name="address" label="详细地址">
+              <Input />
+            </Form.Item>
+          </section>
+          <section className="document-form-section">
+            <div className="document-form-section-title">相关日期</div>
+            <Form.Item name="orderDate" label="单据日期">
+              <Input type="date" />
+            </Form.Item>
+            <Form.Item name="deliveryDate" label="交付日期">
+              <Input type="date" />
+            </Form.Item>
+          </section>
+          <section className="document-form-section">
+            <div className="document-form-section-title">备注</div>
+            <Form.Item name="note" label="单据备注">
+              <Input.TextArea rows={4} />
+            </Form.Item>
+            <Button
+              onClick={() => {
+                const currentNote = documentForm.getFieldValue('note') ?? '';
+                documentForm.setFieldValue('note', `${currentNote} 程序化更新`);
+                markDocumentModalFormDirty(documentForm);
+              }}
+            >
+              程序化写入备注
+            </Button>
+          </section>
         </DocumentModalForm>
       </div>
 
