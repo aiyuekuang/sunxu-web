@@ -7,6 +7,8 @@ import type { WorkOrderReportUser } from './work-order-report-types';
 export interface WorkOrderDetailRecord {
   id: string;
   status: string;
+  /** Editable fields returned by the host's work-order detail service. */
+  editableFields?: readonly string[];
   materialId?: string | null;
   material?: { id?: string | null } | null;
   plannedQty?: number | null;
@@ -100,7 +102,7 @@ export type WorkOrderEditableField =
   | 'dueDate' | 'drawingUrls' | 'description';
 
 export interface WorkOrderFormFieldsCapabilities {
-  /** Host may supply the editable fields for the current record's business state. */
+  /** Host may further restrict the server-provided editable fields. */
   resolveEditableFields?: (record: WorkOrderDetailRecord) => readonly WorkOrderEditableField[];
   currentUser: WorkOrderReportUser | null;
   requirePlanStartTimeOnManualCreate: boolean;

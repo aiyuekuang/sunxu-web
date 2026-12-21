@@ -54,11 +54,10 @@ import type {
 } from '../sales/order-item-editor-types';
 import type { CustomFieldDefinition } from '../documents/custom-field-form-types';
 import {
-  buildOrderItemAmountPreviewRequest,
   buildOrderItemAmountPreviewSignature,
   EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS,
-  normalizeOrderItemAmountPreview,
 } from '../sales/order-item-editor-amounts';
+import { useOrderItemAmountPreviews } from '../sales/useOrderItemAmountPreviews';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -300,11 +299,6 @@ function readObject(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
     ? value as Record<string, unknown>
     : {};
-}
-
-interface CommercialAmountPreview {
-  signature: string;
-  result: import('../sales/order-item-editor-types').OrderItemCommercialLineAmounts;
 }
 
 function buildLineCustomFieldPreviewItems(
@@ -1228,86 +1222,17 @@ export function OrderItemEditor({
     disableQtyInput,
     onQuantityChange,
   ]);
-  const [commercialAmountPreviews, setCommercialAmountPreviews] = useState<
-    Record<string, CommercialAmountPreview>
-  >({});
-  const [commercialAmountPreviewError, setCommercialAmountPreviewError] =
-    useState(false);
-  const commercialAmountPreviewSequenceRef = useRef(0);
-
-  useEffect(() => {
-    const sequence = commercialAmountPreviewSequenceRef.current + 1;
-    commercialAmountPreviewSequenceRef.current = sequence;
-    if (!showCommercialAmountFields || !commercialAmountPreviewDocumentType) {
-      setCommercialAmountPreviews({});
-      setCommercialAmountPreviewError(false);
-      return;
-    }
-    const previewItems = items.filter(
-      (item) => item.materialId && item.unitPrice != null,
-    );
-    if (previewItems.length === 0) {
-      setCommercialAmountPreviews({});
-      setCommercialAmountPreviewError(false);
-      return;
-    }
-    const previewCommercialAmounts = editorCapabilities?.previewCommercialAmounts;
-    if (!previewCommercialAmounts) {
-      setCommercialAmountPreviews({});
-      setCommercialAmountPreviewError(true);
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      void Promise.all(
-        previewItems.map(async (item) => {
-          const signature = buildOrderItemAmountPreviewSignature(item, {
-            domain: commercialAmountPreviewDomain,
-            documentType: commercialAmountPreviewDocumentType,
-          });
-          const result = await previewCommercialAmounts(
-            buildOrderItemAmountPreviewRequest(item, {
-              domain: commercialAmountPreviewDomain,
-              documentType: commercialAmountPreviewDocumentType,
-              }),
-          );
-          return {
-            key: item._key,
-            preview: {
-              signature,
-              result: normalizeOrderItemAmountPreview(result),
-            },
-          };
-        }),
-      )
-        .then((entries) => {
-          if (commercialAmountPreviewSequenceRef.current !== sequence) return;
-          setCommercialAmountPreviews(
-            Object.fromEntries(
-              entries.map((entry) => [entry.key, entry.preview]),
-            ),
-          );
-          setCommercialAmountPreviewError(false);
-        })
-        .catch(() => {
-          if (commercialAmountPreviewSequenceRef.current !== sequence) return;
-          setCommercialAmountPreviews({});
-          setCommercialAmountPreviewError(true);
-        });
-    }, 250);
-
-    return () => {
-      window.clearTimeout(timer);
-      if (commercialAmountPreviewSequenceRef.current === sequence) {
-        commercialAmountPreviewSequenceRef.current += 1;
-      }
-    };
-  }, [
-    commercialAmountPreviewDocumentType,
-    commercialAmountPreviewDomain,
-    editorCapabilities?.previewCommercialAmounts,
+  const {
+    previews: commercialAmountPreviews,
+    hasErrors: commercialAmountPreviewError,
+    retry: retryCommercialAmountPreviews,
+  } = useOrderItemAmountPreviews(
     items,
-    showCommercialAmountFields,
-  ]);
+    showPrice && showCommercialAmountFields && commercialAmountPreviewDocumentType
+      ? { domain: commercialAmountPreviewDomain, documentType: commercialAmountPreviewDocumentType }
+      : undefined,
+    editorCapabilities?.previewCommercialAmounts,
+  );
 
   const updateItem = useCallback(
     (index: number, patch: Partial<OrderItemDraft>) => {
@@ -1861,9 +1786,9 @@ export function OrderItemEditor({
                 <Typography.Text type={errorCount > 0 ? 'danger' : 'secondary'}>
                   共 {effectiveRows.length} 行，{resolveFieldLabel('quantity', '合计数量')} {totalQty.toFixed(4)}
                   {errorCount > 0 ? `，${errorCount} 行待修正` : ''}
-                  {commercialAmountPreviewError
-                    ? '，金额规则试算失败，当前金额暂不展示'
-                    : ''}
+                  {commercialAmountPreviewError ? (
+                    <>，部分金额试算失败 <Button type="link" size="small" onClick={retryCommercialAmountPreviews}>重试</Button></>
+                  ) : null}
                 </Typography.Text>
               </Table.Summary.Cell>
             </Table.Summary.Row>

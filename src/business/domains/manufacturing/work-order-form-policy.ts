@@ -17,7 +17,14 @@ export function getWorkOrderEditableFields(
   record: WorkOrderDetailRecord,
   capabilities: WorkOrderFormFieldsCapabilities,
 ): ReadonlySet<WorkOrderEditableField> {
-  const fields = capabilities.resolveEditableFields?.(record)
-    ?? (record.status === 'draft' ? [...commonFields, ...draftFields] : commonFields);
+  const defaults = record.status === 'draft' ? [...commonFields, ...draftFields]
+    : record.status === 'released' ? commonFields : [];
+  const serverFields = record.editableFields;
+  const hostFields = capabilities.resolveEditableFields?.(record);
+  const fields = (serverFields ?? defaults).filter(
+    (field): field is WorkOrderEditableField =>
+      [...commonFields, ...draftFields].some((known) => known === field) &&
+      (!hostFields || hostFields.some((allowed) => allowed === field)),
+  );
   return new Set(fields);
 }

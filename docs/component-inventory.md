@@ -133,7 +133,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `OrderQualityRequirementsSection`、`OrderQualityRequirementsReadOnly`（`sunxu-web/business/quality`） | 归并基线 MES 销售订单和采购订单共用的专属质检要求编辑、通用模板预览、参考照片及详情只读区；物料适用性、匹配请求、字典、上传和通知由宿主注入 |
 | `ScrapDeductionPolicySection`、`MaterialScrapDeductionPolicySection`（`sunxu-web/business`） | 保留公司级报废扣款策略和物料覆盖/继承编辑；权限、策略 API 与保存提示由宿主注入 |
 | `SelectedWorkOrdersTable`、`ProductionBatchNoField`、`WorkOrderAllocatedSerialsButton`（`sunxu-web/business`） | 保留批量工单核对、报工批号输入/扫码和已分配序列号查询；物料显示、批号候选和序列号服务由宿主注入 |
-| `WorkOrderReportModal`、`WorkOrderReportDirectModal`、`WorkOrderBatchReportModal`、`WorkOrderFormDrawer/Fields`、`WorkOrderListProgress/RiskTags`（`sunxu-web/business`） | 保留单工序、整单和批量报工、工单表单、动态字段与列表进度风险摘要；整单/工序/批量报工在工作区全屏按来源、人员工时、产量质量、报废追溯分组；新建工单号可留空自动生成或填写自定义编号，编辑不开放改号；工单 API、公司内唯一校验、权限、序列/仓位/批号候选及副作用由宿主注入 |
+| `WorkOrderReportModal`、`WorkOrderReportDirectModal`、`WorkOrderBatchReportModal`、`WorkOrderFormDrawer/Fields`、`WorkOrderListProgress/RiskTags`（`sunxu-web/business`） | 保留单工序、整单和批量报工、工单表单、动态字段与列表进度风险摘要；整单/工序/批量报工在工作区全屏按来源、人员工时、产量质量、报废追溯分组；新建工单号可留空自动生成或填写自定义编号，编辑不开放改号；详情的 editableFields 控制编辑范围，宿主可进一步限制；工单 API、公司内唯一校验、权限、序列/仓位/批号候选及副作用由宿主注入 |
 | `WorkOrderBatchReportModal`、`WorkOrderMaterialShortageSection`（`sunxu-web/business/manufacturing`） | 保留多工序批量报工和工单缺料补料闭环；齐套摘要接收宿主结果与可选预警；数据/API、权限、上传、打印、字段帮助和消息由宿主注入 |
 | `WorkOrderTemporaryReportQrPrint`（`sunxu-web/business`） | 保留临时报工码资格、门户 URL、动态文案转义、六码分页和打印窗口；二维码 renderer 与窗口策略由宿主注入 |
 | `OutsourcingProgressDrawer`（`sunxu-web/business/procurement`） | 管理外协供应商进度及临时报告二维码，由宿主提供权限和服务 |

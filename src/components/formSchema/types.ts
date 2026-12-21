@@ -327,8 +327,10 @@ type CompatibleRendererKeys<
 > = {
   [Key in RegisteredRendererKey<Registry>]:
     Registry[Key] extends { readonly [formRendererValueType]: (value: infer Value) => unknown }
-      ? [NonNullable<FormSchemaFieldValue<Values, Name>>] extends [NonNullable<Value>]
-        ? Key
+      ? [Exclude<FormSchemaFieldValue<Values, Name>, undefined>] extends [Exclude<Value, undefined>]
+        ? [Exclude<Value, undefined>] extends [Exclude<FormSchemaFieldValue<Values, Name>, undefined>]
+          ? Key
+          : never
         : never
       : never;
 }[RegisteredRendererKey<Registry>];

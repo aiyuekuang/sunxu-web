@@ -32,16 +32,14 @@ import { createMaterialCustomFieldLineColumns, sumMaterialCustomFieldColumnWidth
 import { getOrderItemMaterialCode, nextItemKey } from '../shared/OrderItemEditor';
 import {
   EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS,
-  buildOrderItemAmountPreviewRequest,
   buildOrderItemAmountPreviewSignature,
-  normalizeOrderItemAmountPreview,
 } from './order-item-editor-amounts';
+import { useOrderItemAmountPreviews } from './useOrderItemAmountPreviews';
 import { ManufactureModeSelect } from './ManufactureModeControl';
 import type { DocumentLineCustomFieldDefinition, DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 import type { CustomFieldDefinition } from '../documents/custom-field-form-types';
 import type { MaterialFilteredSelectOption, FilterableSelectRequestFn } from '../inventory/material-select-types';
 import type { OrderItemDraft } from '../shared/OrderItemEditor';
-import type { OrderItemCommercialLineAmounts, OrderItemCommercialAmountPreviewResult } from './order-item-editor-types';
 import type { SaleOrderLineDocumentLineCustomFieldSchema, SaleOrderLineEditableTableProps } from './sales-delivery-components-types';
 import type { DocumentLineBatchOperations } from '../documents/DocumentLineEditableTable';
 import { ResizableTable as Table } from '../shared/ResizableTable';
@@ -50,7 +48,6 @@ const SALE_ORDER_MIN_QUANTITY = 0.0001;
 const SALE_ORDER_QUANTITY_PRECISION = 4;
 type ManufactureMode = string;
 type BomSelectOption = { label: string; value: string; sourceType?: string; raw?: unknown; [key: string]: unknown };
-type CommercialAmountPreview = { signature: string; result: OrderItemCommercialLineAmounts };
 const defaultFieldLabel = (_fieldKey: string, fallback: string) => fallback;
 const createBatchOperations = (
   options: readonly { label: string; value: string }[],
@@ -266,66 +263,15 @@ export function SaleOrderLineEditableTable({
   const [bomOptionsMap, setBomOptionsMap] = useState<
     Record<string, BomSelectOption[]>
   >({});
-  const [amountPreviews, setAmountPreviews] = useState<
-    Record<string, CommercialAmountPreview>
-  >({});
-  const [amountPreviewError, setAmountPreviewError] = useState(false);
-  const amountPreviewSequenceRef = useRef(0);
-
-  useEffect(() => {
-    const sequence = ++amountPreviewSequenceRef.current;
-    if (!showPrice) {
-      setAmountPreviews({});
-      setAmountPreviewError(false);
-      return;
-    }
-
-    const previewItems = items.filter(
-      (item) => item.materialId && item.unitPrice != null,
-    );
-    if (previewItems.length === 0) {
-      setAmountPreviews({});
-      setAmountPreviewError(false);
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      void Promise.all(
-        previewItems.map(async (item) => {
-          const signature = buildOrderItemAmountPreviewSignature(item, { domain: 'sales', documentType: 'sale_order_item' });
-          const result: OrderItemCommercialAmountPreviewResult = await capabilities.previewCommercialAmounts(
-            buildOrderItemAmountPreviewRequest(item, { domain: 'sales', documentType: 'sale_order_item' }),
-          );
-          return {
-            key: item._key,
-            preview: {
-              signature,
-              result: normalizeOrderItemAmountPreview(result),
-            },
-          };
-        }),
-      )
-        .then((entries) => {
-          if (amountPreviewSequenceRef.current !== sequence) return;
-          setAmountPreviews(
-            Object.fromEntries(
-              entries.map((entry) => [entry.key, entry.preview]),
-            ),
-          );
-          setAmountPreviewError(false);
-        })
-        .catch(() => {
-          if (amountPreviewSequenceRef.current !== sequence) return;
-          setAmountPreviews({});
-          setAmountPreviewError(true);
-        });
-    }, 250);
-
-    return () => {
-      window.clearTimeout(timer);
-      if (amountPreviewSequenceRef.current === sequence) amountPreviewSequenceRef.current += 1;
-    };
-  }, [capabilities, items, showPrice]);
+  const {
+    previews: amountPreviews,
+    hasErrors: amountPreviewError,
+    retry: retryAmountPreviews,
+  } = useOrderItemAmountPreviews(
+    items,
+    showPrice ? { domain: 'sales', documentType: 'sale_order_item' } : undefined,
+    capabilities.previewCommercialAmounts,
+  );
 
   const resolveDraftAmounts = useCallback(
     (item: OrderItemDraft) => {
@@ -891,7 +837,7 @@ export function SaleOrderLineEditableTable({
             <Table.Summary.Row>
               <Table.Summary.Cell index={0} colSpan={columns.length + 2}>
                 <Typography.Text type="danger">
-                  金额计算规则试算失败，当前金额暂不展示；保存时仍由后端按规则重新计算。
+                  部分金额试算失败，保存时由后端重新计算。 <Button type="link" size="small" onClick={retryAmountPreviews}>重试</Button>
                 </Typography.Text>
               </Table.Summary.Cell>
             </Table.Summary.Row>

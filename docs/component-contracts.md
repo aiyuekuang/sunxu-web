@@ -883,4 +883,8 @@
 
 ### 工单编辑字段策略
 
-`WorkOrderFormFields` 和 `WorkOrderFormDrawer` 共用编辑字段策略。宿主可通过 `resolveEditableFields(record)` 返回可编辑字段列表，控制界面与更新请求中允许提交的字段。未提供时使用现有规则，草稿开放路线、入库仓库和专用图纸，其他状态关闭这些字段。创建表单不应用记录编辑策略。
+`WorkOrderFormFields` 和 `WorkOrderFormDrawer` 共用编辑字段策略。详情记录的 `editableFields` 控制界面与更新请求，空数组表示不可编辑。宿主可通过 `resolveEditableFields(record)` 进一步限制字段。记录未提供字段列表时，草稿开放全部编辑字段，已下达开放常规字段，其他状态关闭编辑字段。创建表单不应用记录编辑策略。
+
+### 单据金额预览
+
+`OrderItemEditor` 和 `SaleOrderLineEditableTable` 按明细输入复用宿主试算结果。单行试算失败时保留其他行结果，并提供重试入口。保存时仍由服务端按当前规则计算金额。宿主应按价格查看权限传入 `showPrice`，为 `false` 时组件不发起金额试算。
