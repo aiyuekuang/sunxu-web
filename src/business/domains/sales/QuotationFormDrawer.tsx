@@ -1192,6 +1192,7 @@ export function QuotationFormDrawer(props: QuotationFormDrawerProps) {
               showPrice={canViewPrices}
               showCurrency={canViewPrices}
               showCommercialAmountFields={canViewPrices}
+              commercialAmountPreviewDocumentType="quotation_item"
               materialLabel="报价行"
               qtyLabel="数量"
               qtyRequired

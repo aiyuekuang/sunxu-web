@@ -46,7 +46,6 @@ export function OrderItemEditorDemo() {
     requestMaterialListCustomFields: async () => [],
     requestDocumentLineCustomFieldSchema: async () => undefined,
     previewDocumentLineCustomFields: async ({ items: rows }) => ({ items: rows.map(() => ({})) }),
-    commercialAmountPolicyCode: 'catalog',
     previewCommercialAmounts: async ({ systemValues }) => {
       const amount = (systemValues.quantity ?? 0) * (systemValues.unitPrice ?? 0);
       const discountedAmount = amount * ((systemValues.discountRate ?? 100) / 100);

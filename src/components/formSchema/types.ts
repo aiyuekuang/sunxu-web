@@ -1,7 +1,7 @@
 import type { RegisteredRendererKey } from '../registeredRendererKey';
 import type { FormInstance, FormProps, FormRule } from 'antd';
 import type { Dayjs } from 'dayjs';
-import type { ReactElement, Ref } from 'react';
+import { createElement, type ComponentType, type ReactElement, type Ref } from 'react';
 
 type FormSchemaNestedFieldRoot<Values extends object> = {
   [Key in Extract<keyof Values, string>]: NonNullable<Values[Key]> extends
@@ -307,9 +307,12 @@ export type FormSchemaTypedRenderer<Values extends object, Value> =
     readonly [formRendererValueType]: (value: Value) => Value;
   };
 
-export function createFormSchemaRenderer<Values extends object, Value>(
-  renderer: FormSchemaCustomFieldRenderer<Values>,
+export function createFormSchemaRenderer<Values extends object, Value, RefTarget = unknown>(
+  Control: ComponentType<FormSchemaCustomControlProps<Value, RefTarget, [Value | undefined]> & { disabled: boolean }>,
 ): FormSchemaTypedRenderer<Values, Value> {
+  // Form.Item supplies value, onChange, ref and accessibility props to the control.
+  const renderer: FormSchemaCustomFieldRenderer<Values> = ({ disabled }) =>
+    createElement(Control, { disabled });
   return renderer as FormSchemaTypedRenderer<Values, Value>;
 }
 

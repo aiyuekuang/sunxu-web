@@ -188,6 +188,8 @@ function WorkOrderConfigurableSelect({
   return (
     <ProFormSelect
       {...rest}
+      disabled={disabled}
+      readonly={readonly}
       name={name}
       label={renderedLabel}
       messageVariables={{ ...messageVariables, label: typeof label === 'string' ? label : '当前选项' }}

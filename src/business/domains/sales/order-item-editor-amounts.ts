@@ -117,7 +117,6 @@ export function calculateOrderItemAmounts(
 export type OrderItemAmountPolicyContext = {
   domain: 'sales' | 'purchase';
   documentType: string;
-  policyCode?: string;
 };
 
 export function buildOrderItemAmountPreviewSignature(
@@ -125,7 +124,7 @@ export function buildOrderItemAmountPreviewSignature(
   context?: OrderItemAmountPolicyContext,
 ): string {
   return JSON.stringify({
-    ...(context ? { policy: { ...context, policyCode: context.policyCode ?? 'default' } } : {}),
+    ...(context ? { policy: { ...context, policyCode: 'default' } } : {}),
     quantity: item.qty,
     unitPrice: item.unitPrice ?? null,
     discountRate: item.discountRate ?? null,
@@ -141,7 +140,7 @@ export function buildOrderItemAmountPreviewRequest(
 ): OrderItemCommercialAmountPreviewRequest {
   return {
     ...context,
-    policyCode: context.policyCode ?? 'default',
+    policyCode: 'default',
     systemValues: {
       quantity: item.qty,
       unitPrice: item.unitPrice,

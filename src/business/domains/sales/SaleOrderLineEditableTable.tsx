@@ -292,9 +292,9 @@ export function SaleOrderLineEditableTable({
     const timer = window.setTimeout(() => {
       void Promise.all(
         previewItems.map(async (item) => {
-          const signature = buildOrderItemAmountPreviewSignature(item, { domain: 'sales', documentType: 'sale_order_item', policyCode: capabilities.commercialAmountPolicyCode });
+          const signature = buildOrderItemAmountPreviewSignature(item, { domain: 'sales', documentType: 'sale_order_item' });
           const result: OrderItemCommercialAmountPreviewResult = await capabilities.previewCommercialAmounts(
-            buildOrderItemAmountPreviewRequest(item, { domain: 'sales', documentType: 'sale_order_item', policyCode: capabilities.commercialAmountPolicyCode }),
+            buildOrderItemAmountPreviewRequest(item, { domain: 'sales', documentType: 'sale_order_item' }),
           );
           return {
             key: item._key,
@@ -330,11 +330,11 @@ export function SaleOrderLineEditableTable({
   const resolveDraftAmounts = useCallback(
     (item: OrderItemDraft) => {
       const preview = amountPreviews[item._key];
-      return preview?.signature === buildOrderItemAmountPreviewSignature(item, { domain: 'sales', documentType: 'sale_order_item', policyCode: capabilities.commercialAmountPolicyCode })
+      return preview?.signature === buildOrderItemAmountPreviewSignature(item, { domain: 'sales', documentType: 'sale_order_item' })
         ? preview.result
         : EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS;
     },
-    [amountPreviews, capabilities.commercialAmountPolicyCode],
+    [amountPreviews],
   );
 
   const loadBomOptions = useCallback(

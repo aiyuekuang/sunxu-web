@@ -1263,14 +1263,12 @@ export function OrderItemEditor({
           const signature = buildOrderItemAmountPreviewSignature(item, {
             domain: commercialAmountPreviewDomain,
             documentType: commercialAmountPreviewDocumentType,
-            policyCode: editorCapabilities?.commercialAmountPolicyCode,
           });
           const result = await previewCommercialAmounts(
             buildOrderItemAmountPreviewRequest(item, {
               domain: commercialAmountPreviewDomain,
               documentType: commercialAmountPreviewDocumentType,
-              policyCode: editorCapabilities?.commercialAmountPolicyCode,
-            }),
+              }),
           );
           return {
             key: item._key,
@@ -1307,7 +1305,6 @@ export function OrderItemEditor({
     commercialAmountPreviewDocumentType,
     commercialAmountPreviewDomain,
     editorCapabilities?.previewCommercialAmounts,
-    editorCapabilities?.commercialAmountPolicyCode,
     items,
     showCommercialAmountFields,
   ]);
@@ -1357,12 +1354,11 @@ export function OrderItemEditor({
       return preview?.signature === buildOrderItemAmountPreviewSignature(item, {
             domain: commercialAmountPreviewDomain,
             documentType: commercialAmountPreviewDocumentType,
-            policyCode: editorCapabilities?.commercialAmountPolicyCode,
           })
         ? preview.result
         : EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS;
     },
-    [commercialAmountPreviewDocumentType, commercialAmountPreviewDomain, commercialAmountPreviews, editorCapabilities?.calculateCommercialAmounts, editorCapabilities?.commercialAmountPolicyCode],
+    [commercialAmountPreviewDocumentType, commercialAmountPreviewDomain, commercialAmountPreviews, editorCapabilities?.calculateCommercialAmounts],
   );
   const tableColumns = useMemo<DocumentLineColumn<OrderItemDraft>[]>(() => {
     const discountRateLabel = resolveFieldLabel('discountRate', '折扣%');

@@ -274,7 +274,6 @@ export interface SaleOrderLineEditableTableCapabilities {
     customFieldSchemaVersion: number;
     items: Array<Record<string, unknown>>;
   }) => Promise<{ items?: Array<{ customComputedValues?: Record<string, unknown>; customComputedErrors?: Record<string, unknown> } | null> }>;
-  commercialAmountPolicyCode?: string;
   previewCommercialAmounts: (request: OrderItemCommercialAmountPreviewRequest) => Promise<OrderItemCommercialAmountPreviewResult>;
   requestBomOptions: (params: { keyWords?: string; materialId: string; saleOrderId?: string }) => Promise<Array<{ label: string; value: string; sourceType?: string; [key: string]: unknown }>>;
   currencyOptions?: readonly { label: string; value: string }[];

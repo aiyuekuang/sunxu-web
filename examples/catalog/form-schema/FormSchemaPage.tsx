@@ -5,6 +5,7 @@ import {
   SchemaForm,
   SectionCard,
   createFormSchemaRenderer,
+  type FormSchemaCustomControlProps,
   type FormSchemaForRenderers,
   type FormSchemaRendererRegistry,
 } from '../../../src';
@@ -34,9 +35,15 @@ const equipmentOptions = {
   ],
 } as const;
 
-const renderers = {
-  'responsible-select': createFormSchemaRenderer<MaintenanceFormValues, string>(({ disabled }) => (
+function ResponsibleSelect({
+  disabled, value, onChange, id, ...accessibility
+}: FormSchemaCustomControlProps<string, never, [string | undefined]> & { disabled: boolean }) {
+  return (
     <Select
+      {...accessibility}
+      id={id}
+      value={value}
+      onChange={(next) => onChange?.(next)}
       disabled={disabled}
       options={[
         { label: '张明 · 设备维护', value: 'user-1' },
@@ -46,7 +53,11 @@ const renderers = {
       showSearch
       optionFilterProp="label"
     />
-  )),
+  );
+}
+
+const renderers = {
+  'responsible-select': createFormSchemaRenderer<MaintenanceFormValues, string, never>(ResponsibleSelect),
 } satisfies FormSchemaRendererRegistry<MaintenanceFormValues>;
 
 const schema: FormSchemaForRenderers<MaintenanceFormValues, typeof renderers> = {
