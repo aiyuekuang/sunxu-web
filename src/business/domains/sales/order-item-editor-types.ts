@@ -1,3 +1,4 @@
+import type { OrderItemAmountInput } from './order-item-editor-amounts';
 import type { ReactNode } from 'react';
 import type {
   FilterableSelectRequestFn,
@@ -40,7 +41,7 @@ export interface OrderItemCustomFieldRuntimePreviewRow {
 export interface OrderItemCommercialAmountPreviewRequest {
   domain: 'sales' | 'purchase';
   documentType: string;
-  policyCode: 'default';
+  policyCode: string;
   systemValues: {
     quantity: number;
     unitPrice?: number;
@@ -87,6 +88,10 @@ export interface OrderItemEditorCapabilities {
   previewDocumentLineCustomFields?: (
     request: OrderItemCustomFieldRuntimePreviewRequest,
   ) => Promise<{ items?: OrderItemCustomFieldRuntimePreviewRow[] }>;
+  /** Optional synchronous host policy for editors without a preview document type. */
+  calculateCommercialAmounts?: (input: OrderItemAmountInput) => OrderItemCommercialLineAmounts;
+  /** Host policy identifier used for preview requests. Defaults to "default". */
+  commercialAmountPolicyCode?: string;
   /** Host's commercial policy preview endpoint; policy and DTO mapping stay host-owned. */
   previewCommercialAmounts?: (
     request: OrderItemCommercialAmountPreviewRequest,

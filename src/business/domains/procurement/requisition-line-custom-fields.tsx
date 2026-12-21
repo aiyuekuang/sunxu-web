@@ -1,164 +1,36 @@
-import { DatePicker, Input, InputNumber, Select, Switch } from 'antd';
-import dayjs from 'dayjs';
 import type { DocumentLineColumn } from '../documents/DocumentLineEditableTable';
-import { renderCustomFieldCell } from '../documents/CustomFieldCell';
+import {
+  createDocumentLineCustomFieldLineColumns,
+  getDocumentLineCustomFormDisplayFields,
+  getDocumentLineCustomFormFields,
+  resolveDocumentLineCustomFieldWidth,
+} from '../documents/documentLineCustomFieldColumns';
 import type {
   RequisitionFormLineCustomFieldSchema,
   RequisitionOrderItemDraft,
 } from './requisition-form-modal-types';
 
 type RequisitionLine = RequisitionOrderItemDraft;
-type Field = NonNullable<RequisitionFormLineCustomFieldSchema['fields']>[number];
-
 function readObject(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
+    ? value as Record<string, unknown>
     : {};
-}
-
-function visibleInputFields(
-  schema: RequisitionFormLineCustomFieldSchema | null | undefined,
-): Field[] {
-  return (schema?.fields ?? [])
-    .filter((field) => field.isActive !== false)
-    .filter((field) => readObject(field.displayJson).showInForm === true)
-    .filter((field) => field.fieldKind === 'input')
-    .slice()
-    .sort((left, right) => {
-      const leftOrder = readObject(left.displayJson).sortOrder;
-      const rightOrder = readObject(right.displayJson).sortOrder;
-      return (
-        (typeof leftOrder === 'number' ? leftOrder : left.sortOrder ?? 0) -
-        (typeof rightOrder === 'number' ? rightOrder : right.sortOrder ?? 0)
-      );
-    });
-}
-
-function displayFields(
-  schema: RequisitionFormLineCustomFieldSchema | null | undefined,
-): Field[] {
-  return (schema?.fields ?? [])
-    .filter((field) => field.isActive !== false)
-    .filter((field) => readObject(field.displayJson).showInForm === true)
-    .filter((field) => field.fieldKind === 'input' || field.fieldKind === 'formula')
-    .slice()
-    .sort((left, right) => {
-      const leftOrder = readObject(left.displayJson).sortOrder;
-      const rightOrder = readObject(right.displayJson).sortOrder;
-      return (
-        (typeof leftOrder === 'number' ? leftOrder : left.sortOrder ?? 0) -
-        (typeof rightOrder === 'number' ? rightOrder : right.sortOrder ?? 0)
-      );
-    });
-}
-
-function resolveWidth(field: Field): number {
-  const width = readObject(field.displayJson).listWidth;
-  if (typeof width === 'number' && width > 0) return width;
-  if (field.dataType === 'long_text') return 200;
-  if (field.dataType === 'date' || field.dataType === 'datetime') return 168;
-  if (field.dataType === 'boolean') return 96;
-  return 140;
-}
-
-function getOptions(field: Field) {
-  const raw = readObject(field.optionsJson).options;
-  if (!Array.isArray(raw)) return [];
-  return raw.flatMap((option) => {
-    if (typeof option === 'string') return [{ label: option, value: option }];
-    if (!option || typeof option !== 'object') return [];
-    const record = option as Record<string, unknown>;
-    const value = typeof record.value === 'string'
-      ? record.value
-      : typeof record.key === 'string'
-        ? record.key
-        : '';
-    return value
-      ? [{
-          label: typeof record.label === 'string' ? record.label : value,
-          value,
-          disabled: record.enabled === false,
-        }]
-      : [];
-  });
-}
-
-function renderEditor(field: Field, value: unknown, onChange: (value: unknown) => void) {
-  if (field.dataType === 'number' || field.dataType === 'decimal' || field.dataType === 'money') {
-    return (
-      <InputNumber
-        value={typeof value === 'number' ? value : undefined}
-        onChange={(next) => onChange(next ?? null)}
-        style={{ width: '100%' }}
-        controls={false}
-      />
-    );
-  }
-  if (field.dataType === 'boolean') {
-    return <Switch checked={value === true} onChange={onChange} />;
-  }
-  if (field.dataType === 'date' || field.dataType === 'datetime') {
-    const parsed = typeof value === 'string' && value ? dayjs(value) : null;
-    return (
-      <DatePicker
-        value={parsed?.isValid() ? parsed : null}
-        showTime={field.dataType === 'datetime'}
-        style={{ width: '100%' }}
-        onChange={(date) =>
-          onChange(
-            date
-              ? field.dataType === 'datetime'
-                ? date.toISOString()
-                : date.format('YYYY-MM-DD')
-              : null,
-          )
-        }
-      />
-    );
-  }
-  if (field.dataType === 'select' || field.dataType === 'multi_select') {
-    return (
-      <Select
-        value={value === null ? undefined : value}
-        mode={field.dataType === 'multi_select' ? 'multiple' : undefined}
-        options={getOptions(field)}
-        onChange={(next) => onChange(next ?? null)}
-        allowClear
-        showSearch
-        optionFilterProp="label"
-        style={{ width: '100%' }}
-      />
-    );
-  }
-  if (field.dataType === 'long_text' || field.dataType === 'file' || field.dataType === 'image') {
-    return (
-      <Input.TextArea
-        value={typeof value === 'string' ? value : ''}
-        onChange={(event) => onChange(event.target.value || null)}
-        autoSize={{ minRows: 1, maxRows: 3 }}
-      />
-    );
-  }
-  return (
-    <Input
-      value={typeof value === 'string' ? value : ''}
-      onChange={(event) => onChange(event.target.value || null)}
-      allowClear
-    />
-  );
 }
 
 export function sumRequisitionLineCustomFieldColumnWidths(
   schema: RequisitionFormLineCustomFieldSchema | null | undefined,
 ): number {
-  return displayFields(schema).reduce((sum, field) => sum + resolveWidth(field), 0);
+  return getDocumentLineCustomFormDisplayFields(schema).reduce(
+    (sum, field) => sum + resolveDocumentLineCustomFieldWidth(field),
+    0,
+  );
 }
 
 export function buildRequisitionLineCustomValuePayload(
   row: RequisitionLine,
   schema: RequisitionFormLineCustomFieldSchema | null | undefined,
 ) {
-  const fields = visibleInputFields(schema);
+  const fields = getDocumentLineCustomFormFields(schema);
   if (!schema || fields.length === 0) return null;
   const inputKeys = new Set(
     (schema.fields ?? [])
@@ -184,28 +56,7 @@ export function buildRequisitionLineCustomValuePayload(
 export function createRequisitionLineCustomFieldColumns(
   schema: RequisitionFormLineCustomFieldSchema | null | undefined,
 ): DocumentLineColumn<RequisitionLine>[] {
-  return displayFields(schema).map((field) => ({
-    key: `line-custom-${field.fieldKey}`,
-    title: field.label,
-    required: field.fieldKind === 'input' && field.requiredPolicy !== 'none',
-    width: resolveWidth(field),
-    render: (row, _index, update) => {
-      if (field.fieldKind === 'formula') {
-        return renderCustomFieldCell(field, {
-          computedValues: row.customComputedValues,
-          rawValues: row.customValues,
-          errors: row.customComputedErrors,
-        });
-      }
-      const values = readObject(row.customValues);
-      return renderEditor(field, values[field.fieldKey], (value) =>
-        update({
-          customFieldSchemaVersion: schema?.schemaVersion,
-          customValues: { ...values, [field.fieldKey]: value },
-        }),
-      );
-    },
-  }));
+  return createDocumentLineCustomFieldLineColumns<RequisitionLine>(schema);
 }
 
 export function buildRequisitionCustomFieldPreviewItems(

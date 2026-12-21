@@ -95,6 +95,8 @@ type FormSchemaSection<Values extends object> = {
 
 自定义 renderer 的单控件通过 `valuePropName`（默认 `value`，也可 `checked`）接收 Form 值和 `onChange`；AntD Form.Item 还会注入 `id`，并根据校验/帮助状态注入 `aria-describedby`、`aria-invalid`、`aria-required`。Form.Item 会把 ref 传给支持 ref 的控件；React 19 自定义控件应在 props 中声明 ref 并转交给实际可聚焦控件。`FormSchemaCustomControlProps<Value, RefTarget, ChangeArgs>` 是控件 props 的公开类型辅助，用具体 value、ref target 和事件参数类型约束控件，并包含上述注入属性。不要从 renderer 返回多个并列控件；多控件组合需要在 renderer 内部把一个受控值映射到内部 UI，或留给领域表单。缺失 renderer 时组件仍注册隐藏 Form.Item、保留该字段规则并添加失败校验，同时显示可聚焦的可见诊断提示；提交失败首错命中该字段时焦点转到诊断提示，而不是 display:none 字段。
 
+已有 AntD Form 或 ProForm 可使用 `SchemaFormFields`，并在容器的 `onValuesChange` 中调用 `clearFormSchemaDependentValues` 处理依赖清空。字段的 `extra` 用于展示持续可见的说明。需要检查自定义字段与 renderer 的值类型时，使用 `createFormSchemaRenderer<Values, Value>` 注册回调，并以 `FormSchemaForRenderers` 声明配置。
+
 ## 4. 与 ProForm 的使用边界
 
 项目已从根入口直接公开 ProComponents：[`src/index.ts`](../src/index.ts#L3-L5) 汇总组件和 upstream 导出；[`src/upstream.ts`](../src/upstream.ts#L182-L198) 包含 `ProForm`、`ProFormList`、`ProFormDependency`、ProForm 各类字段和上传控件。它们继续作为可直接使用的公开 API，不由 FormSchema 排除、包装或转换。

@@ -19,7 +19,11 @@ import {
   useRef,
   useState,
 } from 'react';
-import { renderCustomFieldCell } from '../documents/CustomFieldCell';
+import {
+  createDocumentLineCustomFieldLineColumns,
+  resolveDocumentLineCustomFieldWidth,
+  summarizeDocumentLineCustomFields,
+} from '../documents/documentLineCustomFieldColumns';
 import { RemoteSelect } from '../../../components/RemoteSelect';
 import { DocumentLineEditableTable, createMaterialCodeLineColumn } from '../documents/DocumentLineEditableTable';
 import type { DocumentLineColumn } from '../documents/DocumentLineEditableTable';
@@ -27,7 +31,7 @@ import { DocumentLineQuantityInput } from '../documents/DocumentLineQuantityInpu
 import { createMaterialCustomFieldLineColumns, sumMaterialCustomFieldColumnWidths } from '../inventory/materialCustomFieldColumns';
 import { getOrderItemMaterialCode, nextItemKey } from '../shared/OrderItemEditor';
 import {
-  calculateOrderItemAmounts,
+  EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS,
   buildOrderItemAmountPreviewRequest,
   buildOrderItemAmountPreviewSignature,
   normalizeOrderItemAmountPreview,
@@ -98,15 +102,6 @@ const formatMoney = (value: number) =>
 const formatMoneyOrDash = (value: number | null) =>
   value == null ? '-' : formatMoney(value);
 
-const calculateDraftAmounts = (item: OrderItemDraft) =>
-  calculateOrderItemAmounts({
-    qty: item.qty,
-    unitPrice: item.unitPrice,
-    discountRate: item.discountRate,
-    taxRate: item.taxRate,
-    priceIncludesTax: item.priceIncludesTax,
-  });
-
 function buildCustomerMaterialSnapshotPatch(option?: MaterialFilteredSelectOption) {
   return {
     customerMaterialCode: option?.customerMaterialCode ?? undefined,
@@ -124,93 +119,15 @@ function mergeBomOptions(existing: BomSelectOption[], next: BomSelectOption[]): 
   });
 }
 
-function documentLineCustomFieldWidth(field: DocumentLineCustomFieldDefinition) {
-  const width = readObject(field.displayJson).listWidth;
-  if (typeof width === 'number' && width > 0) return width;
-  if (field.dataType === 'long_text') return 200;
-  if (field.dataType === 'date' || field.dataType === 'datetime') return 168;
-  if (field.dataType === 'boolean') return 96;
-  return 140;
-}
-
-function getLineCustomFieldOptions(field: DocumentLineCustomFieldDefinition) {
-  const options = readObject(field.optionsJson).options;
-  if (!Array.isArray(options)) return [];
-  return options.flatMap((option) => {
-    if (typeof option === 'string') return [{ label: option, value: option }];
-    if (!option || typeof option !== 'object') return [];
-    const record = option as Record<string, unknown>;
-    const value = typeof record.value === 'string' ? record.value : typeof record.key === 'string' ? record.key : '';
-    if (!value) return [];
-    return [{ label: typeof record.label === 'string' ? record.label : value, value, disabled: record.enabled === false }];
-  });
-}
-
-function toDateValue(value: unknown) {
-  if (typeof value !== 'string' || !value) return undefined;
-  const parsed = dayjs(value);
-  return parsed.isValid() ? parsed : undefined;
-}
-
 function readObject(value: unknown): Record<string, unknown> {
-  return value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {};
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
 }
 
 function isNonStandardManufactureMode(value: unknown, normalize: (value: unknown) => string) {
   const mode = normalize(value);
   return value === 'custom' || (mode !== 'standard' && mode.length > 0);
-}
-
-function createDocumentLineColumns(schema?: DocumentLineCustomFieldSchema | null): DocumentLineColumn<OrderItemDraft>[] {
-  return (schema?.fields ?? [])
-    .filter((field) => field.isActive !== false && ['input', 'formula'].includes(field.fieldKind) && readObject(field.displayJson).showInForm === true)
-    .slice()
-    .sort((left, right) => {
-      const leftSort = readObject(left.displayJson).sortOrder;
-      const rightSort = readObject(right.displayJson).sortOrder;
-      return (typeof leftSort === 'number' ? leftSort : left.sortOrder ?? 0) - (typeof rightSort === 'number' ? rightSort : right.sortOrder ?? 0);
-    })
-    .map((field) => ({
-      key: `line-custom-${field.fieldKey}`,
-      title: field.label,
-      required: field.fieldKind === 'input' && field.requiredPolicy !== 'none',
-      width: documentLineCustomFieldWidth(field),
-      render: (row, _index, update) => {
-        if (field.fieldKind === 'formula') return renderCustomFieldCell(field, { computedValues: row.customComputedValues, rawValues: row.customValues, errors: row.customComputedErrors });
-        const values = readObject(row.customValues);
-        const save = (value: unknown) => update({ customFieldSchemaVersion: schema?.schemaVersion, customValues: { ...values, [field.fieldKey]: value } });
-        if (field.dataType === 'number' || field.dataType === 'decimal' || field.dataType === 'money') return <InputNumber value={typeof values[field.fieldKey] === 'number' ? values[field.fieldKey] as number : undefined} controls={false} style={{ width: '100%' }} onChange={save} />;
-        if (field.dataType === 'boolean') return <Switch checked={values[field.fieldKey] === true} onChange={save} />;
-        if (field.dataType === 'date' || field.dataType === 'datetime') {
-          const text = readText(values[field.fieldKey]);
-          return <DatePicker value={toDateValue(text)} showTime={field.dataType === 'datetime'} style={{ width: '100%' }} onChange={(date) => save(date ? (field.dataType === 'datetime' ? date.toISOString() : date.format('YYYY-MM-DD')) : null)} />;
-        }
-        if (field.dataType === 'select' || field.dataType === 'multi_select') {
-          return <Select mode={field.dataType === 'multi_select' ? 'multiple' : undefined} value={values[field.fieldKey] === null ? undefined : values[field.fieldKey] as string | string[] | undefined} options={getLineCustomFieldOptions(field)} allowClear showSearch optionFilterProp="label" style={{ width: '100%' }} onChange={(value) => save(value ?? null)} />;
-        }
-        if (field.dataType === 'long_text' || field.dataType === 'file' || field.dataType === 'image') return <Input.TextArea value={readText(values[field.fieldKey])} autoSize={{ minRows: 1, maxRows: 3 }} onChange={(event) => save(event.target.value || null)} />;
-        return <Input value={readText(values[field.fieldKey])} allowClear onChange={(event) => save(event.target.value || null)} />;
-      },
-    }));
-}
-
-function summarizeDocumentFields(
-  rows: readonly OrderItemDraft[],
-  schema?: DocumentLineCustomFieldSchema | null,
-): Array<{ label: string; value: number | null }> {
-  return (schema?.fields ?? []).flatMap<{ label: string; value: number | null }>(
-    (field) => {
-    const mode = readObject(field.displayJson).aggregateMode;
-    if (!['sum', 'avg', 'min', 'max', 'count_non_empty'].includes(String(mode))) return [];
-    const raw = rows.map((row) => readObject(field.fieldKind === 'formula' ? row.customComputedValues : row.customValues)[field.fieldKey]);
-    const present = raw.filter((value) => value !== null && value !== undefined && value !== '');
-    if (mode === 'count_non_empty') return [{ label: field.label, value: present.length }];
-    const numbers = present.map(Number).filter(Number.isFinite);
-    if (!present.length || numbers.length !== present.length) return [{ label: field.label, value: null }];
-    const total = numbers.reduce((sum, number) => sum + number, 0);
-    return [{ label: field.label, value: mode === 'sum' ? total : mode === 'avg' ? total / numbers.length : mode === 'min' ? Math.min(...numbers) : Math.max(...numbers) }];
-    },
-  );
 }
 
 function MaterialCell({
@@ -343,7 +260,7 @@ export function SaleOrderLineEditableTable({
     return () => window.clearTimeout(timer);
   }, [capabilities.notify, capabilities.previewDocumentLineCustomFields, customFieldPreviewSignature, lineCustomFieldSchema]);
   const lineCustomFieldScrollWidth = useMemo(
-    () => (lineCustomFieldSchema?.fields ?? []).filter((field) => field.isActive !== false && readObject(field.displayJson).showInForm === true).reduce((sum, field) => sum + documentLineCustomFieldWidth(field), 0),
+    () => (lineCustomFieldSchema?.fields ?? []).filter((field) => field.isActive !== false && readObject(field.displayJson).showInForm === true).reduce((sum, field) => sum + resolveDocumentLineCustomFieldWidth(field), 0),
     [lineCustomFieldSchema],
   );
   const [bomOptionsMap, setBomOptionsMap] = useState<
@@ -356,6 +273,7 @@ export function SaleOrderLineEditableTable({
   const amountPreviewSequenceRef = useRef(0);
 
   useEffect(() => {
+    const sequence = ++amountPreviewSequenceRef.current;
     if (!showPrice) {
       setAmountPreviews({});
       setAmountPreviewError(false);
@@ -371,14 +289,12 @@ export function SaleOrderLineEditableTable({
       return;
     }
 
-    const sequence = amountPreviewSequenceRef.current + 1;
-    amountPreviewSequenceRef.current = sequence;
     const timer = window.setTimeout(() => {
       void Promise.all(
         previewItems.map(async (item) => {
-          const signature = buildOrderItemAmountPreviewSignature(item);
+          const signature = buildOrderItemAmountPreviewSignature(item, { domain: 'sales', documentType: 'sale_order_item', policyCode: capabilities.commercialAmountPolicyCode });
           const result: OrderItemCommercialAmountPreviewResult = await capabilities.previewCommercialAmounts(
-            buildOrderItemAmountPreviewRequest(item, { domain: 'sales', documentType: 'sale_order_item' }),
+            buildOrderItemAmountPreviewRequest(item, { domain: 'sales', documentType: 'sale_order_item', policyCode: capabilities.commercialAmountPolicyCode }),
           );
           return {
             key: item._key,
@@ -405,24 +321,20 @@ export function SaleOrderLineEditableTable({
         });
     }, 250);
 
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      if (amountPreviewSequenceRef.current === sequence) amountPreviewSequenceRef.current += 1;
+    };
   }, [capabilities, items, showPrice]);
 
   const resolveDraftAmounts = useCallback(
     (item: OrderItemDraft) => {
       const preview = amountPreviews[item._key];
-      return preview?.signature === buildOrderItemAmountPreviewSignature(item)
+      return preview?.signature === buildOrderItemAmountPreviewSignature(item, { domain: 'sales', documentType: 'sale_order_item', policyCode: capabilities.commercialAmountPolicyCode })
         ? preview.result
-        : {
-            ...calculateDraftAmounts(item),
-            amount: null,
-            discountAmount: null,
-            discountedAmount: null,
-            taxAmount: null,
-            totalAmount: null,
-          };
+        : EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS;
     },
-    [amountPreviews],
+    [amountPreviews, capabilities.commercialAmountPolicyCode],
   );
 
   const loadBomOptions = useCallback(
@@ -565,7 +477,7 @@ export function SaleOrderLineEditableTable({
               : undefined,
         },
       ),
-      ...(capabilities.lineCustomFieldColumns?.(lineCustomFieldSchema) ?? createDocumentLineColumns(lineCustomFieldSchema)),
+      ...(capabilities.lineCustomFieldColumns?.(lineCustomFieldSchema) ?? createDocumentLineCustomFieldLineColumns<OrderItemDraft>(lineCustomFieldSchema)),
       {
         key: 'qty',
         title: resolveFieldLabel('quantity', '数量'),
@@ -853,7 +765,7 @@ export function SaleOrderLineEditableTable({
   const hasUnknownAmount = effectiveItems.some(
     (item) => resolveDraftAmounts(item).totalAmount == null,
   );
-  const customFieldSummaries = capabilities.lineCustomFieldSummaries?.(effectiveItems, lineCustomFieldSchema) ?? summarizeDocumentFields(effectiveItems, lineCustomFieldSchema);
+  const customFieldSummaries = capabilities.lineCustomFieldSummaries?.(effectiveItems, lineCustomFieldSchema) ?? summarizeDocumentLineCustomFields(effectiveItems, lineCustomFieldSchema);
 
   return (
     <DocumentLineEditableTable<OrderItemDraft>

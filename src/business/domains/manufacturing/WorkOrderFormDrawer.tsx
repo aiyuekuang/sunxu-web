@@ -2,6 +2,8 @@ import { App } from 'antd';
 import dayjs from 'dayjs';
 import { DocumentModalForm } from '../documents/DocumentModalForm';
 import { WorkOrderFormFields } from './WorkOrderFormFields';
+import { getWorkOrderEditableFields } from './work-order-form-policy';
+import type { WorkOrderEditableField } from './work-order-form-types';
 import type {
   WorkOrderDetailRecord,
   WorkOrderFormDrawerProps,
@@ -32,25 +34,6 @@ function toFormValues(record: WorkOrderDetailRecord): WorkOrderFormValues {
  * The backend treats field presence as a request to rebuild planning/BOM snapshots,
  * so edit payloads include only changed, editable keys.
  */
-const EDITABLE_KEYS = [
-  'plannedQty',
-  'priority',
-  'planStartTime',
-  'planEndTime',
-  'routeId',
-  'assigneeId',
-  'customerId',
-  'receiptWarehouseId',
-  'dueDate',
-  'drawingUrls',
-  'description',
-] as const;
-
-const DRAFT_ONLY_KEYS = new Set<string>([
-  'routeId',
-  'receiptWarehouseId',
-  'drawingUrls',
-]);
 const DATE_KEYS = new Set<string>(['planStartTime', 'planEndTime', 'dueDate']);
 const NUMBER_KEYS = new Set<string>(['plannedQty', 'priority']);
 const STRUCTURED_KEYS = new Set<string>(['drawingUrls']);
@@ -70,13 +53,12 @@ function normalizeForCompare(key: string, value: unknown): string {
 function buildUpdatePayload(
   record: WorkOrderDetailRecord,
   values: Record<string, unknown>,
+  editableFields: ReadonlySet<WorkOrderEditableField>,
 ): Record<string, unknown> | null {
-  const isDraft = record.status === 'draft';
   const base = toFormValues(record);
   const payload: Record<string, unknown> = { id: record.id };
 
-  for (const key of EDITABLE_KEYS) {
-    if (!isDraft && DRAFT_ONLY_KEYS.has(key)) continue;
+  for (const key of editableFields) {
     if (!(key in values)) continue;
     if (normalizeForCompare(key, values[key]) === normalizeForCompare(key, base[key])) {
       continue;
@@ -138,7 +120,7 @@ export function WorkOrderFormDrawer({
           return true;
         }
 
-        const payload = buildUpdatePayload(record, values);
+        const payload = buildUpdatePayload(record, values, getWorkOrderEditableFields(record, capabilities));
         if (!payload) {
           onSuccess?.();
           return true;

@@ -3,8 +3,6 @@ import {
   ProFormDependency,
   ProFormSelect,
   type ProFormSelectProps,
-  ProFormSwitch,
-  ProFormText,
 } from '@ant-design/pro-components';
 import { Alert, App, Divider, Form, Space } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -15,6 +13,7 @@ import type {
   ListWorkbenchHandle,
 } from '../../../components/listSchema.types';
 import { PageHeader } from '../../../components/PageHeader';
+import { SchemaFormFields, type FormSchema } from '../../../components/formSchema';
 import { ProTableSun } from '../../../components/ProTableSun';
 import { RowActions } from '../../../components/RowActions';
 import { useHostPermission } from '../../providers/BusinessUiProvider';
@@ -32,6 +31,11 @@ import type {
   FqcRulesPanelProps,
   FqcRulesSelectOption,
 } from './fqc-rules-panel-types';
+
+function FqcSchemaFields({ schema }: { schema: FormSchema<FqcRuleFormValues> }) {
+  const form = Form.useFormInstance<FqcRuleFormValues>();
+  return <SchemaFormFields schema={schema} form={form} />;
+}
 
 type FqcProFormSelectRequest = NonNullable<ProFormSelectProps['request']>;
 
@@ -491,6 +495,47 @@ export function FqcRulesPanel({
     layout,
   ]);
 
+  const formSchemas = useMemo(() => ({
+    scope: {
+      id: 'fqc-rule-scope',
+      schemaVersion: 1,
+      layout: { columns: 1 },
+      sections: [{
+        key: 'scope',
+        fields: [
+          { name: 'code', label: '规则编码', control: 'text', placeholder: '不填则自动生成' },
+          { name: 'name', label: '规则名称', control: 'text', rules: [{ required: true }] },
+          {
+            name: 'scopeType', label: '适用范围', control: 'select',
+            options: [
+              { label: '具体物料', value: 'material' },
+              ...(capabilities.familyManagementVisible ? [{ label: '物料系列', value: 'family' as const }] : []),
+            ],
+            rules: [{ required: true }],
+          },
+        ],
+      }],
+    } satisfies FormSchema<FqcRuleFormValues>,
+    controls: {
+      id: 'fqc-rule-controls',
+      schemaVersion: 1,
+      layout: { columns: 1 },
+      sections: [{
+        key: 'controls',
+        fields: [
+          { name: 'lotFormationMode', label: '检验批形成方式', control: 'select', options: capabilities.dictionaries.lotFormationModes, rules: [{ required: true }] },
+          { name: 'receiptGateMode', label: '入库放行模式', control: 'select', options: capabilities.dictionaries.receiptGateModes, rules: [{ required: true }], extra: '无适用规则的物料不会生成FQC，也不会阻断入库；只有选择“合格后方可入库”的命中规则才校验FQC覆盖。' },
+        ],
+      }],
+    } satisfies FormSchema<FqcRuleFormValues>,
+    status: {
+      id: 'fqc-rule-status',
+      schemaVersion: 1,
+      layout: { columns: 1 },
+      sections: [{ key: 'status', fields: [{ name: 'isActive', label: '启用', control: 'switch' }] }],
+    } satisfies FormSchema<FqcRuleFormValues>,
+  }), [capabilities.familyManagementVisible, capabilities.dictionaries.lotFormationModes, capabilities.dictionaries.receiptGateModes]);
+
   const editorModal = (
     <DocumentModalForm<FqcRuleFormValues>
       title={editing ? '编辑' : '新增'}
@@ -500,20 +545,7 @@ export function FqcRulesPanel({
       onFinish={handleFinish}
     >
       <Divider orientation="horizontal" titlePlacement="start">规则与适用范围</Divider>
-      <ProFormText name="code" label="规则编码" placeholder="不填则自动生成" />
-      <ProFormText name="name" label="规则名称" rules={[{ required: true }]} />
-      <ProFormSelect
-        name="scopeType"
-        label="适用范围"
-        initialValue="material"
-        options={[
-          { label: '具体物料', value: 'material' },
-          ...(capabilities.familyManagementVisible
-            ? [{ label: '物料系列', value: 'family' }]
-            : []),
-        ]}
-        rules={[{ required: true }]}
-      />
+      <FqcSchemaFields schema={formSchemas.scope} />
       <ProFormDependency name={['scopeType']}>
         {({ scopeType }) =>
           scopeType === 'material' ? (
@@ -544,21 +576,9 @@ export function FqcRulesPanel({
         request={capabilities.requestTemplateOptions}
         renderConfigEntryLabel={capabilities.renderConfigEntryLabel}
       />
-      <ProFormSelect
-        name="lotFormationMode"
-        label="检验批形成方式"
-        options={[...capabilities.dictionaries.lotFormationModes]}
-        rules={[{ required: true }]}
-      />
-      <ProFormSelect
-        name="receiptGateMode"
-        label="入库放行模式"
-        options={[...capabilities.dictionaries.receiptGateModes]}
-        rules={[{ required: true }]}
-        extra="无适用规则的物料不会生成FQC，也不会阻断入库；只有选择“合格后方可入库”的命中规则才校验FQC覆盖。"
-      />
+      <FqcSchemaFields schema={formSchemas.controls} />
       <Divider orientation="horizontal" titlePlacement="start">状态</Divider>
-      <ProFormSwitch name="isActive" label="启用" />
+      <FqcSchemaFields schema={formSchemas.status} />
     </DocumentModalForm>
   );
 

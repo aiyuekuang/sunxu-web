@@ -53,7 +53,7 @@ function normalizeRate(
   return roundToDecimal(parsed, 4);
 }
 
-/** Local fallback calculation used while the host policy preview is unavailable. */
+/** Optional calculation policy for hosts that explicitly adopt these rounding and rate conventions. */
 export function calculateOrderItemAmounts(
   input: OrderItemAmountInput,
 ): OrderItemCommercialLineAmounts {
@@ -114,10 +114,18 @@ export function calculateOrderItemAmounts(
   };
 }
 
+export type OrderItemAmountPolicyContext = {
+  domain: 'sales' | 'purchase';
+  documentType: string;
+  policyCode?: string;
+};
+
 export function buildOrderItemAmountPreviewSignature(
   item: OrderItemAmountInput,
+  context?: OrderItemAmountPolicyContext,
 ): string {
   return JSON.stringify({
+    ...(context ? { policy: { ...context, policyCode: context.policyCode ?? 'default' } } : {}),
     quantity: item.qty,
     unitPrice: item.unitPrice ?? null,
     discountRate: item.discountRate ?? null,
@@ -129,14 +137,11 @@ export function buildOrderItemAmountPreviewSignature(
 
 export function buildOrderItemAmountPreviewRequest(
   item: OrderItemAmountInput,
-  context: {
-    domain: 'sales' | 'purchase';
-    documentType: string;
-  },
+  context: OrderItemAmountPolicyContext,
 ): OrderItemCommercialAmountPreviewRequest {
   return {
     ...context,
-    policyCode: 'default',
+    policyCode: context.policyCode ?? 'default',
     systemValues: {
       quantity: item.qty,
       unitPrice: item.unitPrice,
@@ -161,3 +166,12 @@ export function normalizeOrderItemAmountPreview(
     totalAmount: result.totalAmount ?? null,
   };
 }
+
+/** No authoritative calculation is available for the current draft. */
+export const EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS = {
+  amount: null,
+  discountAmount: null,
+  discountedAmount: null,
+  taxAmount: null,
+  totalAmount: null,
+} as const;

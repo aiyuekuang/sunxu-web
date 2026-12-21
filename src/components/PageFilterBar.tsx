@@ -188,9 +188,10 @@ export function PageFilterBar<Values extends object>({
       onReset();
       return;
     }
-    const cleared = Object.fromEntries(
-      schema.fields.map((field) => [field.key, undefined]),
-    ) as Values;
+    const cleared = {
+      ...value,
+      ...Object.fromEntries(schema.fields.map((field) => [field.key, undefined])),
+    } as Values;
     setDraft(cleared);
     onChange(cleared);
   };

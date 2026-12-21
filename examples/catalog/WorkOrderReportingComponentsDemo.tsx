@@ -479,7 +479,13 @@ function WorkOrderReportingComponentsDemoContent() {
         onOpenChange={setEditDrawerOpen}
         record={demoRecord}
         onSuccess={() => void message.success('工单编辑示例已完成')}
-        capabilities={formDrawerCapabilities}
+        capabilities={{
+          ...formDrawerCapabilities,
+          resolveEditableFields: () => [
+            'plannedQty', 'priority', 'planStartTime', 'planEndTime',
+            'assigneeId', 'customerId', 'dueDate', 'description',
+          ],
+        }}
       />
     </BusinessUiProvider>
   );

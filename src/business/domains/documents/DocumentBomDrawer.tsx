@@ -35,9 +35,15 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { type ReactNode, useEffect, useMemo, useState } from 'react';
-import dayjs, { type Dayjs } from 'dayjs';
 import { formatUnitLabel } from '../../utils/qty-unit';
 import { renderCustomFieldCell } from './CustomFieldCell';
+import {
+  getVisibleDocumentLineCustomFields,
+  getDocumentLineCustomFormFields,
+  sumDocumentLineCustomFieldColumnWidths,
+  resolveDocumentLineCustomFieldWidth,
+  renderDocumentLineCustomFieldEditor,
+} from './documentLineCustomFieldColumns';
 import { getVisibleMaterialCustomFields, resolveMaterialCustomFieldWidth, sumMaterialCustomFieldColumnWidths } from '../inventory/materialCustomFieldColumns';
 import { ResizableTable as Table } from '../shared/ResizableTable';
 import { RemoteSelect } from '../../../components/RemoteSelect';
@@ -230,52 +236,6 @@ function readCustomFieldObject(value: unknown): Record<string, unknown> {
     : {};
 }
 
-function getVisibleDocumentLineCustomFields(
-  schema: DocumentBomCustomFieldSchema | null,
-  displayKey: 'showInForm' | 'showInDetail',
-): DocumentBomCustomFieldDefinition[] {
-  return (schema?.fields ?? [])
-    .filter((field) => field.isActive !== false)
-    .filter((field) => readCustomFieldObject(field.displayJson)[displayKey] === true)
-    .slice()
-    .sort((left, right) => {
-      const leftSort = readCustomFieldObject(left.displayJson).sortOrder;
-      const rightSort = readCustomFieldObject(right.displayJson).sortOrder;
-      const leftOrder = typeof leftSort === 'number' ? leftSort : left.sortOrder ?? 0;
-      const rightOrder = typeof rightSort === 'number' ? rightSort : right.sortOrder ?? 0;
-      return leftOrder - rightOrder;
-    });
-}
-
-function getDocumentLineCustomFormFields(
-  schema: DocumentBomCustomFieldSchema | null,
-): DocumentBomCustomFieldDefinition[] {
-  return getVisibleDocumentLineCustomFields(schema, 'showInForm').filter(
-    (field) => field.fieldKind === 'input',
-  );
-}
-
-function resolveDocumentLineCustomFieldWidth(
-  field: DocumentBomCustomFieldDefinition,
-): number {
-  const width = readCustomFieldObject(field.displayJson).listWidth;
-  if (typeof width === 'number' && width > 0) return width;
-  if (field.dataType === 'long_text') return 200;
-  if (field.dataType === 'date' || field.dataType === 'datetime') return 168;
-  if (field.dataType === 'boolean') return 96;
-  return 140;
-}
-
-function sumDocumentLineCustomFieldColumnWidths(
-  schema: DocumentBomCustomFieldSchema | null,
-  displayKey: 'showInForm' | 'showInDetail',
-): number {
-  return getVisibleDocumentLineCustomFields(schema, displayKey).reduce(
-    (sum, field) => sum + resolveDocumentLineCustomFieldWidth(field),
-    0,
-  );
-}
-
 function buildDocumentLineCustomValuePayload(
   line: EditableBomLine,
   schema: DocumentBomCustomFieldSchema | null,
@@ -306,116 +266,6 @@ function buildDocumentLineCustomValuePayload(
     customFieldSchemaVersion: schema.schemaVersion,
     customValues: { ...preservedValues, ...visibleValues },
   };
-}
-
-function getCustomFieldOptions(
-  field: DocumentBomCustomFieldDefinition,
-): { label: string; value: string; disabled?: boolean }[] {
-  const rawOptions = readCustomFieldObject(field.optionsJson).options;
-  if (!Array.isArray(rawOptions)) return [];
-  return rawOptions.flatMap((option) => {
-    if (typeof option === 'string') return [{ label: option, value: option }];
-    if (!option || typeof option !== 'object') return [];
-    const record = option as Record<string, unknown>;
-    const value =
-      typeof record.value === 'string'
-        ? record.value
-        : typeof record.key === 'string'
-          ? record.key
-          : '';
-    if (!value) return [];
-    return [{
-      label: typeof record.label === 'string' ? record.label : value,
-      value,
-      disabled: record.enabled === false,
-    }];
-  });
-}
-
-function renderDocumentLineCustomFieldEditor(
-  field: DocumentBomCustomFieldDefinition,
-  value: unknown,
-  onChange: (value: unknown) => void,
-): ReactNode {
-  if (
-    field.dataType === 'number' ||
-    field.dataType === 'decimal' ||
-    field.dataType === 'money'
-  ) {
-    return (
-      <InputNumber
-        value={typeof value === 'number' ? value : undefined}
-        onChange={(nextValue) => onChange(nextValue ?? null)}
-        style={{ width: '100%' }}
-        controls={false}
-      />
-    );
-  }
-  if (field.dataType === 'boolean') {
-    return (
-      <Switch checked={value === true} onChange={(checked) => onChange(checked)} />
-    );
-  }
-  if (field.dataType === 'date' || field.dataType === 'datetime') {
-    const dateValue =
-      typeof value === 'string' && value
-        ? dayjs(value).isValid()
-          ? dayjs(value)
-          : undefined
-        : undefined;
-    return (
-      <DatePicker
-        value={dateValue as Dayjs | undefined}
-        showTime={field.dataType === 'datetime'}
-        style={{ width: '100%' }}
-        onChange={(nextValue) =>
-          onChange(
-            !nextValue
-              ? null
-              : field.dataType === 'datetime'
-                ? nextValue.toISOString()
-                : nextValue.format('YYYY-MM-DD'),
-          )
-        }
-      />
-    );
-  }
-  if (field.dataType === 'select' || field.dataType === 'multi_select') {
-    return (
-      <Select
-        value={
-          value === null ? undefined : (value as string | string[] | undefined)
-        }
-        mode={field.dataType === 'multi_select' ? 'multiple' : undefined}
-        options={getCustomFieldOptions(field)}
-        style={{ width: '100%' }}
-        allowClear
-        showSearch
-        optionFilterProp="label"
-        onChange={(nextValue) => onChange(nextValue ?? null)}
-      />
-    );
-  }
-  if (
-    field.dataType === 'long_text' ||
-    field.dataType === 'file' ||
-    field.dataType === 'image'
-  ) {
-    return (
-      <Input.TextArea
-        value={typeof value === 'string' ? value : ''}
-        autoSize={{ minRows: 1, maxRows: 3 }}
-        onChange={(event) => onChange(event.target.value || null)}
-      />
-    );
-  }
-  return (
-    <Input
-      value={typeof value === 'string' ? value : ''}
-      allowClear
-      onChange={(event) => onChange(event.target.value || null)}
-    />
-  );
 }
 
 function buildMaterialRefFromImportPreview(

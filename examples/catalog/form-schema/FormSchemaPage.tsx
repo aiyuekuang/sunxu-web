@@ -4,6 +4,7 @@ import { Button, Checkbox, Form, Segmented, Select, Space, Typography } from 'an
 import {
   SchemaForm,
   SectionCard,
+  createFormSchemaRenderer,
   type FormSchemaForRenderers,
   type FormSchemaRendererRegistry,
 } from '../../../src';
@@ -34,7 +35,7 @@ const equipmentOptions = {
 } as const;
 
 const renderers = {
-  'responsible-select': ({ disabled }) => (
+  'responsible-select': createFormSchemaRenderer<MaintenanceFormValues, string>(({ disabled }) => (
     <Select
       disabled={disabled}
       options={[
@@ -45,7 +46,7 @@ const renderers = {
       showSearch
       optionFilterProp="label"
     />
-  ),
+  )),
 } satisfies FormSchemaRendererRegistry<MaintenanceFormValues>;
 
 const schema: FormSchemaForRenderers<MaintenanceFormValues, typeof renderers> = {

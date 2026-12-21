@@ -13,7 +13,6 @@ import {
   Typography,
   theme,
 } from 'antd';
-import dayjs, { type Dayjs } from 'dayjs';
 import React, {
   useCallback,
   useEffect,
@@ -34,7 +33,11 @@ import {
 } from '../documents/DocumentLineEditableTable';
 import { DocumentLineQuantityInput } from '../documents/DocumentLineQuantityInput';
 import { ResizableTable as Table } from './ResizableTable';
-import { renderCustomFieldCell } from '../documents/CustomFieldCell';
+import {
+  createDocumentLineCustomFieldLineColumns,
+  getDocumentLineCustomFormDisplayFields,
+  sumDocumentLineCustomFieldColumnWidths,
+} from '../documents/documentLineCustomFieldColumns';
 import {
   type SharedFieldHelpKey,
   withSharedFieldHelp,
@@ -45,7 +48,6 @@ import type {
 } from '../inventory/material-select-types';
 import { useOrderItemEditorCapabilities } from '../../providers/BusinessUiProvider';
 import type {
-  OrderItemCommercialLineAmounts,
   OrderItemCurrencyOption,
   OrderItemDocumentLineCustomFieldSchema,
   OrderItemEditorCapabilities,
@@ -54,7 +56,7 @@ import type { CustomFieldDefinition } from '../documents/custom-field-form-types
 import {
   buildOrderItemAmountPreviewRequest,
   buildOrderItemAmountPreviewSignature,
-  calculateOrderItemAmounts,
+  EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS,
   normalizeOrderItemAmountPreview,
 } from '../sales/order-item-editor-amounts';
 
@@ -75,6 +77,10 @@ export interface OrderItemDraft {
   discountRate?: number;
   taxRate?: number;
   priceIncludesTax?: boolean;
+  customFieldSchemaVersion?: number;
+  customValues?: Record<string, unknown>;
+  customComputedValues?: Record<string, unknown>;
+  customComputedErrors?: Record<string, unknown>;
   [key: string]: unknown;
 }
 
@@ -272,16 +278,6 @@ function formatMoney(value: number | null): string {
   });
 }
 
-function calculateDraftAmounts(item: OrderItemDraft) {
-  return calculateOrderItemAmounts({
-    qty: item.qty,
-    unitPrice: item.unitPrice,
-    discountRate: item.discountRate,
-    taxRate: item.taxRate,
-    priceIncludesTax: item.priceIncludesTax,
-  });
-}
-
 export function getOrderItemMaterialCode(item: OrderItemDraft): string {
   if (item.itemMode === 'temporary') {
     return item.temporaryItemCode?.trim() ?? '';
@@ -300,196 +296,15 @@ export function getOrderItemMaterialCode(item: OrderItemDraft): string {
   return '';
 }
 
-type OrderItemLineCustomField = NonNullable<
-  OrderItemDocumentLineCustomFieldSchema['fields']
->[number];
-
-interface CommercialAmountPreview {
-  signature: string;
-  result: OrderItemCommercialLineAmounts;
-}
-
 function readObject(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
+    ? value as Record<string, unknown>
     : {};
 }
 
-function resolveLineFieldSortOrder(field: OrderItemLineCustomField): number {
-  const displayOrder = readObject(field.displayJson).sortOrder;
-  return typeof displayOrder === 'number'
-    ? displayOrder
-    : (field.sortOrder ?? 0);
-}
-
-function resolveLineCustomFieldWidth(field: OrderItemLineCustomField): number {
-  const listWidth = readObject(field.displayJson).listWidth;
-  if (typeof listWidth === 'number' && listWidth > 0) return listWidth;
-  if (field.dataType === 'long_text') return 200;
-  if (field.dataType === 'date' || field.dataType === 'datetime') return 168;
-  if (field.dataType === 'boolean') return 96;
-  return 140;
-}
-
-function getDocumentLineFormDisplayFields(
-  schema: OrderItemDocumentLineCustomFieldSchema | null | undefined,
-): OrderItemLineCustomField[] {
-  return (schema?.fields ?? [])
-    .filter(
-      (field) =>
-        field.isActive !== false &&
-        readObject(field.displayJson).showInForm === true &&
-        (field.fieldKind === 'input' || field.fieldKind === 'formula'),
-    )
-    .slice()
-    .sort((left, right) => resolveLineFieldSortOrder(left) - resolveLineFieldSortOrder(right));
-}
-
-function sumDocumentLineCustomFieldColumnWidths(
-  schema: OrderItemDocumentLineCustomFieldSchema | null | undefined,
-): number {
-  return getDocumentLineFormDisplayFields(schema).reduce(
-    (sum, field) => sum + resolveLineCustomFieldWidth(field),
-    0,
-  );
-}
-
-function getLineFieldOptions(field: OrderItemLineCustomField) {
-  const options = readObject(field.optionsJson).options;
-  if (!Array.isArray(options)) return [];
-  return options
-    .map((option) => {
-      if (typeof option === 'string') return { label: option, value: option };
-      if (!option || typeof option !== 'object') return null;
-      const record = option as Record<string, unknown>;
-      const value =
-        typeof record.value === 'string'
-          ? record.value
-          : typeof record.key === 'string'
-            ? record.key
-            : '';
-      if (!value) return null;
-      return {
-        label: typeof record.label === 'string' ? record.label : value,
-        value,
-        disabled: record.enabled === false,
-      };
-    })
-    .filter((option): option is NonNullable<typeof option> => option !== null);
-}
-
-function toDayjsValue(value: unknown): Dayjs | undefined {
-  if (typeof value !== 'string' || !value) return undefined;
-  const parsed = dayjs(value);
-  return parsed.isValid() ? parsed : undefined;
-}
-
-function renderLineCustomFieldEditor(
-  field: OrderItemLineCustomField,
-  value: unknown,
-  onChange: (next: unknown) => void,
-) {
-  if (
-    field.dataType === 'number' ||
-    field.dataType === 'decimal' ||
-    field.dataType === 'money'
-  ) {
-    return (
-      <InputNumber
-        value={typeof value === 'number' ? value : undefined}
-        onChange={(next) => onChange(next ?? null)}
-        style={{ width: '100%' }}
-        controls={false}
-      />
-    );
-  }
-  if (field.dataType === 'boolean') {
-    return (
-      <Switch checked={value === true} onChange={(checked) => onChange(checked)} />
-    );
-  }
-  if (field.dataType === 'date' || field.dataType === 'datetime') {
-    return (
-      <DatePicker
-        value={toDayjsValue(value)}
-        showTime={field.dataType === 'datetime'}
-        style={{ width: '100%' }}
-        onChange={(date) =>
-          onChange(
-            date
-              ? field.dataType === 'datetime'
-                ? date.toISOString()
-                : date.format('YYYY-MM-DD')
-              : null,
-          )
-        }
-      />
-    );
-  }
-  if (field.dataType === 'select' || field.dataType === 'multi_select') {
-    return (
-      <Select
-        value={value === null ? undefined : value}
-        mode={field.dataType === 'multi_select' ? 'multiple' : undefined}
-        options={getLineFieldOptions(field)}
-        onChange={(next) => onChange(next ?? null)}
-        allowClear
-        showSearch
-        optionFilterProp="label"
-        style={{ width: '100%' }}
-      />
-    );
-  }
-  if (
-    field.dataType === 'long_text' ||
-    field.dataType === 'file' ||
-    field.dataType === 'image'
-  ) {
-    return (
-      <Input.TextArea
-        value={typeof value === 'string' ? value : ''}
-        onChange={(event) => onChange(event.target.value || null)}
-        autoSize={{ minRows: 1, maxRows: 3 }}
-      />
-    );
-  }
-  return (
-    <Input
-      value={typeof value === 'string' ? value : ''}
-      onChange={(event) => onChange(event.target.value || null)}
-      allowClear
-    />
-  );
-}
-
-function createDocumentLineCustomFieldColumns(
-  schema: OrderItemDocumentLineCustomFieldSchema | null | undefined,
-): DocumentLineColumn<OrderItemDraft>[] {
-  return getDocumentLineFormDisplayFields(schema).map((field) => ({
-    key: `line-custom-${field.fieldKey}`,
-    title: field.label,
-    required: field.fieldKind === 'input' && field.requiredPolicy !== 'none',
-    width: resolveLineCustomFieldWidth(field),
-    render: (row, _index, update) => {
-      if (field.fieldKind === 'formula') {
-        return renderCustomFieldCell(field, {
-          computedValues: row.customComputedValues,
-          rawValues: row.customValues,
-          errors: row.customComputedErrors,
-        });
-      }
-      const currentValues = readObject(row.customValues);
-      return renderLineCustomFieldEditor(
-        field,
-        currentValues[field.fieldKey],
-        (value) =>
-          update({
-            customFieldSchemaVersion: schema?.schemaVersion,
-            customValues: { ...currentValues, [field.fieldKey]: value },
-          }),
-      );
-    },
-  }));
+interface CommercialAmountPreview {
+  signature: string;
+  result: import('../sales/order-item-editor-types').OrderItemCommercialLineAmounts;
 }
 
 function buildLineCustomFieldPreviewItems(
@@ -1189,7 +1004,7 @@ export function OrderItemEditor({
   );
   const hasFormulaCustomField = useMemo(
     () =>
-      getDocumentLineFormDisplayFields(lineCustomFieldSchema).some(
+      getDocumentLineCustomFormDisplayFields(lineCustomFieldSchema).some(
         (field) => field.fieldKind === 'formula',
       ),
     [lineCustomFieldSchema],
@@ -1269,7 +1084,7 @@ export function OrderItemEditor({
     [materialCustomFields],
   );
   const lineCustomFieldScrollWidth = useMemo(
-    () => sumDocumentLineCustomFieldColumnWidths(lineCustomFieldSchema),
+    () => sumDocumentLineCustomFieldColumnWidths(lineCustomFieldSchema, 'showInForm'),
     [lineCustomFieldSchema],
   );
   const defaultBatchFields = useMemo<DocumentLineBatchField<OrderItemDraft>[]>(
@@ -1445,11 +1260,16 @@ export function OrderItemEditor({
     const timer = window.setTimeout(() => {
       void Promise.all(
         previewItems.map(async (item) => {
-          const signature = buildOrderItemAmountPreviewSignature(item);
+          const signature = buildOrderItemAmountPreviewSignature(item, {
+            domain: commercialAmountPreviewDomain,
+            documentType: commercialAmountPreviewDocumentType,
+            policyCode: editorCapabilities?.commercialAmountPolicyCode,
+          });
           const result = await previewCommercialAmounts(
             buildOrderItemAmountPreviewRequest(item, {
               domain: commercialAmountPreviewDomain,
               documentType: commercialAmountPreviewDocumentType,
+              policyCode: editorCapabilities?.commercialAmountPolicyCode,
             }),
           );
           return {
@@ -1487,6 +1307,7 @@ export function OrderItemEditor({
     commercialAmountPreviewDocumentType,
     commercialAmountPreviewDomain,
     editorCapabilities?.previewCommercialAmounts,
+    editorCapabilities?.commercialAmountPolicyCode,
     items,
     showCommercialAmountFields,
   ]);
@@ -1529,22 +1350,19 @@ export function OrderItemEditor({
   const resolveDraftAmounts = useCallback(
     (item: OrderItemDraft) => {
       if (!commercialAmountPreviewDocumentType) {
-        return calculateDraftAmounts(item);
+        return editorCapabilities?.calculateCommercialAmounts?.(item)
+          ?? EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS;
       }
       const preview = commercialAmountPreviews[item._key];
-      if (preview?.signature === buildOrderItemAmountPreviewSignature(item)) {
-        return preview.result;
-      }
-      return {
-        ...calculateDraftAmounts(item),
-        amount: null,
-        discountAmount: null,
-        discountedAmount: null,
-        taxAmount: null,
-        totalAmount: null,
-      };
+      return preview?.signature === buildOrderItemAmountPreviewSignature(item, {
+            domain: commercialAmountPreviewDomain,
+            documentType: commercialAmountPreviewDocumentType,
+            policyCode: editorCapabilities?.commercialAmountPolicyCode,
+          })
+        ? preview.result
+        : EMPTY_ORDER_ITEM_DISPLAY_AMOUNTS;
     },
-    [commercialAmountPreviewDocumentType, commercialAmountPreviews],
+    [commercialAmountPreviewDocumentType, commercialAmountPreviewDomain, commercialAmountPreviews, editorCapabilities?.calculateCommercialAmounts, editorCapabilities?.commercialAmountPolicyCode],
   );
   const tableColumns = useMemo<DocumentLineColumn<OrderItemDraft>[]>(() => {
     const discountRateLabel = resolveFieldLabel('discountRate', '折扣%');
@@ -1718,7 +1536,7 @@ export function OrderItemEditor({
     );
 
     columns.push(
-      ...createDocumentLineCustomFieldColumns(lineCustomFieldSchema),
+      ...createDocumentLineCustomFieldLineColumns<OrderItemDraft>(lineCustomFieldSchema),
     );
 
     columns.push({

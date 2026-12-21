@@ -353,6 +353,7 @@ function SchemaField<Values extends object>({
 
   return (
     <Form.Item
+      extra={field.extra}
       dependencies={
         dependencies.length > 0
           ? (dependencies as unknown as NonNullable<FormItemProps['dependencies']>)
@@ -448,13 +449,14 @@ function collectFields<Values extends object>(schema: FormSchema<Values>) {
   );
 }
 
-function clearDependentValues<Values extends object>(
+export function clearFormSchemaDependentValues<Values extends object>(
   changedValues: Partial<Values>,
-  fields: readonly RuntimeFormField<Values>[],
+  schema: FormSchema<Values>,
   form: SchemaFormProps<Values>['form'],
 ) {
   if (Object.keys(changedValues).length === 0) return false;
 
+  const fields = collectFields(schema);
   const changedPaths = collectChangedPaths(changedValues);
   const clearedNames = new Set<string>();
   let cleared = false;
@@ -503,9 +505,7 @@ export function SchemaForm<Values extends object>({
   'aria-labelledby': ariaLabelledBy,
 }: SchemaFormProps<Values>) {
   const formDomId = `sxw-schema-form-${useId()}`;
-  const { token } = theme.useToken();
   const fields = collectFields(schema);
-  const columns = schema.layout?.columns ?? 2;
   const missingRendererNames = new Set(
     fields
       .filter(
@@ -518,7 +518,7 @@ export function SchemaForm<Values extends object>({
     changedValues: Partial<Values>,
     allValues: Values,
   ) => {
-    const cleared = clearDependentValues(changedValues, fields, form);
+    const cleared = clearFormSchemaDependentValues(changedValues, schema, form);
     onValuesChange?.(
       changedValues,
       cleared ? (form.getFieldsValue(true) as Values) : allValues,
@@ -555,6 +555,25 @@ export function SchemaForm<Values extends object>({
       onValuesChange={handleValuesChange}
       scrollToFirstError={false}
     >
+      <SchemaFormFields schema={schema} form={form} disabled={disabled} renderers={renderers} />
+    </Form>
+  );
+}
+
+/** Field layout for an existing Ant Design or ProForm container.
+ * Wire clearFormSchemaDependentValues to the owning form's onValuesChange
+ * when clearOnDependencyChange is used.
+ */
+export function SchemaFormFields<Values extends object>({
+  schema,
+  form,
+  disabled,
+  renderers,
+}: Pick<SchemaFormProps<Values>, 'schema' | 'form' | 'disabled' | 'renderers'>) {
+  const { token } = theme.useToken();
+  const columns = schema.layout?.columns ?? 2;
+  return (
+    <>
       {schema.sections.map((section, index) => (
         <div
           key={section.key}
@@ -569,6 +588,6 @@ export function SchemaForm<Values extends object>({
           />
         </div>
       ))}
-    </Form>
+    </>
   );
 }

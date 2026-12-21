@@ -106,6 +106,8 @@ export type FormSchemaFieldBase<
   placeholder?: string;
   rules?: readonly FormRule[];
   tooltip?: string;
+  /** Decision-critical guidance shown beside the field. */
+  extra?: string;
   validateTrigger?: string | string[];
   /** Every value read by a condition or dynamic option callback must be listed. */
   dependencies?: readonly FormSchemaFieldName<Values>[];
@@ -297,21 +299,49 @@ export type FormSchemaCustomFieldRenderer<Values extends object> = (context: {
   disabled: boolean;
 }) => ReactElement;
 
+declare const formRendererValueType: unique symbol;
+
+/** Associates a custom renderer with the value it accepts in a form field. */
+export type FormSchemaTypedRenderer<Values extends object, Value> =
+  FormSchemaCustomFieldRenderer<Values> & {
+    readonly [formRendererValueType]: (value: Value) => Value;
+  };
+
+export function createFormSchemaRenderer<Values extends object, Value>(
+  renderer: FormSchemaCustomFieldRenderer<Values>,
+): FormSchemaTypedRenderer<Values, Value> {
+  return renderer as FormSchemaTypedRenderer<Values, Value>;
+}
+
 export type FormSchemaRendererRegistry<Values extends object> = Readonly<
   Record<string, FormSchemaCustomFieldRenderer<Values> | undefined>
 >;
 
-type RegisterFormField<Field, Registry> = Field extends { control: 'custom' }
-  ? Field & { rendererKey: RegisteredRendererKey<Registry> }
-  : Field;
+type CompatibleRendererKeys<
+  Values extends object,
+  Name extends FormSchemaFieldName<Values>,
+  Registry,
+> = {
+  [Key in RegisteredRendererKey<Registry>]:
+    Registry[Key] extends { readonly [formRendererValueType]: (value: infer Value) => unknown }
+      ? [NonNullable<FormSchemaFieldValue<Values, Name>>] extends [NonNullable<Value>]
+        ? Key
+        : never
+      : never;
+}[RegisteredRendererKey<Registry>];
 
-/** Checks custom fields against the concrete keys of their renderer map. */
+type RegisterFormField<Values extends object, Field, Registry> =
+  Field extends { control: 'custom'; name: infer Name extends FormSchemaFieldName<Values> }
+    ? Field & { rendererKey: CompatibleRendererKeys<Values, Name, Registry> }
+    : Field;
+
+/** Checks renderer keys and their accepted value types for each custom field. */
 export type FormSchemaForRenderers<
   Values extends object,
   Registry extends FormSchemaRendererRegistry<Values>,
 > = Omit<FormSchema<Values>, 'sections'> & {
   sections: readonly (Omit<FormSchemaSection<Values>, 'fields'> & {
-    fields: readonly RegisterFormField<FormFieldSchema<Values>, Registry>[];
+    fields: readonly RegisterFormField<Values, FormFieldSchema<Values>, Registry>[];
   })[];
 };
 

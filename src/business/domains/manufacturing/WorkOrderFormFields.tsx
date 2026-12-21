@@ -14,7 +14,9 @@ import { BomCostSnapshotEditor } from './BomCostSnapshotEditor';
 import { DrawingFilesInline } from '../shared/DrawingFilesInline';
 import { MaterialSelectField } from '../inventory/MaterialFilteredSelect';
 import { ProductionBomSelect } from './ProductionBomSelect';
+import { getWorkOrderEditableFields } from './work-order-form-policy';
 import type {
+  WorkOrderEditableField,
   WorkOrderFormFieldsCapabilities,
   WorkOrderFormFieldsProps,
 } from './work-order-form-types';
@@ -271,7 +273,8 @@ function WorkOrderBomSnapshotField() {
 
 /** @sunxu-layer business @sunxu-domain manufacturing @sunxu-reason Keeps the work-order create/edit fields, route reset rules, snapshots, and host-owned source requests.*/
 export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormFieldsProps) {
-  const isDraftRecord = !record || record.status === 'draft';
+  const editableFields = record ? getWorkOrderEditableFields(record, capabilities) : undefined;
+  const canEdit = (field: WorkOrderEditableField) => !editableFields || editableFields.has(field);
   const requirePlanStartTimeOnManualCreate =
     !record && capabilities.requirePlanStartTimeOnManualCreate;
 
@@ -314,12 +317,14 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
         <ProFormText name="status" hidden />
         <ProFormDigit
           name="plannedQty"
+          disabled={!canEdit('plannedQty')}
           {...capabilities.getProductionFieldHelpProps('计划数量', 'plannedQty')}
           rules={[{ required: true, message: '请输入计划数量' }]}
           min={1}
         />
         <ProFormDigit
           name="priority"
+          disabled={!canEdit('priority')}
           {...capabilities.getAutoFieldHelpProps('优先级')}
           initialValue={record ? undefined : 5}
           min={1}
@@ -329,6 +334,7 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
         />
         <ProFormDatePicker
           name="planStartTime"
+          disabled={!canEdit('planStartTime')}
           {...capabilities.getProductionFieldHelpProps('计划开始日期', 'workOrderPlanStartDate')}
           rules={
             requirePlanStartTimeOnManualCreate
@@ -339,6 +345,7 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
         />
         <ProFormDatePicker
           name="planEndTime"
+          disabled={!canEdit('planEndTime')}
           {...capabilities.getProductionFieldHelpProps('计划结束日期', 'planEndDate')}
           fieldProps={{ style: { width: '100%' } }}
         />
@@ -353,7 +360,7 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
               emptyText="该物料没有匹配的有效工艺路线"
               showSearch
               fetchDataOnSearch
-              disabled={!materialId || !isDraftRecord}
+              disabled={!materialId || !canEdit('routeId')}
               params={{ materialId, planStartTime }}
               request={routeRequest}
               capabilities={capabilities}
@@ -417,6 +424,7 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
         </ProFormDependency>
         <ProFormSelect
           name="assigneeId"
+          disabled={!canEdit('assigneeId')}
           {...capabilities.getAutoFieldHelpProps('负责人')}
           showSearch
           initialValue={record ? undefined : capabilities.currentUser?.id}
@@ -431,6 +439,7 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
         />
         <WorkOrderConfigurableSelect
           name="customerId"
+          disabled={!canEdit('customerId')}
           label={capabilities.getAutoFieldHelpProps('客户').label ?? '客户'}
           {...capabilities.getAutoFieldHelpProps('客户')}
           configTarget="customer"
@@ -451,7 +460,7 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
               configWhen={() => Boolean(materialId)}
               emptyText="该物料当前没有可选入库仓库"
               showSearch
-              disabled={!isDraftRecord || !materialId}
+              disabled={!canEdit('receiptWarehouseId') || !materialId}
               debounceTime={300}
               request={(params) =>
                 capabilities.requestReceiptWarehouseOptions(
@@ -474,16 +483,18 @@ export function WorkOrderFormFields({ record, capabilities }: WorkOrderFormField
         </ProFormDependency>
         <ProFormDatePicker
           name="dueDate"
+          disabled={!canEdit('dueDate')}
           {...capabilities.getProductionFieldHelpProps('交货期限', 'dueDate')}
           fieldProps={{ style: { width: '100%' } }}
         />
-        {isDraftRecord ? (
+        {canEdit('drawingUrls') ? (
           <Form.Item name="drawingUrls" {...capabilities.getAutoFieldHelpProps('专用执行图纸')}>
             <DrawingFilesInline editable emptyText="未上传时使用物料图纸快照" />
           </Form.Item>
         ) : null}
         <ProFormTextArea
           name="description"
+          disabled={!canEdit('description')}
           {...capabilities.getAutoFieldHelpProps('备注')}
           fieldProps={{ rows: 3 }}
         />

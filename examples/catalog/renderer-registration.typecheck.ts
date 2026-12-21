@@ -1,7 +1,7 @@
 import { createListCustomFilter } from '../../src';
 import type {
   FormSchemaForRenderers,
-  FormSchemaCustomFieldRenderer,
+  FormSchemaTypedRenderer,
   ListFieldFilterSchema,
   ListFilterRendererContext,
   ListFilterRendererRegistry,
@@ -31,9 +31,10 @@ type CheckedList = ListSchemaForRenderers<ListSchema<Row, Filters>, typeof listR
 type ListField = CheckedList['fields'][number];
 type ActiveColumn = { key: 'active'; title: '启用'; dataIndex: 'active' };
 
-type FormValues = { assignee?: string };
+type FormValues = { assignee?: string; quantity?: number };
 declare const formRenderers: {
-  'person-picker': FormSchemaCustomFieldRenderer<FormValues>;
+  'person-picker': FormSchemaTypedRenderer<FormValues, string>;
+  'quantity-picker': FormSchemaTypedRenderer<FormValues, number>;
 };
 type FormField = FormSchemaForRenderers<FormValues, typeof formRenderers>['sections'][number]['fields'][number];
 type AssigneeField = { name: 'assignee'; label: '负责人'; control: 'custom' };
@@ -48,6 +49,8 @@ export type RendererRegistrationContract = [
   Reject<Accepts<ListField, ActiveColumn & { filter: { control: 'custom'; rendererKey: 'missing' } }>>,
   Pass<Accepts<FormField, AssigneeField & { rendererKey: 'person-picker' }>>,
   Reject<Accepts<FormField, AssigneeField & { rendererKey: 'missing' }>>,
+  Reject<Accepts<FormField, AssigneeField & { rendererKey: 'quantity-picker' }>>,
+  Pass<Accepts<FormField, { name: 'quantity'; label: '数量'; control: 'custom'; rendererKey: 'quantity-picker' }>>,
   Pass<Accepts<ListFieldFilterSchema<Filters, 'active'>, { control: 'boolean' }>>,
   Pass<Accepts<ListFieldFilterSchema<{ active?: string | boolean }, 'active'>, { control: 'boolean' }>>,
   Reject<Accepts<ListFieldFilterSchema<{ active: string }, 'active'>, { control: 'boolean' }>>,

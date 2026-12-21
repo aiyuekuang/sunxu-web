@@ -25,6 +25,7 @@
 | `PageHeader` | 识别当前页面并放置页级动作 | AntD `Breadcrumb` / `Typography`；`headingLevel` 默认 1 |
 | `ListScreenContainer` | 组织特殊列表的标题、紧邻工具栏和单一结果区 | `ScreenContainer` + `PageHeader`；标准 CRUD 列表优先用 `ProTableSun` |
 | `ProTableSun` | 以 `ListSchema` 声明字段、查询、范围/状态、Facet、视图、AntD Table 列、分页、选择和操作；表格默认显示行列分隔线，空结果占位行下方保留通栏底线，`table.bordered: false` 可关闭；布局与交互由工作台固定，服务与业务副作用由宿主注入 | AntD `Form` / `Table` / `Input` / `Select` / `Drawer` + Sunxu `StatusTabs` / `RowActions` |
+| `SchemaFormFields` | 在已有表单容器中渲染 Schema 字段区 | AntD Form / ProForm；依赖清空由容器调用辅助函数 |
 | `SchemaForm` | 以 `FormSchema` 声明标准单记录表单的字段、分组、规则、条件与响应式栅格 | AntD `Form` / `Form.Item` 与基础输入控件；表单容器与提交流程由宿主提供 |
 | `ListKeywordSearch` | 统一单一关键词列表查询的输入、清空、提交和可选折叠呈现；查询字段、草稿与请求由宿主提供 | AntD 6.7 `Input.Search` + `Button` |
 | `PaginationSummary` | 在分页栏左侧显示宿主提供的筛选结果摘要 | AntD `Pagination.showTotal`；统计口径由宿主提供 |
@@ -300,8 +301,9 @@
 ### `SchemaForm`
 
 - **职责**：用 `FormSchema<Values>` 配置可复用的单记录字段、分组顺序、AntD 表单规则、依赖条件和响应式栅格；组件使用 AntD `Form`、`Form.Item` 与基础输入控件。它只拥有表单字段区，不承载页面/Modal/Drawer 外壳或固定操作栏。
-- **公开 API**：`schema` 必填，含稳定 `id`、`schemaVersion`、可选 `layout.columns: 1 | 2 | 3` 以及有序 `sections[]`；分组含 `key/title/visibleWhen/fields[]`。字段用 `name/label/control` 声明路径、可见名称与控件，公共配置有 `span/placeholder/rules/tooltip/validateTrigger/dependencies/visibleWhen/disabledWhen/clearOnDependencyChange/preserve`。控件为 `text/textarea/number/select/multiSelect/radio/switch/date/dateRange/dateTime/custom`；候选使用静态数组或依赖当前表单值的纯同步函数，业务远程候选由具名 renderer 承接。`SchemaForm` 接收宿主 `form: FormInstance<Values>`、`initialValues`、`disabled`、`renderers`、必填 `onFinish`、可选 `onValuesChange/onFinishFailed` 和 `aria-labelledby`。
-- **字段组件复用**。简单字段使用 `FormSchema` 的内置控件，复杂字段以 `control: 'custom'` 和 `rendererKey` 引用宿主 `renderers` 中复用标准组件的回调。`SchemaForm` 负责创建绑定该字段的 `Form.Item`。renderer 返回单个受控控件，由该控件接收 `Form.Item` 注入的 `value` 或 `checked`、`onChange` 和无障碍属性。普通 AntD Form 或 ProForm 可以通过 JSX 直接复用同一标准控件，或使用已经封装字段绑定的领域组件。宿主先用 `satisfies FormSchemaRendererRegistry<Values>` 声明 renderer 映射，再用 `FormSchemaForRenderers<Values, typeof renderers>` 声明 schema。字段的 key 由映射推导，组件 props 在 renderer 内通过 JSX 检查；运行时加载的配置继续使用缺失诊断。参见[组件目录与归一化接入](./component-usage-policy.md#组件目录与归一化接入)。
+- **公开 API**：`schema` 必填，含稳定 `id`、`schemaVersion`、可选 `layout.columns: 1 | 2 | 3` 以及有序 `sections[]`；分组含 `key/title/visibleWhen/fields[]`。字段用 `name/label/control` 声明路径、可见名称与控件，公共配置有 `span/placeholder/rules/tooltip/extra/validateTrigger/dependencies/visibleWhen/disabledWhen/clearOnDependencyChange/preserve`。控件为 `text/textarea/number/select/multiSelect/radio/switch/date/dateRange/dateTime/custom`；候选使用静态数组或依赖当前表单值的纯同步函数，业务远程候选由具名 renderer 承接。`SchemaForm` 接收宿主 `form: FormInstance<Values>`、`initialValues`、`disabled`、`renderers`、必填 `onFinish`、可选 `onValuesChange/onFinishFailed` 和 `aria-labelledby`。
+- **字段组件复用**。简单字段使用 `FormSchema` 的内置控件，复杂字段以 `control: 'custom'` 和 `rendererKey` 引用宿主 `renderers` 中复用标准组件的回调。`SchemaForm` 负责创建绑定该字段的 `Form.Item`。renderer 返回单个受控控件，由该控件接收 `Form.Item` 注入的 `value` 或 `checked`、`onChange` 和无障碍属性。普通 AntD Form 或 ProForm 可以通过 JSX 直接复用同一标准控件，或使用已经封装字段绑定的领域组件。宿主用 `createFormSchemaRenderer<Values, Value>` 为 renderer 声明字段值类型，再用 `satisfies FormSchemaRendererRegistry<Values>` 和 `FormSchemaForRenderers<Values, typeof renderers>` 检查映射及 schema。自定义字段只接受值类型兼容的 renderer key，控件 props 在 renderer 内通过 JSX 检查。原先使用严格映射类型的调用方需为回调增加类型工厂；普通 `FormSchema` 仍支持直接注册回调。运行时加载的配置继续使用缺失诊断。参见[组件目录与归一化接入](./component-usage-policy.md#组件目录与归一化接入)。
+- **现有容器复用**：`SchemaFormFields` 在已有 AntD Form 或 ProForm 中渲染字段区，接收 `schema/form/disabled/renderers`。使用 `clearOnDependencyChange` 时，容器在 `onValuesChange` 中调用 `clearFormSchemaDependentValues(changedValues, schema, form)`，按依赖链清空字段。
 - **值与动作边界**：AntD Form 管理字段状态和校验；日期字段的 Form 值为 AntD 日期对象，由宿主转换 DTO。宿主管理表单容器、记录加载/切换后的重置、远程候选、权限、请求、提交反馈及成功后的刷新/关闭；业务明细行、公式、上传导入和多步骤流程继续使用领域表单或 ProForm，不扩展成通用 schema DSL。
 - **与 ProForm 的边界**：ProForm 是可从根出口直接使用的高层表单组件；当场景需要 ProForm 的提交/容器/高级字段能力，直接使用上游组件。`SchemaForm` 只在多个记录表单重复同一字段声明、分组与栅格配置且这些约束能被纯配置表达时使用；它不是 ProForm 的复制、包装或兼容层。一次性简单表单继续直接使用 AntD Form。
 - **可访问性/布局**：Schema 数组顺序同时决定 DOM 和 Tab 顺序；有标题的分组用 `fieldset/legend`，标签由字段 schema 生成。宽屏列数由 `layout.columns` 限制，窄屏单列，textarea 默认跨整行。页面级滚动内容和固定 footer 由 `FormScreenContainer` 管理。
@@ -871,9 +873,14 @@
 - **布局与行行为**：保留 inline/card/table 三种布局，新增行、最小行数、复制/删除门控、临时件/档案物料切换、数量错误提示、物料选择后的联动回调、展开内容插槽、紧凑密度、列宽记忆与汇总行。表格新增、插入、复制和删除等操作基于最新行状态提交，保留操作前刚编辑的单元格值。
 - **业务字段**：保留单价/币种、商业金额折扣与税率、含税/未税口径、物料字段摘要、单据行自定义字段与公式预览、批量复制/删除和批量字段覆盖。
 - **`DocumentLineEditableTable`**：共享表格能力不足以覆盖业务列宽 key、展开行、Summary、compact 样式及来源行删除校验，因此在业务组件套件增加适配器；仍复用 Sunxu `ResizableTable` / `ResizableProTable`、`DocumentLineBatchSettingsButton` 和 `BatchFieldSettingsButton`。`minRows` 仅在删除后补齐空白行，单行删除仍可用，来源业务的 `canRemoveRows` 是删除限制的权威入口。
+- **金额策略**：预览请求由宿主提供，`commercialAmountPolicyCode` 默认为 `default`，策略或明细变化后旧预览失效。没有可用预览时金额显示为空；未指定预览单据类型时，宿主可显式提供 `calculateCommercialAmounts`，也可选择公开的 `calculateOrderItemAmounts`。
 - **宿主能力**：物料/币种服务、字典与配置入口、客户/单据字段 schema、公式预览、金额策略试算与可选字段帮助通过 `BusinessUiProvider.orderItemEditorCapabilities` 注入。组件不直接访问 host API 或权限码。
 - **目录和证据**：`OrderItemEditorDemo` 可切换三种布局，使用确定性物料/币种/金额 mock。当前 UV 暂停期间未执行真实浏览器视口、键盘表格滚动和业务 API 对接验收，状态为 `UNVERIFIED`。
 
 当前新增 wrapper 的 props/状态契约已记录；真实目录渲染、响应式几何、键盘操作及深色主题的最终证据在 `docs/verification/`。未记录的状态都为 `UNVERIFIED`，不能根据 API 推断为已通过。
 
 - 本次批号候选查询失败重试、范围切换、扫码长度校验及盘点行分页和保质期日期的界面渲染与交互为 `UNVERIFIED`。盘点范围调整保留有效快照的未变行实盘；显式重取快照由宿主通过 `refreshSnapshot` 执行，变更行与失效快照按服务端规则处理。
+
+### 工单编辑字段策略
+
+`WorkOrderFormFields` 和 `WorkOrderFormDrawer` 共用编辑字段策略。宿主可通过 `resolveEditableFields(record)` 返回可编辑字段列表，控制界面与更新请求中允许提交的字段。未提供时使用现有规则，草稿开放路线、入库仓库和专用图纸，其他状态关闭这些字段。创建表单不应用记录编辑策略。

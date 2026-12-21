@@ -94,7 +94,14 @@ export interface WorkOrderFormValues extends Record<string, unknown> {
   status?: string;
 }
 
+export type WorkOrderEditableField =
+  | 'plannedQty' | 'priority' | 'planStartTime' | 'planEndTime'
+  | 'routeId' | 'assigneeId' | 'customerId' | 'receiptWarehouseId'
+  | 'dueDate' | 'drawingUrls' | 'description';
+
 export interface WorkOrderFormFieldsCapabilities {
+  /** Host may supply the editable fields for the current record's business state. */
+  resolveEditableFields?: (record: WorkOrderDetailRecord) => readonly WorkOrderEditableField[];
   currentUser: WorkOrderReportUser | null;
   requirePlanStartTimeOnManualCreate: boolean;
   getAutoFieldHelpProps: (label: string) => WorkOrderFormFieldHelpProps;
