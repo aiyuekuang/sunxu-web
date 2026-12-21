@@ -1026,6 +1026,7 @@ function ProTableSunInstance<
   const [facetCompact, setFacetCompact] = useState(false);
   const [facetSearch, setFacetSearch] = useState('');
   const [filterSearch, setFilterSearch] = useState('');
+  const filterNavigationRef = useRef<HTMLElement>(null);
   const [pendingFilterFocus, setPendingFilterFocus] = useState<{ fieldKey: string; placement: 'quick' | 'advanced' }>();
   const [viewportWidth, setViewportWidth] = useState(() => typeof window === 'undefined' ? 1280 : window.innerWidth);
   const [notice, setNotice] = useState<ActionNotice>();
@@ -3550,6 +3551,8 @@ function ProTableSunInstance<
       'input:not([disabled]):not([type="hidden"]), textarea:not([disabled]), button:not([disabled]), [role="combobox"]:not([aria-disabled="true"]), [tabindex]:not([tabindex="-1"])',
     )).find((control) => control.getClientRects().length > 0);
     (firstControl ?? group).focus({ preventScroll: true });
+    // Account for the wrapped navigation at the top of the drawer scroll area.
+    group.style.scrollMarginBlockStart = `${(filterNavigationRef.current?.offsetHeight ?? 0) + 16}px`;
     group.scrollIntoView({ block: 'start', inline: 'nearest' });
   };
 
@@ -3566,7 +3569,7 @@ function ProTableSunInstance<
       <>
         {!matches.length ? <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="没有匹配的筛选字段" /> : null}
         {targets.length > 1 ? (
-          <nav className="sxw-list-schema-workbench__filter-nav" aria-label="跳转到筛选分组">
+          <nav ref={filterNavigationRef} className="sxw-list-schema-workbench__filter-nav" aria-label="跳转到筛选分组">
             {targets.map((group) => (
               <Button
                 key={group.key}

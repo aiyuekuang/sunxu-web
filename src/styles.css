@@ -1400,13 +1400,17 @@
 }
 
 .sxw-list-schema-workbench__filter-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 8px;
   padding: 4px;
   border-radius: var(--ant-border-radius, 6px);
-  background: var(--ant-color-fill-quaternary, #f5f6f8);
+  background: var(--ant-color-bg-container, var(--sxw-surface, #fff));
+  border: 1px solid var(--ant-color-border-secondary, var(--sxw-border, #ebebeb));
 }
 
 .sxw-list-schema-workbench__filter-nav > button {
