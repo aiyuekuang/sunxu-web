@@ -314,15 +314,15 @@
 
 .sxw-resizable-table .ant-table-thead > tr > th {
   padding: 6px 10px;
-  color: var(--sxw-text-secondary, #475467);
+  color: var(--sxw-table-header-text, var(--sxw-text-secondary, #475467));
   font-size: 13px;
   font-weight: 600;
-  background: var(--sxw-bg-subtle, var(--ant-color-fill-quaternary, #fafbfc));
+  background: var(--sxw-table-header-bg, var(--sxw-bg-subtle, var(--ant-table-header-bg, var(--ant-color-fill-quaternary, #fafbfc))));
 }
 
 .sxw-resizable-table .ant-table-thead > tr > .ant-table-cell-fix-left,
 .sxw-resizable-table .ant-table-thead > tr > .ant-table-cell-fix-right {
-  background: var(--sxw-bg-subtle, var(--ant-color-fill-quaternary, #fafbfc));
+  background: var(--sxw-table-header-bg, var(--sxw-bg-subtle, var(--ant-table-header-bg, var(--ant-color-fill-quaternary, #fafbfc))));
 }
 
 .sxw-resizable-table .ant-table-tbody > tr > .ant-table-cell-fix-left,

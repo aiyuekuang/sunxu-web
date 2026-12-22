@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { CSSProperties } from 'react';
 import { AppstoreOutlined, BellOutlined, MobileOutlined } from '@ant-design/icons';
 import {
   Alert,
@@ -207,53 +208,69 @@ export function ApplicationShellComponentsDemo() {
             onSelect={() => setMenuQuery('')}
           />
 
-          <BusinessSideNavView
-            activePrimaryKey="purchase"
-            activePrimaryTitle="采购管理"
-            primaryItems={[
-              {
-                key: 'purchase',
-                path: '/purchase/orders',
-                title: '采购',
-                icon: <AppstoreOutlined />,
-                active: true,
-                hasChildren: true,
-                sections: [],
-              },
-            ]}
-            sections={[
-              {
-                key: 'documents',
-                title: '采购单据',
-                items: [
-                  {
-                    key: 'orders',
-                    path: '/purchase/orders',
-                    title: '采购订单',
-                    active: true,
-                  },
-                  {
-                    key: 'inquiries',
-                    path: '/purchase/inquiries',
-                    title: '采购询价',
-                    active: false,
-                  },
-                ],
-              },
-            ]}
-            collapsed={navCollapsed}
-            onCollapse={setNavCollapsed}
-            search={
-              <MenuSearchInput
-                value={sideMenuQuery}
-                options={[]}
-                onSearch={setSideMenuQuery}
-                onSelect={setSideMenuQuery}
-              />
-            }
-            onPrimarySelect={() => undefined}
-            onNavigate={() => undefined}
-          />
+          <div style={{
+            '--sxw-sider-rail-bg': '#dfe3eb',
+            '--sxw-sider-nav-bg': '#f9f9f9',
+            '--sxw-sider-border': '#d6d9e0',
+            '--sxw-sider-text': '#454b54',
+            '--sxw-sider-active-soft-bg': '#e5e5ed',
+            '--sxw-sider-active-text': '#202124',
+            '--sxw-sider-primary-active-bg': '#f9f9f9',
+            '--sxw-sider-primary-active-text': '#007c25',
+            '--sxw-sider-primary-active-shadow': 'none',
+            '--sxw-sider-active-icon-bg': 'transparent',
+            '--sxw-sider-active-icon-text': '#007c25',
+            '--sxw-sider-active-icon-shadow': 'none',
+            '--sxw-sider-active-indicator': 'transparent',
+          } as CSSProperties}>
+            <BusinessSideNavView
+              activePrimaryKey="purchase"
+              activePrimaryTitle="采购管理"
+              primaryItems={[
+                {
+                  key: 'purchase',
+                  path: '/purchase/orders',
+                  title: '采购',
+                  icon: <AppstoreOutlined />,
+                  active: true,
+                  hasChildren: true,
+                  sections: [],
+                },
+              ]}
+              sections={[
+                {
+                  key: 'documents',
+                  title: '采购单据',
+                  items: [
+                    {
+                      key: 'orders',
+                      path: '/purchase/orders',
+                      title: '采购订单',
+                      active: true,
+                    },
+                    {
+                      key: 'inquiries',
+                      path: '/purchase/inquiries',
+                      title: '采购询价',
+                      active: false,
+                    },
+                  ],
+                },
+              ]}
+              collapsed={navCollapsed}
+              onCollapse={setNavCollapsed}
+              search={
+                <MenuSearchInput
+                  value={sideMenuQuery}
+                  options={[]}
+                  onSearch={setSideMenuQuery}
+                  onSelect={setSideMenuQuery}
+                />
+              }
+              onPrimarySelect={() => undefined}
+              onNavigate={() => undefined}
+            />
+          </div>
 
           <Space>
             <HeaderActionButton aria-label="打开移动应用示例">

@@ -453,6 +453,8 @@
 
 ### `ResizableProTable` 与 `ResizableTable`
 
+- **表头主题**：`--sxw-table-header-bg` 和 `--sxw-table-header-text` 可配置普通及固定列表头的底色与文字。未设置时沿用共享表面令牌和 Ant Design 表头令牌。
+
 - **职责与入口**：`ResizableProTable<T, U>` 保留 ProTable API，`ResizableTable<T>` 保留 Ant Design Table API；列 schema、数据源、查询请求、权限、业务动作及分页策略仍由宿主提供。从 `sunxu-web/business/shared/table` 导入。该窄入口仅装载表格相关模块，避免表格消费者加载附件/PDF 预览模块；同时需要同领域其他共享组件时，可分别从 `sunxu-web/business/shared` 导入。`resizable={false}` 关闭宽度拖拽适配，但仍保留适用的业务表格行为。
 - **宽度和布局持久化**：`resizable` 可设为布尔值或 `ResizableTableConfig`。默认列宽 120px、最小 48px、最大不限、拖拽结束防抖 500ms；`defaultWidth`、`minConstraints`、`maxConstraints`、`debounceWaitTime` 可覆盖。`persistenceKey` 默认按列生成，也可提供稳定业务 key 或设为 `false`；`persistenceType` 默认 `localStorage`，可选 `sessionStorage`。ProTable 的列宽状态与可见/顺序状态分别保存，排序状态由独立的 `sortPersistenceKey` 保存；`sortMigration` 可只替换已知旧默认排序。用户显式重置列设置时，宽度缓存同步重置。
 - **行号与列策略**：分页列表默认增加固定左侧“序号”列，跨页使用全局行号；可用 `showRowIndex={false}` 关闭。`ROW_INDEX_COLUMN_KEY` 从 `sunxu-web/business/shared/table` 导出，供宿主在个人视图快照中排除组件生成的行号。ProTable 默认按需为创建/更新时间列补充仅日期伴列；场景已有重复日期信息时传 `showAuditDateColumns={false}`。`materialColumnPriority` 缺省按物料名称、编码、规格、单位、主数量、辅助数量、业务上下文、扩展列、辅助信息和操作列整理默认列序；`'preserve'` 或 `{ mode: 'preserve' }` 保留声明次序，`false` 完全关闭整理，ProTable 用户保存的显式列序仍优先。不会把隐藏查询字段导出为业务列。
@@ -865,6 +867,7 @@
 - **`AppDownloadPanel`** 与 **`SupportQRCode`**：二维码始终由宿主通过 `qrCode` slot 提供；下载面板要求 `applicationName` 和 `appStoreSearchName`，可选 `appStoreInstruction` 与 `serverAddressInstruction`，接收加载、下载地址、版本和服务器地址；支持二维码接收账号及 vertical/horizontal 布局。未加载、加载中、无下载项及可复制文本由组件呈现，发布请求、应用商店名称、二维码内容和联系数据仍由宿主拥有。下载面板宽度上限 280px；支持卡片受父容器限制，横向模式可换行。
 - **`AnnouncementBanner`**：接收公告快照、可见状态和 `onOpen`；保留优先级标签、多个公告轮播、数量、关闭当前公告和读屏名称。空列表/宿主隐藏时不渲染。
 - **`MenuSearchInput`** 与 **`BusinessSideNavView`**：菜单搜索为受控输入，宿主传入过滤候选及路径选择回调；侧栏只呈现宿主给出的主次菜单、当前选中项、折叠状态和导航回调，权限过滤、路由判断与菜单快捷键留在宿主。
+- **侧栏主题**：宿主可通过 `--sxw-sider-*` 变量配置侧栏。主项选中支持 `--sxw-sider-primary-active-bg`、`--sxw-sider-primary-active-text`、`--sxw-sider-primary-active-shadow`，图标支持 `--sxw-sider-active-icon-bg`、`--sxw-sider-active-icon-text`、`--sxw-sider-active-icon-shadow`，子项指示线支持 `--sxw-sider-active-indicator`。未配置时沿用原有选中样式。使用弹出菜单时须在弹层可继承的祖先上提供变量。
 - **目录和证据**：`ApplicationShellComponentsDemo` 展示以上组件的公开 props 和宿主注入边界；SSR 契约测试覆盖 accessible name、通知加载/空/未读、主题选择语义、二维码 slot、公告隐藏/优先级、搜索候选和侧栏折叠。真实目录路由截图、键盘交互、窄屏几何和 DOM 溢出未取得，均为 `UNVERIFIED`。
 
 #### host `OrderItemEditor`

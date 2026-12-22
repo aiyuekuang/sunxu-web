@@ -79,9 +79,9 @@
 }
 
 .sxw-business-side-nav-primary-item-active {
-  color: var(--sxw-sider-active-text, #ffffff);
-  background: var(--sxw-sider-active-soft-bg, rgba(37, 99, 235, 0.16));
-  box-shadow: inset 0 0 0 1px var(--sxw-sider-border, rgba(255, 255, 255, 0.08));
+  color: var(--sxw-sider-primary-active-text, var(--sxw-sider-active-text, #ffffff));
+  background: var(--sxw-sider-primary-active-bg, var(--sxw-sider-active-soft-bg, rgba(37, 99, 235, 0.16)));
+  box-shadow: var(--sxw-sider-primary-active-shadow, inset 0 0 0 1px var(--sxw-sider-border, rgba(255, 255, 255, 0.08)));
 }
 
 .sxw-business-side-nav-primary-icon {
@@ -106,8 +106,9 @@
 
 .sxw-business-side-nav-primary-item-active
   .sxw-business-side-nav-primary-icon {
-  background: var(--sxw-sider-active-bg, #1677ff);
-  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+  color: var(--sxw-sider-active-icon-text, inherit);
+  background: var(--sxw-sider-active-icon-bg, var(--sxw-sider-active-bg, #1677ff));
+  box-shadow: var(--sxw-sider-active-icon-shadow, 0 6px 14px rgba(0, 0, 0, 0.18));
 }
 
 .sxw-business-side-nav-primary-title {
@@ -370,7 +371,7 @@
   bottom: 9px;
   left: 3px;
   width: 3px;
-  background: var(--sxw-sider-active-bg, #1677ff);
+  background: var(--sxw-sider-active-indicator, var(--sxw-sider-active-bg, #1677ff));
   border-radius: 999px;
   content: "";
 }
