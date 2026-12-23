@@ -78,12 +78,16 @@ export function SalesDetailLedgerComponentsDemo() {
   const deliveryDetail: SaleDeliveryActionDrawerModel = useMemo(() => ({
     ...demoDelivery,
     warehouseId: 'warehouse-demo',
+    sourceOrderNos: ['XS-2026-018', 'XS-2026-019'],
     deliveryDate: '2026-11-20',
     remarks: '目录演示销售出库单',
     attachmentUrls: [],
     items: [
       {
         id: saleDeliveryRow.id,
+        sourceOrderNo: 'XS-2026-018',
+        sourceOrderLineNo: 2,
+        serialNumbers: ['SN-018-001', 'SN-018-002'],
         materialId: demoMaterial.id,
         quantity: 12,
         batchNo: 'LOT-2026-018',

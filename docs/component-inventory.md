@@ -80,7 +80,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；退货编辑在工作区全屏按退货信息、明细和扣款分组，短动作保留原窗口；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
 | `SaleOrderShipActionModal`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
 | `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入。订单行标准标签可由宿主覆盖 |
-| `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情及执行操作，数据和权限由宿主注入 |
+| `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情、合并来源订单及执行操作，数据和权限由宿主注入。明细面板展示来源订单行和成品序列号 |
 | `PackageSpecManager`、`PackageUnitCreateDrawer`（`sunxu-web/business`） | 保留包装规格维护、可包装来源筛选、箱规建议、创建校验和权限门控；规格表单在工作区全屏按物料包装、数量范围和状态分组；数据请求、字典、配置入口和消息由宿主注入 |
 | `SaleOrderFulfillmentScenarioField`、`SaleOrderSettlementModeField`（`sunxu-web/business/sales`） | 复用 ProForm 字段，允许宿主覆盖显示标签并保留履约、结算联动 |
 | `CustomerOrderPortalQrModal`（`sunxu-web/business`） | 保留客户门户二维码、全局展示配置、字段选择和库存可见性设置；权限、请求、门户 URL、二维码 renderer 与消息由宿主注入 |

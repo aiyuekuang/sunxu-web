@@ -451,6 +451,36 @@ function SaleDeliveryItemsForOrder({
       width: 126,
       align: 'right',
     },
+    ...(order.items?.some((item) => item.sourceOrderNo)
+      ? [{
+          title: '来源订单 / 行',
+          key: 'sourceOrder',
+          width: 180,
+          render: (_: ReactNode, item: SaleDeliveryItemRecord) =>
+            item.sourceOrderNo
+              ? `${item.sourceOrderNo}${item.sourceOrderLineNo ? ` / ${item.sourceOrderLineNo}` : ''}`
+              : '-',
+        }]
+      : []),
+    ...(order.items?.some((item) => item.serialNumbers?.length)
+      ? [{
+          title: '成品序列号',
+          key: 'serialNumbers',
+          width: 180,
+          render: (_: ReactNode, item: SaleDeliveryItemRecord) => {
+            const serials = item.serialNumbers?.join('、');
+            return serials ? (
+              <Typography.Text
+                ellipsis={{ tooltip: serials }}
+                copyable={{ text: serials }}
+                style={{ maxWidth: '100%' }}
+              >
+                {serials}
+              </Typography.Text>
+            ) : '-';
+          },
+        }]
+      : []),
     ...createMaterialCustomFieldColumns<SaleDeliveryItemRecord>(
       [...materialCustomFields],
       { getMaterial: (record) => record.material },

@@ -19,12 +19,16 @@ const initialDelivery: SaleDeliveryDetailRecord = {
   deliveryNo: 'XSCK-2026-018',
   status: 'draft',
   warehouseId: 'warehouse-demo',
+  sourceOrderNos: ['XS-2026-018'],
   availableActions: ['update'],
   priceVisible: true,
   items: [
     {
       id: 'delivery-line-demo',
       saleOrderItemId: 'sale-order-line-demo',
+      sourceOrderNo: 'XS-2026-018',
+      sourceOrderLineNo: 1,
+      serialNumbers: ['SN-018-001', 'SN-018-002'],
       materialId: 'material-demo',
       quantity: 12,
       batchNo: 'LOT-2026-018',

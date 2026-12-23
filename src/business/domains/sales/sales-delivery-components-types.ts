@@ -28,9 +28,13 @@ export interface SaleDeliveryMaterialSnapshot {
 export interface SaleDeliveryItemRecord {
   id: string;
   saleOrderItemId?: string | null;
+  sourceOrderId?: string | null;
+  sourceOrderNo?: string | null;
+  sourceOrderLineNo?: number | null;
   materialId: string;
   quantity: number | string;
   batchNo?: string | null;
+  serialNumbers?: string[] | null;
   locationId?: string | null;
   storageLocationSnapshot?: string | null;
   remarks?: string | null;
@@ -63,6 +67,7 @@ export interface SaleDeliveryDetailRecord {
   deliveryNo?: string | null;
   status?: string;
   warehouseId: string;
+  sourceOrderNos?: string[] | null;
   availableActions: string[];
   priceVisible?: boolean;
   items?: SaleDeliveryItemRecord[] | null;

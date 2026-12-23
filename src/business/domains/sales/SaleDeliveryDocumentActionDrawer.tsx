@@ -129,7 +129,9 @@ function SaleDeliveryDocumentActionDrawerContent({
           },
           {
             title: '销售订单',
-            render: () => order.saleOrder?.orderNo || '-',
+            render: () => order.sourceOrderNos?.length
+              ? order.sourceOrderNos.join('、')
+              : order.saleOrder?.orderNo || '-',
           },
           {
             title: '出库仓库',

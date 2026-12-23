@@ -110,7 +110,7 @@
 | `DocumentViewLegacyRedirect` | 将历史明细台账路径重定向到目标单据页，先写入“明细”视图偏好并保留当前 query | AntD `Empty`；当前路径、查询串和路由替换由 `BusinessUiProvider.actionIntentRoute` 提供 |
 | `PriceControlPrecheckButton` | 确认/发送前展示服务端价格提醒、阻断和审批结果；支持页面前置校验、无原始预检权限回退、例外申请、二次确认与失败对话框 | host `PermissionButton` + AntD `Modal` / `Alert`；原始权限、预检/例外 API 和错误消息由 `BusinessUiProvider.priceControlCapabilities` 注入 |
 | `MaterialPriceSection` | 编辑物料参考进价/售价并展示有权限的价格上下界、币别、移动加权平均成本及币别提示；跳转到物料价格规则或销售价目 | Ant Design `Form` / `InputNumber`；价格更新服务、权限结果和路由导航由宿主 props 注入 |
-| `SaleDeliveryDocumentActionDrawer` | 查看销售出库单及其明细并处理授权动作 | Ant Design Drawer；详情请求和 `renderActions` 由宿主注入 |
+| `SaleDeliveryDocumentActionDrawer` | 查看销售出库单及其明细并处理授权动作；使用 `sourceOrderNos` 展示合并出库的来源订单，缺少时显示单个销售订单。明细面板在有数据时展示来源订单行和成品序列号，序列号支持复制和省略提示 | Ant Design Drawer；详情请求和 `renderActions` 由宿主注入 |
 | `PackageSpecManager` / `PackageUnitCreateDrawer` | 管理物料包装规格，并按批次/生产入库/库存来源创建包装单元；保留查询、删除确认、字段校验、建议箱规和来源筛选 | AntD / Pro `DocumentModalForm` / host `ResizableProTable`，规格维护按物料包装、数量范围和状态分组；服务、权限、字段选项、配置入口及反馈由宿主 capabilities 注入 |
 | `ExpenseBillLinesEditableTable` / `FundsTransactionDrawer` | 编辑费用单明细并展示资金流水详情；保留必填/数值校验、来源快照、自定义字段、公式预览、合计与空值回退 | host `DocumentLineEditableTable` / AntD Drawer；入库单搜索、公式预览、流水查询与格式化由宿主 capabilities 注入 |
 | `ProductionBomSelect` | 提供宿主 BOM ProForm 字段；保留物料/销售订单联动、唯一候选自动选中、关键词参数、请求竞态保护、字段说明及返回配置页后的重新请求 | Pro Components `ProFormSelect`；BOM 请求、`bomHeaderId` 字段帮助和有权限时的 BOM 配置标签由 `BusinessUiProvider.productionBomSelectCapabilities` 注入 |
