@@ -326,12 +326,62 @@ function createRequiredComponentsRule() {
   };
 }
 
+function createListViewIntegrationRule() {
+  return {
+    meta: {
+      type: 'problem',
+      docs: { description: 'Keep standard list views inside ProTableSun.' },
+      schema: [],
+      messages: {
+        manual: 'Configure standard list views with schema.views and viewController instead of rendering a view bar in a toolbar slot.',
+      },
+    },
+    create(context) {
+      const sourceCode = context.sourceCode ?? context.getSourceCode();
+      const imports = importBindings(sourceCode);
+      const variables = new Map();
+      const keys = sourceCode.visitorKeys;
+      function collect(node) {
+        if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.init) {
+          variables.set(node.id.name, node.init);
+        }
+        for (const child of childNodes(node, keys)) collect(child);
+      }
+      function inspect(node, seen) {
+        if (node.type === 'JSXOpeningElement' && node.name.type === 'JSXIdentifier') {
+          const name = imports.get(node.name.name)?.name ?? node.name.name;
+          if (/(?:SavedViewBar|DocumentViewBar)$/.test(name)) context.report({ node, messageId: 'manual' });
+        }
+        if (node.type === 'Identifier' && variables.has(node.name) && !seen.has(node.name)) {
+          seen.add(node.name);
+          inspect(variables.get(node.name), seen);
+        }
+        for (const child of childNodes(node, keys)) inspect(child, seen);
+      }
+      return {
+        Program(node) { collect(node); },
+        JSXOpeningElement(node) {
+          if (node.name.type !== 'JSXIdentifier' ||
+            !matchesExpected(node.name.name, [{ source: 'sunxu-web', name: 'ProTableSun' }], imports)) return;
+          for (const attribute of node.attributes) {
+            if (attribute.type === 'JSXAttribute' &&
+              ['pageToolbar', 'toolbarLeadingContent'].includes(attribute.name.name) && attribute.value) {
+              inspect(attribute.value, new Set());
+            }
+          }
+        },
+      };
+    },
+  };
+}
+
 const plugin = {
   meta: { name: 'eslint-plugin-sunxu-web', version: '0.1.0' },
   rules: {
     'component-classification': createClassificationRule(),
     'page-container': createPageContainerRule(),
     'required-components': createRequiredComponentsRule(),
+    'list-view-integration': createListViewIntegrationRule(),
   },
   configs: {},
 };
@@ -349,6 +399,7 @@ plugin.configs['screens/recommended'] = {
     'sunxu-web/component-classification': 'error',
     'sunxu-web/page-container': 'error',
     'sunxu-web/required-components': 'error',
+    'sunxu-web/list-view-integration': 'error',
   },
 };
 

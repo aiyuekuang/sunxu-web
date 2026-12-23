@@ -754,8 +754,9 @@ function resolveInitialQuery<
   const viewIncludes = (key: SavedViewSnapshot<Values> extends never ? never : string) =>
     schema.views?.snapshot.includes(key as never) ?? false;
   const values = resolveInitialFilterValues(schema, [
-    schema.query?.initialValues,
-    activeView && viewIncludes('filters') ? snapshot?.filters : undefined,
+    activeView && viewIncludes('filters')
+      ? snapshot?.filters ?? schema.query?.initialValues
+      : schema.query?.initialValues,
     props.initialQuery?.values,
   ]);
   const keyword = activeView && viewIncludes('keyword')
@@ -1519,7 +1520,8 @@ function ProTableSunInstance<
       if (state?.rendererKey && !renderers?.emptyStates?.[state.rendererKey]) add('error', 'missing-empty-state-renderer', `states.empty.${kind}.rendererKey`, `空状态 renderer “${state.rendererKey}”没有注册。`);
     }
     if (schema.states?.requestError?.retryActionKey && !hasActionHandler) add('error', 'missing-retry-action-handler', 'states.requestError.retryActionKey', '配置 retryActionKey 时必须提供 onAction。');
-    if (schema.views?.enabled && !hasViewController) add('warning', 'missing-view-controller', 'views', '启用了保存视图但没有 viewController，视图栏将不会显示。');
+    if (schema.views?.enabled && !hasViewController) add('error', 'missing-view-controller', 'views', '启用保存视图时必须提供 viewController。');
+    if (hasViewController && !schema.views?.enabled) add('error', 'unused-view-controller', 'viewController', '提供 viewController 时必须启用 schema.views。');
     // 不兼容的历史视图快照已经在视图栏与默认视图选择中被静默过滤，宿主层
     // 负责过期视图的清理与预设重建；这里不再向终端用户展示逐条的诊断警告。
     const needsControlledQuery = Boolean(
@@ -2216,7 +2218,7 @@ function ProTableSunInstance<
     const viewFilters = resetTarget === 'activeView' && schema.views?.snapshot.includes('filters')
       ? activeViewRecord?.snapshot.filters
       : undefined;
-    const initialValues = resolveInitialFilterValues(schema, [schema.query?.initialValues, viewFilters]);
+    const initialValues = resolveInitialFilterValues(schema, [viewFilters ?? schema.query?.initialValues]);
     const resetValues = clearAll
       ? queryFields.reduce<Record<string, unknown>>((values, field) => {
           if (field.filter?.clearable !== false) return values;
@@ -2603,7 +2605,7 @@ function ProTableSunInstance<
     const saved = projectViewSnapshot(activeViewRecord.snapshot);
     const includes = (key: 'scope' | 'filters' | 'keyword' | 'sort' | 'columns' | 'density' | 'pageSize') =>
       schema.views?.snapshot.includes(key) ?? false;
-    if (includes('filters') && stableSerialize(currentViewSnapshot.filters) !== stableSerialize(resolveInitialFilterValues(schema, [schema.query?.initialValues, saved.filters]))) return true;
+    if (includes('filters') && stableSerialize(currentViewSnapshot.filters) !== stableSerialize(resolveInitialFilterValues(schema, [saved.filters ?? schema.query?.initialValues]))) return true;
     if (includes('keyword') && (currentViewSnapshot.keyword ?? '') !== (saved.keyword ?? '')) return true;
     if (includes('scope')) {
       const savedScopes = pickViewScopeValues(schema, saved.scopes);
@@ -2611,8 +2613,14 @@ function ProTableSunInstance<
         stableSerialize(currentViewSnapshot.scopes?.[key]) !== stableSerialize(value),
       )) return true;
     }
-    if (includes('sort') && stableSerialize(currentViewSnapshot.sort) !== stableSerialize(
-      normalizeListSort(saved.sort ?? schema.table.defaultSort ?? [], schema.table.sortMode),
+    const comparableSort = (sort: readonly ListSort[]) => normalizeListSort(sort, schema.table.sortMode).map((item) => ({
+      fieldKey: item.fieldKey,
+      sortKey: item.sortKey ?? allFields.find((field) => field.key === item.fieldKey)?.table?.sortKey ?? item.fieldKey,
+      direction: item.direction,
+      priority: item.priority,
+    }));
+    if (includes('sort') && stableSerialize(comparableSort(currentViewSnapshot.sort ?? [])) !== stableSerialize(
+      comparableSort(saved.sort ?? schema.table.defaultSort ?? []),
     )) return true;
     if (includes('columns')) {
       const resolvedSavedColumns = resolveColumnPreferences(
@@ -2687,7 +2695,7 @@ function ProTableSunInstance<
         applied: {
           ...current.applied,
           values: include('filters')
-            ? resolveInitialFilterValues(schema, [schema.query?.initialValues, snapshot.filters])
+            ? resolveInitialFilterValues(schema, [snapshot.filters ?? schema.query?.initialValues])
             : current.applied.values,
           keyword: include('keyword') ? snapshot.keyword : current.applied.keyword,
           scopes: include('scope') ? mergeViewScopeValues(schema, current.applied.scopes, snapshot.scopes) : current.applied.scopes,

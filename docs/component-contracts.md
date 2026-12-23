@@ -291,6 +291,8 @@
 
 ### `SavedViewBar`
 
+标准列表通过 `ListSchema.views` 和 `viewController` 接入。列表负责视图栏位置、查询恢复和脏状态，宿主负责持久化。启用视图时必须提供 controller，提供 controller 时必须启用视图。保存的筛选快照为空时应恢复为空，避免默认筛选重新出现。独立的 `SavedViewBar` 仅用于未由标准列表管理的场景。
+
 - **职责**：提供受控系统/个人视图切换、另存为、个人视图重命名/删除、设默认、相邻排序；未保存修改时提供保存并切换、放弃并切换、继续编辑。
 - **API**：`views: { id, name, scope: system | personal, isDefault? }[]`、`onChange` 必填；`activeViewId`、`dirty`、`loading` 受控；`overflow?: 'menu' | 'select' | 'scroll'` 选择溢出呈现方式，`maxVisible` 控制 menu/select 模式的可见数量；滚动模式呈现全部视图。`onSave`、`onSaveAs`、`onRename`、`onDelete`、`onSetDefault`、`onReorder` 可选；`trailingActions` 可插入与排序、保存相邻的宿主操作。操作回调可以同步或返回 Promise；返回 `false` 或 reject 表示未成功。
 - **状态/恢复**：加载中有 Spin 并禁止重复变更；回调失败保留当前视图，显示通用恢复提示并把原错误传给 `onActionError`。删除个人视图要求二次确认；系统视图不可重命名/删除；仅个人视图可保存覆盖。

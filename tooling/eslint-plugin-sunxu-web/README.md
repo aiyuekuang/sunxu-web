@@ -4,6 +4,8 @@ ESLint rules for enforcing Sunxu Web page-container, component-usage, and busine
 
 ## Rules
 
+- `sunxu-web/list-view-integration`: standard list views use `schema.views` and `viewController`. It reports manually rendered view bars in `ProTableSun` toolbar slots.
+
 - `sunxu-web/component-classification`: exported components in configured directories declare `@sunxu-layer atomic`, `composite`, or `business`. Business components also need `@sunxu-domain` and `@sunxu-reason`.
 - `sunxu-web/page-container`: exported screens must declare `@sunxu-page` and return the matching Sunxu Web page container as their outer root. A standard CRUD list returns `ProTableSun` directly; wrapping it in `ListScreenContainer` is reported because `ProTableSun` already owns that container.
 - `sunxu-web/required-components`: each declared `@sunxu-use` feature must be backed by the matching Sunxu Web or Ant Design component in the component's JSX.
@@ -30,6 +32,8 @@ export default [
 ```
 
 Configure the actual component and route paths. The component package does not enforce rules in a consuming app unless the app installs and loads this ESLint plugin. Enable the rules as errors in local lint and CI.
+
+Consumers can also run `check-list-view-integration src` in their lint or CI command. The check follows local variables and named import aliases. Custom wrappers and dynamically generated JSX require review.
 
 ## Component markers
 
