@@ -25,6 +25,8 @@ import type { BusinessInvoiceDetailRow } from './business-invoice-detail-ledger-
 
 const CREATE_ACTION = 'invoice.create';
 const EXPORT_ACTION = 'invoice.export';
+const OPEN_ACTION = 'invoice.open';
+const EXPORT_SELECTED_ACTION = 'invoice.export-selected';
 const SUMMARY_RENDERER = 'business-invoice-detail-ledger-summary';
 const priceCapabilityVisible = ({ capabilities }: ListCapabilityContext<BusinessInvoiceDetailLedgerCapabilities>) =>
   capabilities?.priceVisible === true;
@@ -79,6 +81,7 @@ export function createBusinessInvoiceDetailLedgerProTable<
     exportApi,
     downloadExport,
     openInvoice,
+    selectionController,
     onCreate,
     viewController,
     toolbarLeadingContent,
@@ -444,6 +447,28 @@ export function createBusinessInvoiceDetailLedgerProTable<
       scroll: { x: 'max-content' },
       summary: { rendererKey: SUMMARY_RENDERER },
     },
+    rowActions: {
+      getActions: () => [
+        {
+          key: 'open-invoice',
+          actionKey: OPEN_ACTION,
+          label: '查看单据',
+        },
+      ],
+    },
+    selection: {
+      type: 'checkbox',
+      preserveAcrossPages: true,
+      retention: 'preserve-valid',
+      batchActions: [
+        {
+          key: 'export-selected',
+          actionKey: EXPORT_SELECTED_ACTION,
+          label: '导出所选',
+          iconKey: 'export',
+        },
+      ],
+    },
     pagination: {
       mode: 'offset',
       defaultPageSize: 20,
@@ -580,6 +605,46 @@ export function createBusinessInvoiceDetailLedgerProTable<
     (actionKey) => {
       if (actionKey === CREATE_ACTION) onCreate?.();
     };
+  const onRowAction: BusinessInvoiceDetailLedgerProTableConfig['onRowAction'] =
+    (actionKey, row) => {
+      if (actionKey === OPEN_ACTION && canViewInvoice) {
+        openInvoice(row.invoiceId);
+      }
+    };
+  const onBatchAction: BusinessInvoiceDetailLedgerProTableConfig['onBatchAction'] =
+    async (actionKey, context) => {
+      if (actionKey !== EXPORT_SELECTED_ACTION || !canExport) return;
+      const lineIds = [...new Set(context.selection.selectedRows?.map((row) => row.id) ?? [])];
+      if (lineIds.length === 0) return { status: 'rejected', message: '请先选择明细' };
+      if (lineIds.length > 500) return { status: 'rejected', message: '最多导出500条明细' };
+      const query = buildBusinessInvoiceDetailLedgerQuery(
+        mode,
+        {
+          applied: context.applied,
+          pagination: { mode: 'none' },
+        },
+        {
+          serverSortFields,
+          canViewPrices,
+          serverPriceVisible: context.capabilities?.priceVisible ?? false,
+          includePagination: false,
+        },
+      );
+      const file = await exportApi({ ...query, lineIds });
+      if (!(file instanceof Blob)) {
+        throw new Error(`${invoiceName}明细导出响应不是文件`);
+      }
+      await downloadExport(file, `${invoiceName}所选明细_${Date.now()}.xlsx`);
+      selectionController?.onChange?.(
+        {
+          selectedRowKeys: [],
+          selectedRows: [],
+          selectedRowsCoverage: 'current-page-only',
+        },
+        'clear',
+      );
+      return { status: 'completed' };
+    };
   const onExport: BusinessInvoiceDetailLedgerProTableConfig['onExport'] = async (
     context,
   ) => {
@@ -621,8 +686,17 @@ export function createBusinessInvoiceDetailLedgerProTable<
         visible: canExport,
         visibleWhen: ({ capabilities }) => capabilities !== undefined,
       },
+      [OPEN_ACTION]: {
+        visible: canViewInvoice,
+      },
+      [EXPORT_SELECTED_ACTION]: {
+        visible: canExport,
+      },
     },
     onToolbarAction,
     onExport,
+    onRowAction,
+    onBatchAction,
+    ...(selectionController ? { selectionController } : {}),
   };
 }

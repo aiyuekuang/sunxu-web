@@ -22,6 +22,7 @@ import type {
 } from '../../src/business/domains/accounting';
 import type {
   ListWorkbenchHandle,
+  SelectionController,
   SavedViewController,
   SavedViewRecord,
 } from '../../src/components/listSchema.types';
@@ -178,6 +179,8 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
   const [serverPriceVisible, setServerPriceVisible] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
   const workbenchRef = useRef<ListWorkbenchHandle<BusinessInvoiceDetailLedgerFilters> | null>(null);
+  const [selectedRowsByMode, setSelectedRowsByMode] = useState<Record<BusinessInvoiceMode, Record<string, BusinessInvoiceDetailRow>>>({ purchase: {}, sales: {} });
+  const selectedRowsByKey = selectedRowsByMode[mode];
   const [lastAction, setLastAction] = useState('发票明细台账使用单一 ProTableSun 渲染');
   const [viewsByMode, setViewsByMode] = useState<Record<BusinessInvoiceMode, DemoInvoiceSavedViewResource[]>>({ purchase: [], sales: [] });
   const [activeViewByMode, setActiveViewByMode] = useState<Partial<Record<BusinessInvoiceMode, string>>>({});
@@ -192,6 +195,20 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
   const views = useMemo(
     () => viewResources.map((resource) => toDemoSavedViewRecord(resource, savedViewCodec)),
     [savedViewCodec, viewResources],
+  );
+  const selectionController = useMemo<SelectionController<BusinessInvoiceDetailRow>>(
+    () => ({
+      selectedRowKeys: Object.keys(selectedRowsByKey),
+      selectedRows: Object.values(selectedRowsByKey),
+      selectedRowsCoverage: 'all-selected',
+      onChange: (next) => {
+        setSelectedRowsByMode((current) => ({
+          ...current,
+          [mode]: Object.fromEntries((next.selectedRows ?? []).map((row) => [row.id, row])),
+        }));
+      },
+    }),
+    [mode, selectedRowsByKey],
   );
 
   const viewController = useMemo<SavedViewController<BusinessInvoiceDetailLedgerFilters>>(() => ({
@@ -352,6 +369,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
       await new Promise<void>((resolve) => setTimeout(resolve, 700));
       if (signal.aborted) return { list: [], total: 0, page: 1, pageSize: 20, summary: createSummary([]), priceVisible: serverPriceVisible };
       let result = rows.filter((row) => includesKeyword(row, query.keyword));
+      if (query.lineIds?.length) result = result.filter((row) => query.lineIds?.includes(row.id));
       const partnerId = mode === 'purchase' ? query.supplierId : query.customerId;
       if (partnerId) result = result.filter((row) => partnerByInvoice.get(row.invoiceId) === partnerId);
       if (query.status) result = result.filter((row) => row.status === query.status);
@@ -388,6 +406,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
     exportApi: async (query) => new Blob([JSON.stringify(query, null, 2)], { type: 'application/json' }),
     downloadExport: async (_file, fileName) => setLastAction(`宿主下载回调收到：${fileName}`),
     openInvoice: (invoiceId) => setLastAction(`宿主导航回调收到：${invoiceId}`),
+    selectionController,
     onCreate: () => setLastAction('宿主新增回调已触发'),
     toolbarLeadingContent,
     viewController,
@@ -399,6 +418,7 @@ export function BusinessInvoiceDetailLedgerProTableDemo() {
     mode,
     optionSources,
     savedViewCodec,
+    selectionController,
     serverPriceVisible,
     viewController,
   ]);

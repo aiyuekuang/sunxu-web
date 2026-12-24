@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type {
   DateRangeValue,
+  BatchActionContext,
   ExportActionContext,
   ListActionAvailability,
   ListActionContext,
@@ -11,6 +12,7 @@ import type {
   ListRequestParams,
   ListRequestResult,
   ListSchema,
+  SelectionController,
   SavedViewController,
   SavedViewSnapshot,
 } from '../../../components/listSchema.types';
@@ -79,7 +81,9 @@ export type BusinessInvoiceDetailLedgerFieldKey =
 
 export type BusinessInvoiceDetailLedgerActionKey =
   | 'invoice.create'
-  | 'invoice.export';
+  | 'invoice.export'
+  | 'invoice.open'
+  | 'invoice.export-selected';
 
 export type BusinessInvoiceDetailLedgerCapabilities = {
   priceVisible: boolean;
@@ -137,6 +141,7 @@ export type BusinessInvoiceDetailLedgerProTableOptions<
     exportApi: (query: BusinessInvoiceDetailQuery) => Promise<Blob>;
     downloadExport: (file: Blob, fileName: string) => void | Promise<void>;
     openInvoice: (invoiceId: string) => void;
+    selectionController?: SelectionController<BusinessInvoiceDetailRow>;
     onCreate?: () => void;
     /** Host-owned mode switch or other list-level control, positioned by ProTableSun. */
     toolbarLeadingContent?: ReactNode;
@@ -204,4 +209,17 @@ export type BusinessInvoiceDetailLedgerProTableConfig<
   actionAvailability: Readonly<Partial<Record<BusinessInvoiceDetailLedgerActionKey, ListActionAvailability<BusinessInvoiceDetailLedgerCapabilities>>>>;
   onToolbarAction: BusinessInvoiceDetailLedgerToolbarHandler;
   onExport: BusinessInvoiceDetailLedgerExportHandler;
+  onRowAction: (
+    actionKey: BusinessInvoiceDetailLedgerActionKey,
+    row: BusinessInvoiceDetailRow,
+  ) => void;
+  onBatchAction: (
+    actionKey: BusinessInvoiceDetailLedgerActionKey,
+    context: BatchActionContext<
+      BusinessInvoiceDetailRow,
+      BusinessInvoiceDetailLedgerFilters,
+      BusinessInvoiceDetailLedgerCapabilities
+    >,
+  ) => Promise<ListActionResult | void>;
+  selectionController?: SelectionController<BusinessInvoiceDetailRow>;
 };

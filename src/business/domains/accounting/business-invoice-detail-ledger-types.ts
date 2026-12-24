@@ -80,6 +80,8 @@ export interface BusinessInvoiceDetailQuery {
   endDate?: string;
   materialId?: string;
   itemCode?: string;
+  /** Explicit invoice detail row IDs for selection-based export. */
+  lineIds?: string[];
   supplierId?: string;
   customerId?: string;
   exportColumns?: Array<{ dataIndex: string; title?: string }>;
