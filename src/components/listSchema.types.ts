@@ -914,6 +914,8 @@ export type BatchActionSchema<ActionKey extends string = string> = {
   label: string;
   iconKey?: string;
   danger?: boolean;
+  /** Disable the action and explain the limit when too many rows are selected. */
+  maxSelectedCount?: number;
   preparation?: 'none' | 'required';
   retryFailures?: boolean;
   /** Enable only when the host handler accepts a validated query-wide selection. */

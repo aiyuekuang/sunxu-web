@@ -911,7 +911,7 @@ export function ProTableSunPage() {
         retention: isCrossPageSelection ? 'preserve-valid' : 'clear-with-notice',
         ...(!isCrossPageSelection ? {
           batchActions: [
-            { key: 'deactivate', actionKey: 'products.deactivate', label: '批量停用', danger: true, preparation: 'required', retryFailures: true, supportsAllMatching: isAllMatchingSelection },
+            { key: 'deactivate', actionKey: 'products.deactivate', label: '批量停用', danger: true, preparation: 'required', retryFailures: true, maxSelectedCount: 5, supportsAllMatching: isAllMatchingSelection },
           ],
         } : {}),
       },

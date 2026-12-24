@@ -83,7 +83,11 @@ export type BusinessInvoiceDetailLedgerActionKey =
   | 'invoice.create'
   | 'invoice.export'
   | 'invoice.open'
-  | 'invoice.export-selected';
+  | 'invoice.export-selected'
+  | 'invoice.confirm'
+  | 'invoice.cancel'
+  | 'invoice.edit'
+  | 'invoice.match';
 
 export type BusinessInvoiceDetailLedgerCapabilities = {
   priceVisible: boolean;
@@ -127,6 +131,10 @@ export type BusinessInvoiceDetailLedgerProTableOptions<
     canViewPrices: boolean;
     canExport: boolean;
     canCreate: boolean;
+    canConfirm?: boolean;
+    canCancel?: boolean;
+    canEdit?: boolean;
+    canMatch?: boolean;
     statusEnum: StatusMap;
     categoryEnum: StatusMap;
     matchStatusEnum: StatusMap;
@@ -141,6 +149,14 @@ export type BusinessInvoiceDetailLedgerProTableOptions<
     exportApi: (query: BusinessInvoiceDetailQuery) => Promise<Blob>;
     downloadExport: (file: Blob, fileName: string) => void | Promise<void>;
     openInvoice: (invoiceId: string) => void;
+    onDocumentAction?: (
+      actionKey: 'confirm' | 'cancel' | 'edit' | 'match',
+      row: BusinessInvoiceDetailRow,
+    ) => void | Promise<void>;
+    onBatchDocumentAction?: (
+      actionKey: 'invoice.confirm' | 'invoice.cancel',
+      invoiceIds: readonly string[],
+    ) => void | Promise<void>;
     selectionController?: SelectionController<BusinessInvoiceDetailRow>;
     onCreate?: () => void;
     /** Host-owned mode switch or other list-level control, positioned by ProTableSun. */

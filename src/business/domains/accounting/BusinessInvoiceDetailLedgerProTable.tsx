@@ -6,7 +6,11 @@ import {
   resolveDocumentLineCustomFieldWidth,
 } from '../documents/documentLineCustomFieldColumns';
 import type { DocumentLineCustomFieldDefinition } from '../documents/document-line-custom-field-types';
-import type { ListCapabilityContext } from '../../../components/listSchema.types';
+import type {
+  BatchActionSchema,
+  ListCapabilityContext,
+  ListRowActionSchemaItem,
+} from '../../../components/listSchema.types';
 import {
   buildBusinessInvoiceDetailLedgerQuery,
 } from './business-invoice-detail-ledger-query';
@@ -14,6 +18,7 @@ import {
   BUSINESS_INVOICE_DETAIL_LEDGER_DEFAULT_SORT,
 } from './business-invoice-detail-ledger-sort-policy';
 import type {
+  BusinessInvoiceDetailLedgerActionKey,
   BusinessInvoiceDetailLedgerFilters,
   BusinessInvoiceDetailLedgerCapabilities,
   BusinessInvoiceDetailLedgerProTableConfig,
@@ -27,6 +32,8 @@ const CREATE_ACTION = 'invoice.create';
 const EXPORT_ACTION = 'invoice.export';
 const OPEN_ACTION = 'invoice.open';
 const EXPORT_SELECTED_ACTION = 'invoice.export-selected';
+const CONFIRM_ACTION = 'invoice.confirm';
+const CANCEL_ACTION = 'invoice.cancel';
 const SUMMARY_RENDERER = 'business-invoice-detail-ledger-summary';
 const priceCapabilityVisible = ({ capabilities }: ListCapabilityContext<BusinessInvoiceDetailLedgerCapabilities>) =>
   capabilities?.priceVisible === true;
@@ -70,6 +77,10 @@ export function createBusinessInvoiceDetailLedgerProTable<
     canViewPrices,
     canExport,
     canCreate,
+    canConfirm = false,
+    canCancel = false,
+    canEdit = false,
+    canMatch = false,
     statusEnum,
     categoryEnum,
     matchStatusEnum,
@@ -83,6 +94,8 @@ export function createBusinessInvoiceDetailLedgerProTable<
     openInvoice,
     selectionController,
     onCreate,
+    onDocumentAction,
+    onBatchDocumentAction,
     viewController,
     toolbarLeadingContent,
   } = options;
@@ -96,6 +109,28 @@ export function createBusinessInvoiceDetailLedgerProTable<
   const serverSortFields = savedViewCodec.serverSortFields;
   const sortFields = new Set(serverSortFields);
   const customFields = getVisibleDocumentLineCustomFields(customFieldSchema, 'showInList');
+  const invoiceBatchActions: BatchActionSchema<BusinessInvoiceDetailLedgerActionKey>[] = [];
+  if (canConfirm) {
+    invoiceBatchActions.push({
+      key: 'confirm-selected',
+      actionKey: CONFIRM_ACTION,
+      label: '批量确认',
+    });
+  }
+  if (canCancel) {
+    invoiceBatchActions.push({
+      key: 'cancel-selected',
+      actionKey: CANCEL_ACTION,
+      label: '批量取消',
+      danger: true,
+    });
+  }
+  invoiceBatchActions.push({
+    key: 'export-selected',
+    actionKey: EXPORT_SELECTED_ACTION,
+    label: '导出所选',
+    iconKey: 'export',
+  });
 
   const partnerFilter = {
     control: 'select' as const,
@@ -448,26 +483,34 @@ export function createBusinessInvoiceDetailLedgerProTable<
       summary: { rendererKey: SUMMARY_RENDERER },
     },
     rowActions: {
-      getActions: () => [
-        {
-          key: 'open-invoice',
-          actionKey: OPEN_ACTION,
-          label: '查看单据',
-        },
-      ],
+      getActions: (row): ListRowActionSchemaItem<BusinessInvoiceDetailLedgerActionKey>[] => {
+        const actions: ListRowActionSchemaItem<BusinessInvoiceDetailLedgerActionKey>[] = [
+          {
+            key: 'open-invoice',
+            actionKey: OPEN_ACTION,
+            label: '查看单据',
+          },
+        ];
+        if (canEdit && row.availableActions?.includes('update')) {
+          actions.push({ key: 'edit-invoice', actionKey: 'invoice.edit', label: '编辑' });
+        }
+        if (canMatch && row.availableActions?.includes('match')) {
+          actions.push({ key: 'match-invoice', actionKey: 'invoice.match', label: '匹配来源' });
+        }
+        if (canConfirm && row.availableActions?.includes('confirm')) {
+          actions.push({ key: 'confirm-invoice', actionKey: CONFIRM_ACTION, label: '确认' });
+        }
+        if (canCancel && row.availableActions?.includes('cancel')) {
+          actions.push({ key: 'cancel-invoice', actionKey: CANCEL_ACTION, label: '取消', tone: 'danger' });
+        }
+        return actions;
+      },
     },
     selection: {
       type: 'checkbox',
       preserveAcrossPages: true,
       retention: 'preserve-valid',
-      batchActions: [
-        {
-          key: 'export-selected',
-          actionKey: EXPORT_SELECTED_ACTION,
-          label: '导出所选',
-          iconKey: 'export',
-        },
-      ],
+      batchActions: invoiceBatchActions,
     },
     pagination: {
       mode: 'offset',
@@ -609,10 +652,34 @@ export function createBusinessInvoiceDetailLedgerProTable<
     (actionKey, row) => {
       if (actionKey === OPEN_ACTION && canViewInvoice) {
         openInvoice(row.invoiceId);
+        return;
+      }
+      if (
+        (actionKey === 'invoice.edit' && canEdit) ||
+        (actionKey === 'invoice.match' && canMatch) ||
+        (actionKey === CONFIRM_ACTION && canConfirm) ||
+        (actionKey === CANCEL_ACTION && canCancel)
+      ) {
+        void onDocumentAction?.(
+          actionKey.replace('invoice.', '') as 'confirm' | 'cancel' | 'edit' | 'match',
+          row,
+        );
       }
     };
   const onBatchAction: BusinessInvoiceDetailLedgerProTableConfig['onBatchAction'] =
     async (actionKey, context) => {
+      if (actionKey === CONFIRM_ACTION || actionKey === CANCEL_ACTION) {
+        if (
+          (actionKey === CONFIRM_ACTION && !canConfirm) ||
+          (actionKey === CANCEL_ACTION && !canCancel)
+        ) return;
+        const invoiceIds = [...new Set(context.selection.selectedRows?.map((row) => row.invoiceId) ?? [])];
+        if (invoiceIds.length === 0) return { status: 'rejected', message: '请先选择明细' };
+        if (invoiceIds.length > 100) return { status: 'rejected', message: '最多选择100张发票' };
+        await onBatchDocumentAction?.(actionKey, invoiceIds);
+        // Host batch hooks own success and partial-failure selection reconciliation.
+        return;
+      }
       if (actionKey !== EXPORT_SELECTED_ACTION || !canExport) return;
       const lineIds = [...new Set(context.selection.selectedRows?.map((row) => row.id) ?? [])];
       if (lineIds.length === 0) return { status: 'rejected', message: '请先选择明细' };
@@ -689,6 +756,10 @@ export function createBusinessInvoiceDetailLedgerProTable<
       [OPEN_ACTION]: {
         visible: canViewInvoice,
       },
+      [CONFIRM_ACTION]: { visible: canConfirm },
+      [CANCEL_ACTION]: { visible: canCancel },
+      'invoice.edit': { visible: canEdit },
+      'invoice.match': { visible: canMatch },
       [EXPORT_SELECTED_ACTION]: {
         visible: canExport,
       },

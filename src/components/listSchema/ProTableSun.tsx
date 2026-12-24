@@ -2445,6 +2445,16 @@ function ProTableSunInstance<
       else setNotice({ type: 'warning', message });
       return;
     }
+    const selectedForAction = selection.bulkSelection?.mode === 'all-matching'
+      ? currentProps.selectionController?.matchingSelection?.matchingCount
+      : selection.selectedRowKeys.length;
+    if (action.maxSelectedCount !== undefined &&
+      (selectedForAction === undefined || selectedForAction > action.maxSelectedCount)) {
+      const message = `最多选择 ${action.maxSelectedCount} 项`;
+      if (pendingBatch?.action.actionKey === action.actionKey) setPendingBatchError(message);
+      else setNotice({ type: 'warning', message });
+      return;
+    }
     if (selection.bulkSelection?.mode === 'all-matching' &&
       (!action.supportsAllMatching || selection.bulkSelection.queryKey !== currentProps.selectionController?.matchingSelection?.queryKey ||
         selectionMembershipKey(queryRef.current) !== selectionMembershipKey({ ...queryRef.current, applied: context.applied }))) {
@@ -2527,6 +2537,14 @@ function ProTableSunInstance<
     if (actionBusy || batchPreparationLoading || pendingBatch) return;
     const availability = resolveActionAvailability(propsRef.current.actionAvailability?.[action.actionKey], runtime.capabilities);
     if (!availability.visible || availability.disabled) return;
+    const selectedForAction = context.selection.bulkSelection?.mode === 'all-matching'
+      ? propsRef.current.selectionController?.matchingSelection?.matchingCount
+      : context.selection.selectedRowKeys.length;
+    if (action.maxSelectedCount !== undefined &&
+      (selectedForAction === undefined || selectedForAction > action.maxSelectedCount)) {
+      setNotice({ type: 'warning', message: `最多选择 ${action.maxSelectedCount} 项` });
+      return;
+    }
     setPendingBatchError(undefined);
     if (context.attempt === 'initial') setLastBatchResult(undefined);
     if (action.preparation !== 'required') {
@@ -4093,22 +4111,31 @@ function ProTableSunInstance<
               onClick={() => props.selectionController?.onSelectAllMatching?.()}
             >选择全部筛选结果</Button>
           ) : null}
-          {visibleBatchActions.map((action) => (
-            <Tooltip key={action.key} title={actionDisabled(action.actionKey) ? actionReason(action.actionKey) : undefined}>
-              <span>
-                <Button
-                  size="small"
-                  danger={action.danger}
-                  disabled={actionDisabled(action.actionKey) || actionBusy || batchPreparationLoading || !selectedCount || (matchingMode && !action.supportsAllMatching) || (Boolean(bulkSelection) && !selectionReady)}
-                  loading={batchPreparationLoading || busyActionKey === action.actionKey}
-                  icon={iconNode(action.iconKey)}
-                  onClick={() => void beginBatchAction(action)}
-                >
-                  {action.label}
-                </Button>
-              </span>
-            </Tooltip>
-          ))}
+          {visibleBatchActions.map((action) => {
+            const limitExceeded = action.maxSelectedCount !== undefined &&
+              selectedCount > action.maxSelectedCount;
+            const disabledReason = limitExceeded
+              ? `最多选择 ${action.maxSelectedCount} 项`
+              : actionDisabled(action.actionKey)
+                ? actionReason(action.actionKey)
+                : undefined;
+            return (
+              <Tooltip key={action.key} title={disabledReason}>
+                <span>
+                  <Button
+                    size="small"
+                    danger={action.danger}
+                    disabled={Boolean(disabledReason) || actionBusy || batchPreparationLoading || !selectedCount || (matchingMode && !action.supportsAllMatching) || (Boolean(bulkSelection) && !selectionReady)}
+                    loading={batchPreparationLoading || busyActionKey === action.actionKey}
+                    icon={iconNode(action.iconKey)}
+                    onClick={() => void beginBatchAction(action)}
+                  >
+                    {action.label}
+                  </Button>
+                </span>
+              </Tooltip>
+            );
+          })}
           {lastBatchResult?.action.retryFailures && lastBatchResult.items.some((item) => item.outcome === 'failed' && item.retryable) && availableAction(lastBatchResult.action.actionKey) ? (
             <Tooltip title={actionDisabled(lastBatchResult.action.actionKey) ? actionReason(lastBatchResult.action.actionKey) : undefined}>
               <span>

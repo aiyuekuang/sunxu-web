@@ -29,6 +29,7 @@ export interface BusinessInvoiceDetailRow {
   invoiceNo?: string | null;
   invoiceDate: string;
   status: BusinessInvoiceStatus;
+  availableActions?: readonly string[];
   category: BusinessInvoiceCategory;
   sourceMode: BusinessInvoiceSourceMode;
   matchStatus: BusinessInvoiceMatchStatus;
