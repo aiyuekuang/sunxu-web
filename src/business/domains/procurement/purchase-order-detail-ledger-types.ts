@@ -99,6 +99,15 @@ export interface PurchaseOrderDetailLedgerRow {
   purchaseUnit?: string | null;
   baseUnit?: string | null;
   purchaseOutstandingQty?: number | string | null;
+  unitPrice?: number | string | null;
+  amount?: number | string | null;
+  discountRate?: number | string | null;
+  discountAmount?: number | string | null;
+  discountedAmount?: number | string | null;
+  taxRate?: number | string | null;
+  taxAmount?: number | string | null;
+  totalAmount?: number | string | null;
+  priceIncludesTax?: boolean | null;
   deliveryDate?: string | null;
   expectedDate?: string | null;
   effectiveDeliveryDate?: string | null;

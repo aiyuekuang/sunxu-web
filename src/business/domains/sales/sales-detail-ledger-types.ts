@@ -62,6 +62,8 @@ export interface SaleDeliveryLedgerDocument {
   partnerNameSnapshot?: string | null;
   warehouse?: { name?: string | null } | null;
   warehouseNames?: string[] | null;
+  attachmentUrls?: string[] | null;
+  [key: string]: unknown;
 }
 
 export interface SaleReturnLedgerDocument extends SaleReturnDetail {

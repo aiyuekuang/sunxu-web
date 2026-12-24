@@ -68,6 +68,7 @@ export interface PurchaseReceiptDetailLedgerRow {
   receiptOrder?: {
     id?: string;
     purchaseOrder?: PurchaseReceiptLedgerPurchaseOrder | null;
+    sourceOrderNos?: string[] | null;
     [key: string]: unknown;
   } | null;
   status?: string;

@@ -90,6 +90,7 @@ export interface WorkOrderOperation {
   workOrderId: string;
   sequence: number;
   operationName: string;
+  name?: string | null;
   processOperationId?: string | null;
   assigneeId?: string | null;
   assignee?: WorkOrderReportUser;

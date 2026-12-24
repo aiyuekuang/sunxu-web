@@ -28,6 +28,7 @@ export interface DetailLedgerMaterial {
   code?: string | null;
   spec?: string | null;
   unit?: string | null;
+  traceabilityMode?: string | null;
   customValues?: Record<string, unknown> | null;
   customComputedValues?: Record<string, unknown> | null;
   customComputedErrors?: Record<string, unknown> | null;
@@ -36,6 +37,7 @@ export interface DetailLedgerMaterial {
 export interface PurchaseInquiryDetailLedgerRow {
   id: string;
   inquiryId: string;
+  baseUnit?: string | null;
   purchaseUnit?: string | null;
   inquiryQty?: number | string | null;
   orderedQty?: number | string | null;
@@ -46,6 +48,24 @@ export interface PurchaseInquiryDetailLedgerRow {
   inquiry?: {
     inquiryNo?: string | null;
     status?: string | null;
+    requestedBy?: { realName?: string | null; username?: string | null } | null;
+    quoteDeadline?: string | null;
+    sentAt?: string | null;
+    sentBy?: { realName?: string | null; username?: string | null } | null;
+    suppliers?: Array<{
+      id: string;
+      status?: string | null;
+      lastSendError?: string | null;
+      remarks?: string | null;
+      supplier?: { name?: string | null } | null;
+    }> | null;
+    awardedBy?: { realName?: string | null; username?: string | null } | null;
+    awardedAt?: string | null;
+    awardAmount?: number | string | null;
+    awardReason?: string | null;
+    remarks?: string | null;
+    createdAt?: string | null;
+    updatedAt?: string | null;
     requisition?: { prNo?: string | null } | null;
   } | null;
   requiredDate?: string | null;
@@ -94,8 +114,16 @@ export interface PurchaseRequisitionDetailLedgerRow {
     prNo?: string | null;
     status?: string | null;
     sourceType?: string | null;
+    documentDate?: string | null;
     requestedBy?: { realName?: string | null; username?: string | null } | null;
     approvedBy?: { realName?: string | null; username?: string | null } | null;
+    submittedAt?: string | null;
+    approvedAt?: string | null;
+    rejectReason?: string | null;
+    remarks?: string | null;
+    createdAt?: string | null;
+    updatedAt?: string | null;
+    sourcePlanIds?: string[] | null;
   } | null;
   [key: string]: unknown;
 }
@@ -124,12 +152,27 @@ export interface InternalIssueDetailLedgerRow {
   qty?: number | string | null;
   material?: DetailLedgerMaterial | null;
   order?: {
+    id: string;
     issueNo?: string | null;
     issueType?: string | null;
     status?: string | null;
     completedAt?: string | null;
+    completedBy?: string | null;
+    cancelledAt?: string | null;
+    cancelReason?: string | null;
+    remarks?: string | null;
     requester?: { realName?: string | null; username?: string | null } | null;
     department?: { name?: string | null } | null;
+    equipment?: { name?: string | null } | null;
+    fault?: { faultNo?: string | null } | null;
+    maintenance?: { maintenanceNo?: string | null } | null;
+    workOrder?: { orderNo?: string | null } | null;
+    completer?: { realName?: string | null; username?: string | null } | null;
+    availableActions?: string[];
+    items?: Array<{
+      qty: number;
+      material?: { name?: string | null; spec?: string | null; unit?: string | null } | null;
+    }>;
   } | null;
   warehouse?: { name?: string | null } | null;
   location?: { name?: string | null; pathName?: string | null } | null;
@@ -173,13 +216,31 @@ export interface ProductionReceiptDetailLedgerRow {
   displayUnit?: string | null;
   material?: DetailLedgerMaterial | null;
   receiptOrder?: {
+    id: string;
     receiptNo?: string | null;
     status?: string | null;
     confirmedAt?: string | null;
+    workOrderId?: string | null;
     workOrder?: { orderNo?: string | null } | null;
     warehouse?: { name?: string | null } | null;
+    warehouseId?: string | null;
     storageLocationSnapshot?: string | null;
+    plannedReceiptQty?: number | string | null;
+    actualReceiptQty?: number | string | null;
+    specialReason?: string | null;
+    diffReason?: string | null;
+    diffQty?: number | string | null;
+    diffAction?: string | null;
+    confirmer?: { realName?: string | null; username?: string | null } | null;
+    confirmBy?: string | null;
+    cancelReason?: string | null;
+    reverseReason?: string | null;
+    remarks?: string | null;
+    availableActions?: string[];
+    material?: Pick<DetailLedgerMaterial, 'name' | 'code' | 'unit' | 'traceabilityMode'> | null;
+    items?: unknown[];
   } | null;
+  packageSpec?: { packageName?: string | null } | null;
   location?: { name?: string | null; pathName?: string | null } | null;
   batchNo?: string | null;
   packageNo?: string | null;
