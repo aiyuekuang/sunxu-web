@@ -172,6 +172,7 @@ function buildExecutionItems(items: readonly SaleDeliveryItemRecord[], patches: 
     const patch = patchById.get(item.id);
     return {
       id: item.id,
+      warehouseId: item.warehouseId,
       saleOrderItemId: item.saleOrderItemId,
       materialId: item.materialId,
       quantity: patch ? patch.quantity : Number(item.quantity),
@@ -493,6 +494,12 @@ function SaleDeliveryItemsForOrder({
       render: (value) => value || '-',
     },
     {
+      title: '实际出库仓',
+      key: 'warehouse',
+      width: 180,
+      render: (_, record) => record.warehouse?.name || '-',
+    },
+    {
       title: '出库仓位',
       width: 170,
       render: (_, record) =>
@@ -678,7 +685,7 @@ function SaleDeliveryItemsForOrder({
               {capabilities.renderStockLocationSelector({
                 capabilities: capabilities.stockLocationCapabilities,
                 action: 'stock/out',
-                warehouseId: order.warehouseId,
+                warehouseId: editingItem?.warehouseId ?? order.warehouseId,
                 materialId: editingItem?.materialId,
                 batchNo: getOptionalText(values.batchNo),
                 minAvailableQty: getFiniteQuantity(values.quantity),
@@ -688,7 +695,7 @@ function SaleDeliveryItemsForOrder({
               })}
               {capabilities.renderStockBalancePreview({
                 capabilities: capabilities.stockBalanceCapabilities,
-                warehouseId: order.warehouseId,
+                warehouseId: editingItem?.warehouseId ?? order.warehouseId,
                 materialId: editingItem?.materialId,
                 locationId: typeof values.locationId === 'string' ? values.locationId : undefined,
                 storageLocation: getOptionalText(values.storageLocation),
@@ -809,7 +816,7 @@ function SaleDeliveryItemsForOrder({
                       {capabilities.renderStockLocationSelector({
                         capabilities: capabilities.stockLocationCapabilities,
                         action: 'stock/out',
-                        warehouseId: order.warehouseId,
+                        warehouseId: item.warehouseId ?? order.warehouseId,
                         materialId: item.materialId,
                         batchNo: getOptionalText(values.batchNo),
                         minAvailableQty: getFiniteQuantity(values.quantity),
@@ -819,7 +826,7 @@ function SaleDeliveryItemsForOrder({
                       })}
                       {capabilities.renderStockBalancePreview({
                         capabilities: capabilities.stockBalanceCapabilities,
-                        warehouseId: order.warehouseId,
+                        warehouseId: item.warehouseId ?? order.warehouseId,
                         materialId: item.materialId,
                         locationId: typeof values.locationId === 'string' ? values.locationId : undefined,
                         storageLocation: getOptionalText(values.storageLocation),

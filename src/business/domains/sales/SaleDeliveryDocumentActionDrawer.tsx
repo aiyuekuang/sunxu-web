@@ -134,8 +134,11 @@ function SaleDeliveryDocumentActionDrawerContent({
               : order.saleOrder?.orderNo || '-',
           },
           {
-            title: '出库仓库',
-            render: () => order.warehouse?.name || '-',
+            title: '实际出库仓',
+            render: () =>
+              order.warehouseNames?.length
+                ? order.warehouseNames.join('、')
+                : order.warehouse?.name || '-',
           },
           {
             title: '出库日期',

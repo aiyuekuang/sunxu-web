@@ -41,6 +41,8 @@ const demoDelivery = {
 
 const saleDeliveryRow: SaleDeliveryDetailLedgerRow = {
   id: 'sale-delivery-line-demo',
+  warehouseId: 'warehouse-demo',
+  warehouse: { name: '成品仓' },
   material: demoMaterial,
   deliveryOrder: demoDelivery,
   ledgerDate: '2026-11-20',
@@ -85,6 +87,8 @@ export function SalesDetailLedgerComponentsDemo() {
     items: [
       {
         id: saleDeliveryRow.id,
+        warehouseId: saleDeliveryRow.warehouseId,
+        warehouse: saleDeliveryRow.warehouse,
         sourceOrderNo: 'XS-2026-018',
         sourceOrderLineNo: 2,
         serialNumbers: ['SN-018-001', 'SN-018-002'],

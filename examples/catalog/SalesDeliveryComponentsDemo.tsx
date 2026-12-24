@@ -25,6 +25,8 @@ const initialDelivery: SaleDeliveryDetailRecord = {
   items: [
     {
       id: 'delivery-line-demo',
+      warehouseId: 'warehouse-demo',
+      warehouse: { name: '成品仓' },
       saleOrderItemId: 'sale-order-line-demo',
       sourceOrderNo: 'XS-2026-018',
       sourceOrderLineNo: 1,

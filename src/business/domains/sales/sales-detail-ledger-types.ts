@@ -61,6 +61,7 @@ export interface SaleDeliveryLedgerDocument {
   customer?: SalesDetailLedgerCustomer | null;
   partnerNameSnapshot?: string | null;
   warehouse?: { name?: string | null } | null;
+  warehouseNames?: string[] | null;
 }
 
 export interface SaleReturnLedgerDocument extends SaleReturnDetail {
@@ -78,6 +79,8 @@ export interface SaleReturnLedgerDocument extends SaleReturnDetail {
 
 export interface SaleDeliveryDetailLedgerRow {
   id: string;
+  warehouseId?: string | null;
+  warehouse?: { name?: string | null } | null;
   material?: SalesDetailLedgerMaterial | null;
   deliveryOrder?: SaleDeliveryLedgerDocument | null;
   customValues?: Record<string, unknown> | null;

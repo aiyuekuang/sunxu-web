@@ -79,7 +79,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `LandedCostFormDrawer`、`LandedCostDetailDrawer`、`LandedCostReceiptContextCard`（`sunxu-web/business`） | 保留采购附加费用创建/编辑、分摊与冲销明细、采购入库上下文及会计来源处理；创建/编辑在工作区全屏按费用税额、入库来源、分摊和备注分组；服务、权限、状态和金额格式由宿主注入 |
 | `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；退货编辑在工作区全屏按退货信息、明细和扣款分组，短动作保留原窗口；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
 | `SaleOrderShipActionModal`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
-| `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入。订单行标准标签可由宿主覆盖 |
+| `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑和逐行实际出库仓展示、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入。订单行标准标签可由宿主覆盖 |
 | `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情、合并来源订单及执行操作，数据和权限由宿主注入。明细面板展示来源订单行和成品序列号 |
 | `PackageSpecManager`、`PackageUnitCreateDrawer`（`sunxu-web/business`） | 保留包装规格维护、可包装来源筛选、箱规建议、创建校验和权限门控；规格表单在工作区全屏按物料包装、数量范围和状态分组；数据请求、字典、配置入口和消息由宿主注入 |
 | `SaleOrderFulfillmentScenarioField`、`SaleOrderSettlementModeField`（`sunxu-web/business/sales`） | 复用 ProForm 字段，允许宿主覆盖显示标签并保留履约、结算联动 |
@@ -92,7 +92,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `BusinessInvoiceCoverageCard`（`sunxu-web/business`） | 保留采购/销售来源单据发票覆盖、金额权限显隐、待定价拦截、待红冲提示、草稿续填和发票生成；权限、请求及携带来源返回地址的导航由业务宿主注入 |
 | `BusinessInvoiceCreateDrawer`、`BusinessInvoiceEditDrawer`、`BusinessInvoiceLineFormList`、`BusinessInvoiceMatchDrawer`、`InvoiceSourceCandidateTable`、`InvoiceSourceBatchModal`（`sunxu-web/business`） | 保留发票创建/编辑、来源匹配、明细表单、候选筛选、分组拆并/移动及批量预检；发票创建/编辑在工作区全屏按发票信息、来源、明细和备注分组；API、权限、字典、格式与通知由宿主注入 |
 | `BusinessInvoiceLineTable`、`BusinessInvoiceRelationsLedger`、`ProductCostResultsTable`（`sunxu-web/business`） | 保留发票明细列、来源关系台账和产品成本结果列表；单位/金额格式、状态词条、分页请求和查看权限/导航由宿主注入 |
-| `BusinessInvoiceDetailLedgerProTable`、`BusinessInvoiceOpeningImportDrawer`（`sunxu-web/business/accounting`） | 单一 ProTableSun schema 承接发票台账筛选（含来源方式）/汇总/导出；codec 映射既有 purchase/sales 视图资源，期初发票 CSV 导入保留原业务 drawer；服务、权限、格式和副作用由宿主注入 |
+| `BusinessInvoiceDetailLedgerProTable`、`BusinessInvoiceOpeningImportDrawer`（`sunxu-web/business/accounting`） | 单一 ProTableSun schema 承接发票明细/汇总，支持行级单据下钻和选中行导出；codec 映射既有 purchase/sales 视图资源，期初发票 CSV 导入保留原业务 drawer；服务、权限、格式和副作用由宿主注入 |
 | `InventoryOpeningBalancePanel`、`InventoryResultTable`、`InventoryStockSummaryTable`、`OpeningWipModal`、`ClosingWipModal`、`ExpenseCollectionModal`、`ProductCostCollectionsPanel`（`sunxu-web/business`） | 保留存货期初/结果/库存汇总、期初/期末在产品及费用归集工作流；费用归集在工作区全屏按来源、日期、账簿和分配信息分组；API、权限、分页、格式化、刷新和反馈由宿主注入 |
 | `ExpenseBillLinesEditableTable`、`FundsTransactionDrawer`（`sunxu-web/business`） | 保留费用明细编辑/公式预览/合计和资金流水详情；入库来源、服务、字段格式、状态文案与反馈由宿主注入 |
 | `ScanAwareInput`（`sunxu-web/business`） | 保留聚焦后键盘楔子扫码监听、原生 input 事件回填、异步扫码回调、失焦/禁用停用和业务源码的扫码判定参数 |
