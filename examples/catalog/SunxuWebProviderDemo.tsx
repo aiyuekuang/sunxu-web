@@ -79,8 +79,8 @@ export function SunxuWebProviderDemo({
         </Row>
       </SectionCard>
       <SectionCard title="树节点默认间距">
-        <Tree
-          blockNode
+        <Tree.DirectoryTree
+          expandAction={false}
           defaultExpandAll
           defaultSelectedKeys={['child']}
           treeData={[

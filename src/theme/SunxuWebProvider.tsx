@@ -42,6 +42,11 @@ export function SunxuWebProvider({
       Tree: {
         indentSize: SunxuWebTokens.spacing.base,
         switcherSize: SunxuWebTokens.spacing.xl,
+        titleHeight: 28,
+        directoryNodeSelectedBg: theme?.token?.colorPrimaryBg ?? colors.primarySurface,
+        directoryNodeSelectedColor: appearance === 'dark'
+          ? (theme?.token?.colorText ?? colors.text)
+          : (theme?.token?.colorPrimary ?? colors.primary),
         ...theme?.components?.Tree,
       },
     },
