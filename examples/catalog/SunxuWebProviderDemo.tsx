@@ -6,6 +6,7 @@ import {
   Row,
   Select,
   Space,
+  Tree,
   Typography,
 } from 'antd';
 import { SectionCard, SunxuWebProvider } from '../../src';
@@ -55,26 +56,42 @@ export function SunxuWebProviderDemo({
   appearance: 'light' | 'dark';
 }) {
   return (
-    <SectionCard title="Provider 控件默认尺寸">
-      <Typography.Paragraph type="secondary">
-        在应用根级选择默认尺寸；Small 使用 32 px，Middle 使用 36 px。单个控件只在有明确需要时覆盖尺寸。
-      </Typography.Paragraph>
-      <Row gutter={[16, 20]}>
-        <Col xs={24} xl={12}>
-          <ProviderSizeSample
-            appearance={appearance}
-            componentSize="small"
-            label="Small · 紧凑 32 px"
-          />
-        </Col>
-        <Col xs={24} xl={12}>
-          <ProviderSizeSample
-            appearance={appearance}
-            componentSize="middle"
-            label="Middle · 标准 36 px"
-          />
-        </Col>
-      </Row>
-    </SectionCard>
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <SectionCard title="Provider 控件默认尺寸">
+        <Typography.Paragraph type="secondary">
+          在应用根级选择默认尺寸；Small 使用 32 px，Middle 使用 36 px。单个控件只在有明确需要时覆盖尺寸。
+        </Typography.Paragraph>
+        <Row gutter={[16, 20]}>
+          <Col xs={24} xl={12}>
+            <ProviderSizeSample
+              appearance={appearance}
+              componentSize="small"
+              label="Small · 紧凑 32 px"
+            />
+          </Col>
+          <Col xs={24} xl={12}>
+            <ProviderSizeSample
+              appearance={appearance}
+              componentSize="middle"
+              label="Middle · 标准 36 px"
+            />
+          </Col>
+        </Row>
+      </SectionCard>
+      <SectionCard title="树节点默认间距">
+        <Tree
+          blockNode
+          defaultExpandAll
+          defaultSelectedKeys={['child']}
+          treeData={[
+            {
+              key: 'root',
+              title: '工作中心',
+              children: [{ key: 'child', title: '设备' }],
+            },
+          ]}
+        />
+      </SectionCard>
+    </Space>
   );
 }

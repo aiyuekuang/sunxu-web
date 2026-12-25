@@ -37,6 +37,14 @@ export function SunxuWebProvider({
     algorithm:
       theme?.algorithm ??
       (appearance === 'dark' ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm),
+    components: {
+      ...theme?.components,
+      Tree: {
+        indentSize: SunxuWebTokens.spacing.base,
+        switcherSize: SunxuWebTokens.spacing.xl,
+        ...theme?.components?.Tree,
+      },
+    },
     token: {
       colorPrimary: colors.primary,
       colorSuccess: colors.success,
