@@ -233,7 +233,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 声明式 `rowActions` 根据当前表格结果和 `actionAvailability` 决定列显隐。没有可见动作时省略整列，禁用但可见的动作仍可经对应行菜单查看。自定义操作列声明 `table.kind: 'actions'`，按需使用 `table.visibleWhen` 消费宿主能力。操作列显示时由 `ProTableSun` 统一固定在最右侧 48px。完整条件见 [ProTableSun 组件契约](./component-contracts.md#protablesun)。
 
-`ProTableSun` 的列设置默认支持手柄拖拽、键盘排序和点击手柄移动菜单。锁定列保持位置，`table.columnState.orderable: false` 可关闭排序。目录复杂列表使用默认配置，浏览器交互为 `UNVERIFIED`。
+`ProTableSun` 的列设置默认支持手柄拖拽、键盘排序和点击手柄移动菜单。锁定列保持位置，`table.columnState.orderable: false` 可关闭排序。目录复杂列表已验证桌面与触屏模拟下的排序和取消。
 
 ### 依赖服务端结果的显示和操作
 

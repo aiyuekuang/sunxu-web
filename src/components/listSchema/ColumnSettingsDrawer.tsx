@@ -3,12 +3,14 @@ import {
   closestCenter,
   DndContext,
   KeyboardSensor,
+  pointerWithin,
   PointerSensor,
   useSensor,
   useSensors,
   type Announcements,
   type CollisionDetection,
   type DragEndEvent,
+  type Modifier,
 } from '@dnd-kit/core';
 import {
   arrayMove,
@@ -29,7 +31,7 @@ import {
   theme,
   Typography,
 } from 'antd';
-import type { CSSProperties, ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import './ColumnSettingsDrawer.css';
 
 type ColumnFixedChoice = 'none' | 'start' | 'end';
@@ -81,6 +83,11 @@ function canMoveColumn(
   const end = Math.max(from, to);
   return !columns.slice(start, end + 1).some((column) => column.locked);
 }
+
+const restrictColumnDragToVertical: Modifier = ({ transform }) => ({
+  ...transform,
+  x: 0,
+});
 
 function ColumnSettingsRow({
   column,
@@ -175,6 +182,8 @@ export function ColumnSettingsDrawer({
   onClose,
 }: ColumnSettingsDrawerProps) {
   const orderedColumns = orderColumns(columns);
+  const [dragging, setDragging] = useState(false);
+  const listRef = useRef<HTMLOListElement>(null);
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
@@ -222,12 +231,19 @@ export function ColumnSettingsDrawer({
 
   const collisionDetection: CollisionDetection = (args) => {
     const from = orderedColumns.findIndex((column) => column.key === args.active.id);
-    return closestCenter({
+    const allowed = {
       ...args,
       droppableContainers: args.droppableContainers.filter((container) =>
         canMoveColumn(orderedColumns, from, orderedColumns.findIndex((column) => column.key === container.id)),
       ),
-    });
+    };
+    if (!args.pointerCoordinates) return closestCenter(allowed);
+
+    // Ignore rows clipped by the drawer or covered by its footer.
+    const { x, y } = args.pointerCoordinates;
+    const hit = document.elementFromPoint(x, y);
+    if (!hit || !listRef.current?.contains(hit)) return [];
+    return pointerWithin(allowed);
   };
 
   const columnName = (id: string | number) =>
@@ -259,6 +275,7 @@ export function ColumnSettingsDrawer({
       title="列设置"
       size="min(520px, 100vw)"
       open={open}
+      keyboard={!dragging}
       onClose={onClose}
       footer={
         <Space style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -280,7 +297,15 @@ export function ColumnSettingsDrawer({
             <DndContext
               sensors={sensors}
               collisionDetection={collisionDetection}
-              onDragEnd={handleDragEnd}
+              modifiers={[restrictColumnDragToVertical]}
+              onDragStart={() => setDragging(true)}
+              // Keep Escape disabled until the current key event has finished
+              // propagating to the drawer's escape handler.
+              onDragCancel={() => { window.setTimeout(() => setDragging(false), 0); }}
+              onDragEnd={(event) => {
+                setDragging(false);
+                handleDragEnd(event);
+              }}
               accessibility={{
                 announcements,
                 screenReaderInstructions: {
@@ -289,7 +314,7 @@ export function ColumnSettingsDrawer({
               }}
             >
               <SortableContext items={orderedColumns.map((column) => column.key)} strategy={verticalListSortingStrategy}>
-                <ol aria-label="可配置列" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
+                <ol ref={listRef} aria-label="可配置列" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
                   {orderedColumns.map((column, index) => (
                     <ColumnSettingsRow
                       key={column.key}

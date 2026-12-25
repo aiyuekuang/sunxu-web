@@ -21,6 +21,15 @@
   opacity: 0.35;
 }
 
+@media (any-pointer: coarse) {
+  .sxw-column-settings__handle,
+  .sxw-column-settings__locked-handle {
+    min-width: 44px;
+    min-height: 44px;
+    flex-basis: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sxw-column-settings__row {
     transition: none !important;
