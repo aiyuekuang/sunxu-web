@@ -1,0 +1,28 @@
+.sxw-column-settings__handle,
+.sxw-column-settings__locked-handle {
+  min-width: 24px;
+  min-height: 24px;
+  flex: 0 0 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sxw-column-settings__handle {
+  cursor: grab;
+  touch-action: none;
+}
+
+.sxw-column-settings__handle:active {
+  cursor: grabbing;
+}
+
+.sxw-column-settings__locked-handle {
+  opacity: 0.35;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sxw-column-settings__row {
+    transition: none !important;
+  }
+}

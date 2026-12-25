@@ -897,7 +897,7 @@ type TableSchema<Row, Summary = unknown> = {
   resizableColumns?: boolean;
   columnSettings?: boolean;
   columnState?: {
-    orderable?: boolean;          // 用户是否可调整列顺序
+    orderable?: boolean;          // 默认允许拖拽排序；false 禁止调整列顺序
     lockedKeys?: readonly string[]; // 禁止隐藏/移位/解除固定的列 key
   };
   columnGroups?: readonly { key: string; title: string; fieldKeys: readonly string[] }[];
@@ -1548,3 +1548,16 @@ const releaseListSchema: ListSchema<FirmwareRelease, ReleaseFilterValues> = {
 - 操作列自动收纳的最大宽度、自动项优先规则及紧窄视口阈值；由真实渲染和操作频率审查后定值，不在方案阶段伪称完成。
 
 **UI verification：部分通过，整体未完成。** Catalog 真实路由的桌面/手机筛选、复杂视图、Facet、列设置、fill、表格横向滚动已有截图和 DOM 证据，见 [`docs/verification/list-schema-2026-11-28/README.md`](./verification/list-schema-2026-11-28/README.md)。错误/空状态、行菜单/选择/批量结果、键盘/读屏、深色主题、真实 MES 路由以及虚拟化/列分组/树/展开交叉组合仍为 **UNVERIFIED**。
+
+## 列设置排序交互
+
+管理端使用者在列表的列设置抽屉内调整展示顺序。直接拖动列名前的手柄可一次移动多项；点击手柄也可逐项上移或下移。键盘可聚焦手柄，以空格或回车开始，方向键移动，再次确认，Esc 取消。逐项点击按钮占用列设置空间且移动距离较远，因此收进手柄菜单。
+
+| 项目 | 约定 |
+|---|---|
+| 组件与边界 | `ColumnSettingsDrawer` 通用复合组件，负责列显隐、固定、宽度和顺序；请求、保存和视图归宿主。 |
+| 来源与结构 | Ant Design Drawer、Checkbox、Select、InputNumber、Button、Dropdown；dnd-kit 负责拖拽与键盘排序。每行依次为手柄、列名与显隐、固定位置和宽度。 |
+| 输入与事件 | 受控 `columns/onColumnsChange`；`orderable` 默认开启，显式 false 隐藏手柄；`locked` 列保持位置，其他列不可跨越锁定列。 |
+| 状态 | 默认显示手柄，悬停与焦点沿用按钮状态，拖动行显示抬升与位置变化，释放后提交顺序，取消不提交。锁定列不可拖动。空列表显示空态。排序无独立加载或错误状态，持久化和失败反馈由宿主管理。 |
+| 布局与无障碍 | 使用主题颜色和 Ant Design 控件尺寸，窄抽屉内控件换行，长列名可换行。手柄有列名与动作名称，提供键盘排序、读屏反馈和点击菜单；遵循减少动态效果偏好。 |
+| 恢复与证据 | 沿用抽屉重置与现有偏好保存链路。目录的复杂列设置提供演示。静态类型与构建检查覆盖代码契约，浏览器交互为 UNVERIFIED。 |

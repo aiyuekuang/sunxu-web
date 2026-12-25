@@ -802,6 +802,7 @@ export type TableSchema<
   columnWidthPersistenceKey?: string | false;
   columnSettings?: boolean;
   columnState?: {
+    /** Defaults to true. Set false to disable column reordering in settings. */
     orderable?: boolean;
     lockedKeys?: readonly string[];
   };

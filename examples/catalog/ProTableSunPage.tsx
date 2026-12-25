@@ -866,7 +866,7 @@ export function ProTableSunPage() {
       scroll: { x: 'max-content' },
       resizableColumns: isComplex,
       columnSettings: isComplex || layoutMode === 'light',
-      columnState: { orderable: true, lockedKeys: isRowActionVisibility ? ['name', 'code'] : ['name'] },
+      columnState: { lockedKeys: isRowActionVisibility ? ['name', 'code'] : ['name'] },
       ...(isComplex ? {
         columnGroups: [
           { key: 'identity', title: '产品识别', fieldKeys: ['name', 'code', 'specification'] },

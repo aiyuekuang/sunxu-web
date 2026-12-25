@@ -69,7 +69,7 @@ import { StatusTabs } from '../StatusTabs';
 import { ListFilterControl } from './FilterControl';
 import { ListFacetTree } from './ListFacetTree';
 import { getListCustomFilterRenderer } from './listCustomFilters';
-import { ColumnSettingsDrawer } from './ColumnSettingsDrawer';
+import { ColumnSettingsDrawer, type ColumnSettingsColumn } from './ColumnSettingsDrawer';
 import { ViewApplySequence } from './viewApplySequence';
 import {
   capabilityProjectedColumnsEqual,
@@ -2994,6 +2994,24 @@ function ProTableSunInstance<
     }
   }, [activeViewId, activeViewOwnsColumns, handlePreferenceChange, schema, useDeviceColumnWidths]);
 
+  const handleColumnSettingsChange = useCallback((next: readonly ColumnSettingsColumn[]) => {
+    const configurableKeys = new Set(next.map((column) => column.key));
+    let nextIndex = 0;
+    // Preserve the positions and preferences of columns omitted from settings.
+    const merged = effectiveColumnStates.map((current, order) => {
+      if (!configurableKeys.has(current.fieldKey)) return { ...current, order };
+      const column = next[nextIndex++];
+      return {
+        fieldKey: column.key,
+        visible: column.visible,
+        width: column.width,
+        fixed: column.fixed,
+        order,
+      };
+    });
+    handleColumnsChange(merged);
+  }, [effectiveColumnStates, handleColumnsChange]);
+
   const handleDensityChange = useCallback((density: NonNullable<ListPreferenceState['density']>) => {
     if (effectiveDensity === density) return;
     if (activeViewOwnsDensity && activeViewId !== undefined) {
@@ -4750,9 +4768,9 @@ function ProTableSunInstance<
         <ColumnSettingsDrawer
           open={columnSettingsOpen}
           columns={fieldsForColumnSettings}
-          orderable={schema.table.columnState?.orderable ?? false}
+          orderable={schema.table.columnState?.orderable}
           onClose={() => setColumnSettingsOpen(false)}
-          onColumnsChange={handleColumnsChange}
+          onColumnsChange={handleColumnSettingsChange}
           onColumnWidthChange={useDeviceColumnWidths ? (column, width) => persistColumnWidth({
             key: column.key,
             minConstraints: column.minWidth,
