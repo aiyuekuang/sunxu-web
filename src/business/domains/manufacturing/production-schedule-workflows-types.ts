@@ -69,6 +69,7 @@ export interface SchedulePlanRow {
   route?: { code?: string; name?: string } | null;
   workOrderCount?: number;
   activeWorkOrderCount?: number;
+  scheduleAction?: 'create' | 'replace' | 'schedule_existing' | 'reschedule' | 'release' | 'none';
   routeId?: string;
 }
 
@@ -201,6 +202,7 @@ export interface ScheduleFromPlansDrawerProps {
   onClose: () => void;
   onSuccess: () => void;
   initialKeyword?: string;
+  onOpenPlanAction?: (plan: SchedulePlanRow) => void;
   onViewResult?: (focusDate?: string) => void;
   capabilities: ScheduleFromPlansCapabilities;
 }

@@ -8,6 +8,7 @@ import {
 import {
   Alert,
   Button,
+  Collapse,
   Descriptions,
   Drawer,
   Modal,
@@ -289,7 +290,7 @@ function buildWorkOrderTree(items: readonly SchedulePlanWorkOrder[]) {
  * @sunxu-domain manufacturing
  * @sunxu-reason Presents reusable schedule from plans drawer behavior consistently while the host supplies data, access decisions, and business side effects.
  */
-export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeyword, onViewResult, capabilities }: ScheduleFromPlansDrawerProps) {
+export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeyword, onOpenPlanAction, onViewResult, capabilities }: ScheduleFromPlansDrawerProps) {
   const [step, setStep] = useState<'select' | 'preview' | 'done'>('select');
   const [direction, setDirection] = useState<ScheduleDirection>('forward');
   const [dispatchRule, setDispatchRule] = useState<DispatchRule>('edd');
@@ -305,7 +306,7 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
   const [previewing, setPreviewing] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [routeIds, setRouteIds] = useState<Record<string, string>>({});
-  const [planCounts, setPlanCounts] = useState<Record<string, { workOrderCount: number; activeWorkOrderCount: number }>>({});
+  const [planCounts, setPlanCounts] = useState<Record<string, { workOrderCount: number; activeWorkOrderCount: number; scheduleAction?: SchedulePlanRow['scheduleAction'] }>>({});
   const [workOrderModal, setWorkOrderModal] = useState<SchedulePlanRow | null>(null);
   const [workOrders, setWorkOrders] = useState<SchedulePlanWorkOrder[]>([]);
   const [workOrderLoading, setWorkOrderLoading] = useState(false);
@@ -323,7 +324,7 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
     capabilities.loadPolicy().then((next) => { if (active) { setPolicy(next); setBufferRatio(next.defaultBufferRatio); } }).catch((error: unknown) => { if (active) { capabilities.reportError(error, { operation: 'load-schedule-policy' }); capabilities.notify('error', '加载排产缓冲策略失败'); } }).finally(() => { if (active) setPolicyLoading(false); });
     return () => { active = false; };
   }, [open, initialKeyword, capabilities]);
-  useEffect(() => { const counts: Record<string, { workOrderCount: number; activeWorkOrderCount: number }> = {}; page.rows.forEach((row) => { counts[row.id] = { workOrderCount: row.workOrderCount ?? 0, activeWorkOrderCount: row.activeWorkOrderCount ?? 0 }; }); setRouteIds((current) => mergeCurrentPageRouteIds(current, page.rows)); setPlanCounts((current) => ({ ...current, ...counts })); }, [page.rows]);
+  useEffect(() => { const counts: typeof planCounts = {}; page.rows.forEach((row) => { counts[row.id] = { workOrderCount: row.workOrderCount ?? 0, activeWorkOrderCount: row.activeWorkOrderCount ?? 0, scheduleAction: row.scheduleAction }; }); setRouteIds((current) => mergeCurrentPageRouteIds(current, page.rows)); setPlanCounts((current) => ({ ...current, ...counts })); }, [page.rows]);
   const effectiveBuffer = policy && !(useOverride && policy.allowBufferRatioOverride) ? policy.defaultBufferRatio : bufferRatio;
   const conflictPlanCount = selected.reduce((count, id) => count + ((planCounts[id]?.workOrderCount ?? 0) > 0 ? 1 : 0), 0);
   const conflictWorkOrderCount = selected.reduce((count, id) => count + (planCounts[id]?.workOrderCount ?? 0), 0);
@@ -340,7 +341,11 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
     if (!selected.length) { capabilities.notify('warning', '请至少选择一个生产计划'); return; }
     if (!policy || policyLoading) { capabilities.notify('warning', '排产缓冲策略加载中'); return; }
     if (conflictPlanCount > 0) {
-      Modal.confirm({ title: '部分计划已有工单', icon: <ExclamationCircleFilled />, content: `已选 ${selected.length} 个计划中有 ${conflictPlanCount} 个已关联共 ${conflictWorkOrderCount} 个工单。继续会取消草稿、审批中、已下达且未开工的旧工单并重新排产；已进入执行或终结状态的工单不会被取消。`, okText: '继续排产', cancelText: '返回修改', onOk: () => doPreview(true) });
+      const draftsOnly = selected.filter((id) => (planCounts[id]?.workOrderCount ?? 0) > 0)
+        .every((id) => planCounts[id]?.scheduleAction === 'replace');
+      Modal.confirm({ title: '部分计划已有工单', icon: <ExclamationCircleFilled />, content: draftsOnly
+        ? `继续将取消并重新生成 ${conflictWorkOrderCount} 个未开工草稿工单。`
+        : `已选 ${selected.length} 个计划中有 ${conflictPlanCount} 个已关联共 ${conflictWorkOrderCount} 个工单。继续会取消可替换的旧工单并重新排产。`, okText: '继续排产', cancelText: '返回修改', onOk: () => doPreview(true) });
       return;
     }
     void doPreview();
@@ -365,8 +370,21 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
     { title: '优先级', dataIndex: 'priority', width: 80, sorter: true, render: (value) => <Tag color={value >= 8 ? 'red' : value >= 5 ? 'orange' : 'default'}>{value}</Tag> },
     { title: '交期', dataIndex: 'dueDate', width: 120, sorter: true, render: (value, row) => value || row.planEndDate ? dayjs(value ?? row.planEndDate).format('YYYY-MM-DD') : '-' },
     { title: '路线', width: 90, render: (_, row) => row.route?.code ? <Tag color="blue">{row.route.code}</Tag> : <Typography.Text type="secondary">默认</Typography.Text> },
-    { title: '工单', dataIndex: 'workOrderCount', width: 100, align: 'center', render: (value, row) => value ? <Button type="link" size="small" onClick={() => void showWorkOrders(row)}><Tag color={(row.activeWorkOrderCount ?? 0) > 0 ? 'red' : 'orange'} icon={(row.activeWorkOrderCount ?? 0) > 0 ? <ExclamationCircleFilled /> : <WarningOutlined />}>{value}</Tag></Button> : <Typography.Text type="secondary">0</Typography.Text> },
-    { title: '限制', width: 180, render: (_, row) => (row.activeWorkOrderCount ?? 0) > 0 ? <Typography.Text type="danger">有执行或终结工单，不可排产</Typography.Text> : '-' },
+    { title: '工单', dataIndex: 'workOrderCount', width: 100, align: 'center', render: (value, row) => value ? <Button type="link" size="small" onClick={() => void showWorkOrders(row)}><Tag color={row.scheduleAction ? (row.scheduleAction === 'replace' ? 'orange' : 'blue') : ((row.activeWorkOrderCount ?? 0) > 0 ? 'red' : 'orange')}>{value}</Tag></Button> : <Typography.Text type="secondary">0</Typography.Text> },
+    { title: '下一步', width: 120, render: (_, row) => {
+      const labels = { schedule_existing: '排已有工单', reschedule: '调整排产', release: '下达批次' };
+      const action = row.scheduleAction;
+      if (action && action in labels && onOpenPlanAction) {
+        return <Button type="link" size="small" onClick={() => onOpenPlanAction(row)}>{labels[action as keyof typeof labels]}</Button>;
+      }
+      if (action === 'none') return (row.activeWorkOrderCount ?? 0) > 0
+        ? <Tag>已执行</Tag>
+        : <Typography.Text type="secondary">—</Typography.Text>;
+      if (action && action in labels && row.workOrderCount) {
+        return <Button type="link" size="small" onClick={() => void showWorkOrders(row)}>查看工单</Button>;
+      }
+      return null;
+    } },
   ];
   const workOrderColumns: TableColumnsType<SchedulePlanWorkOrder> = [
     { title: '工单号', dataIndex: 'workOrderNo', width: 220, render: (value, row) => <Space>{value}{capabilities.workOrderTypeLabels?.[row.workOrderType ?? 'normal'] && <Tag color={capabilities.workOrderTypeLabels[row.workOrderType ?? 'normal'].color}>{capabilities.workOrderTypeLabels[row.workOrderType ?? 'normal'].text}</Tag>}</Space> },
@@ -377,14 +395,9 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
   ];
   return (
     <Drawer title="从计划排产" size="min(1080px, 92vw)" open={open} onClose={close} destroyOnHidden footer={step === 'done' ? null : <Space style={{ width: '100%', justifyContent: 'space-between' }}><Typography.Text type="warning">{conflictPlanCount > 0 && <><WarningOutlined /> 已选 {conflictPlanCount} 个有关联工单的计划（共 {conflictWorkOrderCount} 个工单），排产时将取消可替换的旧工单</>}</Typography.Text><Space>{step === 'preview' ? <><Button onClick={() => setStep('select')} icon={<ArrowLeftOutlined />}>返回修改</Button><Button type="primary" icon={<CalendarOutlined />} loading={submitting} disabled={!capabilities.canRun} onClick={() => void doSubmit()}>确认排产</Button></> : <><Button onClick={close}>取消</Button><Button type="primary" icon={<CalendarOutlined />} loading={previewing} disabled={!capabilities.canRun || !selected.length || !policy || policyLoading} onClick={handlePreview}>预览排产 ({selected.length})</Button></>}</Space></Space>}>
-      {step === 'select' && <Steps direction="vertical" current={-1} items={[
-        { title: '排产方向', description: <Space orientation="vertical" style={{ padding: '8px 0 16px' }}><Radio.Group value={direction} onChange={(event) => setDirection(event.target.value)}><Space orientation="vertical">{directionOptions.map((option) => <Radio key={option.value} value={option.value}>{option.label}</Radio>)}</Space></Radio.Group><Typography.Text type="secondary">{directionOptions.find((option) => option.value === direction)?.tip}</Typography.Text></Space> },
-        { title: '分派规则', description: <Space orientation="vertical" style={{ padding: '8px 0 16px' }}><Radio.Group value={dispatchRule} onChange={(event) => setDispatchRule(event.target.value)}><Space orientation="vertical">{ruleOptions.map((option) => <Radio key={option.value} value={option.value}>{option.label}</Radio>)}</Space></Radio.Group><Typography.Text type="secondary">{ruleOptions.find((option) => option.value === dispatchRule)?.tip}</Typography.Text></Space> },
-        { title: '缓冲时间', description: <div style={{ padding: '8px 0 16px' }}><BufferPolicyControls policy={policy} loading={policyLoading} useOverride={useOverride} value={bufferRatio} options={bufferOptions} onUseOverride={setUseOverride} onChange={setBufferRatio} /></div> },
-        {
-          title: '选择生产计划',
-          description: (
-            <Space orientation="vertical" style={{ width: '100%', paddingTop: 8 }}>
+      {step === 'select' && <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+            <Space orientation="vertical" style={{ width: '100%' }}>
+              <Typography.Title level={5} style={{ margin: 0 }}>选择生产计划</Typography.Title>
               <ListKeywordSearch
                 ariaLabel="搜索计划号或产品名称"
                 placeholder="搜索计划号/产品名称"
@@ -401,9 +414,6 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
                   page.setPage(1);
                 }}
               />
-              <Typography.Text type="secondary">
-                仅显示已确认状态的计划。排产后将自动创建工单；若启用审批，工单会先进入审批流程。
-              </Typography.Text>
               {Boolean(page.error) && (
                 <Alert
                   type="error"
@@ -425,7 +435,9 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
                   preserveSelectedRowKeys: true,
                   onChange: (keys) => setSelected(keys.map(String)),
                   getCheckboxProps: (row) => ({
-                    disabled: (row.activeWorkOrderCount ?? 0) > 0,
+                    disabled: row.scheduleAction
+                      ? !['create', 'replace'].includes(row.scheduleAction)
+                      : (row.activeWorkOrderCount ?? 0) > 0,
                   }),
                 }}
                 pagination={{
@@ -436,9 +448,12 @@ export function ScheduleFromPlansDrawer({ open, onClose, onSuccess, initialKeywo
                 }}
               />
             </Space>
-          ),
-        },
-      ]} />}
+        <Collapse ghost items={[{ key: 'policy', label: '排产参数', children: <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+          <Space orientation="vertical"><Typography.Text>排产方向</Typography.Text><Radio.Group value={direction} onChange={(event) => setDirection(event.target.value)}>{directionOptions.map((option) => <Radio key={option.value} value={option.value}>{option.label}</Radio>)}</Radio.Group></Space>
+          <Space orientation="vertical"><Typography.Text>分派规则</Typography.Text><Radio.Group value={dispatchRule} onChange={(event) => setDispatchRule(event.target.value)}><Space wrap>{ruleOptions.map((option) => <Radio key={option.value} value={option.value}>{option.label}</Radio>)}</Space></Radio.Group></Space>
+          <BufferPolicyControls policy={policy} loading={policyLoading} useOverride={useOverride} value={bufferRatio} options={bufferOptions} onUseOverride={setUseOverride} onChange={setBufferRatio} />
+        </Space> }]} />
+      </Space>}
       {step === 'preview' && preview && <Space orientation="vertical" size="middle" style={{ width: '100%' }}><Descriptions size="small" bordered column={{ xs: 1, sm: 2, md: 3, lg: 5 }}><Descriptions.Item label="方向">{direction === 'forward' ? '正排' : '倒排'}</Descriptions.Item><Descriptions.Item label="规则">{ruleOptions.find((option) => option.value === dispatchRule)?.label.split('（')[0] ?? dispatchRule}</Descriptions.Item><Descriptions.Item label="粒度">{preview.entries.some((entry) => entry.isOutsourced) ? '设备级 / 委外时间段' : preview.entries.some((entry) => !entry.workCenterId && !entry.isOutsourced) ? '设备级 / 整单粗排' : '设备级'}</Descriptions.Item><Descriptions.Item label="缓冲策略">{appliedPolicyLabel(preview.appliedPolicy, capabilities.formatAppliedPolicy)}</Descriptions.Item><Descriptions.Item label="条目数">{preview.total}</Descriptions.Item></Descriptions>{preview.warnings.length > 0 && <Alert type="warning" showIcon message="注意事项" description={<ul>{preview.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>} />}<PreviewEntriesTable entries={preview.entries} />{preview.bomOutsourcing?.length ? <Space orientation="vertical" style={{ width: '100%' }}><Typography.Text strong>BOM 委外件供料摘要</Typography.Text><Typography.Text type="secondary">按工单 BOM 和当前可用库存测算委外缺口；测算不会预留库存，正式排产时会按当时可用库存重新计算。</Typography.Text><BomOutsourcingTable rows={preview.bomOutsourcing} phase="preview" /></Space> : null}</Space>}
       {step === 'done' && result && <Space orientation="vertical" size="middle" style={{ width: '100%' }}><Alert type="success" showIcon message="排产完成" description={`已排产 ${result.planCount} 个计划，自动创建 ${result.workOrderCount} 个工单、${result.entryCount} 条排产记录。若启用工单审批，工单先进入审批流程。缓冲策略：${appliedPolicyLabel(result.appliedPolicy, capabilities.formatAppliedPolicy)}`} action={<Button type="primary" onClick={() => { const earliest = (preview?.entries ?? []).map((entry) => entry.plannedStart).filter(Boolean).sort()[0]; onViewResult?.(earliest ? dayjs(earliest).format('YYYY-MM-DD') : undefined); close(); }}>查看结果</Button>} />{result.warnings.length > 0 && <Alert type="warning" showIcon message="注意事项" description={<ul>{result.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>} />}{result.bomOutsourcing?.length ? <><Typography.Text strong>本次 BOM 委外件</Typography.Text><Typography.Text type="secondary">库存抵扣是排产时的测算记录，不代表库存已预留；备料时仍以实际库存为准。</Typography.Text><BomOutsourcingTable rows={result.bomOutsourcing} phase="result" /></> : null}</Space>}
       {!preview && step === 'preview' && <Alert type="warning" showIcon message="暂无预览数据" />}
