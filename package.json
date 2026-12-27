@@ -1,6 +1,6 @@
 {
   "name": "sunxu-web",
-  "version": "0.7.16",
+  "version": "0.7.17",
   "private": false,
   "description": "Shared React web components, page containers, and reusable business UI",
   "license": "MIT",

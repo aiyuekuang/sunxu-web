@@ -1,3 +1,4 @@
+import { WarningOutlined } from '@ant-design/icons';
 import {
   ModalForm,
   type ProColumns,
@@ -409,19 +410,18 @@ export function WorkOrderMaterialShortageSection({
         planStatus,
         capabilities.statusMaps.plan,
         )}」，需先在计划侧满足 MRP 条件。`;
+  const sharedRisks = readiness?.sharedStockRisks ?? [];
+  const sharedRiskByReq = new Map(sharedRisks.map((risk) => [risk.materialReqId, risk]));
+  const sharedRiskByPool = new Map(sharedRisks.map((risk) => [risk.poolKey, risk]));
   const readinessTitle = readiness?.message || (
     readiness?.ready
       ? '生产投入物料齐套'
       : `${shortageCount} 种生产投入物料不足`
   );
-  const readinessWarnings = readiness?.warnings ?? [];
+  const readinessWarnings = readiness?.nonSharedStockWarnings ?? readiness?.warnings ?? [];
   const readinessNotes = new Set(readinessWarnings);
   if (!readiness?.ready) {
     readinessNotes.add(shortageHint);
-  } else if (readinessWarnings.length === 0) {
-    readinessNotes.add(
-      '按本工单 BOM 投入物料及指定仓库可领用库存判断；本工单要生产的产出物料库存不参与齐套判断。',
-    );
   }
   readinessNotes.delete(readinessTitle);
 
@@ -900,16 +900,22 @@ export function WorkOrderMaterialShortageSection({
       title: '下一步',
       width: 240,
       ellipsis: true,
-      render: (_, record) =>
-        record.readiness ? (
-          <Typography.Text
-            type={record.readiness.nextActionHint ? undefined : 'secondary'}
-          >
-            {record.readiness.nextActionHint ?? '当前无需处理'}
-          </Typography.Text>
-        ) : (
-          <Typography.Text type="secondary">请先检查齐套</Typography.Text>
-        ),
+      render: (_, record) => {
+        if (!record.readiness) return <Typography.Text type="secondary">—</Typography.Text>;
+        const risk = sharedRiskByReq.get(record.id);
+        const hint = risk ? risk.supplyActionHint : record.readiness.nextActionHint;
+        return (
+          <Space wrap size={[4, 4]}>
+            {risk?.plannedShortageQty != null && (
+              <Tag color="warning" icon={<WarningOutlined />}>
+                顺序预计缺 {qty(risk.plannedShortageQty).toLocaleString('zh-CN', { maximumFractionDigits: 6 })}
+              </Tag>
+            )}
+            {hint && <Typography.Text>{hint}</Typography.Text>}
+            {!hint && risk?.plannedShortageQty == null && <Typography.Text type="secondary">—</Typography.Text>}
+          </Space>
+        );
+      },
     },
     {
       title: '供料动作',
@@ -1254,18 +1260,23 @@ export function WorkOrderMaterialShortageSection({
           <Alert
             showIcon
             role={readiness.ready ? 'status' : 'alert'}
-            type={
-              readiness.ready && readinessWarnings.length === 0
-                ? 'success'
-                : 'warning'
-            }
+            type={readiness.ready ? 'success' : 'warning'}
             title={readinessTitle}
             description={
-              readinessNotes.size > 0
-                ? Array.from(readinessNotes, (note) => (
-                    <div key={note}>{note}</div>
-                  ))
-                : undefined
+              sharedRiskByPool.size > 0 || readinessNotes.size > 0 ? (
+                <Space direction="vertical" size={4}>
+                  {sharedRiskByPool.size > 0 && (
+                    <Space wrap size={[4, 4]}>
+                      {Array.from(sharedRiskByPool.values(), (risk) => (
+                        <Tag key={risk.poolKey} color="warning" icon={<WarningOutlined />}>
+                          {risk.materialCode || risk.materialName} · 共用预计缺 {qty(risk.totalShortageQty).toLocaleString('zh-CN', { maximumFractionDigits: 6 })}
+                        </Tag>
+                      ))}
+                    </Space>
+                  )}
+                  {Array.from(readinessNotes, (note) => <div key={note}>{note}</div>)}
+                </Space>
+              ) : undefined
             }
             action={
               bannerActions.length > 0 ? (

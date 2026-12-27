@@ -59,7 +59,19 @@ export interface MaterialReadinessResult {
   ready: boolean;
   message?: string | null;
   warnings?: readonly string[];
+  nonSharedStockWarnings?: readonly string[];
+  sharedStockRisks?: readonly MaterialSharedStockRisk[];
   items?: MaterialReadinessItem[];
+}
+
+export interface MaterialSharedStockRisk {
+  materialReqId: string;
+  poolKey: string;
+  materialCode: string;
+  materialName: string;
+  totalShortageQty: number;
+  plannedShortageQty?: number;
+  supplyActionHint?: string | null;
 }
 
 export interface MaterialShortageProductionPlan {
