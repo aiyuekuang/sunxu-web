@@ -203,6 +203,7 @@ export interface ScheduleFromPlansDrawerProps {
   onSuccess: () => void;
   initialKeyword?: string;
   onOpenPlanAction?: (plan: SchedulePlanRow) => void;
+  allowedPlanActions?: readonly ('schedule_existing' | 'reschedule' | 'release')[];
   onViewResult?: (focusDate?: string) => void;
   capabilities: ScheduleFromPlansCapabilities;
 }
