@@ -69,6 +69,7 @@ export interface MaterialSharedStockRisk {
   poolKey: string;
   materialCode: string;
   materialName: string;
+  materialUnit?: string;
   totalShortageQty: number;
   plannedShortageQty?: number;
   supplyActionHint?: string | null;

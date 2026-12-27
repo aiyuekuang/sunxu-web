@@ -184,6 +184,7 @@ function WorkOrderProductionComponentsDemoContent() {
         poolKey: 'al-20',
         materialCode: 'AL-20',
         materialName: '铝型材',
+        materialUnit: '件',
         totalShortageQty: 20,
         plannedShortageQty: 20,
       }],

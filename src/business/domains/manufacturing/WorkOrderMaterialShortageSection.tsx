@@ -400,16 +400,6 @@ export function WorkOrderMaterialShortageSection({
   const canRunMrp = !!planId && capabilities.isMrpEligiblePlanStatus(planStatus);
   const shortageCount =
     readiness?.items?.filter((item) => !item.sufficient).length ?? 0;
-  const shortageHint = !planId
-    ? canEditPlanRelation
-      ? '当前工单未关联生产计划，需先补关联后再处理物料缺口。'
-      : '当前工单状态不支持补关联计划，请到生产计划侧处理缺料。'
-    : canRunMrp
-      ? '缺料已定位到关联计划，可从计划侧继续处理。'
-      : `关联计划当前为「${getPlanStatusLabel(
-        planStatus,
-        capabilities.statusMaps.plan,
-        )}」，需先在计划侧满足 MRP 条件。`;
   const sharedRisks = readiness?.sharedStockRisks ?? [];
   const sharedRiskByReq = new Map(sharedRisks.map((risk) => [risk.materialReqId, risk]));
   const sharedRiskByPool = new Map(sharedRisks.map((risk) => [risk.poolKey, risk]));
@@ -420,9 +410,6 @@ export function WorkOrderMaterialShortageSection({
   );
   const readinessWarnings = readiness?.nonSharedStockWarnings ?? readiness?.warnings ?? [];
   const readinessNotes = new Set(readinessWarnings);
-  if (!readiness?.ready) {
-    readinessNotes.add(shortageHint);
-  }
   readinessNotes.delete(readinessTitle);
 
   const materialDisplay = detail.material
@@ -884,15 +871,24 @@ export function WorkOrderMaterialShortageSection({
           return <Tag>未检查</Tag>;
         }
         const meta = capabilities.statusMaps.materialReady[record.readiness.readyStatus];
+        const risk = sharedRiskByReq.get(record.id);
+        const unit = risk?.materialUnit ? capabilities.formatUnitLabel(risk.materialUnit, unitLabelMap) : '';
         return (
-          <Tag
-            color={capabilities.statusColor(
-              record.readiness.readyStatus,
-              capabilities.statusMaps.materialReady,
+          <Space wrap size={[4, 4]}>
+            <Tag
+              color={capabilities.statusColor(
+                record.readiness.readyStatus,
+                capabilities.statusMaps.materialReady,
+              )}
+            >
+              {meta?.text ?? '未定义'}
+            </Tag>
+            {risk?.plannedShortageQty != null && (
+              <Tag color="warning" icon={<WarningOutlined />}>
+                顺序预计缺 {qty(risk.plannedShortageQty).toLocaleString('zh-CN', { maximumFractionDigits: 4 })}{unit ? ` ${unit}` : ''}
+              </Tag>
             )}
-          >
-            {meta?.text ?? '未定义'}
-          </Tag>
+          </Space>
         );
       },
     },
@@ -904,17 +900,7 @@ export function WorkOrderMaterialShortageSection({
         if (!record.readiness) return <Typography.Text type="secondary">—</Typography.Text>;
         const risk = sharedRiskByReq.get(record.id);
         const hint = risk ? risk.supplyActionHint : record.readiness.nextActionHint;
-        return (
-          <Space wrap size={[4, 4]}>
-            {risk?.plannedShortageQty != null && (
-              <Tag color="warning" icon={<WarningOutlined />}>
-                顺序预计缺 {qty(risk.plannedShortageQty).toLocaleString('zh-CN', { maximumFractionDigits: 6 })}
-              </Tag>
-            )}
-            {hint && <Typography.Text>{hint}</Typography.Text>}
-            {!hint && risk?.plannedShortageQty == null && <Typography.Text type="secondary">—</Typography.Text>}
-          </Space>
-        );
+        return hint ? <Typography.Text>{hint}</Typography.Text> : <Typography.Text type="secondary">—</Typography.Text>;
       },
     },
     {
@@ -1269,7 +1255,7 @@ export function WorkOrderMaterialShortageSection({
                     <Space wrap size={[4, 4]}>
                       {Array.from(sharedRiskByPool.values(), (risk) => (
                         <Tag key={risk.poolKey} color="warning" icon={<WarningOutlined />}>
-                          {risk.materialCode || risk.materialName} · 共用预计缺 {qty(risk.totalShortageQty).toLocaleString('zh-CN', { maximumFractionDigits: 6 })}
+                          {risk.materialCode || risk.materialName} · 共用预计缺 {qty(risk.totalShortageQty).toLocaleString('zh-CN', { maximumFractionDigits: 4 })}{risk.materialUnit ? ` ${capabilities.formatUnitLabel(risk.materialUnit, unitLabelMap)}` : ''}
                         </Tag>
                       ))}
                     </Space>
