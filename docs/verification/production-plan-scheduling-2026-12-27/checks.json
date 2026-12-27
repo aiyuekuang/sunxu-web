@@ -1,0 +1,58 @@
+[
+  {
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "drawer": {
+      "x": 360,
+      "y": 0,
+      "width": 1080,
+      "height": 900
+    },
+    "table": {
+      "clientWidth": 1032,
+      "scrollWidth": 1040
+    },
+    "nextBox": {
+      "x": 1289.890625,
+      "y": 257,
+      "width": 72,
+      "height": 32
+    },
+    "errors": [],
+    "checks": [
+      "work-order status and navigation",
+      "draft replacement confirmation",
+      "preview and result"
+    ]
+  },
+  {
+    "viewport": {
+      "width": 1024,
+      "height": 768
+    },
+    "drawer": {
+      "x": 81.921875,
+      "y": 0,
+      "width": 942.078125,
+      "height": 768
+    },
+    "table": {
+      "clientWidth": 894,
+      "scrollWidth": 1040
+    },
+    "nextBox": {
+      "x": 873.890625,
+      "y": 257,
+      "width": 72,
+      "height": 32
+    },
+    "errors": [],
+    "checks": [
+      "work-order status and navigation",
+      "draft replacement confirmation",
+      "preview and result"
+    ]
+  }
+]

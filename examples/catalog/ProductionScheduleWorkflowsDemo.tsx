@@ -1,4 +1,4 @@
-import { Button, Space, Tabs, Typography } from 'antd';
+import { Button, Modal, Space, Tabs, Typography } from 'antd';
 import dayjs from 'dayjs';
 import { useMemo, useState } from 'react';
 import { AutoScheduleDrawer, ScheduleFromPlansDrawer } from '../../src/business/domains/manufacturing/ProductionScheduleExecutionDrawers';
@@ -71,12 +71,20 @@ const autoCapabilities: AutoScheduleCapabilities = {
 const plansCapabilities: ScheduleFromPlansCapabilities = {
   ...autoCapabilities,
   canRun: true,
-  loadPlans: async (query) => ({ list: [
+  loadPlans: async (query) => {
+    const rows = [
     { id: 'plan-01', planNo: 'PP-2026-0088', plannedQty: 300, priority: 8, dueDate: today.add(5, 'day').format('YYYY-MM-DD'), status: 'confirmed', material: { name: '不锈钢阀体' }, route: { code: 'ROUTE-A' }, workOrderCount: 0, activeWorkOrderCount: 0, scheduleAction: 'create' as const },
-    { id: 'plan-02', planNo: 'PP-2026-0089', plannedQty: 120, priority: 5, status: 'confirmed', workOrderCount: 1, activeWorkOrderCount: 0, scheduleAction: 'schedule_existing' as const },
-    { id: 'plan-03', planNo: 'PP-2026-0090', plannedQty: 80, priority: 3, status: 'confirmed', workOrderCount: 1, activeWorkOrderCount: 1, scheduleAction: 'none' as const },
-  ].filter((row) => !query.keyword || row.planNo.includes(query.keyword)), total: 3 }),
-  loadPlanWorkOrders: async () => [],
+    { id: 'plan-02', planNo: 'PP-2026-0089', plannedQty: 120, priority: 5, status: 'confirmed', material: { name: '连接法兰' }, workOrderCount: 1, activeWorkOrderCount: 0, scheduleAction: 'schedule_existing' as const },
+    { id: 'plan-03', planNo: 'PP-2026-0090', plannedQty: 80, priority: 3, status: 'confirmed', material: { name: '阀芯组件' }, workOrderCount: 2, activeWorkOrderCount: 1, scheduleAction: 'none' as const },
+    { id: 'plan-04', planNo: 'PP-2026-0091', plannedQty: 60, priority: 3, status: 'confirmed', material: { name: '密封座' }, workOrderCount: 1, activeWorkOrderCount: 0, scheduleAction: 'replace' as const },
+    { id: 'plan-05', planNo: 'PP-2026-0092', plannedQty: 40, priority: 3, status: 'confirmed', material: { name: '定位套' }, workOrderCount: 1, activeWorkOrderCount: 1, scheduleAction: 'reschedule' as const },
+    ].filter((row) => !query.keyword || row.planNo.includes(query.keyword));
+    return { list: rows.slice((query.page - 1) * query.pageSize, query.page * query.pageSize), total: rows.length };
+  },
+  loadPlanWorkOrders: async (id) => [
+    { id: `${id}-wo`, workOrderNo: 'WO-2026-0200', workOrderType: 'normal', materialName: '不锈钢阀体', status: id === 'plan-04' ? 'draft' : 'released', statusLabel: id === 'plan-04' ? '草稿' : '已下达', plannedQty: 80, completedQty: 0, progress: 0 },
+    ...(id === 'plan-03' ? [{ id: 'child-wo', parentWorkOrderId: `${id}-wo`, workOrderNo: 'WO-2026-0201', workOrderType: 'sub_assembly', materialName: '阀芯', status: 'in_progress', statusLabel: '生产中', plannedQty: 80, completedQty: 10, progress: 12 }] : []),
+  ],
   preview: async () => preview,
   submit: async () => ({ planCount: 1, workOrderCount: 1, entryCount: 2, warnings: [], appliedPolicy: preview.appliedPolicy }),
 };
@@ -146,6 +154,7 @@ const heatmapCapabilities: ScheduleHeatmapCapabilities = { formatDuration: (minu
 export default function ProductionScheduleWorkflowsDemo() {
   const [autoOpen, setAutoOpen] = useState(false);
   const [plansOpen, setPlansOpen] = useState(false);
+  const [openedWorkOrder, setOpenedWorkOrder] = useState<string | null>(null);
   const [entryOpen, setEntryOpen] = useState<boolean | ScheduleEntryRecord>(false);
   const [ganttState, setGanttState] = useState(scheduleState);
   const [selectedEntry, setSelectedEntry] = useState<string | null>(null);
@@ -159,7 +168,8 @@ export default function ProductionScheduleWorkflowsDemo() {
       { key: 'gantt', label: '甘特图', children: <div style={{ height: 560 }}><ProductionScheduleGanttView state={ganttState} onStateChange={(patch) => setGanttState((current) => ({ ...current, ...patch }))} refreshKey={0} loading={false} rows={ganttRows} cells={Array.from({ length: 7 }, (_, index) => { const date = today.add(index, 'day'); return { date: date.format('YYYY-MM-DD'), label: date.format('DD ddd'), isWeekend: date.day() === 0 || date.day() === 6, isToday: date.isSame(today, 'day') }; })} cellWidth={120} timelineWidth={840} timelineStart={today} timelineEnd={today.add(6, 'day').endOf('day')} selectedEntryId={selectedEntry} canUpdate onSelectEntry={(entry) => setSelectedEntry(entry?.id ?? null)} onEditEntry={setEntryOpen} onRefresh={() => undefined} onExport={() => undefined} getBarPresentation={() => barPresentation} getTooltipModel={() => ({ kind: 'schedule', rows: [{ key: 'work-order', label: '工单号', value: 'WO-2026-0196' }, { key: 'operation', label: '工序', value: '下料' }] })} getInspectorModel={() => inspector} getContextMenuItems={() => [{ key: 'edit', label: '编辑' }]} onContextAction={() => setEntryOpen(true)} onInspectorAction={() => setEntryOpen(true)} capacityData={[{ date: today.format('YYYY-MM-DD'), totalMinutes: 2400, scheduledMinutes: 1960, occupiedMinutes: 2180, utilizationRate: .82, occupiedUtilizationRate: .91, configuredConcurrency: 4, effectiveConcurrency: 3, totalEquipmentCount: 5, availableEquipmentCount: 4, unavailableEquipmentCount: 1 }]} capacityCapabilities={capacityCapabilities} heatmapCapabilities={heatmapCapabilities} toolbarCapabilities={toolbarCapabilities} unscheduledCapabilities={{ loadWorkOrders: async () => sampleWorkOrders, beginScheduleDrag: () => undefined, formatUnit: (unit) => unit ?? '', formatDueDate: (date) => date, activateWorkOrder: () => setEntryOpen(true), reportLoadError: reportError, labels: { title: '待排产工单', searchPlaceholder: '搜索工单', empty: '没有待排产工单', sourceRemark: '来源备注', scheduleAction: '手工排产' } }} onDragStart={() => undefined} onDragCommit={() => undefined} onInteractionWarning={() => undefined} getDatePosition={(date) => dayjs(date).diff(today, 'hour') * 5} getDateAtPosition={(position) => today.add(Math.floor(position / 120), 'day').format('YYYY-MM-DD HH:mm')} getDroppedWorkOrderId={(transfer) => transfer.getData('text/plain')} restoreContextMenuFocus={() => undefined} /></div> },
     ]} />
     <AutoScheduleDrawer open={autoOpen} onClose={() => setAutoOpen(false)} onSuccess={() => setAutoOpen(false)} onViewResult={() => undefined} capabilities={autoCapabilities} />
-    <ScheduleFromPlansDrawer open={plansOpen} onClose={() => setPlansOpen(false)} onSuccess={() => setPlansOpen(false)} onOpenPlanAction={() => setPlansOpen(false)} allowedPlanActions={['schedule_existing', 'release']} capabilities={plansCapabilities} />
+    <ScheduleFromPlansDrawer open={plansOpen} onClose={() => setPlansOpen(false)} onSuccess={() => setPlansOpen(false)} onOpenPlanAction={() => setPlansOpen(false)} onOpenWorkOrder={setOpenedWorkOrder} allowedPlanActions={['schedule_existing', 'reschedule', 'release']} capabilities={plansCapabilities} />
+    <Modal title="工单详情" open={!!openedWorkOrder} onCancel={() => setOpenedWorkOrder(null)} footer={null}>{openedWorkOrder}</Modal>
     <EntryFormDrawer open={!!entryOpen} onOpenChange={setEntryOpen} editingEntry={typeof entryOpen === 'object' ? entryOpen : null} preserveDurationOnMove onSuccess={() => setEntryOpen(false)} capabilities={entryFormCapabilities} />
   </Space>;
 }
