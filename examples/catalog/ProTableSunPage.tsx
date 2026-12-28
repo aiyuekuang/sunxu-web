@@ -849,10 +849,15 @@ export function ProTableSunPage() {
           selection: 'single' as const,
           defaultValue: 'all' as ProductSource,
           persistence: 'view' as const,
+          defaultExpandedKeys: ['all'],
           items: [
-            { key: 'all', label: sourceLabels.all, value: 'all' },
-            { key: 'inHouse', label: sourceLabels.inHouse, value: 'inHouse' },
-            { key: 'purchased', label: sourceLabels.purchased, value: 'purchased' },
+            {
+              key: 'all', label: sourceLabels.all, value: 'all',
+              children: [
+                { key: 'inHouse', label: sourceLabels.inHouse, value: 'inHouse' },
+                { key: 'purchased', label: sourceLabels.purchased, value: 'purchased' },
+              ],
+            },
           ],
         },
       } : {}),

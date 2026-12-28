@@ -219,6 +219,8 @@
 
 ### `ProTableSun`
 
+- **层级筛选树**：侧栏与抽屉的 Facet 树共用紧凑布局，每级缩进 12px，展开按钮区域宽 20px。叶节点保留对齐空间，沿用 Ant Design 的键盘操作、选中与展开状态。长标签可换行。目录“CRUD 列表工作台”的复杂列表提供层级示例。浏览器几何与交互尚未验证（`UNVERIFIED`）。
+
 - **显式记录全选（可选）**：宿主提供 `selectionController.onSelectAllMatching` 时，全选本页后可选择全部筛选结果。宿主负责按当前查询解析全部可选记录，通过 `selectedRowKeys`、`selectedRows` 和 `selectedRowsCoverage: 'all-selected'` 回传，使用 `selectAllMatchingLoading` 与 `allMatchingSelected` 表达加载和完成状态。查询、权限范围变化时宿主须取消解析并清空选择。适合要求显式记录的接口，查询级动作优先使用下述契约。
 
 - **查询级选择（可选）**：宿主在 `selectionController` 传入 `bulkSelection` 和 `onBulkSelectionChange`，并提供当前已应用查询的 `matchingSelection`。使用 `{ queryKey, selectableCount }` 表示已知可选数，使用 `{ queryKey, matchingCount }` 表示待服务端校验的匹配总数。后者在执行前由宿主展示预检结果或逐项校验说明。不提供时保留原有显式行 ID 行为。提供后由 `bulkSelection` 唯一控制选择，旧 `onChange` 不再接收选择事件。其类型为 `{ mode: 'explicit', keys }` 或 `{ mode: 'all-matching', queryKey, excludedKeys }`。查询标识由宿主生成并与实际筛选、固定上下文和授权范围绑定，分页和纯排序不改变标识。

@@ -8,6 +8,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 这些组件表达 Sunxu 现有契约在 Web 端的可复用缺口：
 
+`ProTableSun` 的 Facet 层级筛选树在侧栏和抽屉共用紧凑布局，保留叶节点对齐空间。
+
 `ProTableSun` 的筛选分组导航位于抽屉标题下方，宽度与抽屉一致，随字段滚动同步选中状态。
 
 `ProTableSun` 的两个筛选字段仅依赖彼此并显式启用变更清除时支持双向互斥，宿主可通过 `getFilterPatch` 在编辑筛选草稿时同步关联字段。
