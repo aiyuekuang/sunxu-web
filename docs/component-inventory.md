@@ -171,7 +171,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `PrintLayout`、`DotMatrixLayout`、`LabelLayout`（`sunxu-web/business`） | 保留 A4、针式连续纸、标签纸三种业务打印根布局；打印模板样式导出供打印宿主注入，标签纸方向由宿主当前设置提供 |
 | 业务单据打印模板（`sunxu-web/business`） | 送货单针打/A4、质检报告、领料单、工序流转卡、采购订单针打/A4、采购入库单、销售订单和生产工单；二维码、单位/状态/质量/付款文案及金额脱敏由宿主注入 |
 | `usePrint`、`useDotMatrixPrint`、`useLabelPrint`（`sunxu-web/business`） | 分别提供 A4、可配置连续纸和可配置标签纸打印 ref、纸型/抬头设置及隔离样式；使用 `react-to-print` |
-| `PrintAction`、`PrintRecordsAction`（`sunxu-web/business`） | 保留打印设置、预览/打印、记录确认、PDF 与历史补打工作流；请求、权限、打印状态、消息、文件名和 HTML 净化由宿主能力注入 |
+| `PrintAction`、`PrintRecordsAction`（`sunxu-web/business`） | 打印设置以“打印”提交并自动创建记录、打开预览；保留打印确认、PDF 与历史补打工作流；请求、权限、打印状态、消息、文件名和 HTML 净化由宿主能力注入 |
 | 业务打印选项适配器（`sunxu-web/business`） | 输出打印业务/模板/纸型选项与模板类型文案；打印业务、场景、已发布模板、纸型请求由宿主注入 |
 | 业务标签模板（物料、批次、设备、包装单元、工装、工单） | 保留模板字段和条码值映射；QR 绘制、单位字典与工单内部二维码编码由宿主提供 |
 | `AccountImportModal`、`OpeningBalanceImportModal`、`LedgerQueryContext`、`NarrativeSummaryTable`、`TrialBalanceButton`、`PurchaseAccrualDetailDrawer`、`PurchaseAccrualPreviewDrawer`（`sunxu-web/business`） | 保留会计导入、总账筛选/摘要/试算及采购暂估详情/冲销预览；摘要台账使用 `ProTableSun` 混合筛选和关键词搜索；权限、请求、文件、分页、字典、导航和通知由宿主注入 |

@@ -452,10 +452,10 @@ function getPaperProfileHelpText(
   resolved: ResolvedTemplatePaperProfile,
 ): string {
   if (resolved.source === 'template') {
-    return '此纸型由打印模板绑定；需要换纸张时，请复制或编辑模板。';
+    return '';
   }
   if (resolved.source === 'default') {
-    return '模板未绑定纸型，不能生成打印记录；请先编辑模板并绑定纸型。';
+    return '模板未绑定纸型，请先编辑模板并绑定纸型。';
   }
   return '当前模板未绑定纸型，也没有可用默认纸型，请先维护纸型或模板。';
 }
@@ -603,7 +603,7 @@ export function usePrintJobAction(actionRef?: PrintJobActionReloadRef) {
         } catch (error) {
           failedItems.push({
             params,
-            message: getActionErrorMessage(error, '生成打印记录失败'),
+            message: getActionErrorMessage(error, '打印失败，请重试'),
           });
         }
       }
@@ -820,7 +820,7 @@ export function usePrintJobAction(actionRef?: PrintJobActionReloadRef) {
         if (createdRecords.length === 0) {
           setBatchPrintFailures(failedItems);
           capabilities.messages.error(
-            failedItems[0]?.message ?? '未生成打印记录，请修正后重试',
+            failedItems[0]?.message ?? '打印失败，请检查后重试',
           );
           return false;
         }
@@ -834,12 +834,6 @@ export function usePrintJobAction(actionRef?: PrintJobActionReloadRef) {
         if (failedItems.length > 0) {
           capabilities.messages.warning(
             `已生成 ${createdRecords.length} 条，${failedItems.length} 条失败，可在预览中重试失败项`,
-          );
-        } else {
-          capabilities.messages.success(
-            createdRecords.length > 1
-              ? `已生成 ${createdRecords.length} 条打印记录`
-              : '已生成打印记录',
           );
         }
         clearPrintSettings();
@@ -1136,7 +1130,7 @@ export function usePrintJobAction(actionRef?: PrintJobActionReloadRef) {
           onCancel: clearPrintSettings,
         }}
         submitter={{
-          searchConfig: { submitText: '生成打印记录' },
+          searchConfig: { submitText: '打印' },
         }}
         onFinish={submitPrintSettings}
       >
@@ -1230,11 +1224,11 @@ export function usePrintJobAction(actionRef?: PrintJobActionReloadRef) {
                       : '未配置可用纸型'
                     : '选择模板后自动带出纸型'}
                 </div>
-                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                  {templateId
-                    ? getPaperProfileHelpText(resolvedPaper)
-                    : '纸型由打印模板维护，生成打印记录时自动应用。'}
-                </Typography.Text>
+                {templateId && resolvedPaper.source !== 'template' ? (
+                  <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                    {getPaperProfileHelpText(resolvedPaper)}
+                  </Typography.Text>
+                ) : null}
               </div>
             );
           }}

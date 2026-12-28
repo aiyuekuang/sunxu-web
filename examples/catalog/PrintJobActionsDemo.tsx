@@ -69,7 +69,7 @@ export function PrintJobActionsDemo() {
   };
 
   return (
-    <SectionCard title="打印操作与记录">
+    <SectionCard title="打印设置与记录">
       <Space wrap>
         <PrintJobActionsProvider capabilities={capabilities}>
           <PrintAction businessType="work_order" businessId="WO-2026-0188" />

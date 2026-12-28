@@ -540,7 +540,7 @@ export function PackageUnitCreateDrawer({
             {...capabilities.getFieldHelpProps('包装类型', 'packageType')}
             options={capabilities.packageTypeOptions}
           />
-          <ProFormSwitch name="printNow" {...capabilities.getFieldHelpProps('生成后立即生成打印记录', 'printNow')} />
+          <ProFormSwitch name="printNow" {...capabilities.getFieldHelpProps('建箱后打印标签', 'printNow')} />
           <ProFormTextArea name="remarks" {...capabilities.getAutoFieldHelpProps('包装备注')} />
         </section>
 
