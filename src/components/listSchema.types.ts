@@ -342,8 +342,13 @@ export type FacetNode<Value = string> = {
   key: string;
   label: string;
   value: Value;
+  /** Additional text matched by the facet search. */
+  searchText?: string;
+  /** Supplementary information shown on hover and read with the tree item. */
+  description?: string;
   count?: number;
   disabled?: boolean;
+  selectable?: boolean;
   children?: readonly FacetNode<Value>[];
 };
 

@@ -219,7 +219,7 @@
 
 ### `ProTableSun`
 
-- **层级筛选树**：侧栏与抽屉的 Facet 树共用紧凑布局，每级缩进 12px，展开按钮区域宽 20px。叶节点保留对齐空间，沿用 Ant Design 的键盘操作、选中与展开状态。长标签可换行。目录“CRUD 列表工作台”的复杂列表提供层级示例。浏览器几何与交互尚未验证（`UNVERIFIED`）。
+- **层级筛选树**：侧栏与抽屉的 Facet 树共用紧凑布局，每级缩进 12px，展开按钮区域宽 16px，侧栏内距和节点内容内距为 4px。叶节点保留对齐空间，沿用 Ant Design 的键盘操作、选中与展开状态。长标签可换行。节点可用 `searchText` 补充搜索文本，用 `description` 提供悬停提示和读屏信息。分组节点可设 `selectable: false`，仍可展开。目录“CRUD 列表工作台”的复杂列表提供层级示例。浏览器几何与交互尚未验证（`UNVERIFIED`）。
 
 - **显式记录全选（可选）**：宿主提供 `selectionController.onSelectAllMatching` 时，全选本页后可选择全部筛选结果。宿主负责按当前查询解析全部可选记录，通过 `selectedRowKeys`、`selectedRows` 和 `selectedRowsCoverage: 'all-selected'` 回传，使用 `selectAllMatchingLoading` 与 `allMatchingSelected` 表达加载和完成状态。查询、权限范围变化时宿主须取消解析并清空选择。适合要求显式记录的接口，查询级动作优先使用下述契约。
 

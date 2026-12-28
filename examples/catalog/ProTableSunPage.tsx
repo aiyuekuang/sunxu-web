@@ -854,8 +854,8 @@ export function ProTableSunPage() {
             {
               key: 'all', label: sourceLabels.all, value: 'all',
               children: [
-                { key: 'inHouse', label: sourceLabels.inHouse, value: 'inHouse' },
-                { key: 'purchased', label: sourceLabels.purchased, value: 'purchased' },
+                { key: 'inHouse', label: sourceLabels.inHouse, value: 'inHouse', searchText: 'inHouse', description: 'inHouse' },
+                { key: 'purchased', label: sourceLabels.purchased, value: 'purchased', searchText: 'purchased', description: 'purchased' },
               ],
             },
           ],
