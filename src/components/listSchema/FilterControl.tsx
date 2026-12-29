@@ -50,6 +50,8 @@ export type ListFilterControlProps<
   fixedContext?: Readonly<Record<string, unknown>>;
   dependencyPaths?: Readonly<Record<string, readonly (string | number)[]>>;
   optionSource?: ListOptionSource<FilterValues>;
+  /** Applied labels resolved by the workbench, including selections outside the current page. */
+  selectedOptions?: readonly ListOption[];
   renderers?: FilterRendererMap<Row, FilterValues, Key, Capabilities>;
   capabilities?: Readonly<Capabilities>;
   id: string;
@@ -489,6 +491,7 @@ function ScopedListFilterControl<
   values,
   fixedContext,
   optionSource,
+  selectedOptions,
   renderers,
   capabilities,
   id,
@@ -694,16 +697,30 @@ function ScopedListFilterControl<
     : [controlValue];
   const cachedSelectedOptions = selectedValues.flatMap((selectedValue) => {
     const encoded = encodeOptionValue(selectedValue);
-    const cached = encoded ? optionCacheRef.current.get(encoded) : undefined;
+    const cached = (encoded ? optionCacheRef.current.get(encoded) : undefined) ??
+      selectedOptions?.find((option) => Object.is(option.value, selectedValue));
     return cached && !containsOption(remoteState.items, selectedValue) ? [cached] : [];
   });
-  const options = hasStaticOptions
+  const availableOptions = hasStaticOptions
     ? filter?.options ?? EMPTY_OPTIONS
     : remoteOptionsEnabled
       ? [...remoteState.items, ...cachedSelectedOptions]
       : control === 'boolean'
         ? BOOLEAN_OPTIONS
         : EMPTY_OPTIONS;
+  // A restored value can precede its candidate page or no longer be available.
+  // Give the control a label for that value so Ant Design never renders the ID.
+  const unresolvedOptions: ListOption[] = (control === 'select' || control === 'multiSelect' || control === 'treeSelect')
+    ? selectedValues.flatMap((selectedValue) => {
+        if (!isFilterScalar(selectedValue) || containsOption(availableOptions, selectedValue)) return [];
+        return [{
+          value: selectedValue,
+          label: remoteState.loading ? '正在加载名称' : remoteState.error ? '名称加载失败' : '名称不可用',
+          disabled: true,
+        }];
+      })
+    : [];
+  const options = [...availableOptions, ...unresolvedOptions];
   const selectOptions = toSelectOptions(options);
   const treeData = toTreeData(options);
   const controlProps = filter?.controlProps;

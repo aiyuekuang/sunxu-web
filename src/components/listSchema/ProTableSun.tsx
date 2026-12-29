@@ -67,6 +67,7 @@ import { SavedViewBar } from '../SavedViewBar';
 import type { SavedViewItem } from '../SavedViewBar';
 import { StatusTabs } from '../StatusTabs';
 import { ListFilterControl } from './FilterControl';
+import { findListOption, useAppliedOptionLabels, type AppliedOptionLabelState } from './useAppliedOptionLabels';
 import { ListFacetTree } from './ListFacetTree';
 import { getListCustomFilterRenderer } from './listCustomFilters';
 import { ColumnSettingsDrawer, type ColumnSettingsColumn } from './ColumnSettingsDrawer';
@@ -873,20 +874,23 @@ function findQueryReason(source: QuerySource): RequestReason {
   return 'filter';
 }
 
-function defaultValueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>): string {
-  const list = field.filter?.options ?? (Array.isArray(field.table?.valueMap) ? field.table.valueMap : []);
+function defaultValueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>, resolved?: AppliedOptionLabelState): string {
+  const list = resolved?.options ?? field.filter?.options ?? (Array.isArray(field.table?.valueMap) ? field.table.valueMap : []);
   if (field.filter?.control === 'dateRange' && Array.isArray(value) && value.length === 2) {
     return `${String(value[0])} ~ ${String(value[1])}`;
   }
-  if (Array.isArray(value)) return value.map((item) => defaultValueLabel(item, field)).join('、');
+  if (Array.isArray(value)) return value.map((item) => defaultValueLabel(item, field, resolved)).join('、');
   if (field.filter?.control === 'boolean' && typeof value === 'boolean' && !list.length) return value ? '是' : '否';
-  const option = list.find((item) => Object.is(item.value, value));
+  const option = findListOption(list, value);
   if (option) return option.label;
+  if (resolved?.status === 'loading') return '正在加载名称';
+  if (resolved?.status === 'error') return '名称加载失败';
+  if (resolved || ['select', 'multiSelect', 'treeSelect'].includes(field.filter?.control ?? 'text')) return '名称不可用';
   return String(value);
 }
 
-function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>): string {
-  return field.filter?.formatValueLabel?.(value) ?? defaultValueLabel(value, field);
+function valueLabel(value: unknown, field: ListFieldSchema<any, any, any, any, any, any, any>, resolved?: AppliedOptionLabelState): string {
+  return field.filter?.formatValueLabel?.(value) ?? defaultValueLabel(value, field, resolved);
 }
 
 function hasFilterValue(value: unknown): boolean {
@@ -3318,6 +3322,13 @@ function ProTableSunInstance<
     if (!hasFilterValue(value)) return [];
     return [{ field, value }];
   }), [query.applied.values, queryFields]);
+  const { byField: appliedOptionLabels, retry: retryOptionLabels } = useAppliedOptionLabels(
+    activeFilters,
+    query.applied.values,
+    query.applied.fixedContext,
+    props.optionSources,
+    props.optionLabelResolvers,
+  );
   const queryMode = schema.query?.mode;
   const statusScopeDefaultValue = statusScope?.defaultValue ?? statusScope?.items[0]?.value;
   const currentStatusScopeValue = statusScope
@@ -3535,6 +3546,8 @@ function ProTableSunInstance<
                 onChange={(value) => formInstance.setFieldValue(path as any, value as never)}
                 values={values}
                 optionSource={field.filter?.optionSourceKey ? propsRef.current.optionSources?.[field.filter.optionSourceKey] as ListOptionSource<FilterValues> | undefined : undefined}
+                selectedOptions={stableSerialize(withoutFilterValue(values, path)) === stableSerialize(withoutFilterValue(query.applied.values, path))
+                  ? appliedOptionLabels.get(field.key)?.options : undefined}
                 fixedContext={isRequestMode(propsRef.current) ? propsRef.current.fixedContext ?? {} : {}}
                 dependencyPaths={Object.fromEntries((field.filter?.dependencies ?? []).map((dependency) => {
                   const dependencyField = fieldsByKey.get(dependency);
@@ -4053,18 +4066,21 @@ function ProTableSunInstance<
       {query.applied.keyword ? <Tag closable={{ 'aria-label': `移除关键词：${query.applied.keyword}` }} onClose={(event) => { event.preventDefault(); submitKeyword(''); }}>关键词：{query.applied.keyword}</Tag> : null}
       {activeFilters.map(({ field, value }) => {
         const clearable = field.filter?.clearable !== false;
-        const filterLabel = `${field.filter?.label ?? field.title}：${valueLabel(value, field)}`;
+        const resolved = appliedOptionLabels.get(field.key);
+        const filterLabel = `${field.filter?.label ?? field.title}：${valueLabel(value, field, resolved)}`;
         return (
-          <Tag
-            key={field.key}
-            closable={clearable ? { 'aria-label': `移除筛选：${filterLabel}` } : false}
-            onClose={clearable ? (event) => {
-              event.preventDefault();
-              clearAppliedFilter(field);
-            } : undefined}
-          >
-            {filterLabel}
-          </Tag>
+          <Space key={field.key} size={4}>
+            <Tag
+              closable={clearable ? { 'aria-label': `移除筛选：${filterLabel}` } : false}
+              onClose={clearable ? (event) => {
+                event.preventDefault();
+                clearAppliedFilter(field);
+              } : undefined}
+            >
+              {filterLabel}
+            </Tag>
+            {resolved?.status === 'error' ? <Button type="link" size="small" onClick={retryOptionLabels}>重试</Button> : null}
+          </Space>
         );
       })}
       {activeFilters.some(({ field }) => field.filter?.clearable !== false) || query.applied.keyword ? (
@@ -4427,7 +4443,7 @@ function ProTableSunInstance<
   if (shouldShowEmpty && resultData.length === 0 && emptyKind === 'no-match') {
     for (const { field, value } of activeFilters) {
       if (field.filter?.visibleWhen?.(query.applied.values) === false) continue;
-      visibleEmptyScope.set(field.key, { label: field.filter?.label ?? field.title, value: valueLabel(value, field) });
+      visibleEmptyScope.set(field.key, { label: field.filter?.label ?? field.title, value: valueLabel(value, field, appliedOptionLabels.get(field.key)) });
     }
     for (const scope of [primaryScope, statusScope, facet]) {
       if (!scope) continue;

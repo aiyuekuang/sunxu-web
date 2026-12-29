@@ -34,6 +34,7 @@ import type {
   SelectionState,
   DateRangeValue,
   ListOption,
+  ListOptionLabelResolver,
   ListPreferenceState,
   ListOptionSource,
   ListRequestParams,
@@ -787,6 +788,10 @@ export function ProTableSunPage() {
       const items = search ? unitOptions.filter((option) => option.label.includes(search)) : unitOptions;
       return { items, nextCursor: 'units-next' };
     },
+  }), []);
+  const optionLabelResolvers = useMemo<Readonly<Record<string, ListOptionLabelResolver<ProductFilters>>>>(() => ({
+    'product-units': async ({ selectedValues }) =>
+      unitOptions.filter((option) => selectedValues.some((value) => Object.is(value, option.value))),
   }), []);
 
   const schema = useMemo<ProductSummarySchema>(() => ({
@@ -1586,6 +1591,7 @@ export function ProTableSunPage() {
             }}
             fixedContext={{ parentId: fixedContextParent }}
             optionSources={optionSources}
+            optionLabelResolvers={optionLabelResolvers}
             getFilterPatch={(changed) => {
               if (changed.createdDateTime) return { createdDate: undefined, createdDateRange: undefined };
               if (changed.createdDate || changed.createdDateRange) return { createdDateTime: undefined };

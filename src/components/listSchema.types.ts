@@ -684,6 +684,15 @@ export type ListOptionSource<FilterValues extends object> = (context: {
   signal: AbortSignal;
 }) => Promise<{ items: readonly ListOption[]; nextCursor?: string }>;
 
+/** Resolve saved or externally supplied values without searching through candidate pages. */
+export type ListOptionLabelResolver<FilterValues extends object> = (context: {
+  fieldKey: string;
+  selectedValues: readonly ListQueryScalar[];
+  values: Readonly<FilterValues>;
+  fixedContext?: Readonly<Record<string, unknown>>;
+  signal: AbortSignal;
+}) => Promise<readonly ListOption[]>;
+
 export type ListPreferenceState = {
   columns?: readonly {
     fieldKey: string;
@@ -736,6 +745,8 @@ export type ProTableSunProps<
   ref?: Ref<ListWorkbenchHandle<FilterValues>>;
   initialQuery?: ListInitialQuery<FilterValues>;
   optionSources?: Readonly<Record<string, ListOptionSource<FilterValues>>>;
+  /** Optional resolvers keyed by optionSourceKey, for paginated sources or values outside the first page. */
+  optionLabelResolvers?: Readonly<Record<string, ListOptionLabelResolver<FilterValues>>>;
   renderers?: ListRendererRegistry<Row, FilterValues, Summary, Key, Capabilities>;
   viewController?: SavedViewController<FilterValues>;
   selectionController?: SelectionController<Row>;
