@@ -81,13 +81,18 @@ export function SunxuWebProviderDemo({
       <SectionCard title="树节点默认间距">
         <Tree.DirectoryTree
           expandAction={false}
+          showIcon={false}
           defaultExpandAll
           defaultSelectedKeys={['child']}
           treeData={[
+            { key: 'all', title: '全部工作中心', isLeaf: true },
             {
               key: 'root',
               title: '工作中心',
-              children: [{ key: 'child', title: '设备' }],
+              children: [
+                { key: 'child', title: '设备' },
+                { key: 'manual', title: '人工' },
+              ],
             },
           ]}
         />

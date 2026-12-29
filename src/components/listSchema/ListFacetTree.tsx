@@ -2,7 +2,7 @@ import { ConfigProvider, theme, Tooltip, Tree, Typography } from 'antd';
 import type { DataNode } from 'antd/es/tree';
 import { useEffect, useMemo, useState } from 'react';
 import type { Key } from 'react';
-import { SunxuWebTokens } from '../../theme/tokens';
+import { sunxuTreeTokens } from '../../theme/tree';
 import { ListKeywordSearch } from '../ListKeywordSearch';
 import type { FacetNode, FacetSchema } from '../listSchema.types';
 
@@ -38,9 +38,7 @@ export function ListFacetTree({
   const treeTheme = useMemo(() => ({
     components: {
       Tree: {
-        indentSize: SunxuWebTokens.spacing.md,
-        switcherSize: SunxuWebTokens.spacing.base,
-        paddingXS: SunxuWebTokens.spacing.xs,
+        ...sunxuTreeTokens,
         nodeHoverBg: token.colorBgTextHover,
         nodeHoverColor: token.colorText,
         nodeSelectedBg: token.colorPrimaryBg,

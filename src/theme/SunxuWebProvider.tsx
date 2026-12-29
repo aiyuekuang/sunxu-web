@@ -5,6 +5,7 @@ import type { Locale } from 'antd/es/locale';
 import type { ConfigProviderProps, ThemeConfig } from 'antd';
 import { SunxuWebColors, type SunxuAppearance } from './colors';
 import { SunxuWebTokens } from './tokens';
+import { sunxuTreeTokens } from './tree';
 import { WorkspaceFrameProvider, type WorkspaceFrame } from './WorkspaceFrame';
 
 export type SunxuWebProviderProps = {
@@ -40,9 +41,11 @@ export function SunxuWebProvider({
     components: {
       ...theme?.components,
       Tree: {
-        indentSize: SunxuWebTokens.spacing.base,
-        switcherSize: SunxuWebTokens.spacing.xl,
-        titleHeight: 28,
+        ...sunxuTreeTokens,
+        nodeSelectedBg: theme?.token?.colorPrimaryBg ?? colors.primarySurface,
+        nodeSelectedColor: appearance === 'dark'
+          ? (theme?.token?.colorText ?? colors.text)
+          : (theme?.token?.colorPrimary ?? colors.primary),
         directoryNodeSelectedBg: theme?.token?.colorPrimaryBg ?? colors.primarySurface,
         directoryNodeSelectedColor: appearance === 'dark'
           ? (theme?.token?.colorText ?? colors.text)

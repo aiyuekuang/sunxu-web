@@ -209,7 +209,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `ChartPanel` | ProCard + loading / empty / error 状态 |
 | `ErrorBoundary` | React 边界 + AntD Result |
 | `PermissionGuard` | 仅消费宿主授权结果 |
-| `SunxuWebProvider` | AntD ConfigProvider / App + Sunxu 色彩主题、locale、统一控件尺寸、Tree 横向间距和页面外框归属 |
+| `SunxuWebProvider` | AntD ConfigProvider / App + Sunxu 色彩主题、locale、统一控件尺寸、Tree 节点间距和页面外框归属 |
 | `ConfigProvider`, `notification`, `Pagination`, `SettingDrawer`, `TreeSelect`, `EyeInvisibleOutlined` | 按需直通 Ant Design / Pro Components / Icons 根导出；不增加宿主配置状态或反馈行为 |
 | `MessageInstance`, `NotificationInstance`, `InputRef`, `TablePaginationConfig` | 按需直通 Ant Design 类型导出，供宿主从 `sunxu-web` 根入口引用 |
 

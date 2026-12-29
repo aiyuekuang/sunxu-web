@@ -197,7 +197,7 @@
 
 - **API**：`children` 必填；`appearance` 为 `light | dark`，缺省 `light`；`locale` 默认 `zhCN`；`componentSize` 使用 AntD `ConfigProviderProps['componentSize']`，缺省 `middle`，应用可在根 Provider 统一选择 `small` / `middle` / `large`；单个控件仍可用其公开 `size` 属性覆盖；`theme` 按 AntD `ThemeConfig` 做 token 合并；`workspaceFrame` 为 `container | host`，缺省 `container`。
 - **尺寸 token**：默认主题将 `small` / `middle` / `large` 控件高度分别映射到 Sunxu 紧凑 32px / 标准 36px / 舒适 40px；宿主传入的 `theme.token` 可按公开 AntD token API 覆盖。
-- **树节点间距**：默认设置 AntD `Tree` 的 `indentSize=16`、`switcherSize=24` 和 `titleHeight=28`，控制每层缩进、展开按钮和图标占位、节点高度。`Tree.DirectoryTree` 使用主题主色背景和文字显示整行选中态。宿主可通过 `theme.components.Tree` 覆盖，也可在局部 `ConfigProvider` 中调整。
+- **树节点间距**：默认设置 AntD `Tree` 的 `indentSize=12`、`switcherSize=24`、`titleHeight=24` 和 `paddingXS=4`，每层缩进 12px，保留 24px 展开区域并收紧节点间距。普通树与 `Tree.DirectoryTree` 的选中态使用主题主色背景和文字；目录树选中背景覆盖整行。宿主可通过 `theme.components.Tree` 覆盖，也可在局部 `ConfigProvider` 中调整。目录树导航可使用 `showIcon={false}` 和 `expandAction={false}`，由宿主处理分组点击。真实渲染效果 `UNVERIFIED`。
 - **外框所有权**：`workspaceFrame="container"` 表示 Sunxu 页面容器拥有工作区外框并应用 `--sxw-workspace-gutter`；`workspaceFrame="host"` 表示宿主 shell 已经提供外框，页面容器不重复添加工作区外框。宿主只能有一个外框所有者；独立绘制内容面的复合组件可按自身契约提供内部 padding。
 - **状态与恢复**：受控，不自行读写 localStorage 或系统偏好；宿主改变 `appearance` 即切主题。
 - **可访问性/组合**：只增加 AntD ConfigProvider / App 上下文，不增加可见文案或额外导航层。
