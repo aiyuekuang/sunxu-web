@@ -239,6 +239,8 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 
 `ProTableSun` 的列设置默认支持手柄拖拽、键盘排序和点击手柄移动菜单。锁定列保持位置，`table.columnState.orderable: false` 可关闭排序。目录复杂列表已验证桌面与触屏模拟下的排序和取消。
 
+`ProTableSun` 的横向滚动使用浏览器原生滚动条。支持 WebKit 滚动条样式时，横向轨道高 18px，滑块最小宽度为 36px。其他浏览器沿用系统滚动条。实际拖动表现为 `UNVERIFIED`。
+
 ### 依赖服务端结果的显示和操作
 
 - `OqcSourceDeliveryCard`、`BusinessInvoiceCoverageCard`、`SaleDeliveryDocumentActionDrawer` 和 `SaleDeliveryItemsPanel` 在当前单据结果返回前呈现加载状态，分别处理确认无数据和请求失败。
