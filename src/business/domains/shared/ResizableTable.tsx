@@ -22,7 +22,9 @@ import {
 import {
   ensureVisibleFlexHookColumn,
   RESIZABLE_TABLE_SPACER_COLUMN_KEY,
+  resolveScrollX,
 } from '../../../components/resizableTableColumns';
+export { resolveScrollX } from '../../../components/resizableTableColumns';
 import React, {
   useCallback,
   useEffect,
@@ -199,7 +201,6 @@ type ResizableAntdColumn<T extends object> = NonNullable<
   [RESIZABLE_ADAPTIVE_COLUMN_FLAG]?: boolean;
 };
 
-type ScrollX = NonNullable<TableProps<object>['scroll']>['x'];
 type ScrollY = NonNullable<TableProps<object>['scroll']>['y'];
 
 export interface FitContainerHeightConfig {
@@ -2099,20 +2100,6 @@ function normalizeResizableAntdColumns<T extends object>(
     }
   }
   return nextColumns;
-}
-
-export function resolveScrollX(
-  current: ScrollX,
-  tableWidth: number | undefined,
-) {
-  if (!tableWidth) return current;
-  // 拖拽后 tableWidth 就是当前列宽总和；继续用初始 scroll.x 兜底会把
-  // 用户刚拉窄的宽度补回自适应列，表现成“越拉窄越变宽”。
-  if (typeof current === 'number') return tableWidth;
-  if (current === undefined || current === true || current === 'max-content') {
-    return tableWidth;
-  }
-  return current;
 }
 
 function resolveScrollY(current: ScrollY, fitScrollY: number | undefined) {

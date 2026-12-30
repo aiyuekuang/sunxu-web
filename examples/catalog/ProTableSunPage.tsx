@@ -1424,6 +1424,16 @@ export function ProTableSunPage() {
     height: 'fill',
     rowKey: 'id',
     fields: tableFields.filter((field) => field.key !== 'missingSpecification') as ListSchema<DemoProduct, Record<never, never>>['fields'],
+    dynamicFieldSets: [{
+      key: 'catalog-custom',
+      schemaVersion: 1,
+      fields: [{
+        key: 'dynamic:catalog-custom:reference',
+        title: '自定义·参考编码',
+        getValue: (row) => row.code,
+        table: { width: 160, ellipsis: true },
+      }],
+    }],
     table: {
       ariaLabel: '产品填充布局结果',
       rowIndex: true,
@@ -1431,7 +1441,7 @@ export function ProTableSunPage() {
       tableLayout: 'fixed',
       resizableColumns: true,
       columnSettings: true,
-      scroll: { x: 980 },
+      scroll: { x: 'max-content' },
     },
     pagination: { mode: 'offset', defaultPageSize: 5, showSizeChanger: false },
     states: { empty: { 'no-data': { kind: 'no-data', title: '暂无产品' } } },
@@ -1676,7 +1686,7 @@ export function ProTableSunPage() {
       <SectionCard title="fill 模式：单列表视口页">
         <Space orientation="vertical" size={8} style={{ width: '100%' }}>
           <Typography.Text type="secondary">
-            切换完整、单条和空数据，验证短结果与空态下表体仍填满剩余高度；表头和分页保持可见。
+            切换数据量，或调整自定义列与普通列的宽度，检查固定表头和表体对齐。
           </Typography.Text>
           <Segmented
             aria-label="切换填充表格数据量"

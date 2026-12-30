@@ -61,7 +61,12 @@ import { HeaderActionButton } from '../HeaderActionButton';
 import { ListKeywordSearch } from '../ListKeywordSearch';
 import { ListScreenContainer } from '../PageContainers';
 import { RowActions } from '../RowActions';
-import { ensureVisibleFlexHookColumn } from '../resizableTableColumns';
+import {
+  ensureVisibleFlexHookColumn,
+  getResizableColumnLayoutKey,
+  resolveScrollX,
+  withResizableColumnKeys,
+} from '../resizableTableColumns';
 import type { RowActionItem as DisplayRowActionItem } from '../RowActions';
 import { SavedViewBar } from '../SavedViewBar';
 import type { SavedViewItem } from '../SavedViewBar';
@@ -311,24 +316,6 @@ function readPersistedListPreferences(storageKey: string): ListPreferenceState {
 
 function writePersistedListPreferences(storageKey: string, preferences: ListPreferenceState): void {
   safeLocalStorageSetItem(storageKey, JSON.stringify({ version: 1, preferences }));
-}
-
-function applyPersistedColumnWidths(
-  columns: TableColumnsType<any>,
-  widths: Readonly<Record<string, number>>,
-): TableColumnsType<any> {
-  return columns.map((column: any) => {
-    const key = getColumnWidthIdentity(column);
-    const width = key ? widths[key] : undefined;
-    const boundedWidth = typeof width === 'number' ? clampColumnWidth(width, column) : undefined;
-    return {
-      ...column,
-      ...(boundedWidth !== undefined ? { width: boundedWidth } : {}),
-      ...(Array.isArray(column.children)
-        ? { children: applyPersistedColumnWidths(column.children, widths) }
-        : {}),
-    };
-  });
 }
 
 function isActionField(field: { table?: { kind?: 'data' | 'actions' } }) {
@@ -1001,6 +988,9 @@ function ProTableSunInstance<
     const children = Reflect.get(row, effectiveChildrenColumnName);
     return Array.isArray(children) && children.length > 0;
   });
+  // Ant Design adds an expansion column for a truthy children property,
+  // including an empty array.
+  const hasTreeColumn = tableData.some((row) => Boolean(Reflect.get(row, effectiveChildrenColumnName)));
   useLayoutEffect(() => {
     if (schema.table.defaultExpandAllRows && hasTreeRowsInData) {
       setTreeExpansionInitialized(true);
@@ -1216,9 +1206,18 @@ function ProTableSunInstance<
   const activeViewDraft = viewPresentationDraft?.viewId === activeViewId ? viewPresentationDraft : undefined;
   const viewColumns = activeViewOwnsColumns ? activeViewDraft?.columns ?? activeViewRecord?.snapshot.columns : undefined;
   const deviceWidths = useDeviceColumnWidths ? persistedColumnWidths : undefined;
-  const effectiveColumnStates = useMemo(() => viewColumns || deviceWidths
-    ? resolveColumnPreferences(schema, columnStates, viewColumns, deviceWidths)
-    : columnStates, [columnStates, deviceWidths, schema, viewColumns]);
+  const effectiveColumnStates = useMemo(() => {
+    if (viewColumns || deviceWidths) {
+      return resolveColumnPreferences(schema, columnStates, viewColumns, deviceWidths);
+    }
+    if (!Object.keys(persistedColumnWidths).length) return columnStates;
+    // Local widths are the fallback when no view owns the column layout.
+    // Resolve them here so the drawer, snapshot and table see the same widths.
+    return resolveColumnPreferences(schema, columnStates.map((column) => ({
+      ...column,
+      width: persistedColumnWidths[column.fieldKey] ?? column.width,
+    })));
+  }, [columnStates, deviceWidths, persistedColumnWidths, schema, viewColumns]);
   const effectiveDensity = (activeViewOwnsDensity ? activeViewDraft?.density ?? activeViewRecord?.snapshot.density : undefined) ??
     preferences.density ?? schema.table.density ?? 'middle';
   const tableControlSize = effectiveDensity === 'compact'
@@ -2998,8 +2997,32 @@ function ProTableSunInstance<
     }
   }, [activeViewId, activeViewOwnsColumns, handlePreferenceChange, schema, useDeviceColumnWidths]);
 
+  const persistColumnWidth = useCallback((column: { key?: unknown; dataIndex?: unknown } & ColumnWidthConstraints, width?: number) => {
+    const key = getColumnWidthIdentity(column);
+    if ((!columnWidthPersistenceKey && !useDeviceColumnWidths) || !key) return;
+    const next = { ...persistedColumnWidthsRef.current };
+    if (width === undefined) delete next[key];
+    else next[key] = clampColumnWidth(width, column);
+    persistedColumnWidthsRef.current = next;
+    setPersistedColumnWidths(next);
+    if (columnWidthPersistenceKey) {
+      safeLocalStorageSetItem(columnWidthPersistenceKey, JSON.stringify({ version: 1, widths: next }));
+    }
+  }, [columnWidthPersistenceKey, useDeviceColumnWidths]);
+
   const handleColumnSettingsChange = useCallback((next: readonly ColumnSettingsColumn[]) => {
     const configurableKeys = new Set(next.map((column) => column.key));
+    const currentByKey = new Map(effectiveColumnStates.map((column) => [column.fieldKey, column]));
+    for (const column of next) {
+      if (currentByKey.get(column.key)?.width !== column.width) {
+        // Keep the local fallback in sync with edits made in the settings drawer.
+        persistColumnWidth({
+          key: column.key,
+          minConstraints: column.minWidth,
+          maxConstraints: column.maxWidth,
+        }, column.width);
+      }
+    }
     let nextIndex = 0;
     // Preserve the positions and preferences of columns omitted from settings.
     const merged = effectiveColumnStates.map((current, order) => {
@@ -3014,7 +3037,7 @@ function ProTableSunInstance<
       };
     });
     handleColumnsChange(merged);
-  }, [effectiveColumnStates, handleColumnsChange]);
+  }, [effectiveColumnStates, handleColumnsChange, persistColumnWidth]);
 
   const handleDensityChange = useCallback((density: NonNullable<ListPreferenceState['density']>) => {
     if (effectiveDensity === density) return;
@@ -3051,18 +3074,6 @@ function ProTableSunInstance<
   }), [allFields, fieldColumnMap]);
   const remoteSortPriorities = useMemo(() => resolveRemoteSortPriorities(allFields, query.applied.sort), [allFields, query.applied.sort]);
 
-  const persistColumnWidth = useCallback((column: { key?: unknown; dataIndex?: unknown } & ColumnWidthConstraints, width?: number) => {
-    const key = getColumnWidthIdentity(column);
-    if ((!columnWidthPersistenceKey && !useDeviceColumnWidths) || !key) return;
-    const next = { ...persistedColumnWidthsRef.current };
-    if (width === undefined) delete next[key];
-    else next[key] = clampColumnWidth(width, column);
-    persistedColumnWidthsRef.current = next;
-    setPersistedColumnWidths(next);
-    if (columnWidthPersistenceKey) {
-      safeLocalStorageSetItem(columnWidthPersistenceKey, JSON.stringify({ version: 1, widths: next }));
-    }
-  }, [columnWidthPersistenceKey, useDeviceColumnWidths]);
 
   const onResizeEnd = useCallback((column: Record<string, unknown> & { key?: Key; dataIndex?: unknown; width?: number }) => {
     const constraints: ColumnWidthConstraints = {
@@ -3150,6 +3161,7 @@ function ProTableSunInstance<
         title: '序号',
         width: 58,
         fixed: 'left',
+        resizable: false,
         align: 'center',
         render: (_value: unknown, _row: Row, index: number) => {
           const page = queryRef.current.pagination;
@@ -3231,19 +3243,13 @@ function ProTableSunInstance<
     return columns;
   }, [cursorPage, fieldColumnMap, getOriginalRow, orderedTableFields, query.applied.sort, remoteSortPriorities, requestMode, rowActionColumn, runtime.capabilities, schema]);
 
-  const persistedTableColumns = useMemo(
-    () => viewColumns === undefined || useDeviceColumnWidths
-      ? applyPersistedColumnWidths(tableColumns, persistedColumnWidths)
-      : tableColumns,
-    [persistedColumnWidths, tableColumns, useDeviceColumnWidths, viewColumns],
-  );
   const hookColumns = useMemo(
     () => schema.table.resizableColumns
       ? ensureVisibleFlexHookColumn(
-          persistedTableColumns as unknown as Record<string, unknown>[],
-        )
+          withResizableColumnKeys(tableColumns as unknown as Record<string, unknown>[]),
+        ) ?? EMPTY_RESIZABLE_COLUMNS
       : EMPTY_RESIZABLE_COLUMNS,
-    [persistedTableColumns, schema.table.resizableColumns],
+    [tableColumns, schema.table.resizableColumns],
   );
   const resizable = useAntdResizableHeader({
     columns: hookColumns as any,
@@ -3252,19 +3258,27 @@ function ProTableSunInstance<
     onResizeEnd: onResizeEnd as any,
   });
   const { resetColumns: resetResizableColumns, refresh: refreshResizableColumns } = resizable;
-  const usesSavedColumnViews = viewSnapshotsColumns && Boolean(props.viewController);
-  useEffect(() => {
-    if (schema.table.resizableColumns && usesSavedColumnViews) {
-      // The resize hook caches drag widths ahead of incoming column props.
+  const resizeLayoutKey = useMemo(() => JSON.stringify([
+    activeViewRecord?.id,
+    activeViewRecord?.version,
+    getResizableColumnLayoutKey(hookColumns),
+  ]), [activeViewRecord?.id, activeViewRecord?.version, hookColumns]);
+  const previousResizeLayoutKey = useRef(resizeLayoutKey);
+  useLayoutEffect(() => {
+    if (previousResizeLayoutKey.current === resizeLayoutKey) return;
+    previousResizeLayoutKey.current = resizeLayoutKey;
+    if (schema.table.resizableColumns) {
+      // The hook caches every leaf after a drag. Discard that cache whenever
+      // the authoritative layout changes, including edits in column settings.
       resetResizableColumns(false);
     }
-  }, [activeViewRecord?.id, activeViewRecord?.version, deviceWidths, resetResizableColumns, schema.table.resizableColumns, usesSavedColumnViews]);
+  }, [resetResizableColumns, resizeLayoutKey, schema.table.resizableColumns]);
   useEffect(() => {
-    if (!schema.table.resizableColumns || !usesSavedColumnViews) return undefined;
-    // Remeasure the grip after the saved or edited widths have reached the table.
+    if (!schema.table.resizableColumns) return undefined;
+    // Remeasure grips after the new column layout reaches the table.
     const frame = window.requestAnimationFrame(refreshResizableColumns);
     return () => window.cancelAnimationFrame(frame);
-  }, [activeViewRecord?.id, activeViewRecord?.version, refreshResizableColumns, resizable.tableWidth, schema.table.resizableColumns, usesSavedColumnViews]);
+  }, [refreshResizableColumns, resizeLayoutKey, resizable.tableWidth, schema.table.resizableColumns]);
   const finalColumns = useMemo(() => {
     const layoutColumns = schema.table.resizableColumns
       ? resizable.resizableColumns as TableColumnsType<Row>
@@ -3281,9 +3295,18 @@ function ProTableSunInstance<
     return columns;
   }, [renderRowActions, resizable.resizableColumns, rowActionColumn, schema.table.resizableColumns, tableColumns]);
   const configuredScrollX = schema.table.scroll?.x;
-  const scrollX = (typeof configuredScrollX === 'function'
+  const requestedScrollX = (typeof configuredScrollX === 'function'
     ? configuredScrollX({ capabilities: runtime.capabilities })
-    : configuredScrollX) ?? (schema.table.resizableColumns ? resizable.tableWidth : undefined);
+    : configuredScrollX);
+  const selectionColumnWidth = schema.selection && props.selectionController
+    ? schema.selection.columnWidth ?? token.controlHeight
+    : 0;
+  const expandColumnWidth = schema.table.expandable || hasTreeColumn ? token.controlHeight : 0;
+  const scrollX = schema.table.resizableColumns
+    ? resolveScrollX(requestedScrollX, resizable.tableWidth
+      ? resizable.tableWidth + selectionColumnWidth + expandColumnWidth
+      : undefined)
+    : requestedScrollX;
   const fillTableHeight = useFillTableHeight(
     schema.height === 'fill',
     paginationEnabled && schema.pagination?.position !== 'top',
@@ -4214,7 +4237,7 @@ function ProTableSunInstance<
     type: schema.selection.type === 'radio' ? 'radio' : 'checkbox',
     selectedRowKeys: (bulkSelection ? selectedPageKeys : selection.selectedRowKeys) as Key[],
     preserveSelectedRowKeys: !matchingMode && schema.selection.preserveAcrossPages !== false,
-    columnWidth: schema.selection.columnWidth,
+    columnWidth: schema.table.resizableColumns ? selectionColumnWidth : schema.selection.columnWidth,
     getCheckboxProps: (record) => {
       const state = selection.getRowState?.(getOriginalRow(record));
       return {
@@ -4402,8 +4425,10 @@ function ProTableSunInstance<
     };
   } : undefined;
 
-  const tableExpandable: TableProps<Row>['expandable'] = schema.table.expandable || schema.table.defaultExpandAllRows ? {
+  const tableExpandable: TableProps<Row>['expandable'] = schema.table.expandable || schema.table.defaultExpandAllRows ||
+    (schema.table.resizableColumns && hasTreeColumn) ? {
     defaultExpandAllRows: schema.table.defaultExpandAllRows,
+    ...(schema.table.resizableColumns && expandColumnWidth ? { columnWidth: expandColumnWidth } : {}),
     ...(schema.table.expandable ? {
       rowExpandable: schema.table.expandable.rowExpandable
         ? (row: Row) => schema.table.expandable?.rowExpandable?.(getOriginalRow(row)) ?? false
@@ -4492,7 +4517,7 @@ function ProTableSunInstance<
   const waitsForHeight = schema.table.virtual && scrollY === undefined && schema.height === 'fill';
   const tableDiagnostics: ListSchemaDiagnostic[] = [];
   if (schema.table.virtual) {
-    const isScrollDimension = (value: number | string | undefined) =>
+    const isScrollDimension = (value: number | string | true | undefined) =>
       typeof value === 'number' && Number.isFinite(value) && value > 0;
     if (!isScrollDimension(scrollX) && !waitsForWidth) {
       tableDiagnostics.push({ severity: 'error', code: 'virtual-table-invalid-scroll-x', path: 'table.scroll.x', message: '虚拟表格需要大于 0 的数字滚动宽度，或可计算的可调整列宽。' });
@@ -4622,7 +4647,7 @@ function ProTableSunInstance<
           virtual={schema.table.virtual}
           bordered={schema.table.bordered ?? true}
           showHeader={awaitingFirstResult ? false : schema.table.showHeader}
-          tableLayout={schema.table.tableLayout}
+          tableLayout={schema.table.tableLayout ?? (schema.table.resizableColumns ? 'fixed' : undefined)}
           childrenColumnName={effectiveChildrenColumnName}
           expandable={tableExpandable}
           locale={{ emptyText: shouldShowEmpty ? accessibleEmptyContent : null }}

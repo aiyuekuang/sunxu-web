@@ -2,6 +2,46 @@ type ResizableHookColumn = Record<string, unknown>;
 
 export const RESIZABLE_TABLE_SPACER_COLUMN_KEY = '__sxw_table_spacer__';
 
+type TableScrollX = number | string | true | undefined;
+
+/**
+ * Use the current column widths for a resizable table's scroll extent.
+ * An initial max-content or numeric extent otherwise remains in force after
+ * a resize and can distribute the removed width to another column.
+ */
+export function resolveScrollX(current: TableScrollX, tableWidth: number | undefined): TableScrollX {
+  if (!tableWidth || !Number.isFinite(tableWidth)) return current;
+  if (current === undefined || current === true || current === 'max-content' || typeof current === 'number') {
+    return tableWidth;
+  }
+  return current;
+}
+
+/** The resize hook uses dataIndex as its cache key. List fields use key as their identity. */
+export function withResizableColumnKeys(columns: ResizableHookColumn[]): ResizableHookColumn[] {
+  return columns.map((column) => {
+    const children = getChildColumns(column);
+    if (children) return { ...column, children: withResizableColumnKeys(children) };
+    const key = column.key;
+    return typeof key === 'string' || typeof key === 'number'
+      ? { ...column, dataIndex: String(key) }
+      : column;
+  });
+}
+
+/** Exclude render callbacks so ordinary data refreshes do not reset a resize. */
+export function getResizableColumnLayoutKey(columns: ResizableHookColumn[]): string {
+  const describe = (items: ResizableHookColumn[]): unknown[] => items.map((column) => {
+    const children = getChildColumns(column);
+    return [
+      column.key, column.width, column.fixed, column.resizable,
+      column.minConstraints, column.maxConstraints,
+      children ? describe(children) : undefined,
+    ];
+  });
+  return JSON.stringify(describe(columns));
+}
+
 function isRecord(value: unknown): value is ResizableHookColumn {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
