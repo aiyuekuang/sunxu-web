@@ -4149,6 +4149,7 @@ function ProTableSunInstance<
           <Typography.Text className="sxw-list-schema-workbench__selection-count" role="status" aria-live="polite">
             {matchingMode ? (matchingSelection?.matchingCount !== undefined ? '筛选范围，匹配 ' : '全部筛选结果，已选 ') : '已选 '}{selectedCount} 项
           </Typography.Text>
+          {props.selectionController?.summary}
           {(canExpandSelection || (matchingMode && excludedKeys.size > 0)) && matchingSelection && props.selectionController?.onBulkSelectionChange ? (
             <Button
               type="link"

@@ -599,6 +599,8 @@ export type SelectionState<Row> = {
 };
 
 export type SelectionController<Row> = {
+  /** Host-provided summary displayed beside the selected count. */
+  summary?: ReactNode;
   selectedRowKeys: readonly ReactKey[];
   selectedRows?: readonly Row[];
   selectedRowsCoverage?: SelectionState<Row>['selectedRowsCoverage'];

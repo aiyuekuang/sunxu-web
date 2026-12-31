@@ -1162,6 +1162,7 @@ export function ProTableSunPage() {
 
   const selectionController = useMemo(() => ({
     selectedRowKeys: selectedKeys,
+    summary: <Typography.Text>已选产品 {products.filter((product) => selectedKeys.some((key) => String(key) === product.id)).length} 种</Typography.Text>,
     selectedRows: products.filter((product) => selectedKeys.some((key) => String(key) === product.id)),
     selectedRowsCoverage: 'all-selected' as const,
     ...(isCrossPageSelection && appliedSelectionQuery ? {

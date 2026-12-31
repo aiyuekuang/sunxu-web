@@ -1,5 +1,7 @@
 # Sunxu → Sunxu Web 组件映射
 
+`ProTableSun` 的 `selectionController.summary` 用于在已选数量旁展示宿主提供的汇总。
+
 Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的权威库；不把 React Native 文件原样搬进 Web 包。`AntD/Pro direct` 代表复用上游公开 API，不另造一个导出名义相同的包装组件。本清单同时记录组件的迁移来源；来源宿主或历史目录不限定组件的接入范围。目标是按原子、复合、业务层级与业务领域维护唯一实现。
 
 当前公开入口、示例导航和宿主 lint 场景标记见 [组件场景清单](../tooling/eslint-plugin-sunxu-web/component-catalog.json)。
