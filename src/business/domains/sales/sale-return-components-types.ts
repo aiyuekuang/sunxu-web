@@ -220,7 +220,6 @@ export interface SaleReturnEditDeductionFormValue {
 }
 
 export interface SaleReturnEditFormValues {
-  receiveDate?: string;
   reasonCode?: string;
   financialAction?: SaleReturnFinancialAction;
   remarks?: string;

@@ -40,6 +40,7 @@ export function SaleReturnEditDrawer({
     []) as SaleReturnEditFormValues['items'];
   const watchedDeductions = (Form.useWatch('deductionLines', form) ??
     []) as NonNullable<SaleReturnEditFormValues['deductionLines']>;
+  const watchedFinancialAction = Form.useWatch('financialAction', form) ?? detail?.financialAction;
   const unitPriceByDeliveryItem = useMemo(
     () =>
       new Map(
@@ -168,7 +169,6 @@ export function SaleReturnEditDrawer({
 
     if (detail.priceVisible && deductionLines.length > 0) {
       if (
-        !isSourceLinked &&
         (values.financialAction ?? detail.financialAction) !== 'credit_note'
       ) {
         capabilities.notifyWarning(
@@ -214,7 +214,7 @@ export function SaleReturnEditDrawer({
       locationId: item.locationId || undefined,
       storageLocation: item.storageLocation?.trim() || undefined,
       disposition: item.disposition,
-      financialAction: item.financialAction,
+      financialAction: detail.priceVisible ? item.financialAction : undefined,
       remarks: item.remarks?.trim() || undefined,
       ...(capabilities.buildLineCustomValuePayload(
         item,
@@ -287,7 +287,15 @@ export function SaleReturnEditDrawer({
               label="财务处理"
               options={financialActionOptions}
               tooltip="生成贷项后，可在财务单据中选择核销或登记实际退款。普通实物退货可选择不处理财务。"
-              fieldProps={{ allowClear: false }}
+              fieldProps={{
+                allowClear: false,
+                onChange: () => {
+                  const items: SaleReturnEditFormValues['items'] = form.getFieldValue('items') ?? [];
+                  items.forEach((_, index) => {
+                    form.setFieldValue(['items', index, 'financialAction'], undefined);
+                  });
+                },
+              }}
             />
           </Col>
         ) : (
@@ -427,8 +435,9 @@ export function SaleReturnEditDrawer({
           </>
         )}
       </Form.List>
-      {detail?.priceVisible ? (
-        <Card size="small" title="扣减项（协商扣款，可选）">
+      {detail?.priceVisible && (watchedFinancialAction === 'credit_note' ||
+        watchedFinancialAction === 'receivable_offset' || watchedDeductions.length > 0) ? (
+        <Card size="small" title="协商扣款">
           <Form.List name="deductionLines">
             {(fields, { add, remove }) => (
               <>

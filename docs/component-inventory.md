@@ -83,7 +83,7 @@ Sunxu Web 将现有 React Native 组件的稳定用户任务映射到 Web 端的
 | `PurchaseReturnEditDrawer`（`sunxu-web/business`） | 保留采购退货来源/独立表单差异、扣款与金额校验、自定义字段和库存预览；在工作区全屏按退货信息、明细和扣款分组；价格权限、服务、仓位候选、字典及消息由宿主注入 |
 | `ReverseLandedCostModal`（`sunxu-web/business`） | 保留采购附加费用冲销说明、必填原因、业务日期与成功回调；冲销服务和日期转换由宿主注入 |
 | `LandedCostFormDrawer`、`LandedCostDetailDrawer`、`LandedCostReceiptContextCard`（`sunxu-web/business`） | 保留采购附加费用创建/编辑、分摊与冲销明细、采购入库上下文及会计来源处理；创建/编辑在工作区全屏按费用税额、入库来源、分摊和备注分组；服务、权限、状态和金额格式由宿主注入 |
-| `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business`） | 保留销售退货实收、冲正、库存转换与编辑表单；退货编辑在工作区全屏按退货信息、明细和扣款分组，短动作保留原窗口；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
+| `SaleReturnReceiveModal`、`SaleReturnReverseModal`、`SaleReturnStockConversionDrawer`、`SaleReturnEditDrawer`（`sunxu-web/business/sales`） | 保留销售退货实收日期、实收、冲正、库存转换与编辑表单；退货编辑在工作区全屏按退货信息、明细和扣款分组，短动作保留原窗口；校验、价格权限、字典、自定义字段和 API 由宿主注入 |
 | `SaleOrderShipActionModal`、`ConvertToProductionDrawer`（`sunxu-web/business`） | 保留销售订单出库入口、转生产数量/物料/路线交互；所有服务与权限由宿主注入 |
 | `SaleDeliveryItemsPanel`、`SaleDeliveryEditorModal`、`ProductSerialPicker`、`PackageUnitPickerModal`、`SaleOrderLineEditableTable`（`sunxu-web/business`） | 保留出库明细编辑和逐行实际出库仓展示、成品序列号及包装单元选择、订单行物料/价格/BOM/图纸编辑；接口、权限、字典、金额、自定义字段与选择器能力由宿主注入。订单行标准标签可由宿主覆盖 |
 | `SaleDeliveryDocumentActionDrawer`（`sunxu-web/business/sales`） | 展示销售出库详情、合并来源订单及执行操作，数据和权限由宿主注入。明细面板展示来源订单行和成品序列号 |
