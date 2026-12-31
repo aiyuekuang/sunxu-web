@@ -1,6 +1,8 @@
 import { Card, Col, Form, Input, InputNumber, Row, Select } from 'antd';
+import dayjs from 'dayjs';
 import { useEffect, useState } from 'react';
 import { DocumentModalForm } from '../documents/DocumentModalForm';
+import { StockBusinessDateField } from '../inventory/StockBusinessDateField';
 import type {
   SaleReturnReceiveFormValues,
   SaleReturnReceiveModalProps,
@@ -23,6 +25,7 @@ export function SaleReturnReceiveModal({
 
   useEffect(() => {
     if (!open || !detail) return;
+    form.resetFields();
     form.setFieldsValue({
       items: (detail.items ?? []).map((item) => ({
         id: item.id,
@@ -54,6 +57,9 @@ export function SaleReturnReceiveModal({
         try {
           await capabilities.receive({
             id: detail.id,
+            receiveDate: dayjs.isDayjs(values.receiveDate)
+              ? values.receiveDate.format('YYYY-MM-DD')
+              : values.receiveDate,
             items: (values.items ?? []).map((item) => ({
               id: item.id,
               receivedQty: item.receivedQty,
@@ -73,6 +79,11 @@ export function SaleReturnReceiveModal({
       }}
     >
       <div>
+        <Row gutter={12}>
+          <Col xs={24} sm={12} md={8}>
+            <StockBusinessDateField name="receiveDate" label="收货日期" extra="" />
+          </Col>
+        </Row>
         <Form.List name="items">
           {(fields) => (
             <>
@@ -110,7 +121,7 @@ export function SaleReturnReceiveModal({
                       <Input />
                     </Form.Item>
                     <Row gutter={12}>
-                      <Col span={6}>
+                      <Col xs={24} sm={12} lg={6}>
                         <Form.Item
                           label="处置方式"
                           name={[field.name, 'disposition']}
@@ -124,7 +135,7 @@ export function SaleReturnReceiveModal({
                           />
                         </Form.Item>
                       </Col>
-                      <Col span={6}>
+                      <Col xs={24} sm={12} lg={6}>
                         <Form.Item
                           label={`实收数量 / 申请 ${returnQty}`}
                           name={[field.name, 'receivedQty']}
@@ -146,7 +157,7 @@ export function SaleReturnReceiveModal({
                           />
                         </Form.Item>
                       </Col>
-                      <Col span={6}>
+                      <Col xs={24} sm={12} lg={6}>
                         <Form.Item
                           label={batchRequired ? '批号（必填）' : '批号'}
                           name={[field.name, 'batchNo']}
@@ -164,7 +175,7 @@ export function SaleReturnReceiveModal({
                           <Input maxLength={128} />
                         </Form.Item>
                       </Col>
-                      <Col span={6}>
+                      <Col xs={24} sm={12} lg={6}>
                         <Form.Item
                           label="存放位置"
                           name={[field.name, 'storageLocation']}
@@ -172,7 +183,7 @@ export function SaleReturnReceiveModal({
                           <Input maxLength={1000} />
                         </Form.Item>
                       </Col>
-                      <Col span={6}>
+                      <Col xs={24} sm={12} lg={6}>
                         <Form.Item label="备注" name={[field.name, 'remarks']}>
                           <Input maxLength={1000} />
                         </Form.Item>

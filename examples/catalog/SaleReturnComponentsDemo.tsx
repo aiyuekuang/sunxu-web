@@ -22,7 +22,6 @@ const demoDetail: SaleReturnDetail = {
   sourceDeliveryId: null,
   customerId: 'customer-demo',
   receiveWarehouseId: 'warehouse-demo',
-  receiveDate: '2026-11-20',
   reasonCode: 'quality_issue',
   financialAction: 'none',
   remarks: '目录演示数据',

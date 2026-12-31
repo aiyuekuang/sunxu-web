@@ -1,6 +1,7 @@
 import type { FormItemProps } from 'antd';
 import type { ProFormSelectProps } from '@ant-design/pro-components';
 import type { ReactNode } from 'react';
+import type { Dayjs } from 'dayjs';
 import type { DocumentLineCustomFieldSchema } from '../documents/document-line-custom-field-types';
 
 export type SaleReturnDisposition =
@@ -88,11 +89,13 @@ export interface SaleReturnReceiveItemValue {
 }
 
 export interface SaleReturnReceiveFormValues {
+  receiveDate?: Dayjs | string;
   items: SaleReturnReceiveItemValue[];
 }
 
 export interface SaleReturnReceivePayload {
   id: string;
+  receiveDate?: string;
   items: SaleReturnReceiveItemValue[];
 }
 

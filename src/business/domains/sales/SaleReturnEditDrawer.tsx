@@ -1,6 +1,5 @@
 import { DeleteOutlined } from '@ant-design/icons';
 import {
-  ProFormDatePicker,
   ProFormSelect,
   ProFormText,
 } from '@ant-design/pro-components';
@@ -72,7 +71,6 @@ export function SaleReturnEditDrawer({
   useEffect(() => {
     if (!open || !detail) return;
     form.setFieldsValue({
-      receiveDate: detail.receiveDate ?? undefined,
       reasonCode: detail.reasonCode ?? undefined,
       financialAction:
         detail.financialAction === 'receivable_offset'
@@ -274,10 +272,7 @@ export function SaleReturnEditDrawer({
     >
       <Divider orientation="horizontal" titlePlacement="start">退货信息</Divider>
       <Row gutter={12}>
-        <Col span={6}>
-          <ProFormDatePicker name="receiveDate" label="收货日期" />
-        </Col>
-        <Col span={6}>
+        <Col xs={24} md={12} xl={6}>
           {capabilities.renderReasonField({
             name: 'reasonCode',
             label: '退货原因',
@@ -286,10 +281,10 @@ export function SaleReturnEditDrawer({
           })}
         </Col>
         {detail?.priceVisible ? (
-          <Col span={6}>
+          <Col xs={24} md={12} xl={6}>
             <ProFormSelect
               name="financialAction"
-              label="财务动作"
+              label="财务处理"
               options={financialActionOptions}
               tooltip="生成贷项后，可在财务单据中选择核销或登记实际退款。普通实物退货可选择不处理财务。"
               fieldProps={{ allowClear: false }}
@@ -300,7 +295,7 @@ export function SaleReturnEditDrawer({
             <Input />
           </Form.Item>
         )}
-        <Col span={6}>
+        <Col xs={24} md={12} xl={6}>
           <ProFormText
             name="remarks"
             label="备注"
