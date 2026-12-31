@@ -408,6 +408,7 @@ export function WorkOrderMaterialShortageSection({
       ? '生产投入物料齐套'
       : `${shortageCount} 种生产投入物料不足`
   );
+  const readinessTone = readiness?.displayTone ?? (readiness?.ready ? 'success' : 'warning');
   const readinessWarnings = readiness?.nonSharedStockWarnings ?? readiness?.warnings ?? [];
   const readinessNotes = new Set(readinessWarnings);
   readinessNotes.delete(readinessTitle);
@@ -1245,8 +1246,8 @@ export function WorkOrderMaterialShortageSection({
         {readiness ? (
           <Alert
             showIcon
-            role={readiness.ready ? 'status' : 'alert'}
-            type={readiness.ready ? 'success' : 'warning'}
+            role={readinessTone === 'success' ? 'status' : 'alert'}
+            type={readinessTone}
             title={readinessTitle}
             description={
               sharedRiskByPool.size > 0 || readinessNotes.size > 0 ? (

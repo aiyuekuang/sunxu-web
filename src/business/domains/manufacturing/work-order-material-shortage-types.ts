@@ -57,6 +57,8 @@ export interface MaterialReadinessItem {
 
 export interface MaterialReadinessResult {
   ready: boolean;
+  /** Summary alert appearance only. Defaults to success when ready, otherwise warning. */
+  displayTone?: 'success' | 'warning' | 'error';
   message?: string | null;
   warnings?: readonly string[];
   nonSharedStockWarnings?: readonly string[];

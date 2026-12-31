@@ -176,7 +176,8 @@ function WorkOrderProductionComponentsDemoContent() {
     updateWorkOrder: async () => undefined,
     checkMaterialReadiness: async () => readinessScenario === 'warning' ? ({
       ready: true,
-      message: '生产投入物料齐套',
+      displayTone: 'warning',
+      message: '共用库存预计不足',
       warnings: ['AL-20 多张工单共用库存，预计合计缺 20'],
       nonSharedStockWarnings: [],
       sharedStockRisks: [{
