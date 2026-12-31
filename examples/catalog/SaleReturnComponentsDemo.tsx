@@ -48,6 +48,20 @@ const demoDetail: SaleReturnDetail = {
   deductionLines: [],
 };
 
+const lineActionDemoDetail: SaleReturnDetail = {
+  ...demoDetail,
+  items: [
+    ...(demoDetail.items ?? []),
+    {
+      ...demoDetail.items![0],
+      id: 'sale-return-line-credit-demo',
+      materialId: 'material-credit-demo',
+      material: { id: 'material-credit-demo', name: '贷项物料' },
+      financialAction: 'credit_note',
+    },
+  ],
+};
+
 const reasonOptions = [
   { label: '质量问题', value: 'quality_issue' },
   { label: '包装问题', value: 'packaging_issue' },
@@ -95,6 +109,7 @@ export function SaleReturnComponentsDemo() {
   const { message } = App.useApp();
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [editLineActions, setEditLineActions] = useState(false);
   const [conversionOpen, setConversionOpen] = useState(false);
   const [reverseOpen, setReverseOpen] = useState(false);
 
@@ -233,7 +248,14 @@ export function SaleReturnComponentsDemo() {
         每个弹窗保留原销售退货字段和校验；目录中的能力对象模拟宿主提供的 API、字典、日期转换及消息服务。
       </Typography.Paragraph>
       <Space wrap>
-        <Button onClick={() => setEditOpen(true)}>编辑退货</Button>
+        <Button onClick={() => {
+          setEditLineActions(false);
+          setEditOpen(true);
+        }}>编辑退货</Button>
+        <Button onClick={() => {
+          setEditLineActions(true);
+          setEditOpen(true);
+        }}>编辑按明细处理</Button>
         <Button onClick={() => setReceiveOpen(true)}>确认收货</Button>
         <Button onClick={() => setConversionOpen(true)}>创建库存转换</Button>
         <Button danger onClick={() => setReverseOpen(true)}>
@@ -241,7 +263,7 @@ export function SaleReturnComponentsDemo() {
         </Button>
       </Space>
       <SaleReturnEditDrawer
-        detail={demoDetail}
+        detail={editLineActions ? lineActionDemoDetail : demoDetail}
         open={editOpen}
         onClose={() => setEditOpen(false)}
         onSuccess={() => undefined}

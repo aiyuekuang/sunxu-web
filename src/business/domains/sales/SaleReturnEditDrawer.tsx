@@ -40,7 +40,7 @@ export function SaleReturnEditDrawer({
     []) as SaleReturnEditFormValues['items'];
   const watchedDeductions = (Form.useWatch('deductionLines', form) ??
     []) as NonNullable<SaleReturnEditFormValues['deductionLines']>;
-  const watchedFinancialAction = Form.useWatch('financialAction', form) ?? detail?.financialAction;
+  const watchedFinancialAction = Form.useWatch('financialAction', form);
   const unitPriceByDeliveryItem = useMemo(
     () =>
       new Map(
@@ -71,10 +71,18 @@ export function SaleReturnEditDrawer({
 
   useEffect(() => {
     if (!open || !detail) return;
+    const normalizeAction = (action: string | null | undefined) =>
+      action === 'receivable_offset' ? 'credit_note' : (action ?? 'none');
+    const hasLineOverrides = (detail.items ?? []).some(
+      (item) =>
+        normalizeAction(item.financialAction ?? detail.financialAction) !==
+        normalizeAction(detail.financialAction),
+    );
     form.setFieldsValue({
       reasonCode: detail.reasonCode ?? undefined,
-      financialAction:
-        detail.financialAction === 'receivable_offset'
+      financialAction: hasLineOverrides
+        ? undefined
+        : detail.financialAction === 'receivable_offset'
           ? 'credit_note'
           : (detail.financialAction ?? 'none'),
       remarks: detail.remarks ?? undefined,
@@ -142,8 +150,12 @@ export function SaleReturnEditDrawer({
     if (
       !isSourceLinked &&
       detail.priceVisible &&
-      (values.financialAction ?? detail.financialAction) === 'credit_note' &&
-      items.some((item) => item.unitPrice == null)
+      items.some((item) => {
+        const action = item.financialAction ?? values.financialAction ?? detail.financialAction;
+        return (
+          (action === 'credit_note' || action === 'receivable_offset') && item.unitPrice == null
+        );
+      })
     ) {
       capabilities.notifyWarning(
         capabilities.messages.manualCreditUnitPriceRequired,
@@ -169,7 +181,11 @@ export function SaleReturnEditDrawer({
 
     if (detail.priceVisible && deductionLines.length > 0) {
       if (
-        (values.financialAction ?? detail.financialAction) !== 'credit_note'
+        (values.financialAction ?? detail.financialAction) !== 'credit_note' ||
+        items.some((item) => {
+          const action = item.financialAction ?? values.financialAction ?? detail.financialAction;
+          return action !== 'credit_note' && action !== 'receivable_offset';
+        })
       ) {
         capabilities.notifyWarning(
           capabilities.messages.deductionRequiresCredit,
@@ -258,6 +274,7 @@ export function SaleReturnEditDrawer({
   return (
     <DocumentModalForm<SaleReturnEditFormValues>
       title="编辑"
+      viewportFullscreen
       form={form}
       open={open}
       onOpenChange={(nextOpen) => {
@@ -286,6 +303,7 @@ export function SaleReturnEditDrawer({
               name="financialAction"
               label="财务处理"
               options={financialActionOptions}
+              placeholder="按明细处理"
               tooltip="生成贷项后，可在财务单据中选择核销或登记实际退款。普通实物退货可选择不处理财务。"
               fieldProps={{
                 allowClear: false,
